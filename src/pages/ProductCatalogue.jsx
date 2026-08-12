@@ -1,0 +1,260 @@
+import { useState, useMemo } from 'react';
+import { useSearchParams, useNavigate } from 'react-router-dom';
+import { useLang } from '../contexts/LangContext';
+import { useCart } from '../contexts/CartContext';
+import { categories, products } from '../data/demo';
+import ProductCard from '../components/ui/ProductCard';
+import { Search, SlidersHorizontal, X, Zap, Clock } from 'lucide-react';
+
+const ALL_BRANDS = [...new Set(products.map(p => p.brand).filter(Boolean))].sort();
+
+const SORT_OPTIONS = [
+  { value: 'default', labelEn: 'Default', labelHi: 'डिफ़ॉल्ट' },
+  { value: 'price_asc', labelEn: 'Price: Low to High', labelHi: 'कीमत: कम से ज़्यादा' },
+  { value: 'price_desc', labelEn: 'Price: High to Low', labelHi: 'कीमत: ज़्यादा से कम' },
+  { value: 'orders_desc', labelEn: 'Most Ordered', labelHi: 'सबसे ज़्यादा ऑर्डर' },
+  { value: 'orders_asc', labelEn: 'Least Ordered', labelHi: 'सबसे कम ऑर्डर' },
+];
+
+const STOCK_OPTIONS = [
+  { value: 'all', labelEn: 'All Products', labelHi: 'सभी उत्पाद' },
+  { value: 'in_stock', labelEn: 'In Stock', labelHi: 'स्टॉक में' },
+  { value: 'out_of_stock', labelEn: 'Out of Stock', labelHi: 'स्टॉक में नहीं' },
+  { value: 'request', labelEn: 'Request to Order', labelHi: 'ऑर्डर का अनुरोध' },
+];
+
+function FilterChip({ label, active, onClick }) {
+  return (
+    <button
+      onClick={onClick}
+      style={{
+        padding: '6px 14px', borderRadius: '999px', fontSize: '0.85rem', fontWeight: '500',
+        border: `1.5px solid ${active ? 'var(--primary-color)' : 'var(--border-color)'}`,
+        backgroundColor: active ? 'var(--primary-color)' : 'white',
+        color: active ? 'white' : 'var(--text-main)',
+        cursor: 'pointer', whiteSpace: 'nowrap', transition: 'all 0.15s'
+      }}
+    >
+      {label}
+    </button>
+  );
+}
+
+export default function ProductCatalogue() {
+  const { lang, t } = useLang();
+  const { orderType, setOrderType } = useCart();
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+
+  const catId = searchParams.get('cat');
+  const subId = searchParams.get('sub');
+
+  const [searchQuery, setSearchQuery] = useState('');
+  const [sortBy, setSortBy] = useState('default');
+  const [stockFilter, setStockFilter] = useState('all');
+  const [selectedBrands, setSelectedBrands] = useState([]);
+  const [showFilters, setShowFilters] = useState(false);
+
+  const cat = categories.find(c => c.id === catId);
+  const sub = cat?.subcategories.find(s => s.id === subId);
+
+  let pageTitle = sub
+    ? (lang === 'en' ? sub.nameEn : sub.nameHi)
+    : cat
+      ? (lang === 'en' ? cat.nameEn : cat.nameHi)
+      : t('catalogue');
+
+  // Brands relevant to this category/subcategory
+  const relevantBrands = useMemo(() => {
+    const base = products.filter(p => {
+      if (catId && subId) return p.categoryId === catId && p.subcategoryId === subId;
+      if (catId) return p.categoryId === catId;
+      return true;
+    });
+    return [...new Set(base.map(p => p.brand).filter(Boolean))].sort();
+  }, [catId, subId]);
+
+  const toggleBrand = (brand) => {
+    setSelectedBrands(prev =>
+      prev.includes(brand) ? prev.filter(b => b !== brand) : [...prev, brand]
+    );
+  };
+
+  const activeFilterCount = (selectedBrands.length > 0 ? 1 : 0) + (stockFilter !== 'all' ? 1 : 0) + (sortBy !== 'default' ? 1 : 0);
+
+  const filteredProducts = useMemo(() => {
+    let list = products.filter(p => {
+      if (catId && subId) return p.categoryId === catId && p.subcategoryId === subId;
+      if (catId) return p.categoryId === catId;
+      return true;
+    });
+
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase();
+      list = list.filter(p => p.nameEn.toLowerCase().includes(q) || p.nameHi.includes(q));
+    }
+
+    if (selectedBrands.length > 0) {
+      list = list.filter(p => selectedBrands.includes(p.brand));
+    }
+
+    if (stockFilter === 'in_stock') list = list.filter(p => p.inStock);
+    else if (stockFilter === 'out_of_stock') list = list.filter(p => !p.inStock);
+    else if (stockFilter === 'request') list = list.filter(p => !p.inStock);
+
+    if (sortBy === 'price_asc') list = [...list].sort((a, b) => a.price - b.price);
+    else if (sortBy === 'price_desc') list = [...list].sort((a, b) => b.price - a.price);
+    else if (sortBy === 'orders_desc') list = [...list].sort((a, b) => (b.ordersCount || 0) - (a.ordersCount || 0));
+    else if (sortBy === 'orders_asc') list = [...list].sort((a, b) => (a.ordersCount || 0) - (b.ordersCount || 0));
+
+    return list;
+  }, [catId, subId, searchQuery, selectedBrands, stockFilter, sortBy]);
+
+  const clearFilters = () => {
+    setSortBy('default'); setStockFilter('all'); setSelectedBrands([]);
+  };
+
+  return (
+    <div className="animate-fade-in" style={{ paddingBottom: '48px' }}>
+      {/* Header */}
+      <div style={{ marginBottom: '20px' }}>
+        <h1 style={{ fontSize: '1.5rem', marginBottom: '4px' }}>{pageTitle}</h1>
+        <p style={{ margin: 0, fontSize: '0.875rem' }}>
+          {filteredProducts.length} {lang === 'en' ? 'products' : 'उत्पाद'}
+        </p>
+      </div>
+
+      {/* Order Type Toggle */}
+      <div style={{ display: 'flex', backgroundColor: '#f3f4f6', padding: '4px', borderRadius: 'var(--radius-md)', marginBottom: '16px' }}>
+        {[{ v: 'now', icon: <Zap size={16} />, en: 'Order Now', hi: 'अभी ऑर्डर' }, { v: 'later', icon: <Clock size={16} />, en: 'Order for Later', hi: 'बाद के लिए' }].map(opt => (
+          <button
+            key={opt.v}
+            onClick={() => setOrderType(opt.v)}
+            style={{
+              flex: 1, padding: '10px', borderRadius: 'var(--radius-sm)',
+              backgroundColor: orderType === opt.v ? 'var(--primary-color)' : 'transparent',
+              color: orderType === opt.v ? 'white' : 'var(--text-muted)',
+              fontWeight: '600', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px',
+              transition: 'all 0.2s', fontSize: '0.9rem'
+            }}
+          >
+            {opt.icon} {lang === 'en' ? opt.en : opt.hi}
+          </button>
+        ))}
+      </div>
+
+      {/* Search + Filter Bar */}
+      <div style={{ display: 'flex', gap: '10px', marginBottom: '16px' }}>
+        <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: '10px', backgroundColor: 'white', padding: '10px 14px', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-color)' }}>
+          <Search size={18} color="var(--text-muted)" />
+          <input
+            type="text" placeholder={t('search')} value={searchQuery}
+            onChange={e => setSearchQuery(e.target.value)}
+            style={{ border: 'none', outline: 'none', width: '100%', fontSize: '0.95rem', background: 'transparent' }}
+          />
+          {searchQuery && <button onClick={() => setSearchQuery('')}><X size={16} color="var(--text-muted)" /></button>}
+        </div>
+        <button
+          onClick={() => setShowFilters(v => !v)}
+          style={{
+            display: 'flex', alignItems: 'center', gap: '6px', padding: '10px 16px',
+            borderRadius: 'var(--radius-md)', border: '1px solid var(--border-color)',
+            backgroundColor: activeFilterCount > 0 ? 'var(--primary-color)' : 'white',
+            color: activeFilterCount > 0 ? 'white' : 'var(--text-main)',
+            fontWeight: '600', cursor: 'pointer', whiteSpace: 'nowrap', fontSize: '0.9rem'
+          }}
+        >
+          <SlidersHorizontal size={18} />
+          {lang === 'en' ? 'Filter' : 'फ़िल्टर'}
+          {activeFilterCount > 0 && (
+            <span style={{ backgroundColor: 'white', color: 'var(--primary-color)', borderRadius: '50%', width: '18px', height: '18px', fontSize: '0.7rem', fontWeight: '700', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              {activeFilterCount}
+            </span>
+          )}
+        </button>
+      </div>
+
+      {/* Filter Panel */}
+      {showFilters && (
+        <div style={{ backgroundColor: 'white', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-md)', padding: '20px', marginBottom: '16px' }}>
+
+          {/* Sort */}
+          <div style={{ marginBottom: '20px' }}>
+            <h3 style={{ fontSize: '0.9rem', fontWeight: '700', marginBottom: '10px', textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--text-muted)' }}>
+              {lang === 'en' ? 'Sort By' : 'क्रमबद्ध करें'}
+            </h3>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+              {SORT_OPTIONS.map(opt => (
+                <FilterChip key={opt.value} label={lang === 'en' ? opt.labelEn : opt.labelHi} active={sortBy === opt.value} onClick={() => setSortBy(opt.value)} />
+              ))}
+            </div>
+          </div>
+
+          {/* Stock Status */}
+          <div style={{ marginBottom: '20px' }}>
+            <h3 style={{ fontSize: '0.9rem', fontWeight: '700', marginBottom: '10px', textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--text-muted)' }}>
+              {lang === 'en' ? 'Stock Status' : 'स्टॉक स्थिति'}
+            </h3>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+              {STOCK_OPTIONS.map(opt => (
+                <FilterChip key={opt.value} label={lang === 'en' ? opt.labelEn : opt.labelHi} active={stockFilter === opt.value} onClick={() => setStockFilter(opt.value)} />
+              ))}
+            </div>
+          </div>
+
+          {/* Brand */}
+          {relevantBrands.length > 0 && (
+            <div style={{ marginBottom: '16px' }}>
+              <h3 style={{ fontSize: '0.9rem', fontWeight: '700', marginBottom: '10px', textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--text-muted)' }}>
+                {lang === 'en' ? 'Brand' : 'ब्रांड'}
+              </h3>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                {relevantBrands.map(b => (
+                  <FilterChip key={b} label={b} active={selectedBrands.includes(b)} onClick={() => toggleBrand(b)} />
+                ))}
+              </div>
+            </div>
+          )}
+
+          {activeFilterCount > 0 && (
+            <button
+              onClick={clearFilters}
+              style={{ marginTop: '8px', color: 'var(--danger-color)', fontWeight: '600', fontSize: '0.875rem', display: 'flex', alignItems: 'center', gap: '4px' }}
+            >
+              <X size={14} /> {lang === 'en' ? 'Clear all filters' : 'सभी फ़िल्टर हटाएं'}
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* Active Filter Summary Row */}
+      {activeFilterCount > 0 && !showFilters && (
+        <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginBottom: '12px' }}>
+          {sortBy !== 'default' && <span style={{ fontSize: '0.8rem', backgroundColor: '#f3f4f6', padding: '3px 10px', borderRadius: '999px', color: 'var(--text-main)' }}>{SORT_OPTIONS.find(o => o.value === sortBy)?.[lang === 'en' ? 'labelEn' : 'labelHi']}</span>}
+          {stockFilter !== 'all' && <span style={{ fontSize: '0.8rem', backgroundColor: '#f3f4f6', padding: '3px 10px', borderRadius: '999px', color: 'var(--text-main)' }}>{STOCK_OPTIONS.find(o => o.value === stockFilter)?.[lang === 'en' ? 'labelEn' : 'labelHi']}</span>}
+          {selectedBrands.map(b => <span key={b} style={{ fontSize: '0.8rem', backgroundColor: '#f3f4f6', padding: '3px 10px', borderRadius: '999px', color: 'var(--text-main)' }}>{b}</span>)}
+          <button onClick={clearFilters} style={{ fontSize: '0.8rem', color: 'var(--danger-color)', fontWeight: '600' }}>✕ {lang === 'en' ? 'Clear' : 'हटाएं'}</button>
+        </div>
+      )}
+
+      {/* Results */}
+      {filteredProducts.length === 0 ? (
+        <div style={{ textAlign: 'center', padding: '60px 0', color: 'var(--text-muted)' }}>
+          <p style={{ fontSize: '1.25rem', marginBottom: '8px' }}>🔍</p>
+          <p style={{ fontWeight: '500', color: 'var(--text-main)', margin: '0 0 4px' }}>
+            {lang === 'en' ? 'No products match your filters' : 'कोई उत्पाद फ़िल्टर से मेल नहीं खाता'}
+          </p>
+          <button onClick={clearFilters} style={{ color: 'var(--primary-color)', fontWeight: '600', marginTop: '12px' }}>
+            {lang === 'en' ? 'Clear filters' : 'फ़िल्टर हटाएं'}
+          </button>
+        </div>
+      ) : (
+        <div className="grid-cols-responsive">
+          {filteredProducts.map(product => (
+            <ProductCard key={product.id} product={product} onClick={() => navigate(`/product/${product.id}`)} />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
