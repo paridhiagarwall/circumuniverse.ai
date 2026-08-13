@@ -64,7 +64,7 @@ export default function Invoice() {
           <div>
             <p style={{ fontSize: '0.7rem', textTransform: 'uppercase', fontWeight: '700', color: 'var(--text-muted)', letterSpacing: '0.05em', marginBottom: '8px' }}>Bill To</p>
             <p style={{ fontWeight: '600', margin: '0 0 3px' }}>Rahul Sharma</p>
-            <p style={{ fontSize: '0.85rem', margin: '0 0 2px' }}>+91 98765 43210</p>
+            <p style={{ fontSize: '0.85rem', margin: '0 0 2px' }}>+91 88751 37569</p>
             <p style={{ fontSize: '0.85rem', margin: 0, color: 'var(--text-muted)' }}>Village Rampur, Karnal</p>
           </div>
           <div>
@@ -146,7 +146,7 @@ export default function Invoice() {
         {/* Footer Note */}
         <div style={{ padding: '16px 32px 24px', borderTop: '1px solid var(--border-color)', textAlign: 'center' }}>
           <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)', margin: 0 }}>
-            {lang === 'en' ? 'Thank you for your business. For queries contact: support@sne.in | +91 98765 43210' : 'आपके व्यापार के लिए धन्यवाद। संपर्क: support@sne.in | +91 98765 43210'}
+            {lang === 'en' ? 'Thank you for your business. For queries contact: support@sne.in | +91 88751 37569' : 'आपके व्यापार के लिए धन्यवाद। संपर्क: support@sne.in | +91 88751 37569'}
           </p>
         </div>
 

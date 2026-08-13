@@ -32,7 +32,7 @@ export default function Help() {
 
       {/* Contact Options */}
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '40px' }}>
-        <a href="tel:+919876543210" style={{ textDecoration: 'none' }}>
+        <a href="tel:+918875137569" style={{ textDecoration: 'none' }}>
           <div style={{
             backgroundColor: 'var(--surface-color)',
             border: '1px solid var(--border-color)',
@@ -43,14 +43,14 @@ export default function Help() {
           }}>
             <PhoneCall size={28} color="var(--text-main)" style={{ marginBottom: '10px' }} />
             <h3 style={{ fontSize: '0.95rem', marginBottom: '4px' }}>{t('callUs')}</h3>
-            <p style={{ fontSize: '0.8rem' }}>+91 98765 43210</p>
+            <p style={{ fontSize: '0.8rem' }}>+91 88751 37569</p>
             <p style={{ fontSize: '0.75rem', marginTop: '4px' }}>
               {lang === 'en' ? 'Mon–Sat, 9am–6pm' : 'सोम–शनि, 9am–6pm'}
             </p>
           </div>
         </a>
 
-        <a href="https://wa.me/919876543210" target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'none' }}>
+        <a href="https://wa.me/918875137569" target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'none' }}>
           <div style={{
             backgroundColor: '#f0fdf4',
             border: '1px solid #bbf7d0',
@@ -61,7 +61,7 @@ export default function Help() {
           }}>
             <MessageCircle size={28} color="#16a34a" style={{ marginBottom: '10px' }} />
             <h3 style={{ fontSize: '0.95rem', marginBottom: '4px' }}>{t('whatsappUs')}</h3>
-            <p style={{ fontSize: '0.8rem' }}>+91 98765 43210</p>
+            <p style={{ fontSize: '0.8rem' }}>+91 88751 37569</p>
             <p style={{ fontSize: '0.75rem', marginTop: '4px' }}>
               {lang === 'en' ? 'Usually replies in 1 hr' : 'आमतौर पर 1 घंटे में जवाब'}
             </p>

@@ -9,13 +9,5 @@ export default defineConfig({
   },
   build: {
     chunkSizeWarningLimit: 10000,
-    rollupOptions: {
-      output: {
-        manualChunks: {
-          'vendor-react': ['react', 'react-dom', 'react-router-dom'],
-          'vendor-geo':   ['country-state-city'],
-        }
-      }
-    }
   }
 })

@@ -67,7 +67,7 @@ export default function Footer() {
           </h4>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
             {[
-              { Icon: Phone, text: '+91 98765 43210' },
+              { Icon: Phone, text: '+91 88751 37569' },
               { Icon: Mail, text: 'support@sne.in' },
               { Icon: MapPin, text: lang === 'en' ? 'Sector 62, Noida, UP 201309' : 'सेक्टर 62, नोएडा, यूपी 201309' },
             ].map(({ Icon, text }, i) => (
