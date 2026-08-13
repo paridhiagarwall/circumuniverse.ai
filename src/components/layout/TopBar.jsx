@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useLang } from '../../contexts/LangContext';
 import { useCart } from '../../contexts/CartContext';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { ShoppingCart, Menu, Globe, User, X, BarChart2, Package, HelpCircle, Home } from 'lucide-react';
+import { ShoppingCart, Menu, Globe, User, X, BarChart2, Package, HelpCircle, Home, ArrowLeft } from 'lucide-react';
 
 export default function TopBar() {
   const { lang, toggleLang, t } = useLang();
@@ -52,6 +52,15 @@ export default function TopBar() {
               @media (max-width: 768px) { .mobile-menu-btn { display: flex !important; } .desktop-nav { display: none !important; } }
               @media (min-width: 769px) { .mobile-menu-btn { display: none !important; } }
             `}</style>
+            {location.pathname !== '/' && (
+              <button
+                onClick={() => navigate(-1)}
+                style={{ color: 'white', padding: '6px', marginLeft: '-6px', display: 'flex', alignItems: 'center' }}
+                title={lang === 'en' ? 'Go Back' : 'वापस जाएँ'}
+              >
+                <ArrowLeft size={22} />
+              </button>
+            )}
             <div onClick={() => navigate('/')} style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
               <div style={{
                 width: '34px', height: '34px',
