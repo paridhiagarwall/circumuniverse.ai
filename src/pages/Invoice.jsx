@@ -75,7 +75,6 @@ export default function Invoice() {
           </div>
           <div>
             <p style={{ fontSize: '0.7rem', textTransform: 'uppercase', fontWeight: '700', color: 'var(--text-muted)', letterSpacing: '0.05em', marginBottom: '8px' }}>Reference</p>
-            <p style={{ fontSize: '0.85rem', margin: '0 0 4px' }}><span style={{ color: 'var(--text-muted)' }}>SNE GET: </span><strong>{order.sneGet}</strong></p>
             <p style={{ fontSize: '0.85rem', margin: '0 0 4px' }}><span style={{ color: 'var(--text-muted)' }}>Type: </span><strong>{order.orderType === 'now' ? '⚡ Immediate' : '🕐 Scheduled'}</strong></p>
             {order.gstNumber && (
               <p style={{ fontSize: '0.85rem', margin: 0 }}><span style={{ color: 'var(--text-muted)' }}>GSTIN: </span><strong>{order.gstNumber}</strong></p>

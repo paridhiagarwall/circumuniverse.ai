@@ -70,13 +70,6 @@ export default function OrderDetails() {
               <p style={{ fontWeight: '600', margin: 0, color: 'var(--text-main)' }}>{order.deliveryDate}</p>
             </div>
           </div>
-          <div style={{ display: 'flex', gap: '10px', alignItems: 'flex-start' }}>
-            <MapPin size={18} color="var(--text-muted)" style={{ marginTop: '2px', flexShrink: 0 }} />
-            <div>
-              <p style={{ fontSize: '0.75rem', margin: '0 0 2px' }}>SNE GET</p>
-              <p style={{ fontWeight: '600', margin: 0, color: 'var(--text-main)' }}>{order.sneGet}</p>
-            </div>
-          </div>
         </div>
       </div>
 

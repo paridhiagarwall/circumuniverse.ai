@@ -121,31 +121,61 @@ export default function Home() {
       </div>
 
       {/* ── Order Intent Toggle ──────────────────────────────── */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', marginBottom: '28px' }}>
-        {[
-          { v: 'now', icon: '⚡', labelEn: 'Order Now', labelHi: 'अभी ऑर्डर', subEn: 'Immediate dispatch', subHi: 'तुरंत भेजें', activeColor: '#f97316', activeBg: '#fff7ed', activeBorder: '#fed7aa' },
-          { v: 'later', icon: '🕐', labelEn: 'Order for Later', labelHi: 'बाद के लिए', subEn: 'Schedule delivery', subHi: 'डिलीवरी शेड्यूल', activeColor: '#0f3460', activeBg: '#eff6ff', activeBorder: '#bfdbfe' },
-        ].map(opt => {
-          const active = orderType === opt.v;
-          return (
-            <button key={opt.v} onClick={() => { setOrderType(opt.v); navigate('/catalogue'); }}
-              style={{
-                padding: '16px', borderRadius: 'var(--radius-md)', textAlign: 'left', cursor: 'pointer',
-                border: `2px solid ${active ? opt.activeBorder : 'var(--border-color)'}`,
-                backgroundColor: active ? opt.activeBg : 'white',
-                boxShadow: active ? 'var(--shadow-sm)' : 'none',
-                transition: 'all 0.2s'
-              }}>
-              <div style={{ fontSize: '1.75rem', marginBottom: '8px', lineHeight: 1 }}>{opt.icon}</div>
-              <div style={{ fontWeight: '700', fontSize: '0.95rem', color: active ? opt.activeColor : 'var(--text-main)', marginBottom: '2px' }}>
-                {lang === 'en' ? opt.labelEn : opt.labelHi}
-              </div>
-              <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
-                {lang === 'en' ? opt.subEn : opt.subHi}
-              </div>
-            </button>
-          );
-        })}
+      <div style={{ marginBottom: '28px' }}>
+        <p style={{ fontSize: '0.75rem', fontWeight: '700', letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: '10px' }}>
+          {lang === 'en' ? '👆 Choose how you want to order:' : '👆 ऑर्डर का तरीका चुनें:'}
+        </p>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+          {[
+            {
+              v: 'now', icon: '⚡',
+              labelEn: 'Order Now', labelHi: 'अभी ऑर्डर',
+              subEn: 'Immediate dispatch', subHi: 'तुरंत भेजें',
+              activeColor: '#f97316', activeBg: '#f97316', activeBorder: '#f97316',
+              inactiveBorder: '#e5e7eb', inactiveBg: 'white',
+            },
+            {
+              v: 'later', icon: '🕐',
+              labelEn: 'Order for Later', labelHi: 'बाद के लिए',
+              subEn: 'Schedule delivery', subHi: 'डिलीवरी शेड्यूल',
+              activeColor: '#1a1a2e', activeBg: '#1a1a2e', activeBorder: '#1a1a2e',
+              inactiveBorder: '#e5e7eb', inactiveBg: 'white',
+            },
+          ].map(opt => {
+            const active = orderType === opt.v;
+            return (
+              <button key={opt.v} onClick={() => { setOrderType(opt.v); navigate('/catalogue'); }}
+                style={{
+                  padding: '18px 16px', borderRadius: 'var(--radius-md)', textAlign: 'left', cursor: 'pointer',
+                  border: `3px solid ${active ? opt.activeBorder : opt.inactiveBorder}`,
+                  backgroundColor: active ? opt.activeBg : opt.inactiveBg,
+                  boxShadow: active ? '0 4px 16px rgba(0,0,0,0.18)' : 'none',
+                  transition: 'all 0.2s',
+                  position: 'relative', overflow: 'hidden',
+                }}>
+                {/* Selected indicator top strip */}
+                {active && <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '4px', backgroundColor: 'rgba(255,255,255,0.35)' }} />}
+
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '10px' }}>
+                  <span style={{ fontSize: '1.8rem', lineHeight: 1 }}>{opt.icon}</span>
+                  {active ? (
+                    <span style={{ backgroundColor: 'rgba(255,255,255,0.25)', color: 'white', fontSize: '0.65rem', fontWeight: '800', padding: '2px 8px', borderRadius: '999px', letterSpacing: '0.05em' }}>
+                      ✓ {lang === 'en' ? 'SELECTED' : 'चुना'}
+                    </span>
+                  ) : (
+                    <span style={{ width: '20px', height: '20px', borderRadius: '50%', border: '2px solid #d1d5db', display: 'inline-block' }} />
+                  )}
+                </div>
+                <div style={{ fontWeight: '800', fontSize: '1rem', color: active ? 'white' : 'var(--text-main)', marginBottom: '4px' }}>
+                  {lang === 'en' ? opt.labelEn : opt.labelHi}
+                </div>
+                <div style={{ fontSize: '0.78rem', color: active ? 'rgba(255,255,255,0.75)' : 'var(--text-muted)', lineHeight: 1.4 }}>
+                  {lang === 'en' ? opt.subEn : opt.subHi}
+                </div>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {/* ── Quick Actions Row ────────────────────────────────── */}
