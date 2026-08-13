@@ -1,26 +1,23 @@
 import { useLang } from '../../contexts/LangContext';
 import { useCart } from '../../contexts/CartContext';
-import Button from './Button';
 import { Plus, Minus } from 'lucide-react';
 
 export default function ProductCard({ product, onClick }) {
   const { lang, t } = useLang();
-  const { addToCart, cart } = useCart();
+  const { addToCart, nowCart, laterCart, orderType } = useCart();
 
   const name = lang === 'en' ? product.nameEn : product.nameHi;
   const unit = lang === 'en' ? product.unitEn : product.unitHi;
-  const inCart = cart.find(i => i.id === product.id);
+
+  const activeCart = orderType === 'now' ? nowCart : laterCart;
+  const inCart = activeCart.find(i => i.id === product.id);
 
   const handleAdd = (e) => {
     e.stopPropagation();
     addToCart({
-      id: product.id,
-      type: 'catalog',
-      nameEn: product.nameEn,
-      nameHi: product.nameHi,
-      price: product.price,
-      unitEn: product.unitEn,
-      unitHi: product.unitHi,
+      id: product.id, type: 'catalog',
+      nameEn: product.nameEn, nameHi: product.nameHi,
+      price: product.price, unitEn: product.unitEn, unitHi: product.unitHi,
       image: product.image
     });
   };
@@ -29,89 +26,86 @@ export default function ProductCard({ product, onClick }) {
     <div
       onClick={onClick}
       style={{
-        backgroundColor: 'var(--surface-color)',
+        backgroundColor: 'white',
         borderRadius: 'var(--radius-md)',
-        overflow: 'hidden',
-        boxShadow: 'var(--shadow-sm)',
         border: '1px solid var(--border-color)',
+        overflow: 'hidden',
+        cursor: 'pointer',
         display: 'flex',
         flexDirection: 'column',
-        cursor: 'pointer',
-        transition: 'box-shadow 0.2s',
+        transition: 'box-shadow 0.2s, transform 0.15s',
+        boxShadow: 'var(--shadow-sm)',
       }}
-      onMouseOver={e => e.currentTarget.style.boxShadow = 'var(--shadow-md)'}
-      onMouseOut={e => e.currentTarget.style.boxShadow = 'var(--shadow-sm)'}
+      onMouseOver={e => { e.currentTarget.style.boxShadow = 'var(--shadow-md)'; e.currentTarget.style.transform = 'translateY(-2px)'; }}
+      onMouseOut={e => { e.currentTarget.style.boxShadow = 'var(--shadow-sm)'; e.currentTarget.style.transform = 'none'; }}
     >
-      <div style={{ height: '150px', overflow: 'hidden', backgroundColor: '#f9fafb', position: 'relative' }}>
+      {/* Image */}
+      <div style={{ position: 'relative', height: '140px', backgroundColor: '#f9fafb', overflow: 'hidden' }}>
         <img
           src={product.image}
           alt={name}
-          style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+          style={{ width: '100%', height: '100%', objectFit: 'cover', transition: 'transform 0.3s' }}
           loading="lazy"
         />
+        {/* Out of stock overlay */}
         {!product.inStock && (
-          <div style={{
-            position: 'absolute', inset: 0,
-            backgroundColor: 'rgba(0,0,0,0.45)',
-            display: 'flex', alignItems: 'center', justifyContent: 'center'
-          }}>
-            <span style={{ color: 'white', fontWeight: '700', fontSize: '0.875rem', backgroundColor: 'rgba(0,0,0,0.6)', padding: '4px 10px', borderRadius: '4px' }}>
-              {lang === 'en' ? 'Out of Stock' : 'स्टॉक में नहीं'}
+          <div style={{ position: 'absolute', inset: 0, backgroundColor: 'rgba(0,0,0,0.50)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <span style={{ backgroundColor: 'rgba(0,0,0,0.7)', color: 'white', padding: '4px 10px', borderRadius: '4px', fontSize: '0.75rem', fontWeight: '700' }}>
+              {lang === 'en' ? 'Out of Stock' : 'स्टॉक नहीं'}
             </span>
           </div>
         )}
-        {product.minOrder > 1 && (
-          <div style={{ position: 'absolute', top: '8px', left: '8px', backgroundColor: 'white', padding: '2px 8px', borderRadius: '4px', fontSize: '0.7rem', fontWeight: '600', color: 'var(--text-muted)', boxShadow: 'var(--shadow-sm)' }}>
-            Min: {product.minOrder} {unit}
+        {/* Min order badge */}
+        {product.minOrder > 1 && product.inStock && (
+          <div style={{ position: 'absolute', top: '8px', left: '8px', backgroundColor: 'white', padding: '2px 7px', borderRadius: '4px', fontSize: '0.65rem', fontWeight: '700', color: 'var(--text-muted)', boxShadow: 'var(--shadow-sm)' }}>
+            Min {product.minOrder}
+          </div>
+        )}
+        {/* Brand badge */}
+        {product.brand && product.brand !== 'Generic' && (
+          <div style={{ position: 'absolute', top: '8px', right: '8px', backgroundColor: 'rgba(249,115,22,0.92)', padding: '2px 7px', borderRadius: '4px', fontSize: '0.62rem', fontWeight: '700', color: 'white' }}>
+            {product.brand}
           </div>
         )}
       </div>
-      <div style={{ padding: '12px', display: 'flex', flexDirection: 'column', flex: 1, gap: '6px' }}>
-        <h3 style={{
-          fontSize: '0.95rem',
-          fontWeight: '600',
-          color: 'var(--text-main)',
-          display: '-webkit-box',
-          WebkitLineClamp: 2,
-          WebkitBoxOrient: 'vertical',
-          overflow: 'hidden',
-        }}>
+
+      {/* Content */}
+      <div style={{ padding: '10px 10px 12px', display: 'flex', flexDirection: 'column', flex: 1, gap: '4px' }}>
+        <h3 style={{ fontSize: '0.875rem', fontWeight: '600', color: 'var(--text-main)', lineHeight: 1.35, margin: 0 }}
+          className="truncate-2">
           {name}
         </h3>
-        <p style={{ color: 'var(--text-main)', fontWeight: '700', fontSize: '1rem', margin: 0 }}>
-          ₹{product.price.toLocaleString('en-IN')}
-          <span style={{ color: 'var(--text-muted)', fontWeight: '400', fontSize: '0.8rem' }}>
-            {' '}/ {unit}
-          </span>
-        </p>
 
+        <div style={{ display: 'flex', alignItems: 'baseline', gap: '4px', marginTop: '2px' }}>
+          <span style={{ fontWeight: '800', fontSize: '1rem', color: 'var(--text-main)' }}>
+            ₹{product.price.toLocaleString('en-IN')}
+          </span>
+          <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: '400' }}>/ {unit}</span>
+        </div>
+
+        {/* Add to Cart */}
         <div style={{ marginTop: 'auto', paddingTop: '8px' }} onClick={e => e.stopPropagation()}>
           {inCart ? (
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', backgroundColor: '#f3f4f6', borderRadius: 'var(--radius-full)', padding: '4px 8px' }}>
-              <button onClick={e => { e.stopPropagation(); }}>
-                <Minus size={16} color="var(--text-main)" />
-              </button>
-              <span style={{ fontWeight: '700', fontSize: '0.95rem' }}>{inCart.qty} {lang === 'en' ? 'in cart' : 'कार्ट में'}</span>
-              <button onClick={handleAdd}>
-                <Plus size={16} color="var(--text-main)" />
-              </button>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', backgroundColor: 'var(--accent-light)', border: '1.5px solid var(--accent-color)', borderRadius: 'var(--radius-sm)', padding: '2px 4px' }}>
+              <button style={{ padding: '4px 8px', color: 'var(--accent-color)', fontWeight: '800', fontSize: '1rem' }}>−</button>
+              <span style={{ fontWeight: '700', fontSize: '0.9rem', color: 'var(--accent-color)' }}>{inCart.qty}</span>
+              <button onClick={handleAdd} style={{ padding: '4px 8px', color: 'var(--accent-color)', fontWeight: '800', fontSize: '1rem' }}>+</button>
             </div>
           ) : (
             <button
               onClick={handleAdd}
               disabled={!product.inStock}
               style={{
-                width: '100%',
-                padding: '8px',
-                border: '1px solid var(--primary-color)',
+                width: '100%', padding: '8px',
+                backgroundColor: product.inStock ? 'var(--accent-color)' : 'var(--border-color)',
+                color: product.inStock ? 'white' : 'var(--text-muted)',
                 borderRadius: 'var(--radius-sm)',
-                fontWeight: '600',
-                fontSize: '0.875rem',
-                color: product.inStock ? 'var(--primary-color)' : 'var(--text-muted)',
-                borderColor: product.inStock ? 'var(--primary-color)' : 'var(--border-color)',
+                fontWeight: '700', fontSize: '0.82rem',
                 cursor: product.inStock ? 'pointer' : 'not-allowed',
-                backgroundColor: 'transparent'
+                transition: 'background 0.15s',
               }}
+              onMouseOver={e => { if (product.inStock) e.currentTarget.style.background = 'var(--accent-hover)'; }}
+              onMouseOut={e => { if (product.inStock) e.currentTarget.style.background = 'var(--accent-color)'; }}
             >
               {product.inStock ? `+ ${t('add')}` : (lang === 'en' ? 'Unavailable' : 'अनुपलब्ध')}
             </button>

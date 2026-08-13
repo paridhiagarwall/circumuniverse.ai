@@ -1,71 +1,88 @@
-export default function Button({ 
-  children, 
-  variant = 'primary', 
-  fullWidth = false, 
-  onClick, 
+export default function Button({
+  children,
+  variant = 'primary',
+  fullWidth = false,
+  onClick,
   disabled,
   style = {},
-  size = 'md', // sm, md, lg
+  size = 'md',
+  type = 'button',
   icon: Icon
 }) {
-  const getBackgroundColor = () => {
-    if (disabled) return 'var(--border-color)';
-    switch (variant) {
-      case 'primary': return 'var(--primary-color)';
-      case 'secondary': return 'var(--secondary-color)';
-      case 'outline': return 'transparent';
-      case 'danger': return 'var(--danger-color)';
-      case 'ghost': return 'transparent';
-      default: return 'var(--primary-color)';
+  const base = {
+    display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px',
+    fontFamily: 'inherit', fontWeight: '700', cursor: disabled ? 'not-allowed' : 'pointer',
+    border: 'none', transition: 'all 0.18s ease',
+    width: fullWidth ? '100%' : 'auto',
+    opacity: disabled ? 0.6 : 1,
+    lineHeight: 1.2,
+  };
+
+  const sizes = {
+    sm: { padding: '8px 16px', fontSize: '0.85rem', borderRadius: '8px' },
+    md: { padding: '11px 20px', fontSize: '0.95rem', borderRadius: '10px' },
+    lg: { padding: '14px 24px', fontSize: '1.05rem', borderRadius: '12px' },
+  };
+
+  const variants = {
+    primary: {
+      backgroundColor: 'var(--primary-color)',
+      color: 'white',
+      boxShadow: '0 2px 8px rgba(26,26,46,0.25)',
+    },
+    accent: {
+      backgroundColor: 'var(--accent-color)',
+      color: 'white',
+      boxShadow: '0 2px 8px rgba(249,115,22,0.3)',
+    },
+    outline: {
+      backgroundColor: 'transparent',
+      color: 'var(--primary-color)',
+      border: '2px solid var(--primary-color)',
+    },
+    'outline-accent': {
+      backgroundColor: 'transparent',
+      color: 'var(--accent-color)',
+      border: '2px solid var(--accent-color)',
+    },
+    ghost: {
+      backgroundColor: 'transparent',
+      color: 'var(--primary-color)',
+    },
+    danger: {
+      backgroundColor: 'var(--danger-color)',
+      color: 'white',
+    },
+    secondary: {
+      backgroundColor: '#f3f4f6',
+      color: 'var(--text-main)',
     }
   };
 
-  const getTextColor = () => {
-    if (disabled) return 'var(--text-muted)';
-    switch (variant) {
-      case 'outline': return 'var(--primary-color)';
-      case 'ghost': return 'var(--primary-color)';
-      default: return 'white';
-    }
-  };
+  const v = variants[variant] || variants.primary;
+  const s = sizes[size] || sizes.md;
 
-  const getBorder = () => {
-    if (variant === 'outline') return '2px solid var(--primary-color)';
-    return 'none';
-  };
+  const combinedStyle = { ...base, ...s, ...v, ...style };
 
-  const getPadding = () => {
-    switch (size) {
-      case 'lg': return '16px 24px';
-      case 'sm': return '8px 16px';
-      default: return '12px 20px';
-    }
+  const hover = {
+    primary: { backgroundColor: 'var(--primary-hover)' },
+    accent: { backgroundColor: 'var(--accent-hover)' },
+    outline: { backgroundColor: 'var(--primary-color)', color: 'white' },
+    'outline-accent': { backgroundColor: 'var(--accent-light)' },
+    ghost: { backgroundColor: '#f3f4f6' },
+    secondary: { backgroundColor: '#e5e7eb' },
   };
 
   return (
     <button
+      type={type}
       onClick={onClick}
       disabled={disabled}
-      style={{
-        backgroundColor: getBackgroundColor(),
-        color: getTextColor(),
-        border: getBorder(),
-        padding: getPadding(),
-        borderRadius: 'var(--radius-md)',
-        fontWeight: 'bold',
-        fontSize: size === 'lg' ? '1.125rem' : '1rem',
-        width: fullWidth ? '100%' : 'auto',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: '8px',
-        transition: 'all 0.2s ease',
-        opacity: disabled ? 0.7 : 1,
-        boxShadow: variant === 'primary' || variant === 'secondary' ? 'var(--shadow-sm)' : 'none',
-        ...style
-      }}
+      style={combinedStyle}
+      onMouseOver={e => { if (!disabled && hover[variant]) Object.assign(e.currentTarget.style, hover[variant]); }}
+      onMouseOut={e => { if (!disabled) Object.assign(e.currentTarget.style, v); }}
     >
-      {Icon && <Icon size={20} />}
+      {Icon && <Icon size={size === 'lg' ? 20 : 17} />}
       {children}
     </button>
   );

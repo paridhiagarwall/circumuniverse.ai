@@ -3,290 +3,228 @@ import { useNavigate } from 'react-router-dom';
 import { useLang } from '../contexts/LangContext';
 import { useCart } from '../contexts/CartContext';
 import { categories, products } from '../data/demo';
-import { Search, ChevronRight, PlusCircle, Package, Zap, Clock, Star } from 'lucide-react';
+import { Search, ChevronRight, PlusCircle, Package, Zap, Clock, X, ArrowRight } from 'lucide-react';
 import ProductCard from '../components/ui/ProductCard';
+
+const CATEGORY_COLORS = [
+  { bg: '#fff7ed', border: '#fed7aa', icon: '🌾' },
+  { bg: '#f0fdf4', border: '#bbf7d0', icon: '🔩' },
+  { bg: '#eff6ff', border: '#bfdbfe', icon: '🚜' },
+  { bg: '#fdf4ff', border: '#e9d5ff', icon: '🏗️' },
+  { bg: '#fffbeb', border: '#fde68a', icon: '⚡' },
+  { bg: '#f0fdfa', border: '#99f6e4', icon: '🔧' },
+];
 
 export default function Home() {
   const { lang, t } = useLang();
   const navigate = useNavigate();
-  const { cartCount } = useCart();
+  const { orderType, setOrderType } = useCart();
 
   const [expandedCategory, setExpandedCategory] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState([]);
 
-  const toggleCategory = (id) => {
-    setExpandedCategory(prev => prev === id ? null : id);
-  };
-
   const handleSearch = (e) => {
     const q = e.target.value;
     setSearchQuery(q);
     if (q.trim().length > 1) {
-      const results = products.filter(p =>
-        p.nameEn.toLowerCase().includes(q.toLowerCase()) ||
-        p.nameHi.includes(q)
-      );
-      setSearchResults(results);
+      setSearchResults(products.filter(p =>
+        p.nameEn.toLowerCase().includes(q.toLowerCase()) || p.nameHi.includes(q)
+      ));
     } else {
       setSearchResults([]);
     }
   };
 
-  const featuredProducts = products.filter(p => p.inStock).slice(0, 4);
+  const featuredProducts = products.filter(p => p.inStock).slice(0, 6);
 
   return (
     <div className="animate-fade-in" style={{ paddingBottom: '64px' }}>
 
-      {/* Hero */}
+      {/* ── Hero Banner ─────────────────────────────────────── */}
       <div style={{
-        background: 'linear-gradient(135deg, #0f172a 0%, #1e293b 100%)',
-        color: 'white',
-        padding: '48px 24px 40px',
-        borderRadius: 'var(--radius-lg)',
-        marginBottom: '32px',
+        background: 'linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 60%, #0f3460 100%)',
+        borderRadius: 'var(--radius-xl)',
+        padding: '36px 28px',
+        marginBottom: '24px',
         position: 'relative',
-        overflow: 'hidden'
+        overflow: 'hidden',
       }}>
-        <div style={{ position: 'relative', zIndex: 1, maxWidth: '600px' }}>
-          <div style={{ 
-            display: 'inline-block',
-            backgroundColor: 'rgba(255,255,255,0.1)', 
-            padding: '4px 12px', 
-            borderRadius: 'var(--radius-full)', 
-            fontSize: '0.75rem', 
-            fontWeight: '600',
-            marginBottom: '16px',
-            letterSpacing: '0.05em'
-          }}>
-            {lang === 'en' ? '🇮🇳 INDIA\'S B2B SOURCING PLATFORM' : '🇮🇳 भारत का B2B सोर्सिंग प्लेटफ़ॉर्म'}
+        {/* Decorative circles */}
+        <div style={{ position: 'absolute', top: '-40px', right: '-40px', width: '200px', height: '200px', borderRadius: '50%', background: 'rgba(249,115,22,0.12)', pointerEvents: 'none' }} />
+        <div style={{ position: 'absolute', bottom: '-60px', right: '60px', width: '150px', height: '150px', borderRadius: '50%', background: 'rgba(249,115,22,0.07)', pointerEvents: 'none' }} />
+
+        <div style={{ position: 'relative', zIndex: 1, maxWidth: '560px' }}>
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', backgroundColor: 'rgba(249,115,22,0.2)', border: '1px solid rgba(249,115,22,0.4)', padding: '4px 12px', borderRadius: 'var(--radius-full)', marginBottom: '14px' }}>
+            <span style={{ width: '6px', height: '6px', backgroundColor: 'var(--accent-color)', borderRadius: '50%', display: 'inline-block' }} />
+            <span style={{ fontSize: '0.72rem', fontWeight: '700', color: 'var(--accent-color)', letterSpacing: '0.06em' }}>
+              {lang === 'en' ? '🇮🇳 INDIA\'S B2B SOURCING PLATFORM' : '🇮🇳 भारत का B2B सोर्सिंग प्लेटफ़ॉर्म'}
+            </span>
           </div>
-          <h1 style={{ fontSize: '2rem', marginBottom: '12px', lineHeight: '1.2' }}>
+          <h1 style={{ color: 'white', fontSize: 'clamp(1.4rem, 4vw, 2rem)', marginBottom: '10px', lineHeight: 1.2 }}>
             {lang === 'en' ? 'Everything Your Business Needs, Sourced Directly' : 'आपके व्यवसाय की हर ज़रूरत, सीधे मंगाएं'}
           </h1>
-          <p style={{ opacity: 0.75, fontSize: '1rem', marginBottom: '24px', maxWidth: '480px' }}>
-            {lang === 'en' 
-              ? 'Order from catalogue or tell us what you need — we source it for you at the best price.' 
-              : 'कैटलॉग से ऑर्डर करें या बताएं क्या चाहिए — हम आपको सबसे अच्छे दाम पर दिलाते हैं।'}
+          <p style={{ color: 'rgba(255,255,255,0.65)', fontSize: '0.95rem', marginBottom: '24px', maxWidth: '440px', lineHeight: 1.7 }}>
+            {lang === 'en'
+              ? 'Order from our catalogue or tell us what you need — we source it at the best price.'
+              : 'कैटलॉग से ऑर्डर करें या बताएं क्या चाहिए — हम सबसे अच्छे दाम पर दिलाते हैं।'}
           </p>
-          <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
-            <button
-              onClick={() => navigate('/catalogue')}
-              style={{
-                backgroundColor: 'white',
-                color: '#0f172a',
-                padding: '12px 24px',
-                borderRadius: 'var(--radius-full)',
-                fontWeight: '700',
-                display: 'flex', alignItems: 'center', gap: '8px',
-                cursor: 'pointer', border: 'none'
-              }}
-            >
-              <Package size={18} />
-              {lang === 'en' ? 'Browse Catalogue' : 'कैटलॉग देखें'}
+          <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+            <button onClick={() => navigate('/catalogue')} style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '11px 22px', backgroundColor: 'var(--accent-color)', color: 'white', borderRadius: 'var(--radius-md)', fontWeight: '700', fontSize: '0.95rem', transition: 'background 0.2s, transform 0.15s' }}
+              onMouseOver={e => { e.currentTarget.style.background = 'var(--accent-hover)'; e.currentTarget.style.transform = 'translateY(-1px)'; }}
+              onMouseOut={e => { e.currentTarget.style.background = 'var(--accent-color)'; e.currentTarget.style.transform = 'none'; }}>
+              <Package size={17} /> {lang === 'en' ? 'Browse Catalogue' : 'कैटलॉग देखें'}
             </button>
-            <button
-              onClick={() => navigate('/add-requirement')}
-              style={{
-                backgroundColor: 'rgba(255,255,255,0.15)',
-                color: 'white',
-                padding: '12px 24px',
-                borderRadius: 'var(--radius-full)',
-                fontWeight: '700',
-                display: 'flex', alignItems: 'center', gap: '8px',
-                cursor: 'pointer', border: '1px solid rgba(255,255,255,0.3)'
-              }}
-            >
-              <PlusCircle size={18} />
-              {lang === 'en' ? 'Custom Requirement' : 'अपनी ज़रूरत बताएं'}
+            <button onClick={() => navigate('/add-requirement')} style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '11px 22px', backgroundColor: 'rgba(255,255,255,0.12)', color: 'white', borderRadius: 'var(--radius-md)', fontWeight: '700', fontSize: '0.95rem', border: '1px solid rgba(255,255,255,0.25)', transition: 'background 0.2s' }}
+              onMouseOver={e => e.currentTarget.style.background = 'rgba(255,255,255,0.2)'}
+              onMouseOut={e => e.currentTarget.style.background = 'rgba(255,255,255,0.12)'}>
+              <PlusCircle size={17} /> {lang === 'en' ? 'Custom Request' : 'अपनी ज़रूरत बताएं'}
             </button>
           </div>
         </div>
       </div>
 
-      {/* Search Bar */}
-      <div style={{ position: 'relative', marginBottom: '32px' }}>
-        <div style={{ 
-          backgroundColor: 'white', 
-          padding: '14px 16px', 
-          borderRadius: 'var(--radius-full)',
-          display: 'flex',
-          alignItems: 'center',
-          gap: '12px',
-          boxShadow: 'var(--shadow-md)',
-          border: '1px solid var(--border-color)',
-        }}>
-          <Search size={20} color="var(--text-muted)" />
+      {/* ── Search Bar ──────────────────────────────────────── */}
+      <div style={{ position: 'relative', marginBottom: '28px' }}>
+        <div className="search-bar">
+          <Search size={19} color="var(--accent-color)" />
           <input
             type="text"
             placeholder={t('search')}
             value={searchQuery}
             onChange={handleSearch}
-            style={{ border: 'none', outline: 'none', width: '100%', fontSize: '1rem', background: 'transparent' }}
+            style={{ border: 'none', outline: 'none', width: '100%', fontSize: '0.95rem', background: 'transparent', color: 'var(--text-main)' }}
           />
+          {searchQuery && (
+            <button onClick={() => { setSearchQuery(''); setSearchResults([]); }}>
+              <X size={16} color="var(--text-muted)" />
+            </button>
+          )}
         </div>
         {searchResults.length > 0 && (
-          <div style={{
-            position: 'absolute', top: '56px', left: 0, right: 0,
-            backgroundColor: 'white', border: '1px solid var(--border-color)',
-            borderRadius: 'var(--radius-md)', boxShadow: 'var(--shadow-lg)',
-            zIndex: 20, overflow: 'hidden'
-          }}>
-            {searchResults.map(p => (
-              <div
-                key={p.id}
-                onClick={() => { setSearchQuery(''); setSearchResults([]); navigate(`/product/${p.id}`); }}
-                style={{ padding: '14px 16px', cursor: 'pointer', borderBottom: '1px solid var(--border-color)', display: 'flex', alignItems: 'center', gap: '12px' }}
-                onMouseOver={e => e.currentTarget.style.backgroundColor = '#f9fafb'}
-                onMouseOut={e => e.currentTarget.style.backgroundColor = 'white'}
-              >
-                <img src={p.image} alt="" style={{ width: '40px', height: '40px', objectFit: 'cover', borderRadius: 'var(--radius-sm)' }} />
+          <div style={{ position: 'absolute', top: 'calc(100% + 8px)', left: 0, right: 0, backgroundColor: 'white', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-md)', boxShadow: 'var(--shadow-lg)', zIndex: 50, overflow: 'hidden' }}>
+            {searchResults.slice(0, 5).map(p => (
+              <button key={p.id} onClick={() => { setSearchQuery(''); setSearchResults([]); navigate(`/product/${p.id}`); }}
+                style={{ width: '100%', display: 'flex', alignItems: 'center', gap: '12px', padding: '12px 16px', borderBottom: '1px solid var(--border-subtle)', backgroundColor: 'transparent', textAlign: 'left', transition: 'background 0.15s' }}
+                onMouseOver={e => e.currentTarget.style.backgroundColor = '#fafafa'}
+                onMouseOut={e => e.currentTarget.style.backgroundColor = 'transparent'}>
+                <img src={p.image} alt="" style={{ width: '40px', height: '40px', borderRadius: 'var(--radius-sm)', objectFit: 'cover' }} />
                 <div>
-                  <p style={{ fontWeight: '500', color: 'var(--text-main)', margin: 0 }}>{lang === 'en' ? p.nameEn : p.nameHi}</p>
-                  <p style={{ fontSize: '0.875rem', margin: 0 }}>₹{p.price} / {lang === 'en' ? p.unitEn : p.unitHi}</p>
+                  <p style={{ margin: 0, fontWeight: '600', color: 'var(--text-main)', fontSize: '0.9rem' }}>{lang === 'en' ? p.nameEn : p.nameHi}</p>
+                  <p style={{ margin: 0, fontSize: '0.8rem' }}>₹{p.price.toLocaleString('en-IN')} / {lang === 'en' ? p.unitEn : p.unitHi}</p>
                 </div>
-              </div>
+                <ChevronRight size={14} color="var(--text-muted)" style={{ marginLeft: 'auto', flexShrink: 0 }} />
+              </button>
             ))}
           </div>
         )}
       </div>
 
-      {/* Quick Action Tiles */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '40px' }}>
-        <div
-          onClick={() => { navigate('/catalogue'); }}
-          style={{ backgroundColor: '#f0f9ff', border: '1px solid #bae6fd', padding: '20px 16px', borderRadius: 'var(--radius-md)', cursor: 'pointer' }}
-        >
-          <Zap size={28} color="#0284c7" style={{ marginBottom: '8px' }} />
-          <h3 style={{ fontSize: '1rem', color: '#0f172a', marginBottom: '4px' }}>{lang === 'en' ? 'Order Now' : 'अभी ऑर्डर करें'}</h3>
-          <p style={{ fontSize: '0.875rem' }}>{lang === 'en' ? 'Immediate dispatch' : 'तुरंत भेजें'}</p>
-        </div>
-        <div
-          onClick={() => { navigate('/catalogue'); }}
-          style={{ backgroundColor: '#fafafa', border: '1px solid #e5e7eb', padding: '20px 16px', borderRadius: 'var(--radius-md)', cursor: 'pointer' }}
-        >
-          <Clock size={28} color="#6b7280" style={{ marginBottom: '8px' }} />
-          <h3 style={{ fontSize: '1rem', color: '#0f172a', marginBottom: '4px' }}>{lang === 'en' ? 'Order for Later' : 'बाद के लिए ऑर्डर'}</h3>
-          <p style={{ fontSize: '0.875rem' }}>{lang === 'en' ? 'Schedule delivery' : 'डिलीवरी शेड्यूल करें'}</p>
-        </div>
-        <div
-          onClick={() => navigate('/add-requirement')}
-          style={{ backgroundColor: '#fffbeb', border: '1px solid #fde68a', padding: '20px 16px', borderRadius: 'var(--radius-md)', cursor: 'pointer' }}
-        >
-          <PlusCircle size={28} color="#d97706" style={{ marginBottom: '8px' }} />
-          <h3 style={{ fontSize: '1rem', color: '#0f172a', marginBottom: '4px' }}>{t('customRequirement')}</h3>
-          <p style={{ fontSize: '0.875rem' }}>{lang === 'en' ? 'Not in catalogue?' : 'कैटलॉग में नहीं?'}</p>
-        </div>
-        <div
-          onClick={() => navigate('/orders')}
-          style={{ backgroundColor: '#f0fdf4', border: '1px solid #bbf7d0', padding: '20px 16px', borderRadius: 'var(--radius-md)', cursor: 'pointer' }}
-        >
-          <Star size={28} color="#16a34a" style={{ marginBottom: '8px' }} />
-          <h3 style={{ fontSize: '1rem', color: '#0f172a', marginBottom: '4px' }}>{lang === 'en' ? 'My Orders' : 'मेरे ऑर्डर'}</h3>
-          <p style={{ fontSize: '0.875rem' }}>{lang === 'en' ? 'Track & manage' : 'ट्रैक करें'}</p>
-        </div>
+      {/* ── Order Intent Toggle ──────────────────────────────── */}
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', marginBottom: '28px' }}>
+        {[
+          { v: 'now', icon: '⚡', labelEn: 'Order Now', labelHi: 'अभी ऑर्डर', subEn: 'Immediate dispatch', subHi: 'तुरंत भेजें', activeColor: '#f97316', activeBg: '#fff7ed', activeBorder: '#fed7aa' },
+          { v: 'later', icon: '🕐', labelEn: 'Order for Later', labelHi: 'बाद के लिए', subEn: 'Schedule delivery', subHi: 'डिलीवरी शेड्यूल', activeColor: '#0f3460', activeBg: '#eff6ff', activeBorder: '#bfdbfe' },
+        ].map(opt => {
+          const active = orderType === opt.v;
+          return (
+            <button key={opt.v} onClick={() => { setOrderType(opt.v); navigate('/catalogue'); }}
+              style={{
+                padding: '16px', borderRadius: 'var(--radius-md)', textAlign: 'left', cursor: 'pointer',
+                border: `2px solid ${active ? opt.activeBorder : 'var(--border-color)'}`,
+                backgroundColor: active ? opt.activeBg : 'white',
+                boxShadow: active ? 'var(--shadow-sm)' : 'none',
+                transition: 'all 0.2s'
+              }}>
+              <div style={{ fontSize: '1.75rem', marginBottom: '8px', lineHeight: 1 }}>{opt.icon}</div>
+              <div style={{ fontWeight: '700', fontSize: '0.95rem', color: active ? opt.activeColor : 'var(--text-main)', marginBottom: '2px' }}>
+                {lang === 'en' ? opt.labelEn : opt.labelHi}
+              </div>
+              <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
+                {lang === 'en' ? opt.subEn : opt.subHi}
+              </div>
+            </button>
+          );
+        })}
       </div>
 
-      {/* Categories */}
-      <div style={{ marginBottom: '40px' }}>
+      {/* ── Quick Actions Row ────────────────────────────────── */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '10px', marginBottom: '32px' }}>
+        {[
+          { icon: '📋', labelEn: 'Custom Request', labelHi: 'ज़रूरत बताएं', path: '/add-requirement', bg: '#fffbeb', color: '#92400e' },
+          { icon: '📦', labelEn: 'My Orders', labelHi: 'मेरे ऑर्डर', path: '/orders', bg: '#f0fdf4', color: '#15803d' },
+          { icon: '📊', labelEn: 'Dashboard', labelHi: 'डैशबोर्ड', path: '/analytics', bg: '#eff6ff', color: '#1d4ed8' },
+          { icon: '❓', labelEn: 'Help', labelHi: 'सहायता', path: '/help', bg: '#fdf4ff', color: '#7c3aed' },
+        ].map(a => (
+          <button key={a.path} onClick={() => navigate(a.path)}
+            style={{ backgroundColor: a.bg, borderRadius: 'var(--radius-md)', padding: '14px 8px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '6px', border: 'none', cursor: 'pointer', transition: 'transform 0.15s, box-shadow 0.15s' }}
+            onMouseOver={e => { e.currentTarget.style.transform = 'translateY(-2px)'; e.currentTarget.style.boxShadow = 'var(--shadow-sm)'; }}
+            onMouseOut={e => { e.currentTarget.style.transform = 'none'; e.currentTarget.style.boxShadow = 'none'; }}>
+            <span style={{ fontSize: '1.5rem', lineHeight: 1 }}>{a.icon}</span>
+            <span style={{ fontSize: '0.72rem', fontWeight: '700', color: a.color, textAlign: 'center', lineHeight: 1.3 }}>
+              {lang === 'en' ? a.labelEn : a.labelHi}
+            </span>
+          </button>
+        ))}
+      </div>
+
+      {/* ── Browse Categories ────────────────────────────────── */}
+      <div style={{ marginBottom: '36px' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-          <h2>{t('categories')}</h2>
-          <button onClick={() => navigate('/catalogue')} style={{ color: 'var(--text-muted)', fontSize: '0.875rem', display: 'flex', alignItems: 'center', gap: '4px' }}>
-            {lang === 'en' ? 'View all' : 'सभी देखें'} <ChevronRight size={16} />
+          <h2 style={{ fontSize: '1.2rem' }}>{t('categories')}</h2>
+          <button onClick={() => navigate('/catalogue')} style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '0.82rem', fontWeight: '700', color: 'var(--accent-color)' }}>
+            {lang === 'en' ? 'View all' : 'सभी देखें'} <ArrowRight size={14} />
           </button>
         </div>
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-          {categories.map(cat => (
-            <div
-              key={cat.id}
-              style={{
-                backgroundColor: 'var(--surface-color)',
-                border: '1px solid var(--border-color)',
-                borderRadius: 'var(--radius-md)',
-                overflow: 'hidden'
-              }}
-            >
-              <div
-                onClick={() => toggleCategory(cat.id)}
-                style={{
-                  padding: '16px 20px',
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  cursor: 'pointer',
-                  backgroundColor: expandedCategory === cat.id ? '#f9fafb' : 'white',
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                  <span style={{ fontSize: '1.5rem' }}>{cat.icon}</span>
-                  <span style={{ fontSize: '1.1rem', fontWeight: '600' }}>
-                    {lang === 'en' ? cat.nameEn : cat.nameHi}
-                  </span>
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <span style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>
-                    {cat.subcategories.length} {lang === 'en' ? 'sub' : 'उप'}
-                  </span>
-                  <ChevronRight
-                    size={20}
-                    color="var(--text-muted)"
-                    style={{
-                      transform: expandedCategory === cat.id ? 'rotate(90deg)' : 'rotate(0deg)',
-                      transition: 'transform 0.25s ease'
-                    }}
-                  />
-                </div>
-              </div>
-
-              {expandedCategory === cat.id && (
-                <div style={{ borderTop: '1px solid var(--border-color)', backgroundColor: '#f9fafb', padding: '12px 16px' }}>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(160px, 1fr))', gap: '8px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '10px' }}>
+          {categories.map((cat, i) => {
+            const colors = CATEGORY_COLORS[i % CATEGORY_COLORS.length];
+            const isExpanded = expandedCategory === cat.id;
+            return (
+              <div key={cat.id} style={{ borderRadius: 'var(--radius-md)', overflow: 'hidden', border: `1.5px solid ${isExpanded ? colors.border : 'var(--border-color)'}`, backgroundColor: isExpanded ? colors.bg : 'white', transition: 'border-color 0.2s, background 0.2s' }}>
+                <button onClick={() => setExpandedCategory(isExpanded ? null : cat.id)}
+                  style={{ width: '100%', padding: '14px 16px', display: 'flex', alignItems: 'center', gap: '10px', backgroundColor: 'transparent' }}>
+                  <span style={{ fontSize: '1.5rem', lineHeight: 1 }}>{cat.icon}</span>
+                  <div style={{ flex: 1, textAlign: 'left' }}>
+                    <div style={{ fontWeight: '700', fontSize: '0.9rem', color: 'var(--text-main)' }}>
+                      {lang === 'en' ? cat.nameEn : cat.nameHi}
+                    </div>
+                    <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
+                      {cat.subcategories.length} {lang === 'en' ? 'subcategories' : 'उपश्रेणी'}
+                    </div>
+                  </div>
+                  <ChevronRight size={16} color="var(--text-muted)" style={{ transform: isExpanded ? 'rotate(90deg)' : 'none', transition: 'transform 0.2s', flexShrink: 0 }} />
+                </button>
+                {isExpanded && (
+                  <div style={{ borderTop: `1px solid ${colors.border}`, padding: '10px 12px', display: 'flex', flexWrap: 'wrap', gap: '7px' }}>
                     {cat.subcategories.map(sub => (
-                      <button
-                        key={sub.id}
-                        onClick={() => navigate(`/catalogue?cat=${cat.id}&sub=${sub.id}`)}
-                        style={{
-                          backgroundColor: 'white',
-                          border: '1px solid var(--border-color)',
-                          padding: '10px 14px',
-                          borderRadius: 'var(--radius-sm)',
-                          cursor: 'pointer',
-                          fontWeight: '500',
-                          textAlign: 'left',
-                          fontSize: '0.9rem',
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '6px'
-                        }}
-                      >
-                        <ChevronRight size={14} color="var(--text-muted)" />
+                      <button key={sub.id} onClick={() => navigate(`/catalogue?cat=${cat.id}&sub=${sub.id}`)}
+                        style={{ padding: '5px 12px', backgroundColor: 'white', border: `1px solid ${colors.border}`, borderRadius: 'var(--radius-full)', fontSize: '0.78rem', fontWeight: '600', color: 'var(--text-main)', cursor: 'pointer', transition: 'background 0.15s' }}
+                        onMouseOver={e => e.currentTarget.style.backgroundColor = colors.bg}
+                        onMouseOut={e => e.currentTarget.style.backgroundColor = 'white'}>
                         {lang === 'en' ? sub.nameEn : sub.nameHi}
                       </button>
                     ))}
                   </div>
-                </div>
-              )}
-            </div>
-          ))}
+                )}
+              </div>
+            );
+          })}
         </div>
       </div>
 
-      {/* Popular Products */}
+      {/* ── Featured Products ────────────────────────────────── */}
       <div>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-          <h2>{t('popularProducts')}</h2>
-          <button onClick={() => navigate('/catalogue')} style={{ color: 'var(--text-muted)', fontSize: '0.875rem', display: 'flex', alignItems: 'center', gap: '4px' }}>
-            {lang === 'en' ? 'View all' : 'सभी देखें'} <ChevronRight size={16} />
+          <h2 style={{ fontSize: '1.2rem' }}>{t('popularProducts')}</h2>
+          <button onClick={() => navigate('/catalogue')} style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '0.82rem', fontWeight: '700', color: 'var(--accent-color)' }}>
+            {lang === 'en' ? 'View all' : 'सभी देखें'} <ArrowRight size={14} />
           </button>
         </div>
         <div className="grid-cols-responsive">
           {featuredProducts.map(product => (
-            <ProductCard
-              key={product.id}
-              product={product}
-              onClick={() => navigate(`/product/${product.id}`)}
-            />
+            <ProductCard key={product.id} product={product} onClick={() => navigate(`/product/${product.id}`)} />
           ))}
         </div>
       </div>

@@ -1,8 +1,8 @@
+import { useState } from 'react';
 import { useLang } from '../../contexts/LangContext';
 import { useCart } from '../../contexts/CartContext';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { ShoppingCart, Menu, Globe, ChevronLeft, User } from 'lucide-react';
-import { useState } from 'react';
+import { ShoppingCart, Menu, Globe, User, X, BarChart2, Package, HelpCircle, Home } from 'lucide-react';
 
 export default function TopBar() {
   const { lang, toggleLang, t } = useLang();
@@ -11,161 +11,230 @@ export default function TopBar() {
   const location = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  const isHome = location.pathname === '/';
-
   const navLinks = [
-    { path: '/', label: t('home') },
-    { path: '/catalogue', label: t('catalogue') },
-    { path: '/analytics', label: lang === 'en' ? 'Dashboard' : 'डैशबोर्ड' },
-    { path: '/orders', label: t('orders') },
-    { path: '/help', label: t('help') }
+    { path: '/', label: t('home'), icon: Home },
+    { path: '/catalogue', label: t('catalogue'), icon: Package },
+    { path: '/analytics', label: lang === 'en' ? 'Dashboard' : 'डैशबोर्ड', icon: BarChart2 },
+    { path: '/orders', label: t('orders'), icon: Package },
+    { path: '/help', label: t('help'), icon: HelpCircle },
   ];
+
+  const isActive = (path) => location.pathname === path;
 
   return (
     <>
       <header style={{
-        position: 'fixed',
-        top: 0,
-        left: 0,
-        right: 0,
-        height: '70px',
-        backgroundColor: 'var(--surface-color)',
-        borderBottom: '1px solid var(--border-color)',
+        position: 'fixed', top: 0, left: 0, right: 0,
+        height: 'var(--topbar-height)',
+        backgroundColor: 'var(--topbar-bg)',
+        zIndex: 100,
         display: 'flex',
         alignItems: 'center',
-        justifyContent: 'center',
-        zIndex: 50,
+        boxShadow: '0 1px 0 rgba(255,255,255,0.06)',
       }}>
-        <div style={{ 
-          width: '100%', 
-          maxWidth: 'var(--max-width)', 
-          padding: '0 16px',
-          display: 'flex',
-          alignItems: 'center',
+        <div style={{
+          width: '100%', maxWidth: 'var(--max-width)',
+          margin: '0 auto', padding: '0 16px',
+          display: 'flex', alignItems: 'center', gap: '16px',
           justifyContent: 'space-between'
         }}>
-          
-          {/* Mobile Back / Menu & Logo */}
-          <div className="flex items-center gap-4">
-            <div className="desktop-hidden" style={{ display: 'none' }}>
-              {/* Using a simple inline style for responsive display */}
-              <style>{`
-                @media(max-width: 768px) {
-                  .desktop-hidden { display: block !important; }
-                  .mobile-hidden { display: none !important; }
-                }
-              `}</style>
-              {!isHome ? (
-                <button onClick={() => navigate(-1)} style={{ padding: '8px', color: 'var(--text-main)' }}>
-                  <ChevronLeft size={24} />
-                </button>
-              ) : (
-                <button onClick={() => setMobileMenuOpen(true)} style={{ padding: '8px', color: 'var(--text-main)' }}>
-                  <Menu size={24} />
-                </button>
-              )}
-            </div>
-            <div 
-              onClick={() => navigate('/')} 
-              style={{ fontSize: '1.75rem', fontWeight: '800', cursor: 'pointer', letterSpacing: '-1px' }}
+
+          {/* Logo + Mobile Menu Toggle */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+            <button
+              onClick={() => setMobileMenuOpen(true)}
+              style={{ color: 'white', padding: '6px', display: 'none' }}
+              className="mobile-menu-btn"
             >
-              SNE
+              <Menu size={22} />
+            </button>
+            <style>{`
+              @media (max-width: 768px) { .mobile-menu-btn { display: flex !important; } .desktop-nav { display: none !important; } }
+              @media (min-width: 769px) { .mobile-menu-btn { display: none !important; } }
+            `}</style>
+            <div onClick={() => navigate('/')} style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
+              <div style={{
+                width: '34px', height: '34px',
+                background: 'linear-gradient(135deg, var(--accent-color), #fb923c)',
+                borderRadius: '8px',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                fontWeight: '900', fontSize: '0.95rem', color: 'white', letterSpacing: '-0.5px'
+              }}>
+                SNE
+              </div>
+              <span style={{ color: 'white', fontWeight: '800', fontSize: '1.1rem', letterSpacing: '-0.5px' }}>
+                Platform
+                <span style={{ display: 'block', fontSize: '0.65rem', fontWeight: '400', color: 'rgba(255,255,255,0.5)', letterSpacing: '0.02em', marginTop: '-2px' }}>
+                  B2B Sourcing
+                </span>
+              </span>
             </div>
           </div>
 
           {/* Desktop Nav */}
-          <nav className="mobile-hidden" style={{ display: 'flex', gap: '24px' }}>
+          <nav className="desktop-nav" style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
             {navLinks.map(link => (
-              <button 
+              <button
                 key={link.path}
                 onClick={() => navigate(link.path)}
                 style={{
+                  padding: '6px 14px',
+                  borderRadius: 'var(--radius-sm)',
                   fontWeight: '600',
-                  color: location.pathname === link.path ? 'var(--primary-color)' : 'var(--text-muted)',
-                  borderBottom: location.pathname === link.path ? '2px solid var(--primary-color)' : '2px solid transparent',
-                  paddingBottom: '4px'
+                  fontSize: '0.875rem',
+                  color: isActive(link.path) ? 'white' : 'rgba(255,255,255,0.6)',
+                  backgroundColor: isActive(link.path) ? 'rgba(255,255,255,0.12)' : 'transparent',
+                  transition: 'all 0.15s',
                 }}
+                onMouseOver={e => { if (!isActive(link.path)) e.currentTarget.style.color = 'rgba(255,255,255,0.9)'; }}
+                onMouseOut={e => { if (!isActive(link.path)) e.currentTarget.style.color = 'rgba(255,255,255,0.6)'; }}
               >
                 {link.label}
               </button>
             ))}
           </nav>
 
-          {/* Actions */}
-          <div className="flex items-center gap-4">
-            <button 
+          {/* Right Actions */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+            {/* Lang Toggle */}
+            <button
               onClick={toggleLang}
-              style={{ 
-                display: 'flex', 
-                alignItems: 'center', 
-                gap: '4px',
-                border: '1px solid var(--border-color)',
-                padding: '4px 10px',
-                borderRadius: 'var(--radius-full)',
-                fontWeight: '600',
-                fontSize: '0.875rem'
+              style={{
+                display: 'flex', alignItems: 'center', gap: '5px',
+                padding: '5px 12px', borderRadius: 'var(--radius-full)',
+                border: '1px solid rgba(255,255,255,0.2)',
+                color: 'rgba(255,255,255,0.85)',
+                fontWeight: '600', fontSize: '0.8rem',
+                transition: 'background 0.15s',
               }}
+              onMouseOver={e => e.currentTarget.style.background = 'rgba(255,255,255,0.1)'}
+              onMouseOut={e => e.currentTarget.style.background = 'transparent'}
             >
-              <Globe size={16} />
+              <Globe size={14} />
               {lang === 'en' ? 'हिन्दी' : 'EN'}
             </button>
 
-            <button className="mobile-hidden" onClick={() => navigate('/account')} style={{ padding: '8px' }} title={lang === 'en' ? 'Account Settings' : 'खाता सेटिंग'}>
-              <User size={24} color="var(--text-main)" />
+            {/* Account */}
+            <button
+              onClick={() => navigate('/account')}
+              style={{
+                width: '34px', height: '34px', borderRadius: '50%',
+                background: 'rgba(255,255,255,0.1)',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                color: 'white', transition: 'background 0.15s'
+              }}
+              onMouseOver={e => e.currentTarget.style.background = 'rgba(255,255,255,0.2)'}
+              onMouseOut={e => e.currentTarget.style.background = 'rgba(255,255,255,0.1)'}
+              title={lang === 'en' ? 'Account' : 'खाता'}
+            >
+              <User size={16} />
             </button>
 
-            <div style={{ position: 'relative', cursor: 'pointer', padding: '8px' }} onClick={() => navigate('/cart')}>
-              <ShoppingCart size={24} color="var(--text-main)" />
+            {/* Cart */}
+            <button
+              onClick={() => navigate('/cart')}
+              style={{
+                position: 'relative',
+                display: 'flex', alignItems: 'center', gap: '6px',
+                padding: '7px 14px',
+                backgroundColor: 'var(--accent-color)',
+                borderRadius: 'var(--radius-sm)',
+                color: 'white',
+                fontWeight: '700',
+                fontSize: '0.875rem',
+                transition: 'background 0.15s, transform 0.1s',
+              }}
+              onMouseOver={e => { e.currentTarget.style.background = 'var(--accent-hover)'; e.currentTarget.style.transform = 'translateY(-1px)'; }}
+              onMouseOut={e => { e.currentTarget.style.background = 'var(--accent-color)'; e.currentTarget.style.transform = 'none'; }}
+            >
+              <ShoppingCart size={16} />
+              <span className="desktop-nav">{t('cart')}</span>
               {cartCount > 0 && (
-                <div style={{
-                  position: 'absolute',
-                  top: '0px',
-                  right: '0px',
-                  backgroundColor: 'var(--danger-color)',
-                  color: 'white',
-                  fontSize: '0.7rem',
-                  fontWeight: 'bold',
-                  borderRadius: '50%',
-                  width: '18px',
-                  height: '18px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center'
+                <span style={{
+                  minWidth: '18px', height: '18px', padding: '0 4px',
+                  backgroundColor: 'white', color: 'var(--accent-color)',
+                  fontSize: '0.65rem', fontWeight: '900',
+                  borderRadius: '999px',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  lineHeight: 1
                 }}>
                   {cartCount}
-                </div>
+                </span>
               )}
-            </div>
+            </button>
           </div>
         </div>
       </header>
 
-      {/* Mobile Drawer (Simplistic implementation) */}
+      {/* Mobile Drawer */}
       {mobileMenuOpen && (
-        <div style={{
-          position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
-          backgroundColor: 'rgba(0,0,0,0.5)', zIndex: 100
-        }} onClick={() => setMobileMenuOpen(false)}>
-          <div style={{
-            position: 'absolute', top: 0, left: 0, bottom: 0, width: '250px',
-            backgroundColor: 'var(--surface-color)', padding: '24px',
-            display: 'flex', flexDirection: 'column', gap: '24px'
-          }} onClick={e => e.stopPropagation()}>
-            <div style={{ fontSize: '1.75rem', fontWeight: '800', letterSpacing: '-1px' }}>SNE</div>
-            <nav style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-              {navLinks.map(link => (
-                <button 
-                  key={link.path}
-                  onClick={() => { navigate(link.path); setMobileMenuOpen(false); }}
-                  style={{ textAlign: 'left', fontSize: '1.125rem', fontWeight: '600', color: location.pathname === link.path ? 'var(--primary-color)' : 'var(--text-main)' }}
-                >
-                  {link.label}
-                </button>
-              ))}
-              <button onClick={() => { navigate('/account'); setMobileMenuOpen(false); }} style={{ textAlign: 'left', fontSize: '1.125rem', fontWeight: '600', color: 'var(--text-main)', marginTop: '16px', borderTop: '1px solid var(--border-color)', paddingTop: '16px' }}>
-                {lang === 'en' ? '👤 Account Settings' : '👤 खाता सेटिंग'}
+        <div
+          style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.6)', zIndex: 200, backdropFilter: 'blur(2px)' }}
+          onClick={() => setMobileMenuOpen(false)}
+        >
+          <div
+            style={{
+              position: 'absolute', top: 0, left: 0, bottom: 0, width: '280px',
+              backgroundColor: 'var(--topbar-bg)',
+              display: 'flex', flexDirection: 'column',
+              animation: 'slideIn 0.25s ease-out',
+            }}
+            onClick={e => e.stopPropagation()}
+          >
+            <style>{`@keyframes slideIn { from { transform: translateX(-100%); } to { transform: translateX(0); } }`}</style>
+
+            {/* Drawer Header */}
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '20px', borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <div style={{ width: '32px', height: '32px', background: 'linear-gradient(135deg, var(--accent-color), #fb923c)', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: '900', fontSize: '0.8rem', color: 'white' }}>SNE</div>
+                <span style={{ color: 'white', fontWeight: '700', fontSize: '1rem' }}>SNE Platform</span>
+              </div>
+              <button onClick={() => setMobileMenuOpen(false)} style={{ color: 'rgba(255,255,255,0.5)', padding: '4px' }}>
+                <X size={20} />
               </button>
+            </div>
+
+            {/* Nav Links */}
+            <nav style={{ flex: 1, padding: '12px 8px', overflowY: 'auto' }}>
+              {navLinks.map(link => {
+                const Icon = link.icon;
+                return (
+                  <button
+                    key={link.path}
+                    onClick={() => { navigate(link.path); setMobileMenuOpen(false); }}
+                    style={{
+                      width: '100%', display: 'flex', alignItems: 'center', gap: '12px',
+                      padding: '12px 16px', borderRadius: 'var(--radius-sm)',
+                      color: isActive(link.path) ? 'white' : 'rgba(255,255,255,0.6)',
+                      backgroundColor: isActive(link.path) ? 'rgba(255,255,255,0.1)' : 'transparent',
+                      fontWeight: '600', fontSize: '1rem', textAlign: 'left',
+                      marginBottom: '2px', transition: 'all 0.15s',
+                    }}
+                  >
+                    <Icon size={18} />
+                    {link.label}
+                  </button>
+                );
+              })}
             </nav>
+
+            {/* Drawer Footer */}
+            <div style={{ padding: '16px', borderTop: '1px solid rgba(255,255,255,0.08)' }}>
+              <button
+                onClick={() => { navigate('/account'); setMobileMenuOpen(false); }}
+                style={{ width: '100%', display: 'flex', alignItems: 'center', gap: '12px', padding: '12px 16px', borderRadius: 'var(--radius-sm)', color: 'rgba(255,255,255,0.6)', fontWeight: '600', fontSize: '0.95rem' }}
+              >
+                <User size={18} />
+                {lang === 'en' ? 'Account Settings' : 'खाता सेटिंग'}
+              </button>
+              <button
+                onClick={toggleLang}
+                style={{ width: '100%', display: 'flex', alignItems: 'center', gap: '12px', padding: '12px 16px', borderRadius: 'var(--radius-sm)', color: 'rgba(255,255,255,0.5)', fontWeight: '600', fontSize: '0.95rem' }}
+              >
+                <Globe size={18} />
+                {lang === 'en' ? 'Switch to हिन्दी' : 'Switch to English'}
+              </button>
+            </div>
           </div>
         </div>
       )}
