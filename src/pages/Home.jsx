@@ -70,9 +70,9 @@ export default function Home() {
               : 'कैटलॉग से ऑर्डर करें या बताएं क्या चाहिए — हम सबसे अच्छे दाम पर दिलाते हैं।'}
           </p>
           <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-            <button onClick={() => navigate('/catalogue')} style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '11px 22px', backgroundColor: 'var(--accent-color)', color: 'white', borderRadius: 'var(--radius-md)', fontWeight: '700', fontSize: '0.95rem', transition: 'background 0.2s, transform 0.15s' }}
-              onMouseOver={e => { e.currentTarget.style.background = 'var(--accent-hover)'; e.currentTarget.style.transform = 'translateY(-1px)'; }}
-              onMouseOut={e => { e.currentTarget.style.background = 'var(--accent-color)'; e.currentTarget.style.transform = 'none'; }}>
+            <button onClick={() => navigate('/catalogue')} style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '11px 22px', background: 'var(--accent-gradient)', color: 'white', borderRadius: 'var(--radius-md)', fontWeight: '700', fontSize: '0.95rem', transition: 'transform 0.15s, box-shadow 0.2s', boxShadow: '0 4px 14px rgba(139, 92, 246, 0.3)' }}
+              onMouseOver={e => { e.currentTarget.style.transform = 'translateY(-2px)'; e.currentTarget.style.boxShadow = '0 6px 20px rgba(236, 72, 153, 0.4)'; }}
+              onMouseOut={e => { e.currentTarget.style.transform = 'none'; e.currentTarget.style.boxShadow = '0 4px 14px rgba(139, 92, 246, 0.3)'; }}>
               <Package size={17} /> {lang === 'en' ? 'Browse Catalogue' : 'कैटलॉग देखें'}
             </button>
             <button onClick={() => navigate('/add-requirement')} style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '11px 22px', backgroundColor: 'rgba(255,255,255,0.12)', color: 'white', borderRadius: 'var(--radius-md)', fontWeight: '700', fontSize: '0.95rem', border: '1px solid rgba(255,255,255,0.25)', transition: 'background 0.2s' }}

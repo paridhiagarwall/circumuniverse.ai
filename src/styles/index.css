@@ -1,13 +1,14 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
 
 :root {
-  /* ─── Brand Palette (Neo-Monochrome Gen-Z B2B) ─── */
-  --primary-color: #000000;       /* Stark Black */
-  --primary-hover: #18181b;       /* Zinc 900 */
-  --accent-color: #4f46e5;        /* Electric Indigo */
-  --accent-hover: #4338ca;
-  --accent-light: #e0e7ff;        /* Light Indigo tint */
-  --secondary-color: #27272a;     /* Zinc 800 */
+  /* ─── Brand Palette (Vibrant Gen-Z Aura) ─── */
+  --primary-color: #09090b;       /* Zinc 950 - Pitch black for headers */
+  --primary-hover: #18181b;
+  --accent-color: #8b5cf6;        /* Electric Violet */
+  --accent-hover: #7c3aed;
+  --accent-gradient: linear-gradient(135deg, #8b5cf6, #ec4899); /* Violet to Hot Pink */
+  --accent-light: #f3e8ff;        /* Very light violet tint */
+  --secondary-color: #fce7f3;     /* Light pink */
 
   /* ─── Surface & Background ─── */
   --bg-color: #fafafa;            /* Neutral off-white */
@@ -173,15 +174,16 @@ img { display: block; max-width: 100%; }
 
 /* ─── Accent Button ──────────────────────────────────────── */
 .btn-accent {
-  background: var(--accent-color);
+  background: var(--accent-gradient);
   color: white;
   border-radius: var(--radius-full);
-  font-weight: 700;
+  font-weight: 800;
   padding: 12px 24px;
   font-size: 1rem;
-  transition: background 0.2s, transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s;
+  box-shadow: 0 4px 14px rgba(139, 92, 246, 0.3);
 }
-.btn-accent:hover { background: var(--accent-hover); transform: scale(1.02); }
+.btn-accent:hover { transform: scale(1.03); box-shadow: 0 6px 20px rgba(236, 72, 153, 0.4); }
 
 /* ─── Badge ──────────────────────────────────────────────── */
 .badge {

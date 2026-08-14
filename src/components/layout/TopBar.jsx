@@ -64,7 +64,7 @@ export default function TopBar() {
             <div onClick={() => navigate('/')} style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
               <div style={{
                 width: '34px', height: '34px',
-                background: 'linear-gradient(135deg, var(--accent-color), #818cf8)',
+                background: 'var(--accent-gradient)',
                 borderRadius: '8px',
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
                 fontWeight: '900', fontSize: '0.95rem', color: 'white', letterSpacing: '-0.5px'
@@ -195,7 +195,7 @@ export default function TopBar() {
             {/* Drawer Header */}
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '20px', borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <div style={{ width: '32px', height: '32px', background: 'linear-gradient(135deg, var(--accent-color), #818cf8)', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: '900', fontSize: '0.8rem', color: 'white' }}>SNE</div>
+                <div style={{ width: '32px', height: '32px', background: 'var(--accent-gradient)', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: '900', fontSize: '0.8rem', color: 'white' }}>SNE</div>
                 <span style={{ color: 'white', fontWeight: '700', fontSize: '1rem' }}>SNE Platform</span>
               </div>
               <button onClick={() => setMobileMenuOpen(false)} style={{ color: 'rgba(255,255,255,0.5)', padding: '4px' }}>
