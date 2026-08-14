@@ -50,20 +50,20 @@ export default function ProductCard({ product, onClick }) {
         {/* Out of stock overlay */}
         {!product.inStock && (
           <div style={{ position: 'absolute', inset: 0, backgroundColor: 'rgba(0,0,0,0.50)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <span style={{ backgroundColor: 'rgba(0,0,0,0.7)', color: 'white', padding: '4px 10px', borderRadius: '4px', fontSize: '0.75rem', fontWeight: '700' }}>
+            <span style={{ backgroundColor: 'rgba(0,0,0,0.8)', color: 'white', padding: '4px 10px', borderRadius: 'var(--radius-full)', fontSize: '0.75rem', fontWeight: '700' }}>
               {lang === 'en' ? 'Out of Stock' : 'स्टॉक नहीं'}
             </span>
           </div>
         )}
         {/* Min order badge */}
         {product.minOrder > 1 && product.inStock && (
-          <div style={{ position: 'absolute', top: '8px', left: '8px', backgroundColor: 'white', padding: '2px 7px', borderRadius: '4px', fontSize: '0.65rem', fontWeight: '700', color: 'var(--text-muted)', boxShadow: 'var(--shadow-sm)' }}>
+          <div style={{ position: 'absolute', top: '8px', left: '8px', backgroundColor: 'white', padding: '4px 10px', borderRadius: 'var(--radius-full)', fontSize: '0.7rem', fontWeight: '800', color: 'var(--text-main)', boxShadow: 'var(--shadow-sm)' }}>
             Min {product.minOrder}
           </div>
         )}
         {/* Brand badge */}
         {product.brand && product.brand !== 'Generic' && (
-          <div style={{ position: 'absolute', top: '8px', right: '8px', backgroundColor: 'rgba(249,115,22,0.92)', padding: '2px 7px', borderRadius: '4px', fontSize: '0.62rem', fontWeight: '700', color: 'white' }}>
+          <div style={{ position: 'absolute', top: '8px', right: '8px', backgroundColor: 'var(--accent-color)', padding: '4px 10px', borderRadius: 'var(--radius-full)', fontSize: '0.7rem', fontWeight: '800', color: 'white' }}>
             {product.brand}
           </div>
         )}
@@ -86,7 +86,7 @@ export default function ProductCard({ product, onClick }) {
         {/* Add to Cart */}
         <div style={{ marginTop: 'auto', paddingTop: '8px' }} onClick={e => e.stopPropagation()}>
           {inCart ? (
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', backgroundColor: 'var(--accent-light)', border: '1.5px solid var(--accent-color)', borderRadius: 'var(--radius-sm)', padding: '2px 4px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', backgroundColor: 'var(--accent-light)', border: '1.5px solid var(--accent-color)', borderRadius: 'var(--radius-full)', padding: '4px 6px' }}>
               <button style={{ padding: '4px 8px', color: 'var(--accent-color)', fontWeight: '800', fontSize: '1rem' }}>−</button>
               <span style={{ fontWeight: '700', fontSize: '0.9rem', color: 'var(--accent-color)' }}>{inCart.qty}</span>
               <button onClick={handleAdd} style={{ padding: '4px 8px', color: 'var(--accent-color)', fontWeight: '800', fontSize: '1rem' }}>+</button>
@@ -99,7 +99,7 @@ export default function ProductCard({ product, onClick }) {
                 width: '100%', padding: '8px',
                 backgroundColor: product.inStock ? 'var(--accent-color)' : 'var(--border-color)',
                 color: product.inStock ? 'white' : 'var(--text-muted)',
-                borderRadius: 'var(--radius-sm)',
+                borderRadius: 'var(--radius-full)',
                 fontWeight: '700', fontSize: '0.82rem',
                 cursor: product.inStock ? 'pointer' : 'not-allowed',
                 transition: 'background 0.15s',

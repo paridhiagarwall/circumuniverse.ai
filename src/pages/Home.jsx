@@ -43,9 +43,9 @@ export default function Home() {
 
       {/* ── Hero Banner ─────────────────────────────────────── */}
       <div style={{
-        background: 'linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 60%, #0f3460 100%)',
+        background: 'var(--primary-color)',
         borderRadius: 'var(--radius-xl)',
-        padding: '36px 28px',
+        padding: '40px 28px',
         marginBottom: '24px',
         position: 'relative',
         overflow: 'hidden',

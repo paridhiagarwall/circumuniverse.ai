@@ -19,9 +19,9 @@ export default function Button({
   };
 
   const sizes = {
-    sm: { padding: '8px 16px', fontSize: '0.85rem', borderRadius: '8px' },
-    md: { padding: '11px 20px', fontSize: '0.95rem', borderRadius: '10px' },
-    lg: { padding: '14px 24px', fontSize: '1.05rem', borderRadius: '12px' },
+    sm: { padding: '8px 16px', fontSize: '0.85rem', borderRadius: 'var(--radius-full)' },
+    md: { padding: '12px 24px', fontSize: '0.95rem', borderRadius: 'var(--radius-full)' },
+    lg: { padding: '16px 32px', fontSize: '1.05rem', borderRadius: 'var(--radius-full)' },
   };
 
   const variants = {

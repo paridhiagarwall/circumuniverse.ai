@@ -615,10 +615,10 @@ export default function Checkout() {
 
         {/* Nav buttons */}
         <div style={{ display: 'flex', gap: '12px', marginTop: '28px' }}>
-          <button type="button" onClick={() => navigate(-1)} style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '13px 18px', border: '2px solid var(--border-color)', borderRadius: 'var(--radius-md)', fontWeight: '700', fontSize: '0.9rem', backgroundColor: 'white', color: 'var(--text-main)', cursor: 'pointer', flexShrink: 0 }}>
+          <button type="button" onClick={() => navigate(-1)} style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '13px 20px', border: '2px solid var(--border-color)', borderRadius: 'var(--radius-full)', fontWeight: '700', fontSize: '0.9rem', backgroundColor: 'white', color: 'var(--text-main)', cursor: 'pointer', flexShrink: 0 }}>
             <ChevronLeft size={18} /> {lang === 'en' ? 'Back' : 'वापस'}
           </button>
-          <button type="submit" style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', padding: '13px 20px', backgroundColor: 'var(--accent-color)', color: 'white', borderRadius: 'var(--radius-md)', fontWeight: '800', fontSize: '1rem', cursor: 'pointer', boxShadow: '0 4px 12px rgba(249,115,22,0.35)', transition: 'background 0.15s' }}
+          <button type="submit" style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', padding: '13px 20px', backgroundColor: 'var(--accent-color)', color: 'white', borderRadius: 'var(--radius-full)', fontWeight: '800', fontSize: '1rem', cursor: 'pointer', boxShadow: 'var(--shadow-md)', transition: 'transform 0.2s, background 0.2s' }}
             onMouseOver={e => e.currentTarget.style.background = 'var(--accent-hover)'}
             onMouseOut={e => e.currentTarget.style.background = 'var(--accent-color)'}>
             {lang === 'en' ? 'Save & Review Order' : 'सेव करें और देखें'} <ChevronRight size={18} />
