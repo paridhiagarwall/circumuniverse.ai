@@ -11,10 +11,10 @@
   --secondary-color: #fce7f3;     /* Light pink */
 
   /* ─── Surface & Background ─── */
-  --bg-color: #fafafa;            /* Neutral off-white */
+  --bg-color: #ffffff;            /* Stark White */
   --surface-color: #ffffff;
   --surface-raised: #ffffff;
-  --topbar-bg: #000000;           /* Pitch Black TopBar */
+  --topbar-bg: #09090b;           /* Pitch Black TopBar */
 
   /* ─── Text ─── */
   --text-main: #09090b;           /* Zinc 950 */

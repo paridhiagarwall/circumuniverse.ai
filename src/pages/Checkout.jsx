@@ -185,17 +185,17 @@ function Field({ label, value, onChange, onBlur, placeholder, error, touched, re
 function PaymentCard({ value, selected, onSelect, icon: Icon, labelEn, labelHi, amountLine, subEn, subHi, accentColor, lang }) {
   return (
     <button type="button" onClick={() => onSelect(value)} style={{
-      width: '100%', textAlign: 'left', cursor: 'pointer', padding: '16px',
-      border: `2.5px solid ${selected ? accentColor : 'var(--border-color)'}`,
+      width: '100%', textAlign: 'left', cursor: 'pointer', padding: '18px 16px',
+      border: `2px solid ${selected ? 'var(--accent-color)' : 'var(--border-color)'}`,
       borderRadius: 'var(--radius-md)',
-      backgroundColor: selected ? `${accentColor}0d` : 'white',
+      backgroundColor: selected ? 'white' : 'var(--bg-color)',
       transition: 'all 0.2s',
-      boxShadow: selected ? `0 0 0 3px ${accentColor}22` : 'none',
-      position: 'relative',
+      boxShadow: selected ? '0 8px 24px rgba(139, 92, 246, 0.2)' : 'none',
+      position: 'relative', overflow: 'hidden'
     }}>
-      {selected && <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '3px', backgroundColor: accentColor, borderRadius: '12px 12px 0 0' }} />}
+      {selected && <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '4px', background: 'var(--accent-gradient)' }} />}
       <div style={{ display: 'flex', alignItems: 'flex-start', gap: '12px' }}>
-        <div style={{ width: '40px', height: '40px', borderRadius: 'var(--radius-sm)', backgroundColor: selected ? accentColor : '#f3f4f6', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, transition: 'background 0.2s' }}>
+        <div style={{ width: '40px', height: '40px', borderRadius: 'var(--radius-sm)', background: selected ? 'var(--accent-gradient)' : '#f3f4f6', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, transition: 'background 0.2s' }}>
           <Icon size={20} color={selected ? 'white' : 'var(--text-muted)'} />
         </div>
         <div style={{ flex: 1 }}>
@@ -387,17 +387,17 @@ export default function Checkout() {
         </div>
 
         {/* Payment */}
-        <div style={{ backgroundColor: 'white', border: `2px solid ${selectedPayment?.accentColor || 'var(--border-color)'}`, borderRadius: 'var(--radius-md)', padding: '20px', marginBottom: '28px' }}>
+        <div style={{ backgroundColor: 'white', border: `1px solid var(--border-color)`, boxShadow: '0 8px 30px rgba(0,0,0,0.04)', borderRadius: 'var(--radius-md)', padding: '20px', marginBottom: '28px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '10px' }}>
-            {selectedPayment && (() => { const PIcon = selectedPayment.icon; return <PIcon size={20} color={selectedPayment.accentColor} />; })()}
-            <h3 style={{ margin: 0, color: selectedPayment?.accentColor }}>{lang === 'en' ? 'Payment' : 'भुगतान'}</h3>
+            {selectedPayment && (() => { const PIcon = selectedPayment.icon; return <div style={{background: 'var(--accent-gradient)', padding: '4px', borderRadius: '4px'}}><PIcon size={18} color="white" /></div>; })()}
+            <h3 style={{ margin: 0, color: 'var(--primary-color)' }}>{lang === 'en' ? 'Payment' : 'भुगतान'}</h3>
             <button onClick={() => goToStep(1)} style={{ marginLeft: 'auto', fontSize: '0.8rem', fontWeight: '700', color: 'var(--accent-color)' }}>✎ {lang === 'en' ? 'Change' : 'बदलें'}</button>
           </div>
           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.875rem', marginBottom: '4px' }}>
             <span style={{ color: 'var(--text-muted)' }}>{lang === 'en' ? 'Method' : 'विधि'}</span>
             <span style={{ fontWeight: '700', color: selectedPayment?.accentColor }}>{lang === 'en' ? selectedPayment?.labelEn : selectedPayment?.labelHi}</span>
           </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: '800', fontSize: '1.2rem', marginTop: '10px', borderTop: `1px solid ${selectedPayment?.accentColor}33`, paddingTop: '10px', color: selectedPayment?.accentColor }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: '900', fontSize: '1.2rem', marginTop: '10px', borderTop: `1px dashed var(--border-color)`, paddingTop: '10px', color: 'var(--primary-color)' }}>
             <span>{lang === 'en' ? 'Pay Now' : 'अभी भुगतान'}</span>
             <span>₹{payableNow.toLocaleString('en-IN')}</span>
           </div>

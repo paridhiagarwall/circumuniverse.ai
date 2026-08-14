@@ -131,15 +131,15 @@ export default function Home() {
               v: 'now', icon: '⚡',
               labelEn: 'Order Now', labelHi: 'अभी ऑर्डर',
               subEn: 'Immediate dispatch', subHi: 'तुरंत भेजें',
-              activeColor: '#f97316', activeBg: '#f97316', activeBorder: '#f97316',
-              inactiveBorder: '#e5e7eb', inactiveBg: 'white',
+              activeColor: 'white', activeBg: 'var(--accent-gradient)', activeBorder: 'transparent',
+              inactiveBorder: 'var(--border-color)', inactiveBg: 'white',
             },
             {
               v: 'later', icon: '🕐',
               labelEn: 'Order for Later', labelHi: 'बाद के लिए',
               subEn: 'Schedule delivery', subHi: 'डिलीवरी शेड्यूल',
-              activeColor: '#1a1a2e', activeBg: '#1a1a2e', activeBorder: '#1a1a2e',
-              inactiveBorder: '#e5e7eb', inactiveBg: 'white',
+              activeColor: 'white', activeBg: '#09090b', activeBorder: 'transparent',
+              inactiveBorder: 'var(--border-color)', inactiveBg: 'white',
             },
           ].map(opt => {
             const active = orderType === opt.v;
@@ -147,9 +147,9 @@ export default function Home() {
               <button key={opt.v} onClick={() => { setOrderType(opt.v); navigate('/catalogue'); }}
                 style={{
                   padding: '18px 16px', borderRadius: 'var(--radius-md)', textAlign: 'left', cursor: 'pointer',
-                  border: `3px solid ${active ? opt.activeBorder : opt.inactiveBorder}`,
-                  backgroundColor: active ? opt.activeBg : opt.inactiveBg,
-                  boxShadow: active ? '0 4px 16px rgba(0,0,0,0.18)' : 'none',
+                  border: `2px solid ${active ? opt.activeBorder : opt.inactiveBorder}`,
+                  background: active ? opt.activeBg : opt.inactiveBg,
+                  boxShadow: active ? '0 8px 24px rgba(139, 92, 246, 0.25)' : 'none',
                   transition: 'all 0.2s',
                   position: 'relative', overflow: 'hidden',
                 }}>
@@ -187,8 +187,8 @@ export default function Home() {
           { icon: '❓', labelEn: 'Help', labelHi: 'सहायता', path: '/help', bg: '#fdf4ff', color: '#7c3aed' },
         ].map(a => (
           <button key={a.path} onClick={() => navigate(a.path)}
-            style={{ backgroundColor: a.bg, borderRadius: 'var(--radius-md)', padding: '14px 8px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '6px', border: 'none', cursor: 'pointer', transition: 'transform 0.15s, box-shadow 0.15s' }}
-            onMouseOver={e => { e.currentTarget.style.transform = 'translateY(-2px)'; e.currentTarget.style.boxShadow = 'var(--shadow-sm)'; }}
+            style={{ backgroundColor: a.bg, borderRadius: 'var(--radius-md)', padding: '16px 8px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px', border: 'none', cursor: 'pointer', transition: 'transform 0.15s, box-shadow 0.15s' }}
+            onMouseOver={e => { e.currentTarget.style.transform = 'translateY(-3px) scale(1.02)'; e.currentTarget.style.boxShadow = '0 6px 16px rgba(0,0,0,0.06)'; }}
             onMouseOut={e => { e.currentTarget.style.transform = 'none'; e.currentTarget.style.boxShadow = 'none'; }}>
             <span style={{ fontSize: '1.5rem', lineHeight: 1 }}>{a.icon}</span>
             <span style={{ fontSize: '0.72rem', fontWeight: '700', color: a.color, textAlign: 'center', lineHeight: 1.3 }}>
@@ -212,7 +212,9 @@ export default function Home() {
             const colors = CATEGORY_COLORS[i % CATEGORY_COLORS.length];
             const isExpanded = expandedCategory === cat.id;
             return (
-              <div key={cat.id} style={{ borderRadius: 'var(--radius-md)', overflow: 'hidden', border: `1.5px solid ${isExpanded ? colors.border : 'var(--border-color)'}`, backgroundColor: isExpanded ? colors.bg : 'white', transition: 'border-color 0.2s, background 0.2s' }}>
+              <div key={cat.id} style={{ borderRadius: 'var(--radius-md)', overflow: 'hidden', border: `1.5px solid ${isExpanded ? colors.border : 'var(--border-color)'}`, backgroundColor: isExpanded ? colors.bg : 'white', transition: 'all 0.2s cubic-bezier(0.16, 1, 0.3, 1)', cursor: 'pointer' }}
+                onMouseOver={e => { e.currentTarget.style.transform = 'translateY(-2px)'; e.currentTarget.style.boxShadow = '0 10px 40px rgba(139, 92, 246, 0.08)'; }}
+                onMouseOut={e => { e.currentTarget.style.transform = 'none'; e.currentTarget.style.boxShadow = 'none'; }}>
                 <button onClick={() => setExpandedCategory(isExpanded ? null : cat.id)}
                   style={{ width: '100%', padding: '14px 16px', display: 'flex', alignItems: 'center', gap: '10px', backgroundColor: 'transparent' }}>
                   <span style={{ fontSize: '1.5rem', lineHeight: 1 }}>{cat.icon}</span>

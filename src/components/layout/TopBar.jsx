@@ -26,7 +26,9 @@ export default function TopBar() {
       <header style={{
         position: 'fixed', top: 0, left: 0, right: 0,
         height: 'var(--topbar-height)',
-        backgroundColor: 'var(--topbar-bg)',
+        backgroundColor: 'rgba(9, 9, 11, 0.85)',
+        backdropFilter: 'blur(12px)',
+        WebkitBackdropFilter: 'blur(12px)',
         zIndex: 100,
         display: 'flex',
         alignItems: 'center',
