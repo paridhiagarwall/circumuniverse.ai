@@ -1,24 +1,50 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
 
 :root {
-  /* ─── Brand Palette (Simple Solid) ─── */
-  --bg-color: #f8f9fa;            /* Light gray background */
+  /* ─── Brand Palette (DailyObjects Minimalist) ─── */
+  --bg-color: #f9fafb;            /* Very light gray background */
   --surface-color: #ffffff;       /* Pure white surface */
   --primary-color: #000000;       /* Pitch black */
-  --accent-color: #4f46e5;        /* Electric Indigo */
-  --accent-hover: #4338ca;
-  --accent-light: #e0e7ff;        /* Light indigo */
+  --accent-color: #000000;        /* Solid Black */
+  --accent-hover: #333333;
+  --accent-light: #f3f4f6;        /* Light gray */
   --secondary-color: #e5e7eb;     /* Neutral gray */
-  --topbar-bg: #000000;
+  --topbar-bg: #ffffff;           /* White TopBar */
+
+  /* Shadcn variables */
+  --background: 0 0% 100%;
+  --foreground: 0 0% 0%;
+  --card: 0 0% 100%;
+  --card-foreground: 0 0% 0%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 0 0% 0%;
+  --primary: 0 0% 0%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 210 40% 96.1%;
+  --secondary-foreground: 222.2 47.4% 11.2%;
+  --muted: 210 40% 96.1%;
+  --muted-foreground: 215.4 16.3% 46.9%;
+  --accent: 210 40% 96.1%;
+  --accent-foreground: 222.2 47.4% 11.2%;
+  --destructive: 0 84.2% 60.2%;
+  --destructive-foreground: 210 40% 98%;
+  --border: 214.3 31.8% 91.4%;
+  --input: 214.3 31.8% 91.4%;
+  --ring: 222.2 84% 4.9%;
+  --radius: 2px;
 
   /* ─── Text ─── */
-  --text-main: #09090b;           /* Zinc 950 */
-  --text-muted: #71717a;          /* Zinc 500 */
+  --text-main: #000000;           /* Pure Black */
+  --text-muted: #6b7280;          /* Clean gray */
   --text-light: #a1a1aa;          /* Zinc 400 */
   --text-on-dark: #ffffff;
 
   /* ─── Border & Dividers ─── */
-  --border-color: #e4e4e7;        /* Zinc 200 */
+  --border-color: #e5e7eb;        /* Subtle borders */
   --border-subtle: #f4f4f5;       /* Zinc 100 */
 
   /* ─── Status ─── */
@@ -33,19 +59,17 @@
   --max-width: 1280px;
   --topbar-height: 68px;          /* Slightly taller, more elegant */
 
-  /* ─── Radius (High Radius Gen-Z Style) ─── */
-  --radius-xs: 8px;
-  --radius-sm: 12px;
-  --radius-md: 20px;              /* Squircle cards */
-  --radius-lg: 24px;
-  --radius-xl: 32px;
-  --radius-full: 9999px;          /* Pill buttons */
+  /* ─── Radius (DailyObjects Sharp) ─── */
+  --radius-xs: 2px;
+  --radius-sm: 2px;
+  --radius-md: 4px;              /* Slight rounding for cards */
+  --radius-lg: 8px;
+  --radius-full: 4px;            /* Buttons are rectangular */
 
-  /* ─── Shadows (Diffused, high-end) ─── */
-  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.04);
-  --shadow-md: 0 4px 12px -1px rgb(0 0 0 / 0.04), 0 2px 4px -2px rgb(0 0 0 / 0.04);
-  --shadow-lg: 0 20px 40px -4px rgb(0 0 0 / 0.06);
-  --shadow-card: 0 8px 24px rgb(0 0 0 / 0.03);
+  /* ─── Shadows (Flat / Minimalist) ─── */
+  --shadow-sm: none;
+  --shadow-md: none;
+  --shadow-lg: 0 4px 12px rgba(0, 0, 0, 0.05); /* Only for modals/layering */
 }
 
 /* ─── Reset ─────────────────────────────────────────────── */

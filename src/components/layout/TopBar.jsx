@@ -3,6 +3,7 @@ import { useLang } from '../../contexts/LangContext';
 import { useCart } from '../../contexts/CartContext';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { ShoppingCart, Menu, Globe, User, X, BarChart2, Package, HelpCircle, Home, ArrowLeft } from 'lucide-react';
+import { Button } from '../ui/Button';
 
 export default function TopBar() {
   const { lang, toggleLang, t } = useLang();
@@ -23,59 +24,37 @@ export default function TopBar() {
 
   return (
     <>
-      <header style={{
-        position: 'fixed', top: 0, left: 0, right: 0,
-        height: 'var(--topbar-height)',
-        backgroundColor: 'rgba(9, 9, 11, 0.85)',
-        backdropFilter: 'blur(12px)',
-        WebkitBackdropFilter: 'blur(12px)',
-        zIndex: 100,
-        display: 'flex',
-        alignItems: 'center',
-        boxShadow: '0 1px 0 rgba(255,255,255,0.06)',
-      }}>
-        <div style={{
-          width: '100%', maxWidth: 'var(--max-width)',
-          margin: '0 auto', padding: '0 16px',
-          display: 'flex', alignItems: 'center', gap: '16px',
-          justifyContent: 'space-between'
-        }}>
+      <header className="fixed top-0 left-0 right-0 h-[68px] bg-background border-b border-border z-50 flex items-center">
+        <div className="w-full max-w-7xl mx-auto px-4 flex items-center justify-between gap-4">
 
           {/* Logo + Mobile Menu Toggle */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <button
+          <div className="flex items-center gap-3">
+            <Button
+              variant="ghost" size="icon"
+              className="md:hidden text-foreground"
               onClick={() => setMobileMenuOpen(true)}
-              style={{ color: 'white', padding: '6px', display: 'none' }}
-              className="mobile-menu-btn"
             >
-              <Menu size={22} />
-            </button>
-            <style>{`
-              @media (max-width: 768px) { .mobile-menu-btn { display: flex !important; } .desktop-nav { display: none !important; } }
-              @media (min-width: 769px) { .mobile-menu-btn { display: none !important; } }
-            `}</style>
+              <Menu className="h-5 w-5" />
+            </Button>
+            
             {location.pathname !== '/' && (
-              <button
+              <Button
+                variant="ghost" size="icon"
                 onClick={() => navigate(-1)}
-                style={{ color: 'white', padding: '6px', marginLeft: '-6px', display: 'flex', alignItems: 'center' }}
+                className="text-foreground -ml-2"
                 title={lang === 'en' ? 'Go Back' : 'वापस जाएँ'}
               >
-                <ArrowLeft size={22} />
-              </button>
+                <ArrowLeft className="h-5 w-5" />
+              </Button>
             )}
-            <div onClick={() => navigate('/')} style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
-              <div style={{
-                width: '34px', height: '34px',
-                backgroundColor: 'var(--accent-color)',
-                borderRadius: '8px',
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                fontWeight: '900', fontSize: '0.95rem', color: 'white', letterSpacing: '-0.5px'
-              }}>
+            
+            <div onClick={() => navigate('/')} className="flex items-center gap-2 cursor-pointer">
+              <div className="w-8 h-8 bg-primary rounded flex items-center justify-center font-black text-sm text-primary-foreground tracking-tighter">
                 SNE
               </div>
-              <span style={{ color: 'white', fontWeight: '800', fontSize: '1.1rem', letterSpacing: '-0.5px' }}>
+              <span className="text-foreground font-extrabold text-lg tracking-tight leading-tight">
                 Platform
-                <span style={{ display: 'block', fontSize: '0.65rem', fontWeight: '400', color: 'rgba(255,255,255,0.5)', letterSpacing: '0.02em', marginTop: '-2px' }}>
+                <span className="block text-[10px] font-medium text-muted-foreground tracking-wide -mt-1">
                   B2B Sourcing
                 </span>
               </span>
@@ -83,96 +62,56 @@ export default function TopBar() {
           </div>
 
           {/* Desktop Nav */}
-          <nav className="desktop-nav" style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+          <nav className="hidden md:flex items-center gap-1">
             {navLinks.map(link => (
-              <button
+              <Button
                 key={link.path}
+                variant={isActive(link.path) ? "secondary" : "ghost"}
                 onClick={() => navigate(link.path)}
-                style={{
-                  padding: '6px 14px',
-                  borderRadius: 'var(--radius-sm)',
-                  fontWeight: '600',
-                  fontSize: '0.875rem',
-                  color: isActive(link.path) ? 'white' : 'rgba(255,255,255,0.6)',
-                  backgroundColor: isActive(link.path) ? 'rgba(255,255,255,0.12)' : 'transparent',
-                  transition: 'all 0.15s',
-                }}
-                onMouseOver={e => { if (!isActive(link.path)) e.currentTarget.style.color = 'rgba(255,255,255,0.9)'; }}
-                onMouseOut={e => { if (!isActive(link.path)) e.currentTarget.style.color = 'rgba(255,255,255,0.6)'; }}
+                className={`font-semibold ${isActive(link.path) ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
               >
                 {link.label}
-              </button>
+              </Button>
             ))}
           </nav>
 
           {/* Right Actions */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+          <div className="flex items-center gap-2">
             {/* Lang Toggle */}
-            <button
+            <Button
+              variant="outline"
+              size="sm"
               onClick={toggleLang}
-              style={{
-                display: 'flex', alignItems: 'center', gap: '5px',
-                padding: '5px 12px', borderRadius: 'var(--radius-full)',
-                border: '1px solid rgba(255,255,255,0.2)',
-                color: 'rgba(255,255,255,0.85)',
-                fontWeight: '600', fontSize: '0.8rem',
-                transition: 'background 0.15s',
-              }}
-              onMouseOver={e => e.currentTarget.style.background = 'rgba(255,255,255,0.1)'}
-              onMouseOut={e => e.currentTarget.style.background = 'transparent'}
+              className="hidden sm:flex rounded-full px-3 h-8 text-xs font-semibold"
             >
-              <Globe size={14} />
+              <Globe className="h-3 w-3 mr-1" />
               {lang === 'en' ? 'हिन्दी' : 'EN'}
-            </button>
+            </Button>
 
             {/* Account */}
-            <button
+            <Button
+              variant="outline"
+              size="icon"
               onClick={() => navigate('/account')}
-              style={{
-                width: '34px', height: '34px', borderRadius: '50%',
-                background: 'rgba(255,255,255,0.1)',
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                color: 'white', transition: 'background 0.15s'
-              }}
-              onMouseOver={e => e.currentTarget.style.background = 'rgba(255,255,255,0.2)'}
-              onMouseOut={e => e.currentTarget.style.background = 'rgba(255,255,255,0.1)'}
+              className="h-8 w-8 rounded-full"
               title={lang === 'en' ? 'Account' : 'खाता'}
             >
-              <User size={16} />
-            </button>
+              <User className="h-4 w-4" />
+            </Button>
 
             {/* Cart */}
-            <button
+            <Button
               onClick={() => navigate('/cart')}
-              style={{
-                position: 'relative',
-                display: 'flex', alignItems: 'center', gap: '6px',
-                padding: '7px 14px',
-                backgroundColor: 'var(--accent-color)',
-                borderRadius: 'var(--radius-sm)',
-                color: 'white',
-                fontWeight: '700',
-                fontSize: '0.875rem',
-                transition: 'background 0.15s, transform 0.1s',
-              }}
-              onMouseOver={e => { e.currentTarget.style.background = 'var(--accent-hover)'; e.currentTarget.style.transform = 'translateY(-1px)'; }}
-              onMouseOut={e => { e.currentTarget.style.background = 'var(--accent-color)'; e.currentTarget.style.transform = 'none'; }}
+              className="h-8 px-3 relative font-bold"
             >
-              <ShoppingCart size={16} />
-              <span className="desktop-nav">{t('cart')}</span>
+              <ShoppingCart className="h-4 w-4 mr-2" />
+              <span className="hidden sm:inline">{t('cart')}</span>
               {cartCount > 0 && (
-                <span style={{
-                  minWidth: '18px', height: '18px', padding: '0 4px',
-                  backgroundColor: 'white', color: 'var(--accent-color)',
-                  fontSize: '0.65rem', fontWeight: '900',
-                  borderRadius: '999px',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  lineHeight: 1
-                }}>
+                <span className="absolute -top-1.5 -right-1.5 min-w-4 h-4 px-1 bg-white text-primary text-[10px] font-black rounded-full flex items-center justify-center border border-primary">
                   {cartCount}
                 </span>
               )}
-            </button>
+            </Button>
           </div>
         </div>
       </header>
@@ -180,71 +119,60 @@ export default function TopBar() {
       {/* Mobile Drawer */}
       {mobileMenuOpen && (
         <div
-          style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.6)', zIndex: 200, backdropFilter: 'blur(2px)' }}
+          className="fixed inset-0 bg-black/60 z-[200] backdrop-blur-sm"
           onClick={() => setMobileMenuOpen(false)}
         >
           <div
-            style={{
-              position: 'absolute', top: 0, left: 0, bottom: 0, width: '280px',
-              backgroundColor: 'var(--topbar-bg)',
-              display: 'flex', flexDirection: 'column',
-              animation: 'slideIn 0.25s ease-out',
-            }}
+            className="absolute top-0 left-0 bottom-0 w-[280px] bg-background flex flex-col animate-in slide-in-from-left duration-200"
             onClick={e => e.stopPropagation()}
           >
-            <style>{`@keyframes slideIn { from { transform: translateX(-100%); } to { transform: translateX(0); } }`}</style>
-
             {/* Drawer Header */}
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '20px', borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <div style={{ width: '32px', height: '32px', backgroundColor: 'var(--accent-color)', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: '900', fontSize: '0.8rem', color: 'white' }}>SNE</div>
-                <span style={{ color: 'white', fontWeight: '700', fontSize: '1rem' }}>SNE Platform</span>
+            <div className="flex items-center justify-between p-5 border-b border-border">
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 bg-primary rounded flex items-center justify-center font-black text-sm text-primary-foreground tracking-tighter">SNE</div>
+                <span className="text-foreground font-bold text-base">SNE Platform</span>
               </div>
-              <button onClick={() => setMobileMenuOpen(false)} style={{ color: 'rgba(255,255,255,0.5)', padding: '4px' }}>
-                <X size={20} />
-              </button>
+              <Button variant="ghost" size="icon" onClick={() => setMobileMenuOpen(false)}>
+                <X className="h-5 w-5" />
+              </Button>
             </div>
 
             {/* Nav Links */}
-            <nav style={{ flex: 1, padding: '12px 8px', overflowY: 'auto' }}>
+            <nav className="flex-1 p-3 overflow-y-auto space-y-1">
               {navLinks.map(link => {
                 const Icon = link.icon;
                 return (
-                  <button
+                  <Button
                     key={link.path}
+                    variant={isActive(link.path) ? "secondary" : "ghost"}
                     onClick={() => { navigate(link.path); setMobileMenuOpen(false); }}
-                    style={{
-                      width: '100%', display: 'flex', alignItems: 'center', gap: '12px',
-                      padding: '12px 16px', borderRadius: 'var(--radius-sm)',
-                      color: isActive(link.path) ? 'white' : 'rgba(255,255,255,0.6)',
-                      backgroundColor: isActive(link.path) ? 'rgba(255,255,255,0.1)' : 'transparent',
-                      fontWeight: '600', fontSize: '1rem', textAlign: 'left',
-                      marginBottom: '2px', transition: 'all 0.15s',
-                    }}
+                    className="w-full justify-start text-base font-semibold"
                   >
-                    <Icon size={18} />
+                    <Icon className="h-4 w-4 mr-3" />
                     {link.label}
-                  </button>
+                  </Button>
                 );
               })}
             </nav>
 
             {/* Drawer Footer */}
-            <div style={{ padding: '16px', borderTop: '1px solid rgba(255,255,255,0.08)' }}>
-              <button
+            <div className="p-4 border-t border-border space-y-2">
+              <Button
+                variant="ghost"
                 onClick={() => { navigate('/account'); setMobileMenuOpen(false); }}
-                style={{ width: '100%', display: 'flex', alignItems: 'center', gap: '12px', padding: '12px 16px', borderRadius: 'var(--radius-sm)', color: 'rgba(255,255,255,0.6)', fontWeight: '600', fontSize: '0.95rem' }}
+                className="w-full justify-start font-semibold text-muted-foreground"
               >
-                <User size={18} />
+                <User className="h-4 w-4 mr-3" />
                 {lang === 'en' ? 'Account Settings' : 'खाता सेटिंग'}
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="ghost"
                 onClick={toggleLang}
-                style={{ width: '100%', display: 'flex', alignItems: 'center', gap: '12px', padding: '12px 16px', borderRadius: 'var(--radius-sm)', color: 'rgba(255,255,255,0.5)', fontWeight: '600', fontSize: '0.95rem' }}
+                className="w-full justify-start font-semibold text-muted-foreground sm:hidden"
               >
-                <Globe size={18} />
+                <Globe className="h-4 w-4 mr-3" />
                 {lang === 'en' ? 'Switch to हिन्दी' : 'Switch to English'}
-              </button>
+              </Button>
             </div>
           </div>
         </div>

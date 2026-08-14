@@ -1,89 +1,49 @@
-export default function Button({
-  children,
-  variant = 'primary',
-  fullWidth = false,
-  onClick,
-  disabled,
-  style = {},
-  size = 'md',
-  type = 'button',
-  icon: Icon
-}) {
-  const base = {
-    display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px',
-    fontFamily: 'inherit', fontWeight: '700', cursor: disabled ? 'not-allowed' : 'pointer',
-    border: 'none', transition: 'all 0.18s ease',
-    width: fullWidth ? '100%' : 'auto',
-    opacity: disabled ? 0.6 : 1,
-    lineHeight: 1.2,
-  };
+import * as React from "react"
+import { Slot } from "@radix-ui/react-slot"
+import { cva } from "class-variance-authority";
 
-  const sizes = {
-    sm: { padding: '8px 16px', fontSize: '0.85rem', borderRadius: 'var(--radius-full)' },
-    md: { padding: '12px 24px', fontSize: '0.95rem', borderRadius: 'var(--radius-full)' },
-    lg: { padding: '16px 32px', fontSize: '1.05rem', borderRadius: 'var(--radius-full)' },
-  };
+import { cn } from "@/lib/utils"
 
-  const variants = {
-    primary: {
-      backgroundColor: 'var(--primary-color)',
-      color: 'white',
-      boxShadow: '0 2px 8px rgba(26,26,46,0.25)',
+const buttonVariants = cva(
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
+  {
+    variants: {
+      variant: {
+        default:
+          "bg-primary text-primary-foreground shadow hover:bg-primary/90",
+        destructive:
+          "bg-destructive text-destructive-foreground shadow-sm hover:bg-destructive/90",
+        outline:
+          "border border-input bg-background shadow-sm hover:bg-accent hover:text-accent-foreground",
+        secondary:
+          "bg-secondary text-secondary-foreground shadow-sm hover:bg-secondary/80",
+        ghost: "hover:bg-accent hover:text-accent-foreground",
+        link: "text-primary underline-offset-4 hover:underline",
+      },
+      size: {
+        default: "h-9 px-4 py-2",
+        sm: "h-8 rounded-md px-3 text-xs",
+        lg: "h-10 rounded-md px-8",
+        icon: "h-9 w-9",
+      },
     },
-    accent: {
-      backgroundColor: 'var(--accent-color)',
-      color: 'white',
-      boxShadow: '0 4px 14px rgba(0, 0, 0, 0.05)',
+    defaultVariants: {
+      variant: "default",
+      size: "default",
     },
-    outline: {
-      backgroundColor: 'transparent',
-      color: 'var(--primary-color)',
-      border: '2px solid var(--primary-color)',
-    },
-    'outline-accent': {
-      backgroundColor: 'transparent',
-      color: 'var(--accent-color)',
-      border: '2px solid var(--accent-color)',
-    },
-    ghost: {
-      backgroundColor: 'transparent',
-      color: 'var(--primary-color)',
-    },
-    danger: {
-      backgroundColor: 'var(--danger-color)',
-      color: 'white',
-    },
-    secondary: {
-      backgroundColor: '#f3f4f6',
-      color: 'var(--text-main)',
-    }
-  };
+  }
+)
 
-  const v = variants[variant] || variants.primary;
-  const s = sizes[size] || sizes.md;
-
-  const combinedStyle = { ...base, ...s, ...v, ...style };
-
-  const hover = {
-    primary: { backgroundColor: 'var(--primary-hover)' },
-    accent: { backgroundColor: 'var(--accent-hover)' },
-    outline: { backgroundColor: 'var(--primary-color)', color: 'white' },
-    'outline-accent': { backgroundColor: 'var(--accent-light)' },
-    ghost: { backgroundColor: '#f3f4f6' },
-    secondary: { backgroundColor: '#e5e7eb' },
-  };
-
+const Button = React.forwardRef(({ className, variant, size, asChild = false, ...props }, ref) => {
+  const Comp = asChild ? Slot : "button"
   return (
-    <button
-      type={type}
-      onClick={onClick}
-      disabled={disabled}
-      style={combinedStyle}
-      onMouseOver={e => { if (!disabled && hover[variant]) Object.assign(e.currentTarget.style, hover[variant]); }}
-      onMouseOut={e => { if (!disabled) Object.assign(e.currentTarget.style, v); }}
-    >
-      {Icon && <Icon size={size === 'lg' ? 20 : 17} />}
-      {children}
-    </button>
+    <Comp
+      className={cn(buttonVariants({ variant, size, className }))}
+      ref={ref}
+      {...props} />
   );
-}
+})
+Button.displayName = "Button"
+
+export { Button, buttonVariants }
+export default Button

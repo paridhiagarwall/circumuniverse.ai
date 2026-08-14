@@ -5,14 +5,15 @@ import { useCart } from '../contexts/CartContext';
 import { categories, products } from '../data/demo';
 import { Search, ChevronRight, PlusCircle, Package, Zap, Clock, X, ArrowRight } from 'lucide-react';
 import ProductCard from '../components/ui/ProductCard';
+import { Button } from '../components/ui/Button';
 
 const CATEGORY_COLORS = [
-  { bg: '#fff7ed', border: '#fed7aa', icon: '🌾' },
-  { bg: '#f0fdf4', border: '#bbf7d0', icon: '🔩' },
-  { bg: '#eff6ff', border: '#bfdbfe', icon: '🚜' },
-  { bg: '#fdf4ff', border: '#e9d5ff', icon: '🏗️' },
-  { bg: '#fffbeb', border: '#fde68a', icon: '⚡' },
-  { bg: '#f0fdfa', border: '#99f6e4', icon: '🔧' },
+  { bg: 'bg-orange-50', border: 'border-orange-200', icon: '🌾' },
+  { bg: 'bg-green-50', border: 'border-green-200', icon: '🔩' },
+  { bg: 'bg-blue-50', border: 'border-blue-200', icon: '🚜' },
+  { bg: 'bg-purple-50', border: 'border-purple-200', icon: '🏗️' },
+  { bg: 'bg-yellow-50', border: 'border-yellow-200', icon: '⚡' },
+  { bg: 'bg-teal-50', border: 'border-teal-200', icon: '🔧' },
 ];
 
 export default function Home() {
@@ -39,81 +40,69 @@ export default function Home() {
   const featuredProducts = products.filter(p => p.inStock).slice(0, 6);
 
   return (
-    <div className="animate-fade-in" style={{ paddingBottom: '64px' }}>
+    <div className="animate-in fade-in duration-500 pb-16">
 
       {/* ── Hero Banner ─────────────────────────────────────── */}
-      <div style={{
-        background: 'var(--primary-color)',
-        borderRadius: 'var(--radius-xl)',
-        padding: '40px 28px',
-        marginBottom: '24px',
-        position: 'relative',
-        overflow: 'hidden',
-      }}>
+      <div className="bg-primary rounded-xl p-10 md:p-14 mb-6 relative overflow-hidden">
         {/* Decorative circles */}
-        <div style={{ position: 'absolute', top: '-40px', right: '-40px', width: '200px', height: '200px', borderRadius: '50%', background: 'rgba(249,115,22,0.12)', pointerEvents: 'none' }} />
-        <div style={{ position: 'absolute', bottom: '-60px', right: '60px', width: '150px', height: '150px', borderRadius: '50%', background: 'rgba(249,115,22,0.07)', pointerEvents: 'none' }} />
+        <div className="absolute -top-10 -right-10 w-[200px] h-[200px] rounded-full bg-orange-500/10 pointer-events-none" />
+        <div className="absolute -bottom-16 right-16 w-[150px] h-[150px] rounded-full bg-orange-500/5 pointer-events-none" />
 
-        <div style={{ position: 'relative', zIndex: 1, maxWidth: '560px' }}>
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', backgroundColor: 'rgba(249,115,22,0.2)', border: '1px solid rgba(249,115,22,0.4)', padding: '4px 12px', borderRadius: 'var(--radius-full)', marginBottom: '14px' }}>
-            <span style={{ width: '6px', height: '6px', backgroundColor: 'var(--accent-color)', borderRadius: '50%', display: 'inline-block' }} />
-            <span style={{ fontSize: '0.72rem', fontWeight: '700', color: 'var(--accent-color)', letterSpacing: '0.06em' }}>
+        <div className="relative z-10 max-w-2xl">
+          <div className="inline-flex items-center gap-1.5 bg-orange-500/20 border border-orange-500/40 px-3 py-1 rounded-full mb-4">
+            <span className="w-1.5 h-1.5 bg-orange-500 rounded-full inline-block" />
+            <span className="text-xs font-bold text-orange-500 tracking-wider">
               {lang === 'en' ? '🇮🇳 INDIA\'S B2B SOURCING PLATFORM' : '🇮🇳 भारत का B2B सोर्सिंग प्लेटफ़ॉर्म'}
             </span>
           </div>
-          <h1 style={{ color: 'white', fontSize: 'clamp(1.4rem, 4vw, 2rem)', marginBottom: '10px', lineHeight: 1.2 }}>
+          <h1 className="text-white text-3xl md:text-5xl font-extrabold mb-3 leading-tight tracking-tight">
             {lang === 'en' ? 'Everything Your Business Needs, Sourced Directly' : 'आपके व्यवसाय की हर ज़रूरत, सीधे मंगाएं'}
           </h1>
-          <p style={{ color: 'rgba(255,255,255,0.65)', fontSize: '0.95rem', marginBottom: '24px', maxWidth: '440px', lineHeight: 1.7 }}>
+          <p className="text-white/70 text-base md:text-lg mb-6 max-w-xl leading-relaxed">
             {lang === 'en'
               ? 'Order from our catalogue or tell us what you need — we source it at the best price.'
               : 'कैटलॉग से ऑर्डर करें या बताएं क्या चाहिए — हम सबसे अच्छे दाम पर दिलाते हैं।'}
           </p>
-          <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-            <button onClick={() => navigate('/catalogue')} style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '11px 22px', backgroundColor: 'var(--accent-color)', color: 'white', borderRadius: 'var(--radius-md)', fontWeight: '700', fontSize: '0.95rem', transition: 'background 0.2s, transform 0.15s' }}
-              onMouseOver={e => { e.currentTarget.style.background = 'var(--accent-hover)'; e.currentTarget.style.transform = 'translateY(-1px)'; }}
-              onMouseOut={e => { e.currentTarget.style.background = 'var(--accent-color)'; e.currentTarget.style.transform = 'none'; }}>
-              <Package size={17} /> {lang === 'en' ? 'Browse Catalogue' : 'कैटलॉग देखें'}
-            </button>
-            <button onClick={() => navigate('/add-requirement')} style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '11px 22px', backgroundColor: 'rgba(255,255,255,0.12)', color: 'white', borderRadius: 'var(--radius-md)', fontWeight: '700', fontSize: '0.95rem', border: '1px solid rgba(255,255,255,0.25)', transition: 'background 0.2s' }}
-              onMouseOver={e => e.currentTarget.style.background = 'rgba(255,255,255,0.2)'}
-              onMouseOut={e => e.currentTarget.style.background = 'rgba(255,255,255,0.12)'}>
-              <PlusCircle size={17} /> {lang === 'en' ? 'Custom Request' : 'अपनी ज़रूरत बताएं'}
-            </button>
+          <div className="flex flex-wrap gap-3">
+            <Button onClick={() => navigate('/catalogue')} variant="secondary" className="font-bold rounded-sm px-6 h-12">
+              <Package className="h-4 w-4 mr-2" /> {lang === 'en' ? 'Browse Catalogue' : 'कैटलॉग देखें'}
+            </Button>
+            <Button onClick={() => navigate('/add-requirement')} variant="outline" className="bg-white/10 text-white border-white/20 hover:bg-white/20 font-bold rounded-sm px-6 h-12">
+              <PlusCircle className="h-4 w-4 mr-2" /> {lang === 'en' ? 'Custom Request' : 'अपनी ज़रूरत बताएं'}
+            </Button>
           </div>
         </div>
       </div>
 
       {/* ── Search Bar ──────────────────────────────────────── */}
-      <div style={{ position: 'relative', marginBottom: '28px' }}>
-        <div className="search-bar">
-          <Search size={19} color="var(--accent-color)" />
+      <div className="relative mb-8">
+        <div className="flex items-center bg-card border border-border rounded-md px-4 py-3 shadow-sm focus-within:ring-2 focus-within:ring-ring focus-within:border-input transition-all">
+          <Search className="h-5 w-5 text-primary shrink-0" />
           <input
             type="text"
             placeholder={t('search')}
             value={searchQuery}
             onChange={handleSearch}
-            style={{ border: 'none', outline: 'none', width: '100%', fontSize: '0.95rem', background: 'transparent', color: 'var(--text-main)' }}
+            className="border-none outline-none w-full text-base bg-transparent text-foreground ml-3 placeholder:text-muted-foreground"
           />
           {searchQuery && (
-            <button onClick={() => { setSearchQuery(''); setSearchResults([]); }}>
-              <X size={16} color="var(--text-muted)" />
-            </button>
+            <Button variant="ghost" size="icon" className="h-6 w-6 rounded-full shrink-0 text-muted-foreground hover:text-foreground" onClick={() => { setSearchQuery(''); setSearchResults([]); }}>
+              <X className="h-4 w-4" />
+            </Button>
           )}
         </div>
         {searchResults.length > 0 && (
-          <div style={{ position: 'absolute', top: 'calc(100% + 8px)', left: 0, right: 0, backgroundColor: 'white', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-md)', boxShadow: 'var(--shadow-lg)', zIndex: 50, overflow: 'hidden' }}>
+          <div className="absolute top-full mt-2 left-0 right-0 bg-popover border border-border rounded-md shadow-lg z-50 overflow-hidden">
             {searchResults.slice(0, 5).map(p => (
               <button key={p.id} onClick={() => { setSearchQuery(''); setSearchResults([]); navigate(`/product/${p.id}`); }}
-                style={{ width: '100%', display: 'flex', alignItems: 'center', gap: '12px', padding: '12px 16px', borderBottom: '1px solid var(--border-subtle)', backgroundColor: 'transparent', textAlign: 'left', transition: 'background 0.15s' }}
-                onMouseOver={e => e.currentTarget.style.backgroundColor = '#fafafa'}
-                onMouseOut={e => e.currentTarget.style.backgroundColor = 'transparent'}>
-                <img src={p.image} alt="" style={{ width: '40px', height: '40px', borderRadius: 'var(--radius-sm)', objectFit: 'cover' }} />
-                <div>
-                  <p style={{ margin: 0, fontWeight: '600', color: 'var(--text-main)', fontSize: '0.9rem' }}>{lang === 'en' ? p.nameEn : p.nameHi}</p>
-                  <p style={{ margin: 0, fontSize: '0.8rem' }}>₹{p.price.toLocaleString('en-IN')} / {lang === 'en' ? p.unitEn : p.unitHi}</p>
+                className="w-full flex items-center gap-3 p-3 border-b border-border bg-transparent text-left transition-colors hover:bg-muted last:border-0"
+              >
+                <img src={p.image} alt="" className="w-10 h-10 rounded-sm object-cover" />
+                <div className="flex-1">
+                  <p className="m-0 font-semibold text-foreground text-sm">{lang === 'en' ? p.nameEn : p.nameHi}</p>
+                  <p className="m-0 text-xs text-muted-foreground">₹{p.price.toLocaleString('en-IN')} / {lang === 'en' ? p.unitEn : p.unitHi}</p>
                 </div>
-                <ChevronRight size={14} color="var(--text-muted)" style={{ marginLeft: 'auto', flexShrink: 0 }} />
+                <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0 ml-auto" />
               </button>
             ))}
           </div>
@@ -121,55 +110,47 @@ export default function Home() {
       </div>
 
       {/* ── Order Intent Toggle ──────────────────────────────── */}
-      <div style={{ marginBottom: '28px' }}>
-        <p style={{ fontSize: '0.75rem', fontWeight: '700', letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: '10px' }}>
+      <div className="mb-8">
+        <p className="text-xs font-bold tracking-widest uppercase text-muted-foreground mb-3">
           {lang === 'en' ? '👆 Choose how you want to order:' : '👆 ऑर्डर का तरीका चुनें:'}
         </p>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+        <div className="grid grid-cols-2 gap-3">
           {[
             {
               v: 'now', icon: '⚡',
               labelEn: 'Order Now', labelHi: 'अभी ऑर्डर',
               subEn: 'Immediate dispatch', subHi: 'तुरंत भेजें',
-              activeColor: 'white', activeBg: 'var(--accent-color)', activeBorder: 'transparent',
-              inactiveBorder: 'var(--border-color)', inactiveBg: 'white',
             },
             {
               v: 'later', icon: '🕐',
               labelEn: 'Order for Later', labelHi: 'बाद के लिए',
               subEn: 'Schedule delivery', subHi: 'डिलीवरी शेड्यूल',
-              activeColor: 'white', activeBg: '#000000', activeBorder: 'transparent',
-              inactiveBorder: 'var(--border-color)', inactiveBg: 'white',
             },
           ].map(opt => {
             const active = orderType === opt.v;
             return (
               <button key={opt.v} onClick={() => { setOrderType(opt.v); navigate('/catalogue'); }}
-                style={{
-                  padding: '18px 16px', borderRadius: 'var(--radius-md)', textAlign: 'left', cursor: 'pointer',
-                  border: `2px solid ${active ? opt.activeBorder : opt.inactiveBorder}`,
-                  backgroundColor: active ? opt.activeBg : opt.inactiveBg,
-                  boxShadow: active ? '0 4px 14px rgba(0,0,0,0.08)' : 'none',
-                  transition: 'all 0.2s',
-                  position: 'relative', overflow: 'hidden',
-                }}>
+                className={`p-4 md:p-5 rounded-md text-left cursor-pointer transition-colors relative overflow-hidden border ${
+                  active ? 'bg-primary border-primary text-primary-foreground' : 'bg-card border-border hover:border-foreground/50'
+                }`}
+              >
                 {/* Selected indicator top strip */}
-                {active && <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '4px', backgroundColor: 'rgba(255,255,255,0.35)' }} />}
+                {active && <div className="absolute top-0 left-0 right-0 h-1 bg-white/30" />}
 
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '10px' }}>
-                  <span style={{ fontSize: '1.8rem', lineHeight: 1 }}>{opt.icon}</span>
+                <div className="flex justify-between items-start mb-2">
+                  <span className="text-2xl leading-none">{opt.icon}</span>
                   {active ? (
-                    <span style={{ backgroundColor: 'rgba(255,255,255,0.25)', color: 'white', fontSize: '0.65rem', fontWeight: '800', padding: '2px 8px', borderRadius: '999px', letterSpacing: '0.05em' }}>
+                    <span className="bg-white/20 text-white text-[10px] font-extrabold px-2 py-0.5 rounded-full tracking-wider">
                       ✓ {lang === 'en' ? 'SELECTED' : 'चुना'}
                     </span>
                   ) : (
-                    <span style={{ width: '20px', height: '20px', borderRadius: '50%', border: '2px solid #d1d5db', display: 'inline-block' }} />
+                    <span className="w-5 h-5 rounded-full border-2 border-muted-foreground/30 inline-block" />
                   )}
                 </div>
-                <div style={{ fontWeight: '800', fontSize: '1rem', color: active ? 'white' : 'var(--text-main)', marginBottom: '4px' }}>
+                <div className={`font-extrabold text-base mb-1 ${active ? 'text-white' : 'text-foreground'}`}>
                   {lang === 'en' ? opt.labelEn : opt.labelHi}
                 </div>
-                <div style={{ fontSize: '0.78rem', color: active ? 'rgba(255,255,255,0.75)' : 'var(--text-muted)', lineHeight: 1.4 }}>
+                <div className={`text-xs ${active ? 'text-white/70' : 'text-muted-foreground'}`}>
                   {lang === 'en' ? opt.subEn : opt.subHi}
                 </div>
               </button>
@@ -179,19 +160,18 @@ export default function Home() {
       </div>
 
       {/* ── Quick Actions Row ────────────────────────────────── */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '10px', marginBottom: '32px' }}>
+      <div className="grid grid-cols-4 gap-2 md:gap-3 mb-10">
         {[
-          { icon: '📋', labelEn: 'Custom Request', labelHi: 'ज़रूरत बताएं', path: '/add-requirement', bg: '#fffbeb', color: '#92400e' },
-          { icon: '📦', labelEn: 'My Orders', labelHi: 'मेरे ऑर्डर', path: '/orders', bg: '#f0fdf4', color: '#15803d' },
-          { icon: '📊', labelEn: 'Dashboard', labelHi: 'डैशबोर्ड', path: '/analytics', bg: '#eff6ff', color: '#1d4ed8' },
-          { icon: '❓', labelEn: 'Help', labelHi: 'सहायता', path: '/help', bg: '#fdf4ff', color: '#7c3aed' },
+          { icon: '📋', labelEn: 'Custom Request', labelHi: 'ज़रूरत बताएं', path: '/add-requirement', bg: 'bg-amber-50 hover:bg-amber-100', color: 'text-amber-900' },
+          { icon: '📦', labelEn: 'My Orders', labelHi: 'मेरे ऑर्डर', path: '/orders', bg: 'bg-green-50 hover:bg-green-100', color: 'text-green-800' },
+          { icon: '📊', labelEn: 'Dashboard', labelHi: 'डैशबोर्ड', path: '/analytics', bg: 'bg-blue-50 hover:bg-blue-100', color: 'text-blue-800' },
+          { icon: '❓', labelEn: 'Help', labelHi: 'सहायता', path: '/help', bg: 'bg-purple-50 hover:bg-purple-100', color: 'text-purple-800' },
         ].map(a => (
           <button key={a.path} onClick={() => navigate(a.path)}
-            style={{ backgroundColor: a.bg, borderRadius: 'var(--radius-md)', padding: '16px 8px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px', border: 'none', cursor: 'pointer', transition: 'transform 0.15s, box-shadow 0.15s' }}
-            onMouseOver={e => { e.currentTarget.style.transform = 'translateY(-3px) scale(1.02)'; e.currentTarget.style.boxShadow = '0 6px 16px rgba(0,0,0,0.06)'; }}
-            onMouseOut={e => { e.currentTarget.style.transform = 'none'; e.currentTarget.style.boxShadow = 'none'; }}>
-            <span style={{ fontSize: '1.5rem', lineHeight: 1 }}>{a.icon}</span>
-            <span style={{ fontSize: '0.72rem', fontWeight: '700', color: a.color, textAlign: 'center', lineHeight: 1.3 }}>
+            className={`${a.bg} border border-border rounded-md p-3 md:p-4 flex flex-col items-center gap-2 cursor-pointer transition-colors`}
+          >
+            <span className="text-2xl leading-none">{a.icon}</span>
+            <span className={`text-[10px] md:text-xs font-bold text-center leading-tight ${a.color}`}>
               {lang === 'en' ? a.labelEn : a.labelHi}
             </span>
           </button>
@@ -199,42 +179,42 @@ export default function Home() {
       </div>
 
       {/* ── Browse Categories ────────────────────────────────── */}
-      <div style={{ marginBottom: '36px' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-          <h2 style={{ fontSize: '1.2rem' }}>{t('categories')}</h2>
-          <button onClick={() => navigate('/catalogue')} style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '0.82rem', fontWeight: '700', color: 'var(--accent-color)' }}>
-            {lang === 'en' ? 'View all' : 'सभी देखें'} <ArrowRight size={14} />
-          </button>
+      <div className="mb-10">
+        <div className="flex justify-between items-center mb-4">
+          <h2 className="text-lg font-bold text-foreground">{t('categories')}</h2>
+          <Button variant="link" onClick={() => navigate('/catalogue')} className="font-bold text-primary p-0 h-auto">
+            {lang === 'en' ? 'View all' : 'सभी देखें'} <ArrowRight className="h-3 w-3 ml-1" />
+          </Button>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '10px' }}>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           {categories.map((cat, i) => {
             const colors = CATEGORY_COLORS[i % CATEGORY_COLORS.length];
             const isExpanded = expandedCategory === cat.id;
             return (
-              <div key={cat.id} style={{ borderRadius: 'var(--radius-md)', overflow: 'hidden', border: `1.5px solid ${isExpanded ? colors.border : 'var(--border-color)'}`, backgroundColor: isExpanded ? colors.bg : 'white', transition: 'all 0.2s cubic-bezier(0.16, 1, 0.3, 1)', cursor: 'pointer' }}
-                onMouseOver={e => { e.currentTarget.style.transform = 'translateY(-2px)'; e.currentTarget.style.boxShadow = '0 6px 16px rgba(0,0,0,0.06)'; }}
-                onMouseOut={e => { e.currentTarget.style.transform = 'none'; e.currentTarget.style.boxShadow = 'none'; }}>
+              <div key={cat.id} 
+                className={`rounded-md overflow-hidden border transition-colors cursor-pointer ${isExpanded ? `${colors.bg} ${colors.border}` : 'bg-card border-border hover:border-foreground'}`}
+              >
                 <button onClick={() => setExpandedCategory(isExpanded ? null : cat.id)}
-                  style={{ width: '100%', padding: '14px 16px', display: 'flex', alignItems: 'center', gap: '10px', backgroundColor: 'transparent' }}>
-                  <span style={{ fontSize: '1.5rem', lineHeight: 1 }}>{cat.icon}</span>
-                  <div style={{ flex: 1, textAlign: 'left' }}>
-                    <div style={{ fontWeight: '700', fontSize: '0.9rem', color: 'var(--text-main)' }}>
+                  className="w-full p-3.5 flex items-center gap-3 bg-transparent text-left"
+                >
+                  <span className="text-2xl leading-none">{cat.icon}</span>
+                  <div className="flex-1">
+                    <div className="font-bold text-sm text-foreground">
                       {lang === 'en' ? cat.nameEn : cat.nameHi}
                     </div>
-                    <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
+                    <div className="text-xs text-muted-foreground mt-0.5">
                       {cat.subcategories.length} {lang === 'en' ? 'subcategories' : 'उपश्रेणी'}
                     </div>
                   </div>
-                  <ChevronRight size={16} color="var(--text-muted)" style={{ transform: isExpanded ? 'rotate(90deg)' : 'none', transition: 'transform 0.2s', flexShrink: 0 }} />
+                  <ChevronRight className={`h-4 w-4 text-muted-foreground shrink-0 transition-transform ${isExpanded ? 'rotate-90' : ''}`} />
                 </button>
                 {isExpanded && (
-                  <div style={{ borderTop: `1px solid ${colors.border}`, padding: '10px 12px', display: 'flex', flexWrap: 'wrap', gap: '7px' }}>
+                  <div className={`border-t ${colors.border} p-3 flex flex-wrap gap-2`}>
                     {cat.subcategories.map(sub => (
                       <button key={sub.id} onClick={() => navigate(`/catalogue?cat=${cat.id}&sub=${sub.id}`)}
-                        style={{ padding: '5px 12px', backgroundColor: 'white', border: `1px solid ${colors.border}`, borderRadius: 'var(--radius-full)', fontSize: '0.78rem', fontWeight: '600', color: 'var(--text-main)', cursor: 'pointer', transition: 'background 0.15s' }}
-                        onMouseOver={e => e.currentTarget.style.backgroundColor = colors.bg}
-                        onMouseOut={e => e.currentTarget.style.backgroundColor = 'white'}>
+                        className={`px-3 py-1.5 bg-card border ${colors.border} rounded-sm text-xs font-semibold text-foreground cursor-pointer transition-colors hover:bg-black/5`}
+                      >
                         {lang === 'en' ? sub.nameEn : sub.nameHi}
                       </button>
                     ))}
@@ -248,13 +228,13 @@ export default function Home() {
 
       {/* ── Featured Products ────────────────────────────────── */}
       <div>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-          <h2 style={{ fontSize: '1.2rem' }}>{t('popularProducts')}</h2>
-          <button onClick={() => navigate('/catalogue')} style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '0.82rem', fontWeight: '700', color: 'var(--accent-color)' }}>
-            {lang === 'en' ? 'View all' : 'सभी देखें'} <ArrowRight size={14} />
-          </button>
+        <div className="flex justify-between items-center mb-4">
+          <h2 className="text-lg font-bold text-foreground">{t('popularProducts')}</h2>
+          <Button variant="link" onClick={() => navigate('/catalogue')} className="font-bold text-primary p-0 h-auto">
+            {lang === 'en' ? 'View all' : 'सभी देखें'} <ArrowRight className="h-3 w-3 ml-1" />
+          </Button>
         </div>
-        <div className="grid-cols-responsive">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
           {featuredProducts.map(product => (
             <ProductCard key={product.id} product={product} onClick={() => navigate(`/product/${product.id}`)} />
           ))}
