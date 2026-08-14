@@ -7,11 +7,14 @@ trigger: always_on
 
 Whenever you are asked to style or design UI components for this project, you MUST adhere strictly to the following Gen-Z aesthetic rules:
 
-## 1. Color Palette (Aura / Dark Mode B2B)
-- **Backgrounds**: Use stark, high-contrast backgrounds. Primarily very dark (Zinc-950 `#09090b`) or Stark White (`#ffffff`).
-- **Gradients**: Use highly saturated, vibrant "Aura" gradients for primary actions.
-  - The primary accent gradient is: `linear-gradient(135deg, #8b5cf6, #ec4899)` (Electric Violet to Hot Pink).
-- **Accents**: Use Neon/Acid colors for badges and highlights (e.g., Acid Lime `#bef264`, Hot Pink `#ec4899`, Electric Indigo `#4f46e5`).
+## 1. Color Palette (Simple & Solid)
+- **Strictly No Gradients**: NEVER use gradients anywhere in the UI.
+- **Maximum 4-5 Colors**: Use a highly constrained color palette.
+  1. Base Background: `#f8f9fa` (Off-white/Light Gray)
+  2. Surface: `#ffffff` (Pure White)
+  3. Primary/Text: `#000000` (Pitch Black)
+  4. Accent: `#4f46e5` (Solid Electric Indigo)
+  5. Borders/Muted: `#e5e7eb` (Neutral Gray)
 
 ## 2. Typography & Spacing
 - **Font Weights**: Headers should be extremely bold (`font-weight: 800` or `900`).
@@ -23,9 +26,8 @@ Whenever you are asked to style or design UI components for this project, you MU
 - **Cards**: All cards and containers MUST use smooth squircles/high border radiuses (`border-radius: 20px` or `var(--radius-md)`). Do not use sharp corners unless explicitly requested.
 
 ## 4. Shadows & Depth
-- **No Cheap Drop Shadows**: Avoid harsh, dark, low-spread drop shadows.
-- **Glassy Shadows**: Use highly diffused, colorful, or ultra-soft glassy shadows (e.g., `box-shadow: 0 10px 40px rgba(139, 92, 246, 0.15)`).
-- **Glow Effects**: Hover states should add a colorful "glow" effect rather than a generic dark shadow.
+- **Simple Solid Shadows or None**: Use flat design elements where possible. If shadows are needed, use a very simple, soft, neutral gray drop shadow (`box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05)`).
+- **No Glow Effects**: Do not use colored hover glows.
 
 ## 5. Micro-Interactions
 - Elements should feel "alive".

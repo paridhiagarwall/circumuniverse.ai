@@ -193,9 +193,9 @@ function PaymentCard({ value, selected, onSelect, icon: Icon, labelEn, labelHi, 
       boxShadow: selected ? '0 8px 24px rgba(139, 92, 246, 0.2)' : 'none',
       position: 'relative', overflow: 'hidden'
     }}>
-      {selected && <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '4px', background: 'var(--accent-gradient)' }} />}
+      {selected && <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '4px', backgroundColor: 'var(--accent-color)' }} />}
       <div style={{ display: 'flex', alignItems: 'flex-start', gap: '12px' }}>
-        <div style={{ width: '40px', height: '40px', borderRadius: 'var(--radius-sm)', background: selected ? 'var(--accent-gradient)' : '#f3f4f6', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, transition: 'background 0.2s' }}>
+        <div style={{ width: '40px', height: '40px', borderRadius: 'var(--radius-sm)', backgroundColor: selected ? 'var(--accent-color)' : '#f3f4f6', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, transition: 'background 0.2s' }}>
           <Icon size={20} color={selected ? 'white' : 'var(--text-muted)'} />
         </div>
         <div style={{ flex: 1 }}>
@@ -389,7 +389,7 @@ export default function Checkout() {
         {/* Payment */}
         <div style={{ backgroundColor: 'white', border: `1px solid var(--border-color)`, boxShadow: '0 8px 30px rgba(0,0,0,0.04)', borderRadius: 'var(--radius-md)', padding: '20px', marginBottom: '28px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '10px' }}>
-            {selectedPayment && (() => { const PIcon = selectedPayment.icon; return <div style={{background: 'var(--accent-gradient)', padding: '4px', borderRadius: '4px'}}><PIcon size={18} color="white" /></div>; })()}
+            {selectedPayment && (() => { const PIcon = selectedPayment.icon; return <div style={{backgroundColor: 'var(--accent-color)', padding: '4px', borderRadius: '4px'}}><PIcon size={18} color="white" /></div>; })()}
             <h3 style={{ margin: 0, color: 'var(--primary-color)' }}>{lang === 'en' ? 'Payment' : 'भुगतान'}</h3>
             <button onClick={() => goToStep(1)} style={{ marginLeft: 'auto', fontSize: '0.8rem', fontWeight: '700', color: 'var(--accent-color)' }}>✎ {lang === 'en' ? 'Change' : 'बदलें'}</button>
           </div>
@@ -618,9 +618,9 @@ export default function Checkout() {
           <button type="button" onClick={() => navigate(-1)} style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '13px 20px', border: '2px solid var(--border-color)', borderRadius: 'var(--radius-full)', fontWeight: '700', fontSize: '0.9rem', backgroundColor: 'white', color: 'var(--text-main)', cursor: 'pointer', flexShrink: 0 }}>
             <ChevronLeft size={18} /> {lang === 'en' ? 'Back' : 'वापस'}
           </button>
-          <button type="submit" style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', padding: '13px 20px', background: 'var(--accent-gradient)', color: 'white', borderRadius: 'var(--radius-full)', fontWeight: '800', fontSize: '1rem', cursor: 'pointer', boxShadow: '0 4px 14px rgba(139, 92, 246, 0.3)', transition: 'transform 0.2s, box-shadow 0.2s' }}
-            onMouseOver={e => { e.currentTarget.style.transform = 'scale(1.02)'; e.currentTarget.style.boxShadow = '0 6px 20px rgba(236, 72, 153, 0.4)'; }}
-            onMouseOut={e => { e.currentTarget.style.transform = 'none'; e.currentTarget.style.boxShadow = '0 4px 14px rgba(139, 92, 246, 0.3)'; }}>
+          <button type="submit" style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', padding: '13px 20px', backgroundColor: 'var(--accent-color)', color: 'white', borderRadius: 'var(--radius-full)', fontWeight: '800', fontSize: '1rem', cursor: 'pointer', boxShadow: '0 4px 14px rgba(0, 0, 0, 0.05)', transition: 'transform 0.2s, background 0.2s' }}
+            onMouseOver={e => { e.currentTarget.style.transform = 'scale(1.02)'; e.currentTarget.style.background = 'var(--accent-hover)'; }}
+            onMouseOut={e => { e.currentTarget.style.transform = 'none'; e.currentTarget.style.background = 'var(--accent-color)'; }}>
             {lang === 'en' ? 'Save & Review Order' : 'सेव करें और देखें'} <ChevronRight size={18} />
           </button>
         </div>

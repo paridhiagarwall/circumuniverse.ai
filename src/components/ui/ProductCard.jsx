@@ -63,7 +63,7 @@ export default function ProductCard({ product, onClick }) {
         )}
         {/* Brand badge */}
         {product.brand && product.brand !== 'Generic' && (
-          <div style={{ position: 'absolute', top: '8px', right: '8px', background: 'var(--accent-gradient)', padding: '4px 10px', borderRadius: 'var(--radius-full)', fontSize: '0.7rem', fontWeight: '800', color: 'white' }}>
+          <div style={{ position: 'absolute', top: '8px', right: '8px', backgroundColor: 'var(--accent-color)', padding: '4px 10px', borderRadius: 'var(--radius-full)', fontSize: '0.7rem', fontWeight: '800', color: 'white' }}>
             {product.brand}
           </div>
         )}
@@ -97,7 +97,7 @@ export default function ProductCard({ product, onClick }) {
               disabled={!product.inStock}
               style={{
                 width: '100%', padding: '8px',
-                background: product.inStock ? 'var(--accent-gradient)' : 'var(--border-color)',
+                backgroundColor: product.inStock ? 'var(--accent-color)' : 'var(--border-color)',
                 color: product.inStock ? 'white' : 'var(--text-muted)',
                 borderRadius: 'var(--radius-full)',
                 fontWeight: '700', fontSize: '0.82rem',
@@ -105,7 +105,7 @@ export default function ProductCard({ product, onClick }) {
                 transition: 'background 0.15s',
               }}
               onMouseOver={e => { if (product.inStock) e.currentTarget.style.background = 'var(--accent-hover)'; }}
-              onMouseOut={e => { if (product.inStock) e.currentTarget.style.background = 'var(--accent-gradient)'; }}
+              onMouseOut={e => { if (product.inStock) e.currentTarget.style.background = 'var(--accent-color)'; }}
             >
               {product.inStock ? `+ ${t('add')}` : (lang === 'en' ? 'Unavailable' : 'अनुपलब्ध')}
             </button>

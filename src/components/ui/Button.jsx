@@ -31,9 +31,9 @@ export default function Button({
       boxShadow: '0 2px 8px rgba(26,26,46,0.25)',
     },
     accent: {
-      background: 'var(--accent-gradient)',
+      backgroundColor: 'var(--accent-color)',
       color: 'white',
-      boxShadow: '0 4px 14px rgba(139, 92, 246, 0.3)',
+      boxShadow: '0 4px 14px rgba(0, 0, 0, 0.05)',
     },
     outline: {
       backgroundColor: 'transparent',

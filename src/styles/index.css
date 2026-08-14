@@ -1,20 +1,15 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
 
 :root {
-  /* ─── Brand Palette (Vibrant Gen-Z Aura) ─── */
-  --primary-color: #09090b;       /* Zinc 950 - Pitch black for headers */
-  --primary-hover: #18181b;
-  --accent-color: #8b5cf6;        /* Electric Violet */
-  --accent-hover: #7c3aed;
-  --accent-gradient: linear-gradient(135deg, #8b5cf6, #ec4899); /* Violet to Hot Pink */
-  --accent-light: #f3e8ff;        /* Very light violet tint */
-  --secondary-color: #fce7f3;     /* Light pink */
-
-  /* ─── Surface & Background ─── */
-  --bg-color: #ffffff;            /* Stark White */
-  --surface-color: #ffffff;
-  --surface-raised: #ffffff;
-  --topbar-bg: #09090b;           /* Pitch Black TopBar */
+  /* ─── Brand Palette (Simple Solid) ─── */
+  --bg-color: #f8f9fa;            /* Light gray background */
+  --surface-color: #ffffff;       /* Pure white surface */
+  --primary-color: #000000;       /* Pitch black */
+  --accent-color: #4f46e5;        /* Electric Indigo */
+  --accent-hover: #4338ca;
+  --accent-light: #e0e7ff;        /* Light indigo */
+  --secondary-color: #e5e7eb;     /* Neutral gray */
+  --topbar-bg: #000000;
 
   /* ─── Text ─── */
   --text-main: #09090b;           /* Zinc 950 */
@@ -174,16 +169,16 @@ img { display: block; max-width: 100%; }
 
 /* ─── Accent Button ──────────────────────────────────────── */
 .btn-accent {
-  background: var(--accent-gradient);
+  background: var(--accent-color);
   color: white;
   border-radius: var(--radius-full);
   font-weight: 800;
   padding: 12px 24px;
   font-size: 1rem;
-  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s;
-  box-shadow: 0 4px 14px rgba(139, 92, 246, 0.3);
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), background 0.2s;
+  border: none;
 }
-.btn-accent:hover { transform: scale(1.03); box-shadow: 0 6px 20px rgba(236, 72, 153, 0.4); }
+.btn-accent:hover { background: var(--accent-hover); transform: scale(1.02); }
 
 /* ─── Badge ──────────────────────────────────────────────── */
 .badge {
