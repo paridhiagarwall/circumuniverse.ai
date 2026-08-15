@@ -2,28 +2,31 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLang } from '../contexts/LangContext';
 import { useCart } from '../contexts/CartContext';
-import Button from '../components/ui/Button';
-import { Minus, Plus, Trash2, ArrowRight, ShoppingCart, PlusCircle, Zap, Clock } from 'lucide-react';
+import { Button } from '../components/ui/Button';
+import { Minus, Plus, Trash2, ArrowRight, ShoppingCart, PlusCircle, Zap, Clock, Package } from 'lucide-react';
 
 function CartTabContent({ items, cartType, lang, t, updateQty, removeFromCart, navigate, getEstimatedTotal }) {
   const total = getEstimatedTotal(cartType);
 
   if (items.length === 0) {
     return (
-      <div style={{ textAlign: 'center', padding: '48px 16px' }}>
-        <ShoppingCart size={48} color="var(--border-color)" style={{ marginBottom: '16px' }} />
-        <h3 style={{ marginBottom: '8px' }}>
-          {cartType === 'now'
-            ? (lang === 'en' ? 'No immediate orders yet' : 'कोई तत्काल ऑर्डर नहीं')
-            : (lang === 'en' ? 'No scheduled orders yet' : 'कोई शेड्यूल ऑर्डर नहीं')}
+      <div className="flex flex-col items-center justify-center py-16 px-4 text-center bg-white rounded-xl border border-slate-200 shadow-sm mt-4">
+        <div className="w-20 h-20 bg-slate-50 rounded-full flex items-center justify-center mb-4">
+          <ShoppingCart className="w-10 h-10 text-slate-300" />
+        </div>
+        <h3 className="text-xl font-bold text-slate-900 mb-2">
+          {lang === 'en' ? 'Your requirement list is empty' : 'आपकी ज़रूरत सूची खाली है'}
         </h3>
-        <p style={{ marginBottom: '24px', fontSize: '0.875rem' }}>
-          {lang === 'en' ? 'Browse the catalogue and add products.' : 'कैटलॉग देखें और उत्पाद जोड़ें।'}
+        <p className="text-slate-500 mb-6 max-w-sm">
+          {lang === 'en' ? 'Browse the catalogue to add products or submit a custom requirement.' : 'उत्पाद जोड़ने के लिए कैटलॉग देखें या कस्टम ज़रूरत सबमिट करें।'}
         </p>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', maxWidth: '300px', margin: '0 auto' }}>
-          <Button onClick={() => navigate('/catalogue')}>{t('startBrowsing')}</Button>
-          <Button variant="outline" icon={PlusCircle} onClick={() => navigate('/add-requirement')}>
-            {t('customRequirement')}
+        <div className="flex flex-col sm:flex-row gap-3 w-full max-w-sm">
+          <Button onClick={() => navigate('/catalogue')} className="flex-1 bg-[#0B5ED7] hover:bg-[#083B8A] text-white font-bold h-12 rounded-xl">
+            {lang === 'en' ? 'Browse Products' : 'कैटलॉग देखें'}
+          </Button>
+          <Button variant="outline" onClick={() => navigate('/add-requirement')} className="flex-1 h-12 rounded-xl border-slate-300 font-bold text-slate-700 hover:bg-slate-50">
+            <PlusCircle className="w-4 h-4 mr-2" />
+            {lang === 'en' ? 'Custom Request' : 'कस्टम ज़रूरत'}
           </Button>
         </div>
       </div>
@@ -32,41 +35,56 @@ function CartTabContent({ items, cartType, lang, t, updateQty, removeFromCart, n
 
   return (
     <>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginBottom: '16px' }}>
+      <div className="flex flex-col gap-3 mb-6 mt-4">
         {items.map((item, idx) => {
           const name = item.type === 'custom' ? item.name : (lang === 'en' ? item.nameEn : item.nameHi);
           const itemTotal = (item.price || 0) * item.qty;
           return (
-            <div key={`${item.id}-${idx}`} style={{
-              backgroundColor: 'white', border: '1px solid var(--border-color)',
-              padding: '14px', borderRadius: 'var(--radius-md)', display: 'flex', gap: '12px', alignItems: 'flex-start'
-            }}>
-              {item.image
-                ? <img src={item.image} alt={name} style={{ width: '64px', height: '64px', borderRadius: 'var(--radius-sm)', objectFit: 'cover', flexShrink: 0 }} />
-                : <div style={{ width: '64px', height: '64px', backgroundColor: '#f3f4f6', borderRadius: 'var(--radius-sm)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, fontSize: '1.5rem' }}>📦</div>
-              }
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px' }}>
-                  <h3 style={{ fontSize: '0.9rem', fontWeight: '600', margin: '0 0 2px', flex: 1 }}>{name}</h3>
-                  <button onClick={() => removeFromCart(item.id, item.type, cartType)} style={{ color: '#d1d5db', flexShrink: 0 }}>
-                    <Trash2 size={15} />
-                  </button>
+            <div key={`${item.id}-${idx}`} className="bg-white border border-slate-200 p-3 md:p-4 rounded-xl flex gap-3 md:gap-4 items-start shadow-sm hover:border-[#0B5ED7] transition-colors">
+              {item.image ? (
+                <img src={item.image} alt={name} className="w-16 h-16 md:w-20 md:h-20 rounded-lg object-cover bg-slate-50 border border-slate-100 flex-shrink-0 mix-blend-multiply" />
+              ) : (
+                <div className="w-16 h-16 md:w-20 md:h-20 bg-slate-100 rounded-lg flex items-center justify-center flex-shrink-0 text-slate-400">
+                  <Package className="w-8 h-8" />
                 </div>
-                {item.type === 'custom'
-                  ? <span style={{ fontSize: '0.7rem', backgroundColor: '#fef3c7', color: '#92400e', padding: '1px 7px', borderRadius: '4px', display: 'inline-block', marginBottom: '6px' }}>
-                    {t('customRequirement')}
-                  </span>
-                  : <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)', margin: '0 0 8px' }}>
-                    ₹{item.price?.toLocaleString('en-IN')} / {lang === 'en' ? item.unitEn : item.unitHi}
-                  </p>
-                }
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', border: '1px solid var(--border-color)', borderRadius: '999px', overflow: 'hidden' }}>
-                    <button onClick={() => updateQty(item.id, item.type, item.qty - 1, cartType)} style={{ padding: '5px 10px', backgroundColor: '#f9fafb' }}><Minus size={13} /></button>
-                    <span style={{ padding: '5px 12px', fontWeight: '700', fontSize: '0.9rem' }}>{item.qty}</span>
-                    <button onClick={() => updateQty(item.id, item.type, item.qty + 1, cartType)} style={{ padding: '5px 10px', backgroundColor: '#f9fafb' }}><Plus size={13} /></button>
+              )}
+              
+              <div className="flex-1 min-w-0 flex flex-col justify-between h-full">
+                <div>
+                  <div className="flex justify-between gap-2 mb-1">
+                    <h3 className="font-bold text-sm md:text-base text-slate-900 m-0 truncate-2">{name}</h3>
+                    <button onClick={() => removeFromCart(item.id, item.type, cartType)} className="text-slate-400 hover:text-red-500 transition-colors shrink-0 p-1">
+                      <Trash2 className="w-4 h-4" />
+                    </button>
                   </div>
-                  {itemTotal > 0 && <span style={{ fontWeight: '700', fontSize: '0.95rem' }}>₹{itemTotal.toLocaleString('en-IN')}</span>}
+                  
+                  {item.type === 'custom' ? (
+                    <span className="inline-block text-[10px] font-bold uppercase tracking-wider bg-amber-100 text-amber-800 px-2 py-0.5 rounded mb-2">
+                      {lang === 'en' ? 'Custom Requirement' : 'कस्टम ज़रूरत'}
+                    </span>
+                  ) : (
+                    <p className="text-xs md:text-sm text-slate-500 m-0 mb-2 font-medium">
+                      ₹{item.price?.toLocaleString('en-IN')} / {lang === 'en' ? item.unitEn : item.unitHi}
+                    </p>
+                  )}
+                </div>
+
+                <div className="flex items-center justify-between mt-auto">
+                  <div className="flex items-center border border-slate-200 rounded-lg overflow-hidden bg-white shadow-sm">
+                    <button onClick={() => updateQty(item.id, item.type, item.qty - 1, cartType)} className="p-1.5 md:p-2 bg-slate-50 hover:bg-slate-100 text-slate-600 transition-colors">
+                      <Minus className="w-4 h-4" />
+                    </button>
+                    <span className="w-8 text-center font-bold text-sm md:text-base text-slate-900">{item.qty}</span>
+                    <button onClick={() => updateQty(item.id, item.type, item.qty + 1, cartType)} className="p-1.5 md:p-2 bg-slate-50 hover:bg-slate-100 text-slate-600 transition-colors">
+                      <Plus className="w-4 h-4" />
+                    </button>
+                  </div>
+                  
+                  {itemTotal > 0 && (
+                    <span className="font-extrabold text-base md:text-lg text-slate-900">
+                      ₹{itemTotal.toLocaleString('en-IN')}
+                    </span>
+                  )}
                 </div>
               </div>
             </div>
@@ -74,32 +92,40 @@ function CartTabContent({ items, cartType, lang, t, updateQty, removeFromCart, n
         })}
       </div>
 
-      {/* Add more */}
-      <button onClick={() => navigate('/catalogue')} style={{ width: '100%', padding: '11px', border: '1px dashed var(--border-color)', borderRadius: 'var(--radius-md)', color: 'var(--text-muted)', fontWeight: '500', marginBottom: '20px', backgroundColor: 'transparent', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', fontSize: '0.9rem' }}>
-        <PlusCircle size={16} /> {lang === 'en' ? 'Add more products' : 'और उत्पाद जोड़ें'}
+      {/* Add more button */}
+      <button onClick={() => navigate('/catalogue')} className="w-full p-3 md:p-4 border-2 border-dashed border-slate-300 rounded-xl text-slate-600 font-bold mb-6 hover:bg-slate-50 hover:border-[#0B5ED7] hover:text-[#0B5ED7] transition-all flex items-center justify-center gap-2 text-sm md:text-base">
+        <PlusCircle className="w-5 h-5" /> {lang === 'en' ? 'Add more products' : 'और उत्पाद जोड़ें'}
       </button>
 
-      {/* Summary */}
-      <div style={{ backgroundColor: 'white', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-md)', padding: '18px' }}>
-        <h3 style={{ marginBottom: '12px', fontSize: '1rem' }}>{lang === 'en' ? 'Order Summary' : 'ऑर्डर सारांश'}</h3>
-        {items.map((item, idx) => {
-          const name = item.type === 'custom' ? item.name : (lang === 'en' ? item.nameEn : item.nameHi);
-          return (
-            <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', marginBottom: '6px' }}>
-              <span style={{ flex: 1, color: 'var(--text-muted)' }}>{name} × {item.qty}</span>
-              <span style={{ fontWeight: '500' }}>{item.price ? `₹${(item.price * item.qty).toLocaleString('en-IN')}` : '--'}</span>
-            </div>
-          );
-        })}
-        <div style={{ borderTop: '1px solid var(--border-color)', paddingTop: '12px', marginTop: '8px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <span style={{ fontWeight: '700' }}>{t('estimatedTotal')}</span>
-          <span style={{ fontWeight: '800', fontSize: '1.25rem' }}>₹{total.toLocaleString('en-IN')}</span>
+      {/* Order Summary */}
+      <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
+        <h3 className="font-bold text-lg text-slate-900 mb-4 pb-3 border-b border-slate-100">
+          {lang === 'en' ? 'Order Summary' : 'ऑर्डर सारांश'}
+        </h3>
+        
+        <div className="space-y-3 mb-4">
+          {items.map((item, idx) => {
+            const name = item.type === 'custom' ? item.name : (lang === 'en' ? item.nameEn : item.nameHi);
+            return (
+              <div key={idx} className="flex justify-between text-sm">
+                <span className="text-slate-600 pr-4 truncate">{name} × {item.qty}</span>
+                <span className="font-semibold text-slate-900 shrink-0">{item.price ? `₹${(item.price * item.qty).toLocaleString('en-IN')}` : '--'}</span>
+              </div>
+            );
+          })}
         </div>
-        <p style={{ fontSize: '0.72rem', marginTop: '4px' }}>
+        
+        <div className="border-t border-slate-200 pt-4 mb-2 flex justify-between items-center">
+          <span className="font-bold text-slate-900">{t('estimatedTotal')}</span>
+          <span className="font-black text-2xl text-[#083B8A]">₹{total.toLocaleString('en-IN')}</span>
+        </div>
+        
+        <p className="text-xs text-slate-500 font-medium mb-6">
           {lang === 'en' ? '* Final price confirmed after sourcing' : '* सोर्सिंग के बाद अंतिम कीमत तय होगी'}
         </p>
-        <Button fullWidth size="lg" icon={ArrowRight} style={{ marginTop: '14px' }} onClick={() => navigate('/checkout')}>
-          {t('checkout')}
+        
+        <Button className="w-full h-14 text-base font-bold bg-[#0B5ED7] hover:bg-[#083B8A] text-white rounded-xl shadow-md" onClick={() => navigate('/checkout')}>
+          {lang === 'en' ? 'Continue to Checkout' : 'चेकआउट करें'} <ArrowRight className="w-5 h-5 ml-2" />
         </Button>
       </div>
     </>
@@ -116,47 +142,66 @@ export default function RequirementCart() {
 
   if (totalItems === 0) {
     return (
-      <div className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '60vh', textAlign: 'center', padding: '24px' }}>
-        <ShoppingCart size={64} color="var(--border-color)" style={{ marginBottom: '24px' }} />
-        <h2 style={{ marginBottom: '8px' }}>{t('emptyCart')}</h2>
-        <p style={{ marginBottom: '32px', maxWidth: '300px' }}>
+      <div className="animate-in fade-in max-w-3xl mx-auto flex flex-col items-center justify-center min-h-[60vh] text-center px-4">
+        <div className="w-24 h-24 bg-white shadow-sm border border-slate-100 rounded-full flex items-center justify-center mb-6">
+          <ShoppingCart className="w-12 h-12 text-slate-300" />
+        </div>
+        <h1 className="text-2xl font-bold text-slate-900 mb-2">
+          {lang === 'en' ? 'Your requirement list is empty' : 'आपकी ज़रूरत सूची खाली है'}
+        </h1>
+        <p className="text-slate-500 mb-8 max-w-md">
           {lang === 'en' ? 'Add products from our catalogue or submit a custom requirement.' : 'कैटलॉग से उत्पाद जोड़ें या अपनी ज़रूरत बताएं।'}
         </p>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', width: '100%', maxWidth: '320px' }}>
-          <Button fullWidth onClick={() => navigate('/catalogue')}>{t('startBrowsing')}</Button>
-          <Button fullWidth variant="outline" icon={PlusCircle} onClick={() => navigate('/add-requirement')}>{t('customRequirement')}</Button>
+        <div className="flex flex-col sm:flex-row gap-3 w-full max-w-md">
+          <Button className="flex-1 bg-[#0B5ED7] hover:bg-[#083B8A] text-white font-bold h-12 rounded-xl shadow-sm" onClick={() => navigate('/catalogue')}>
+            {lang === 'en' ? 'Browse Products' : 'कैटलॉग देखें'}
+          </Button>
+          <Button variant="outline" className="flex-1 h-12 rounded-xl border-slate-300 font-bold text-slate-700 bg-white hover:bg-slate-50 shadow-sm" onClick={() => navigate('/add-requirement')}>
+            <PlusCircle className="w-4 h-4 mr-2" />
+            {lang === 'en' ? 'Custom Request' : 'कस्टम ज़रूरत'}
+          </Button>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="animate-fade-in" style={{ paddingBottom: '48px', maxWidth: '800px', margin: '0 auto' }}>
-      <h1 style={{ marginBottom: '20px' }}>{t('cart')}</h1>
+    <div className="animate-in fade-in max-w-3xl mx-auto pb-16">
+      <h1 className="text-2xl md:text-3xl font-bold text-slate-900 mb-6">
+        {lang === 'en' ? 'Your Requirement' : 'आपकी ज़रूरत'}
+      </h1>
 
       {/* Tab Switcher */}
-      <div style={{ display: 'flex', backgroundColor: '#f3f4f6', padding: '4px', borderRadius: 'var(--radius-md)', marginBottom: '16px' }}>
+      <div className="flex bg-slate-100 p-1 rounded-xl mb-6 border border-slate-200">
         {[
-          { key: 'now', icon: <Zap size={15} />, labelEn: `Order Now (${nowCartCount})`, labelHi: `अभी ऑर्डर (${nowCartCount})` },
-          { key: 'later', icon: <Clock size={15} />, labelEn: `Order Later (${laterCartCount})`, labelHi: `बाद में (${laterCartCount})` }
-        ].map(tab => (
-          <button key={tab.key} onClick={() => setActiveTab(tab.key)} style={{
-            flex: 1, padding: '10px', borderRadius: 'var(--radius-sm)',
-            backgroundColor: activeTab === tab.key ? (tab.key === 'now' ? '#0f172a' : '#4b5563') : 'transparent',
-            color: activeTab === tab.key ? 'white' : 'var(--text-muted)',
-            fontWeight: '600', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px',
-            transition: 'all 0.2s', fontSize: '0.9rem'
-          }}>
-            {tab.icon} {lang === 'en' ? tab.labelEn : tab.labelHi}
-          </button>
-        ))}
+          { key: 'now', icon: Zap, labelEn: `Fast Dispatch (${nowCartCount})`, labelHi: `जल्दी भेजें (${nowCartCount})` },
+          { key: 'later', icon: Clock, labelEn: `Scheduled (${laterCartCount})`, labelHi: `शेड्यूल किया (${laterCartCount})` }
+        ].map(tab => {
+          const Icon = tab.icon;
+          const isActive = activeTab === tab.key;
+          return (
+            <button key={tab.key} onClick={() => setActiveTab(tab.key)} className={`
+              flex-1 py-2.5 rounded-xl flex items-center justify-center gap-2 text-sm font-bold transition-all duration-200 ease-in-out
+              ${isActive ? 'bg-[#0B5ED7] text-white shadow-sm hover:bg-[#0B5ED7] hover:text-white' : 'bg-transparent text-slate-600 hover:bg-[#0B5ED7] hover:text-white'}
+            `}>
+              <Icon className="w-4 h-4" /> {lang === 'en' ? tab.labelEn : tab.labelHi}
+            </button>
+          )
+        })}
       </div>
 
-      {/* Tab Info */}
-      <div style={{ backgroundColor: activeTab === 'now' ? '#f0f9ff' : '#f9fafb', border: `1px solid ${activeTab === 'now' ? '#bae6fd' : 'var(--border-color)'}`, borderRadius: 'var(--radius-sm)', padding: '9px 14px', marginBottom: '16px', fontSize: '0.82rem', color: 'var(--text-muted)' }}>
-        {activeTab === 'now'
-          ? (lang === 'en' ? '⚡ Items here will be dispatched immediately after order confirmation.' : '⚡ ऑर्डर पुष्टि के बाद इन आइटमों को तुरंत भेजा जाएगा।')
-          : (lang === 'en' ? '🕐 Items here are saved for a future scheduled delivery date.' : '🕐 ये आइटम भविष्य की डिलीवरी तारीख के लिए सहेजे गए हैं।')}
+      {/* Tab Info Message */}
+      <div className={`flex items-start gap-3 p-3.5 rounded-xl border mb-6 text-sm font-medium ${
+        activeTab === 'now' ? 'bg-[#EFF6FF] border-[#BFDBFE] text-[#1E40AF]' : 'bg-slate-50 border-slate-200 text-slate-600'
+      }`}>
+        <div className="mt-0.5">
+          {activeTab === 'now' ? <Zap className="w-4 h-4" /> : <Clock className="w-4 h-4" />}
+        </div>
+        <div>
+          {activeTab === 'now'
+            ? (lang === 'en' ? 'Items here will be dispatched immediately after order confirmation.' : 'ऑर्डर पुष्टि के बाद इन आइटमों को तुरंत भेजा जाएगा।')
+            : (lang === 'en' ? 'Items here are saved for a future scheduled delivery date.' : 'ये आइटम भविष्य की डिलीवरी तारीख के लिए सहेजे गए हैं।')}
+        </div>
       </div>
 
       <CartTabContent

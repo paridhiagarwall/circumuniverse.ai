@@ -3,18 +3,9 @@ import { useNavigate } from 'react-router-dom';
 import { useLang } from '../contexts/LangContext';
 import { useCart } from '../contexts/CartContext';
 import { categories, products } from '../data/demo';
-import { Search, ChevronRight, PlusCircle, Package, Zap, Clock, X, ArrowRight } from 'lucide-react';
+import { Search, ChevronRight, PlusCircle, Package, ArrowRight, FileText, Gift, HelpCircle, Box } from 'lucide-react';
 import ProductCard from '../components/ui/ProductCard';
 import { Button } from '../components/ui/Button';
-
-const CATEGORY_COLORS = [
-  { bg: 'bg-orange-50', border: 'border-orange-200', icon: '🌾' },
-  { bg: 'bg-green-50', border: 'border-green-200', icon: '🔩' },
-  { bg: 'bg-blue-50', border: 'border-blue-200', icon: '🚜' },
-  { bg: 'bg-purple-50', border: 'border-purple-200', icon: '🏗️' },
-  { bg: 'bg-yellow-50', border: 'border-yellow-200', icon: '⚡' },
-  { bg: 'bg-teal-50', border: 'border-teal-200', icon: '🔧' },
-];
 
 export default function Home() {
   const { lang, t } = useLang();
@@ -40,80 +31,90 @@ export default function Home() {
   const featuredProducts = products.filter(p => p.inStock).slice(0, 6);
 
   return (
-    <div className="animate-in fade-in duration-500 pb-16">
+    <div className="animate-in pb-16">
+      
+      {/* ── Hero Section ─────────────────────────────────────── */}
+      <div className="bg-gradient-to-br from-[#0B5ED7] to-[#083B8A] rounded-2xl p-6 md:p-12 mb-8 text-center md:text-left shadow-lg relative overflow-hidden">
+        {/* Subtle decorative background */}
+        <div className="absolute top-0 right-0 w-64 h-64 bg-white opacity-5 rounded-full blur-3xl -translate-y-1/2 translate-x-1/3 pointer-events-none" />
 
-      {/* ── Hero Banner ─────────────────────────────────────── */}
-      <div className="bg-primary rounded-xl p-10 md:p-14 mb-6 relative overflow-hidden">
-        {/* Decorative circles */}
-        <div className="absolute -top-10 -right-10 w-[200px] h-[200px] rounded-full bg-orange-500/10 pointer-events-none" />
-        <div className="absolute -bottom-16 right-16 w-[150px] h-[150px] rounded-full bg-orange-500/5 pointer-events-none" />
-
-        <div className="relative z-10 max-w-2xl">
-          <div className="inline-flex items-center gap-1.5 bg-orange-500/20 border border-orange-500/40 px-3 py-1 rounded-full mb-4">
-            <span className="w-1.5 h-1.5 bg-orange-500 rounded-full inline-block" />
-            <span className="text-xs font-bold text-orange-500 tracking-wider">
-              {lang === 'en' ? '🇮🇳 INDIA\'S B2B SOURCING PLATFORM' : '🇮🇳 भारत का B2B सोर्सिंग प्लेटफ़ॉर्म'}
-            </span>
-          </div>
-          <h1 className="text-white text-3xl md:text-5xl font-extrabold mb-3 leading-tight tracking-tight">
-            {lang === 'en' ? 'Everything Your Business Needs, Sourced Directly' : 'आपके व्यवसाय की हर ज़रूरत, सीधे मंगाएं'}
+        <div className="relative z-10 max-w-2xl mx-auto md:mx-0">
+          <h1 className="text-white text-3xl md:text-4xl font-bold mb-4 leading-tight">
+            {lang === 'en' ? 'What do you need?' : 'आपको क्या चाहिए?'}
           </h1>
-          <p className="text-white/70 text-base md:text-lg mb-6 max-w-xl leading-relaxed">
-            {lang === 'en'
-              ? 'Order from our catalogue or tell us what you need — we source it at the best price.'
-              : 'कैटलॉग से ऑर्डर करें या बताएं क्या चाहिए — हम सबसे अच्छे दाम पर दिलाते हैं।'}
-          </p>
-          <div className="flex flex-wrap gap-3">
-            <Button onClick={() => navigate('/catalogue')} variant="secondary" className="font-bold rounded-sm px-6 h-12">
-              <Package className="h-4 w-4 mr-2" /> {lang === 'en' ? 'Browse Catalogue' : 'कैटलॉग देखें'}
+          
+          {/* Search Bar */}
+          <div className="relative mb-6">
+            <div className="flex items-center bg-white rounded-lg px-4 py-3 shadow-md focus-within:ring-4 focus-within:ring-white/20 transition-all">
+              <Search className="h-5 w-5 text-slate-400 shrink-0" />
+              <input
+                type="text"
+                placeholder={lang === 'en' ? 'Search products, brands...' : 'उत्पाद या ब्रांड खोजें...'}
+                value={searchQuery}
+                onChange={handleSearch}
+                className="border-none outline-none w-full text-base bg-transparent text-slate-900 ml-3 placeholder:text-slate-400"
+              />
+            </div>
+            {/* Search Results Dropdown */}
+            {searchResults.length > 0 && (
+              <div className="absolute top-full mt-2 left-0 right-0 bg-white rounded-lg shadow-xl z-50 border border-slate-100 overflow-hidden text-left">
+                {searchResults.slice(0, 5).map(p => (
+                  <button key={p.id} onClick={() => { setSearchQuery(''); setSearchResults([]); navigate(`/product/${p.id}`); }}
+                    className="w-full flex items-center gap-3 p-3 border-b border-slate-100 hover:bg-slate-50 transition-colors last:border-0"
+                  >
+                    <img src={p.image} alt="" className="w-10 h-10 rounded object-cover border border-slate-100" />
+                    <div className="flex-1">
+                      <p className="m-0 font-semibold text-slate-900 text-sm">{lang === 'en' ? p.nameEn : p.nameHi}</p>
+                      <p className="m-0 text-xs text-slate-500">₹{p.price.toLocaleString('en-IN')} / {lang === 'en' ? p.unitEn : p.unitHi}</p>
+                    </div>
+                    <ChevronRight className="h-4 w-4 text-slate-400 shrink-0 ml-auto" />
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="flex flex-col sm:flex-row gap-3">
+            <Button onClick={() => navigate('/catalogue')} variant="secondary" className="font-semibold h-12 bg-white text-[#083B8A] hover:bg-slate-50 w-full sm:w-auto px-6">
+              <Package className="h-4 w-4 mr-2" /> {lang === 'en' ? 'Browse Products' : 'कैटलॉग देखें'}
             </Button>
-            <Button onClick={() => navigate('/add-requirement')} variant="outline" className="bg-white/10 text-white border-white/20 hover:bg-white/20 font-bold rounded-sm px-6 h-12">
-              <PlusCircle className="h-4 w-4 mr-2" /> {lang === 'en' ? 'Custom Request' : 'अपनी ज़रूरत बताएं'}
+            <Button onClick={() => navigate('/add-requirement')} className="font-bold h-12 bg-[#16A34A] hover:bg-[#15803d] text-white w-full sm:w-auto px-6 shadow-md border border-[#16A34A]">
+              <PlusCircle className="h-4 w-4 mr-2" /> {lang === 'en' ? 'Add Requirement' : 'ज़रूरत बताएं'}
             </Button>
           </div>
         </div>
       </div>
 
-      {/* ── Search Bar ──────────────────────────────────────── */}
-      <div className="relative mb-8">
-        <div className="flex items-center bg-card border border-border rounded-md px-4 py-3 shadow-sm focus-within:ring-2 focus-within:ring-ring focus-within:border-input transition-all">
-          <Search className="h-5 w-5 text-primary shrink-0" />
-          <input
-            type="text"
-            placeholder={t('search')}
-            value={searchQuery}
-            onChange={handleSearch}
-            className="border-none outline-none w-full text-base bg-transparent text-foreground ml-3 placeholder:text-muted-foreground"
-          />
-          {searchQuery && (
-            <Button variant="ghost" size="icon" className="h-6 w-6 rounded-full shrink-0 text-muted-foreground hover:text-foreground" onClick={() => { setSearchQuery(''); setSearchResults([]); }}>
-              <X className="h-4 w-4" />
-            </Button>
-          )}
-        </div>
-        {searchResults.length > 0 && (
-          <div className="absolute top-full mt-2 left-0 right-0 bg-popover border border-border rounded-md shadow-lg z-50 overflow-hidden">
-            {searchResults.slice(0, 5).map(p => (
-              <button key={p.id} onClick={() => { setSearchQuery(''); setSearchResults([]); navigate(`/product/${p.id}`); }}
-                className="w-full flex items-center gap-3 p-3 border-b border-border bg-transparent text-left transition-colors hover:bg-muted last:border-0"
-              >
-                <img src={p.image} alt="" className="w-10 h-10 rounded-sm object-cover" />
-                <div className="flex-1">
-                  <p className="m-0 font-semibold text-foreground text-sm">{lang === 'en' ? p.nameEn : p.nameHi}</p>
-                  <p className="m-0 text-xs text-muted-foreground">₹{p.price.toLocaleString('en-IN')} / {lang === 'en' ? p.unitEn : p.unitHi}</p>
-                </div>
-                <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0 ml-auto" />
-              </button>
-            ))}
-          </div>
-        )}
+      {/* ── Quick Access Cards ────────────────────────────────── */}
+      <div className="grid grid-cols-5 gap-2 md:gap-4 mb-8 overflow-x-auto pb-2 scrollbar-none">
+        {[
+          { icon: Box, labelEn: 'My Orders', labelHi: 'मेरे ऑर्डर', path: '/orders' },
+          { icon: FileText, labelEn: 'My Bills', labelHi: 'मेरे बिल', path: '/analytics' },
+          { icon: Package, labelEn: 'Samples', labelHi: 'सैंपल', path: '/catalogue' },
+          { icon: Gift, labelEn: 'Offers', labelHi: 'ऑफर', path: '/catalogue' },
+          { icon: HelpCircle, labelEn: 'Help', labelHi: 'सहायता', path: '/help' },
+        ].map(a => {
+          const Icon = a.icon;
+          return (
+            <button key={a.path} onClick={() => navigate(a.path)}
+              className="bg-white border border-slate-200 rounded-xl p-3 md:p-4 flex flex-col items-center gap-2 cursor-pointer transition-all hover:border-[#0B5ED7] hover:shadow-sm min-w-[70px]"
+            >
+              <div className="w-10 h-10 rounded-full bg-slate-50 flex items-center justify-center text-[#0B5ED7] mb-1">
+                <Icon size={20} strokeWidth={2.5} />
+              </div>
+              <span className="text-[11px] md:text-sm font-semibold text-slate-700 text-center leading-tight">
+                {lang === 'en' ? a.labelEn : a.labelHi}
+              </span>
+            </button>
+          )
+        })}
       </div>
 
-      {/* ── Order Intent Toggle ──────────────────────────────── */}
+      {/* ── Order Intent Toggle (Preserved Business Logic) ────── */}
       <div className="mb-8">
-        <p className="text-xs font-bold tracking-widest uppercase text-muted-foreground mb-3">
-          {lang === 'en' ? '👆 Choose how you want to order:' : '👆 ऑर्डर का तरीका चुनें:'}
-        </p>
+        <h3 className="text-sm font-bold text-slate-800 mb-3 uppercase tracking-wide">
+          {lang === 'en' ? 'Order Preference' : 'ऑर्डर प्राथमिकता'}
+        </h3>
         <div className="grid grid-cols-2 gap-3">
           {[
             {
@@ -130,27 +131,22 @@ export default function Home() {
             const active = orderType === opt.v;
             return (
               <button key={opt.v} onClick={() => { setOrderType(opt.v); navigate('/catalogue'); }}
-                className={`p-4 md:p-5 rounded-md text-left cursor-pointer transition-colors relative overflow-hidden border ${
-                  active ? 'bg-primary border-primary text-primary-foreground' : 'bg-card border-border hover:border-foreground/50'
+                className={`p-3 md:p-4 rounded-xl text-left cursor-pointer transition-all duration-200 ease-in-out border ${
+                  active 
+                    ? 'bg-[#0B5ED7] border-[#0B5ED7] text-white shadow-sm hover:bg-[#0B5ED7] hover:border-[#0B5ED7] hover:text-white' 
+                    : 'bg-white border-slate-200 text-slate-900 hover:bg-[#0B5ED7] hover:border-[#0B5ED7] hover:text-white'
                 }`}
               >
-                {/* Selected indicator top strip */}
-                {active && <div className="absolute top-0 left-0 right-0 h-1 bg-white/30" />}
-
                 <div className="flex justify-between items-start mb-2">
                   <span className="text-2xl leading-none">{opt.icon}</span>
-                  {active ? (
-                    <span className="bg-white/20 text-white text-[10px] font-extrabold px-2 py-0.5 rounded-full tracking-wider">
-                      ✓ {lang === 'en' ? 'SELECTED' : 'चुना'}
-                    </span>
-                  ) : (
-                    <span className="w-5 h-5 rounded-full border-2 border-muted-foreground/30 inline-block" />
+                  {active && (
+                    <div className="w-4 h-4 rounded-full bg-white shadow-sm" />
                   )}
                 </div>
-                <div className={`font-extrabold text-base mb-1 ${active ? 'text-white' : 'text-foreground'}`}>
+                <div className={`font-bold text-sm md:text-base mb-0.5 transition-colors ${active ? 'text-white' : 'text-slate-900'}`}>
                   {lang === 'en' ? opt.labelEn : opt.labelHi}
                 </div>
-                <div className={`text-xs ${active ? 'text-white/70' : 'text-muted-foreground'}`}>
+                <div className="text-xs text-slate-500">
                   {lang === 'en' ? opt.subEn : opt.subHi}
                 </div>
               </button>
@@ -159,61 +155,51 @@ export default function Home() {
         </div>
       </div>
 
-      {/* ── Quick Actions Row ────────────────────────────────── */}
-      <div className="grid grid-cols-4 gap-2 md:gap-3 mb-10">
-        {[
-          { icon: '📋', labelEn: 'Custom Request', labelHi: 'ज़रूरत बताएं', path: '/add-requirement', bg: 'bg-amber-50 hover:bg-amber-100', color: 'text-amber-900' },
-          { icon: '📦', labelEn: 'My Orders', labelHi: 'मेरे ऑर्डर', path: '/orders', bg: 'bg-green-50 hover:bg-green-100', color: 'text-green-800' },
-          { icon: '📊', labelEn: 'Dashboard', labelHi: 'डैशबोर्ड', path: '/analytics', bg: 'bg-blue-50 hover:bg-blue-100', color: 'text-blue-800' },
-          { icon: '❓', labelEn: 'Help', labelHi: 'सहायता', path: '/help', bg: 'bg-purple-50 hover:bg-purple-100', color: 'text-purple-800' },
-        ].map(a => (
-          <button key={a.path} onClick={() => navigate(a.path)}
-            className={`${a.bg} border border-border rounded-md p-3 md:p-4 flex flex-col items-center gap-2 cursor-pointer transition-colors`}
-          >
-            <span className="text-2xl leading-none">{a.icon}</span>
-            <span className={`text-[10px] md:text-xs font-bold text-center leading-tight ${a.color}`}>
-              {lang === 'en' ? a.labelEn : a.labelHi}
-            </span>
-          </button>
-        ))}
-      </div>
-
       {/* ── Browse Categories ────────────────────────────────── */}
-      <div className="mb-10">
+      <div className="mb-8">
         <div className="flex justify-between items-center mb-4">
-          <h2 className="text-lg font-bold text-foreground">{t('categories')}</h2>
-          <Button variant="link" onClick={() => navigate('/catalogue')} className="font-bold text-primary p-0 h-auto">
-            {lang === 'en' ? 'View all' : 'सभी देखें'} <ArrowRight className="h-3 w-3 ml-1" />
+          <h2 className="text-lg md:text-xl font-bold text-slate-900">{t('categories')}</h2>
+          <Button variant="link" onClick={() => navigate('/catalogue')} className="font-semibold text-[#0B5ED7] p-0 h-auto">
+            {lang === 'en' ? 'View all' : 'सभी देखें'} <ArrowRight className="h-4 w-4 ml-1" />
           </Button>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          {categories.map((cat, i) => {
-            const colors = CATEGORY_COLORS[i % CATEGORY_COLORS.length];
+          {categories.map((cat) => {
             const isExpanded = expandedCategory === cat.id;
             return (
               <div key={cat.id} 
-                className={`rounded-md overflow-hidden border transition-colors cursor-pointer ${isExpanded ? `${colors.bg} ${colors.border}` : 'bg-card border-border hover:border-foreground'}`}
+                className={`rounded-xl overflow-hidden border transition-all ${isExpanded ? 'bg-white border-[#0B5ED7] shadow-sm' : 'bg-white border-slate-200'}`}
               >
                 <button onClick={() => setExpandedCategory(isExpanded ? null : cat.id)}
-                  className="w-full p-3.5 flex items-center gap-3 bg-transparent text-left"
+                  className={`w-full p-4 flex items-center gap-3 text-left cursor-pointer transition-all duration-200 ease-in-out ${
+                    isExpanded 
+                      ? 'bg-[#0B5ED7] text-white hover:bg-[#0B5ED7] hover:text-white' 
+                      : 'bg-transparent text-slate-900 hover:bg-[#0B5ED7] hover:text-white'
+                  }`}
                 >
-                  <span className="text-2xl leading-none">{cat.icon}</span>
+                  <div className={`w-10 h-10 rounded-lg flex items-center justify-center text-xl transition-colors ${
+                    isExpanded ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'
+                  }`}>
+                    {cat.icon}
+                  </div>
                   <div className="flex-1">
-                    <div className="font-bold text-sm text-foreground">
+                    <div className="font-bold text-sm">
                       {lang === 'en' ? cat.nameEn : cat.nameHi}
                     </div>
-                    <div className="text-xs text-muted-foreground mt-0.5">
+                    <div className={`text-xs font-medium transition-colors ${
+                      isExpanded ? 'text-white/80' : 'text-slate-500'
+                    }`}>
                       {cat.subcategories.length} {lang === 'en' ? 'subcategories' : 'उपश्रेणी'}
                     </div>
                   </div>
-                  <ChevronRight className={`h-4 w-4 text-muted-foreground shrink-0 transition-transform ${isExpanded ? 'rotate-90' : ''}`} />
+                  <ChevronRight className={`h-5 w-5 shrink-0 transition-transform ${isExpanded ? 'rotate-90 text-white' : 'text-slate-400'}`} />
                 </button>
                 {isExpanded && (
-                  <div className={`border-t ${colors.border} p-3 flex flex-wrap gap-2`}>
+                  <div className="border-t border-slate-100 p-3 flex flex-wrap gap-2 bg-slate-50/50">
                     {cat.subcategories.map(sub => (
                       <button key={sub.id} onClick={() => navigate(`/catalogue?cat=${cat.id}&sub=${sub.id}`)}
-                        className={`px-3 py-1.5 bg-card border ${colors.border} rounded-sm text-xs font-semibold text-foreground cursor-pointer transition-colors hover:bg-black/5`}
+                        className="px-3 py-1.5 bg-white border border-slate-200 rounded-md text-xs font-semibold text-slate-700 cursor-pointer transition-colors hover:border-[#0B5ED7] hover:text-[#0B5ED7]"
                       >
                         {lang === 'en' ? sub.nameEn : sub.nameHi}
                       </button>
@@ -229,12 +215,12 @@ export default function Home() {
       {/* ── Featured Products ────────────────────────────────── */}
       <div>
         <div className="flex justify-between items-center mb-4">
-          <h2 className="text-lg font-bold text-foreground">{t('popularProducts')}</h2>
-          <Button variant="link" onClick={() => navigate('/catalogue')} className="font-bold text-primary p-0 h-auto">
-            {lang === 'en' ? 'View all' : 'सभी देखें'} <ArrowRight className="h-3 w-3 ml-1" />
+          <h2 className="text-lg md:text-xl font-bold text-slate-900">{t('popularProducts')}</h2>
+          <Button variant="link" onClick={() => navigate('/catalogue')} className="font-semibold text-[#0B5ED7] p-0 h-auto">
+            {lang === 'en' ? 'View all' : 'सभी देखें'} <ArrowRight className="h-4 w-4 ml-1" />
           </Button>
         </div>
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 md:gap-4">
           {featuredProducts.map(product => (
             <ProductCard key={product.id} product={product} onClick={() => navigate(`/product/${product.id}`)} />
           ))}

@@ -1,8 +1,16 @@
 import { useParams, useNavigate } from 'react-router-dom';
 import { useLang } from '../contexts/LangContext';
 import { demoOrders } from '../data/demo';
-import Button from '../components/ui/Button';
-import { Receipt, PhoneCall, MapPin, Calendar, CheckCircle2, Circle } from 'lucide-react';
+import { Button } from '../components/ui/Button';
+import { Receipt, PhoneCall, Calendar, CheckCircle2, Circle } from 'lucide-react';
+
+const statusColors = {
+  'Delivered': { bg: 'bg-[#F0FDF4]', text: 'text-[#16A34A]' },
+  'Processing': { bg: 'bg-[#EFF6FF]', text: 'text-[#0B5ED7]' },
+  'Pending': { bg: 'bg-amber-50', text: 'text-amber-700' },
+  'Dispatched': { bg: 'bg-[#F0FDF4]', text: 'text-[#16A34A]' },
+  'Cancelled': { bg: 'bg-slate-100', text: 'text-slate-600' }
+};
 
 export default function OrderDetails() {
   const { id } = useParams();
@@ -11,49 +19,44 @@ export default function OrderDetails() {
 
   const order = demoOrders.find(o => o.id === id);
 
-  if (!order) return <div style={{ padding: '24px' }}>Order not found</div>;
+  if (!order) return <div className="p-6 text-center text-slate-500">Order not found</div>;
 
-  const statusColors = {
-    'Delivered': { bg: '#f0fdf4', text: '#15803d' },
-    'Processing': { bg: '#eff6ff', text: '#1d4ed8' },
-    'Pending': { bg: '#fef3c7', text: '#92400e' },
-  };
   const sc = statusColors[order.status] || statusColors['Pending'];
 
   return (
-    <div className="animate-fade-in" style={{ maxWidth: '800px', margin: '0 auto', paddingBottom: '60px' }}>
+    <div className="animate-in fade-in max-w-3xl mx-auto pb-20">
       {/* Header */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
+      <div className="flex justify-between items-start mb-6">
         <div>
-          <h1 style={{ marginBottom: '4px' }}>{order.id}</h1>
-          <p style={{ margin: 0, fontSize: '0.875rem' }}>
+          <h1 className="text-2xl font-bold text-slate-900 mb-1">{order.id}</h1>
+          <p className="text-sm font-semibold text-slate-500 m-0">
             {lang === 'en' ? 'Placed on' : 'दिनांक'} {order.date}
           </p>
         </div>
-        <span style={{ backgroundColor: sc.bg, color: sc.text, padding: '6px 14px', borderRadius: 'var(--radius-full)', fontWeight: '700', fontSize: '0.875rem' }}>
+        <span className={`${sc.bg} ${sc.text} px-3 py-1.5 rounded-lg font-bold text-xs uppercase tracking-wider`}>
           {lang === 'en' ? order.status : order.statusHi}
         </span>
       </div>
 
       {/* Tracking Timeline */}
-      <div style={{ backgroundColor: 'var(--surface-color)', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-md)', padding: '24px', marginBottom: '16px' }}>
-        <h3 style={{ marginBottom: '20px' }}>{lang === 'en' ? 'Order Tracking' : 'ऑर्डर ट्रैकिंग'}</h3>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0' }}>
+      <div className="bg-white border border-slate-200 rounded-xl p-5 md:p-6 mb-4 shadow-sm">
+        <h3 className="text-lg font-bold text-slate-900 mb-5 pb-3 border-b border-slate-100">{lang === 'en' ? 'Order Tracking' : 'ऑर्डर ट्रैकिंग'}</h3>
+        <div className="flex flex-col">
           {order.timeline.map((step, idx) => (
-            <div key={idx} style={{ display: 'flex', gap: '16px' }}>
-              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-                <div style={{ color: step.done ? '#22c55e' : 'var(--border-color)' }}>
-                  {step.done ? <CheckCircle2 size={22} /> : <Circle size={22} />}
+            <div key={idx} className="flex gap-4">
+              <div className="flex flex-col items-center">
+                <div className={`mt-0.5 ${step.done ? 'text-[#16A34A]' : 'text-slate-300'}`}>
+                  {step.done ? <CheckCircle2 className="w-5 h-5" /> : <Circle className="w-5 h-5" />}
                 </div>
                 {idx < order.timeline.length - 1 && (
-                  <div style={{ width: '2px', height: '28px', backgroundColor: order.timeline[idx + 1].done ? '#22c55e' : 'var(--border-color)', margin: '4px 0' }} />
+                  <div className={`w-0.5 h-8 my-1 rounded-full ${order.timeline[idx + 1].done ? 'bg-[#16A34A]' : 'bg-slate-200'}`} />
                 )}
               </div>
-              <div style={{ paddingBottom: idx < order.timeline.length - 1 ? '28px' : '0', paddingTop: '1px' }}>
-                <p style={{ fontWeight: step.done ? '600' : '400', color: step.done ? 'var(--text-main)' : 'var(--text-muted)', margin: '0 0 2px' }}>
+              <div className={`pb-${idx < order.timeline.length - 1 ? '6' : '0'}`}>
+                <p className={`m-0 mb-0.5 text-sm md:text-base ${step.done ? 'font-bold text-slate-900' : 'font-medium text-slate-500'}`}>
                   {lang === 'en' ? step.label : step.labelHi}
                 </p>
-                {step.date && <p style={{ fontSize: '0.8rem', margin: 0 }}>{step.date}</p>}
+                {step.date && <p className="text-xs text-slate-400 font-medium m-0">{step.date}</p>}
               </div>
             </div>
           ))}
@@ -61,29 +64,29 @@ export default function OrderDetails() {
       </div>
 
       {/* Delivery Info */}
-      <div style={{ backgroundColor: 'var(--surface-color)', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-md)', padding: '20px', marginBottom: '16px' }}>
-        <div style={{ display: 'flex', gap: '24px', flexWrap: 'wrap' }}>
-          <div style={{ display: 'flex', gap: '10px', alignItems: 'flex-start' }}>
-            <Calendar size={18} color="var(--text-muted)" style={{ marginTop: '2px', flexShrink: 0 }} />
-            <div>
-              <p style={{ fontSize: '0.75rem', margin: '0 0 2px' }}>{lang === 'en' ? 'Delivery Date' : 'डिलीवरी तारीख'}</p>
-              <p style={{ fontWeight: '600', margin: 0, color: 'var(--text-main)' }}>{order.deliveryDate}</p>
-            </div>
+      <div className="bg-white border border-slate-200 rounded-xl p-5 mb-4 shadow-sm">
+        <div className="flex gap-3 items-start">
+          <div className="bg-slate-50 p-2 rounded-lg">
+            <Calendar className="w-5 h-5 text-slate-500" />
+          </div>
+          <div>
+            <p className="text-xs font-semibold text-slate-500 mb-1">{lang === 'en' ? 'Delivery Date' : 'डिलीवरी तारीख'}</p>
+            <p className="font-bold text-slate-900 text-base m-0">{order.deliveryDate}</p>
           </div>
         </div>
       </div>
 
       {/* Items */}
-      <div style={{ backgroundColor: 'var(--surface-color)', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-md)', padding: '20px', marginBottom: '16px' }}>
-        <h3 style={{ marginBottom: '16px' }}>{t('productDetails')}</h3>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+      <div className="bg-white border border-slate-200 rounded-xl p-5 mb-4 shadow-sm">
+        <h3 className="text-lg font-bold text-slate-900 mb-4 pb-3 border-b border-slate-100">{t('productDetails')}</h3>
+        <div className="flex flex-col gap-3">
           {order.items.map((item, idx) => (
-            <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', paddingBottom: idx !== order.items.length - 1 ? '12px' : '0', borderBottom: idx !== order.items.length - 1 ? '1px dashed var(--border-color)' : 'none' }}>
+            <div key={idx} className={`flex justify-between ${idx !== order.items.length - 1 ? 'pb-3 border-b border-dashed border-slate-200' : ''}`}>
               <div>
-                <p style={{ fontWeight: '500', margin: '0 0 2px' }}>{lang === 'en' ? item.nameEn : item.nameHi}</p>
-                <p style={{ fontSize: '0.8rem', margin: 0 }}>{item.catName} &bull; {item.subcatName} &bull; Qty: {item.qty}</p>
+                <p className="font-bold text-slate-900 text-sm mb-1">{lang === 'en' ? item.nameEn : item.nameHi}</p>
+                <p className="text-xs font-semibold text-slate-500 m-0">{item.catName} &bull; {item.subcatName} &bull; Qty: {item.qty}</p>
               </div>
-              <p style={{ fontWeight: '600', margin: 0, whiteSpace: 'nowrap' }}>
+              <p className="font-bold text-slate-900 m-0 whitespace-nowrap">
                 ₹{(item.price * item.qty).toLocaleString('en-IN')}
               </p>
             </div>
@@ -92,36 +95,36 @@ export default function OrderDetails() {
       </div>
 
       {/* Payment Summary */}
-      <div style={{ backgroundColor: 'var(--surface-color)', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-md)', padding: '20px', marginBottom: '24px' }}>
-        <h3 style={{ marginBottom: '16px' }}>{lang === 'en' ? 'Payment Summary' : 'भुगतान सारांश'}</h3>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-            <span style={{ color: 'var(--text-muted)' }}>{lang === 'en' ? 'Order Total' : 'कुल राशि'}</span>
-            <span style={{ fontWeight: '600' }}>₹{order.total.toLocaleString('en-IN')}</span>
+      <div className="bg-white border border-slate-200 rounded-xl p-5 mb-6 shadow-sm">
+        <h3 className="text-lg font-bold text-slate-900 mb-4 pb-3 border-b border-slate-100">{lang === 'en' ? 'Payment Summary' : 'भुगतान सारांश'}</h3>
+        <div className="flex flex-col gap-2.5">
+          <div className="flex justify-between text-sm">
+            <span className="text-slate-500 font-medium">{lang === 'en' ? 'Order Total' : 'कुल राशि'}</span>
+            <span className="font-bold text-slate-900">₹{order.total.toLocaleString('en-IN')}</span>
           </div>
           {order.advance > 0 && (
-            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-              <span style={{ color: 'var(--text-muted)' }}>{t('advancePayment')}</span>
-              <span style={{ fontWeight: '600', color: '#16a34a' }}>- ₹{order.advance.toLocaleString('en-IN')}</span>
+            <div className="flex justify-between text-sm">
+              <span className="text-slate-500 font-medium">{t('advancePayment')}</span>
+              <span className="font-bold text-[#16A34A]">- ₹{order.advance.toLocaleString('en-IN')}</span>
             </div>
           )}
-          <div style={{ borderTop: '1px solid var(--border-color)', paddingTop: '8px', marginTop: '4px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span style={{ fontWeight: '700', fontSize: '1.1rem' }}>{lang === 'en' ? 'Balance Due' : 'शेष राशि'}</span>
-            <span style={{ fontWeight: '800', fontSize: '1.25rem' }}>₹{(order.total - order.advance).toLocaleString('en-IN')}</span>
+          <div className="border-t border-dashed border-slate-200 pt-3 mt-1 flex justify-between items-center">
+            <span className="font-bold text-slate-900">{lang === 'en' ? 'Balance Due' : 'शेष राशि'}</span>
+            <span className="font-black text-xl text-[#083B8A]">₹{(order.total - order.advance).toLocaleString('en-IN')}</span>
           </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '4px' }}>
-            <span style={{ color: 'var(--text-muted)', fontSize: '0.875rem' }}>{lang === 'en' ? 'Payment Method' : 'भुगतान विधि'}</span>
-            <span style={{ fontWeight: '500' }}>{order.paymentMethod}</span>
+          <div className="flex justify-between items-center mt-2">
+            <span className="text-xs font-semibold text-slate-500">{lang === 'en' ? 'Payment Method' : 'भुगतान विधि'}</span>
+            <span className="text-xs font-bold text-slate-700 bg-slate-50 px-2 py-1 rounded">{order.paymentMethod}</span>
           </div>
         </div>
       </div>
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-        <Button fullWidth size="lg" icon={Receipt} onClick={() => navigate(`/invoice/${order.id}`)}>
-          {t('invoice')}
+      <div className="flex flex-col md:flex-row gap-3">
+        <Button className="flex-1 h-14 text-base font-bold bg-[#0B5ED7] hover:bg-[#083B8A] text-white rounded-xl shadow-md" onClick={() => navigate(`/invoice/${order.id}`)}>
+          <Receipt className="w-5 h-5 mr-2" /> {t('invoice')}
         </Button>
-        <Button fullWidth size="lg" variant="outline" icon={PhoneCall}>
-          {t('contactSupport')}
+        <Button variant="outline" className="flex-1 h-14 text-base font-bold bg-white hover:bg-slate-50 border-slate-300 text-slate-700 rounded-xl shadow-sm">
+          <PhoneCall className="w-5 h-5 mr-2" /> {t('contactSupport')}
         </Button>
       </div>
     </div>

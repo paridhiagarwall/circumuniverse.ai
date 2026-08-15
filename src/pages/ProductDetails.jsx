@@ -3,7 +3,7 @@ import { useLang } from '../contexts/LangContext';
 import { useCart } from '../contexts/CartContext';
 import { products } from '../data/demo';
 import { Button } from '../components/ui/Button';
-import { Plus, CheckCircle2, MessageCircle, AlertCircle, ArrowRight } from 'lucide-react';
+import { Plus, CheckCircle2, MessageCircle, AlertCircle, ArrowRight, Package } from 'lucide-react';
 import { useState } from 'react';
 
 export default function ProductDetails() {
@@ -14,7 +14,7 @@ export default function ProductDetails() {
   const [added, setAdded] = useState(false);
 
   const product = products.find(p => p.id === id);
-  if (!product) return <div className="p-6">Product not found</div>;
+  if (!product) return <div className="p-6 text-center text-slate-500 font-medium">Product not found</div>;
 
   const name = lang === 'en' ? product.nameEn : product.nameHi;
   const desc = lang === 'en' ? product.descEn : product.descHi;
@@ -33,77 +33,122 @@ export default function ProductDetails() {
   };
 
   return (
-    <div className="animate-in fade-in duration-500 max-w-3xl mx-auto pb-16">
+    <div className="animate-in fade-in duration-300 max-w-3xl mx-auto pb-8">
 
-      {/* Image */}
-      <div className="w-full h-[350px] bg-muted rounded-md overflow-hidden mb-6 relative border border-border">
-        <img src={product.image} alt={name} className="w-full h-full object-cover" />
+      {/* Image Gallery */}
+      <div className="w-full h-[320px] md:h-[420px] bg-slate-50 rounded-2xl overflow-hidden mb-6 relative border border-slate-200 flex items-center justify-center">
+        <img src={product.image} alt={name} className="w-full h-full object-cover mix-blend-multiply" />
+        
+        {/* Status Overlay */}
         {!product.inStock && (
-          <div className="absolute inset-0 bg-white/70 flex items-center justify-center">
-            <span className="text-foreground font-bold text-xl bg-background px-4 py-2 rounded-sm border border-border">
+          <div className="absolute inset-0 bg-white/70 backdrop-blur-sm flex items-center justify-center">
+            <span className="text-white font-bold text-lg bg-slate-800 px-6 py-2 rounded-lg shadow-lg">
               {lang === 'en' ? 'Out of Stock' : 'स्टॉक में नहीं'}
             </span>
           </div>
         )}
-        <div className="absolute top-3 right-3 bg-foreground text-background px-3 py-1.5 rounded-sm text-xs font-extrabold">
-          {orderType === 'now' ? '⚡ Order Now' : '🕐 Order Later'}
+        
+        {/* Badges */}
+        <div className="absolute top-4 left-4 flex flex-col gap-2">
+          {product.brand && product.brand !== 'Generic' && (
+            <span className="bg-white/90 backdrop-blur-sm text-slate-800 px-3 py-1 rounded-md text-xs font-bold border border-slate-200 shadow-sm">
+              {product.brand}
+            </span>
+          )}
+        </div>
+
+        <div className="absolute top-4 right-4 flex flex-col items-end gap-2">
+          <span className={`px-3 py-1 rounded-md text-xs font-bold shadow-sm ${orderType === 'now' ? 'bg-[#0B5ED7] text-white' : 'bg-slate-800 text-white'}`}>
+            {orderType === 'now' ? '⚡ ' + (lang === 'en' ? 'Fast Dispatch' : 'जल्दी भेजें') : '🕐 ' + (lang === 'en' ? 'Scheduled' : 'शेड्यूल किया')}
+          </span>
         </div>
       </div>
 
       {/* Title & Price */}
-      <h1 className="text-3xl mb-1.5 font-black tracking-tight">{name}</h1>
-      <p className="text-2xl font-black text-foreground mb-3">
-        ₹{product.price.toLocaleString('en-IN')}
-        <span className="text-lg font-semibold text-muted-foreground"> / {unit}</span>
-      </p>
+      <div className="mb-6">
+        <h1 className="text-2xl md:text-3xl font-bold text-slate-900 mb-2 leading-tight tracking-tight">
+          {name}
+        </h1>
+        <div className="flex items-baseline gap-2">
+          <span className="text-3xl font-extrabold text-[#083B8A]">
+            ₹{product.price.toLocaleString('en-IN')}
+          </span>
+          <span className="text-base font-semibold text-slate-500">
+            / {unit}
+          </span>
+        </div>
+        <p className="text-sm text-slate-500 mt-2 flex items-center gap-1.5">
+          <span className="w-2 h-2 rounded-full bg-green-500 inline-block" />
+          {lang === 'en' ? 'Price includes standard taxes' : 'कीमत में टैक्स शामिल हैं'}
+        </p>
+      </div>
 
+      {/* Alerts */}
       {product.minOrder > 1 && (
-        <div className="flex items-center gap-2 bg-amber-50 border border-amber-200 px-3.5 py-2.5 rounded-md mb-5">
-          <AlertCircle className="h-4 w-4 text-amber-600" />
-          <span className="text-sm text-amber-800 font-semibold">
-            {lang === 'en' ? `Minimum order: ${product.minOrder} ${unit}` : `न्यूनतम ऑर्डर: ${product.minOrder} ${unit}`}
+        <div className="flex items-center gap-3 bg-amber-50/50 border border-amber-200 px-4 py-3 rounded-xl mb-6 shadow-sm">
+          <AlertCircle className="h-5 w-5 text-amber-600 shrink-0" />
+          <span className="text-sm text-amber-900 font-medium">
+            {lang === 'en' ? `Minimum order quantity: ${product.minOrder} ${unit}` : `न्यूनतम ऑर्डर मात्रा: ${product.minOrder} ${unit}`}
           </span>
         </div>
       )}
 
       {/* In-cart indicator */}
       {inCart && (
-        <div className="flex justify-between items-center bg-green-50 border border-green-200 px-4 py-3 rounded-md mb-4">
-          <span className="text-green-700 font-bold text-sm">
-            ✓ {inCart.qty} {unit} {lang === 'en' ? 'in your cart' : 'आपके कार्ट में'}
-          </span>
-          <Button variant="link" onClick={() => navigate('/cart')} className="text-green-700 font-extrabold text-sm flex items-center gap-1 p-0 h-auto">
-            {lang === 'en' ? 'View Cart' : 'कार्ट देखें'} <ArrowRight className="h-4 w-4" />
+        <div className="flex justify-between items-center bg-[#F0FDF4] border border-[#BBF7D0] px-4 py-3 rounded-xl mb-6 shadow-sm">
+          <div className="flex items-center gap-2 text-[#16A34A]">
+            <CheckCircle2 className="h-5 w-5" />
+            <span className="font-semibold text-sm">
+              {inCart.qty} {unit} {lang === 'en' ? 'added to your requirement' : 'आपकी ज़रूरत में जुड़ गया'}
+            </span>
+          </div>
+          <Button variant="link" onClick={() => navigate('/cart')} className="text-[#15803D] font-bold text-sm p-0 h-auto flex items-center gap-1">
+            {lang === 'en' ? 'View List' : 'लिस्ट देखें'} <ArrowRight className="h-4 w-4" />
           </Button>
         </div>
       )}
 
       {/* Description */}
-      <div className="bg-card border border-border rounded-sm p-5 mb-7">
-        <h3 className="mb-3 font-extrabold">{t('productDetails')}</h3>
-        <p className="text-muted-foreground leading-relaxed m-0 text-sm">{desc}</p>
+      <div className="bg-white border border-slate-200 rounded-xl p-5 mb-8 shadow-sm">
+        <h3 className="text-base font-bold text-slate-900 mb-3 flex items-center gap-2">
+          <Package className="h-5 w-5 text-slate-400" />
+          {t('productDetails')}
+        </h3>
+        <p className="text-slate-600 leading-relaxed text-sm m-0">
+          {desc}
+        </p>
       </div>
 
-      {/* Actions */}
-      <div className="flex flex-col gap-3">
+      {/* Sticky Bottom Actions on Mobile, Regular on Desktop */}
+      <div className="fixed bottom-[64px] md:bottom-auto left-0 right-0 md:relative bg-white md:bg-transparent border-t border-slate-200 md:border-none p-4 md:p-0 z-40 flex flex-col md:flex-row gap-3 shadow-[0_-8px_16px_rgba(0,0,0,0.05)] md:shadow-none">
         <Button
           size="lg"
-          variant={added ? "secondary" : "default"}
           onClick={handleAdd}
           disabled={!product.inStock}
-          className={`w-full font-bold ${added ? 'bg-green-600 text-white hover:bg-green-700' : ''}`}
+          className={`flex-1 font-bold h-12 md:h-14 rounded-xl shadow-md transition-all ${
+            added 
+              ? 'bg-[#16A34A] hover:bg-[#15803D] text-white border-transparent' 
+              : 'bg-[#0B5ED7] hover:bg-[#083B8A] text-white border-transparent'
+          }`}
         >
           {added ? <CheckCircle2 className="mr-2 h-5 w-5" /> : <Plus className="mr-2 h-5 w-5" />}
           {added
-            ? (lang === 'en' ? 'Added to Cart!' : 'कार्ट में जुड़ गया!')
-            : (product.inStock ? t('addToRequirement') : (lang === 'en' ? 'Out of Stock' : 'उपलब्ध नहीं'))
+            ? (lang === 'en' ? 'Added to Requirement' : 'ज़रूरत में जुड़ गया')
+            : (product.inStock ? (lang === 'en' ? 'Add to Requirement' : 'ज़रूरत में जोड़ें') : (lang === 'en' ? 'Out of Stock' : 'स्टॉक में नहीं'))
           }
         </Button>
-        <Button size="lg" variant="outline" className="w-full font-bold">
-          <MessageCircle className="mr-2 h-5 w-5" />
+        <Button 
+          size="lg" 
+          variant="outline" 
+          className="flex-1 font-bold h-12 md:h-14 rounded-xl border-slate-300 text-slate-700 hover:bg-slate-50 md:flex-none md:w-auto md:px-8 bg-white"
+        >
+          <MessageCircle className="mr-2 h-5 w-5 text-slate-400" />
           {t('requestSample')}
         </Button>
       </div>
+      
+      {/* Spacer for mobile bottom fixed button and nav */}
+      <div className="h-24 md:hidden" />
     </div>
   );
 }

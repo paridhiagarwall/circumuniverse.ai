@@ -3,6 +3,7 @@ import { LangProvider } from './contexts/LangContext';
 import { CartProvider } from './contexts/CartContext';
 import TopBar from './components/layout/TopBar';
 import Footer from './components/layout/Footer';
+import BottomNav from './components/layout/BottomNav';
 
 // Pages
 import Home from './pages/Home';
@@ -27,6 +28,7 @@ function AppLayout() {
         <Outlet />
       </main>
       <Footer />
+      <BottomNav />
     </>
   );
 }

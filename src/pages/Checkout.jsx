@@ -61,11 +61,11 @@ function StepBar({ step, lang, onBack }) {
     ? ['Payment & GST', 'Delivery Details', 'Review & Confirm']
     : ['भुगतान', 'डिलीवरी विवरण', 'समीक्षा'];
   return (
-    <div className="mb-7">
+    <div className="mb-8">
       {/* Back arrow row */}
-      <div className="flex items-center gap-2 mb-5">
+      <div className="flex items-center gap-2 mb-6">
         {step > 1 && (
-          <button onClick={onBack} className="flex items-center gap-1 text-muted-foreground font-semibold text-sm py-1 hover:text-foreground transition-colors">
+          <button onClick={onBack} className="flex items-center gap-1 text-slate-500 font-bold text-sm py-1 hover:text-[#0B5ED7] transition-colors">
             <ArrowLeft className="h-4 w-4" /> {lang === 'en' ? 'Back' : 'वापस'}
           </button>
         )}
@@ -78,20 +78,20 @@ function StepBar({ step, lang, onBack }) {
           const active = step === idx;
           return (
             <div key={i} className={`flex items-center ${i < steps.length - 1 ? 'flex-1' : 'flex-none'}`}>
-              <div className="flex flex-col items-center gap-1.5">
-                <div className={`w-8 h-8 rounded-full flex items-center justify-center font-extrabold text-sm transition-all shrink-0 ${
-                  done ? 'bg-green-600 text-white' : active ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'
+              <div className="flex flex-col items-center gap-2">
+                <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm transition-all shrink-0 ${
+                  done ? 'bg-[#16A34A] text-white shadow-md' : active ? 'bg-[#0B5ED7] text-white shadow-md' : 'bg-slate-100 text-slate-400 border border-slate-200'
                 }`}>
-                  {done ? <CheckCircle2 className="h-4 w-4" /> : idx}
+                  {done ? <CheckCircle2 className="h-5 w-5" /> : idx}
                 </div>
-                <span className={`text-[10px] font-semibold whitespace-nowrap ${
-                  active ? 'text-primary' : done ? 'text-green-600' : 'text-muted-foreground'
+                <span className={`text-[11px] font-bold whitespace-nowrap ${
+                  active ? 'text-[#0B5ED7]' : done ? 'text-[#16A34A]' : 'text-slate-400'
                 }`}>
                   {s}
                 </span>
               </div>
               {i < steps.length - 1 && (
-                <div className={`flex-1 h-0.5 mx-1.5 mb-4 transition-colors ${done ? 'bg-green-600' : 'bg-muted'}`} />
+                <div className={`flex-1 h-1 mx-2 mb-5 transition-colors rounded-full ${done ? 'bg-[#16A34A]' : 'bg-slate-100'}`} />
               )}
             </div>
           );
@@ -104,7 +104,7 @@ function StepBar({ step, lang, onBack }) {
 // ── Section Title ────────────────────────────────────────────────────────────
 function SectionTitle({ children }) {
   return (
-    <h2 className="text-sm font-bold mb-3.5 mt-7 pb-2 border-b-2 border-muted text-primary flex items-center gap-1.5">
+    <h2 className="text-sm font-bold mb-4 mt-8 pb-3 border-b border-slate-200 text-slate-900 flex items-center gap-2">
       {children}
     </h2>
   );
@@ -114,7 +114,7 @@ function SectionTitle({ children }) {
 function FieldError({ msg }) {
   if (!msg) return null;
   return (
-    <div className="flex items-center gap-1.5 text-destructive text-xs mt-1 mb-2">
+    <div className="flex items-center gap-1.5 text-red-600 text-xs mt-1.5 mb-2 font-medium">
       <AlertCircle className="h-3.5 w-3.5" /> {msg}
     </div>
   );
@@ -125,16 +125,16 @@ function StyledSelect({ label, value, onChange, onBlur, options, placeholder, er
   const isValid = touched && value && !error;
   const isError = touched && error;
   return (
-    <div className="mb-4">
-      <label className="block mb-1.5 font-semibold text-sm text-foreground">
-        {label} {required && <span className="text-destructive">*</span>}
+    <div className="mb-5">
+      <label className="block mb-2 font-bold text-sm text-slate-700">
+        {label} {required && <span className="text-red-500">*</span>}
       </label>
       <select
         value={value}
         onChange={onChange}
         onBlur={onBlur}
-        className={`w-full px-3.5 py-2.5 rounded-sm text-sm font-medium border bg-background outline-none cursor-pointer ${
-          isError ? 'border-destructive' : isValid ? 'border-green-600' : 'border-input focus:border-ring focus:ring-1 focus:ring-ring'
+        className={`w-full px-4 py-3 rounded-xl text-sm font-medium border bg-white outline-none cursor-pointer transition-all ${
+          isError ? 'border-red-500 focus:ring-4 focus:ring-red-500/20' : isValid ? 'border-green-500 focus:ring-4 focus:ring-green-500/20' : 'border-slate-300 focus:border-[#0B5ED7] focus:ring-4 focus:ring-[#0B5ED7]/20'
         }`}
       >
         <option value="">{placeholder}</option>
@@ -152,29 +152,29 @@ function Field({ label, value, onChange, onBlur, placeholder, error, touched, re
   const isValid = touched && value && !error;
   const isError = touched && error;
   return (
-    <div className="mb-4">
-      <label className="block mb-1.5 font-semibold text-sm text-foreground">
-        {label} {required && <span className="text-destructive">*</span>}
-        {note && <span className="text-[11px] font-normal text-muted-foreground ml-1.5">{note}</span>}
+    <div className="mb-5">
+      <label className="block mb-2 font-bold text-sm text-slate-700">
+        {label} {required && <span className="text-red-500">*</span>}
+        {note && <span className="text-xs font-medium text-slate-500 ml-1.5">{note}</span>}
       </label>
       {type === 'textarea' ? (
         <textarea
           value={value} onChange={onChange} onBlur={onBlur} placeholder={placeholder} maxLength={maxLength} rows={3}
-          className={`w-full px-3.5 py-2.5 rounded-sm text-sm font-medium border bg-background outline-none resize-y ${
-            isError ? 'border-destructive' : isValid ? 'border-green-600' : 'border-input focus:border-ring focus:ring-1 focus:ring-ring'
+          className={`w-full px-4 py-3 rounded-xl text-sm font-medium border bg-white outline-none resize-y transition-all ${
+            isError ? 'border-red-500 focus:ring-4 focus:ring-red-500/20' : isValid ? 'border-green-500 focus:ring-4 focus:ring-green-500/20' : 'border-slate-300 focus:border-[#0B5ED7] focus:ring-4 focus:ring-[#0B5ED7]/20'
           } ${extraClassName || ''}`}
         />
       ) : (
         <input
           type={type} value={value} onChange={onChange} onBlur={onBlur} placeholder={placeholder} maxLength={maxLength}
-          className={`w-full px-3.5 py-2.5 rounded-sm text-sm font-medium border bg-background outline-none ${
-            isError ? 'border-destructive' : isValid ? 'border-green-600' : 'border-input focus:border-ring focus:ring-1 focus:ring-ring'
+          className={`w-full px-4 py-3 rounded-xl text-sm font-medium border bg-white outline-none transition-all ${
+            isError ? 'border-red-500 focus:ring-4 focus:ring-red-500/20' : isValid ? 'border-green-500 focus:ring-4 focus:ring-green-500/20' : 'border-slate-300 focus:border-[#0B5ED7] focus:ring-4 focus:ring-[#0B5ED7]/20'
           } ${extraClassName || ''}`}
         />
       )}
       <div className="flex justify-between">
         <FieldError msg={isError ? error : ''} />
-        {maxLength && <span className={`text-[11px] font-semibold ml-auto mt-1 ${value?.length === maxLength ? 'text-green-600' : 'text-muted-foreground'}`}>{value?.length || 0}/{maxLength}</span>}
+        {maxLength && <span className={`text-xs font-semibold ml-auto mt-1 ${value?.length === maxLength ? 'text-green-600' : 'text-slate-400'}`}>{value?.length || 0}/{maxLength}</span>}
       </div>
     </div>
   );
@@ -184,23 +184,22 @@ function Field({ label, value, onChange, onBlur, placeholder, error, touched, re
 function PaymentCard({ value, selected, onSelect, icon: Icon, labelEn, labelHi, amountLine, subEn, subHi, accentColor, lang }) {
   return (
     <button type="button" onClick={() => onSelect(value)} className={`
-      w-full text-left cursor-pointer p-4.5 rounded-sm transition-all relative overflow-hidden border
-      ${selected ? 'bg-muted border-foreground' : 'bg-card border-border hover:border-foreground/50'}
+      w-full text-left cursor-pointer p-4 rounded-xl transition-all relative overflow-hidden border
+      ${selected ? 'bg-[#EFF6FF] border-[#0B5ED7] shadow-sm' : 'bg-white border-slate-200 hover:border-[#0B5ED7]'}
     `}>
-      {selected && <div className="absolute top-0 left-0 right-0 h-1 bg-foreground" />}
-      <div className="flex items-start gap-3 mt-1">
-        <div className={`w-10 h-10 rounded-sm flex items-center justify-center shrink-0 transition-colors ${selected ? 'bg-foreground' : 'bg-muted'}`}>
-          <Icon className={`h-5 w-5 ${selected ? 'text-background' : 'text-foreground'}`} />
+      <div className="flex items-start gap-3">
+        <div className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 transition-colors ${selected ? 'bg-[#0B5ED7]' : 'bg-slate-100'}`}>
+          <Icon className={`h-5 w-5 ${selected ? 'text-white' : 'text-slate-500'}`} />
         </div>
         <div className="flex-1">
-          <div className={`font-bold text-sm mb-0.5 ${selected ? 'text-foreground' : 'text-foreground'}`}>
+          <div className={`font-bold text-sm mb-1 ${selected ? 'text-[#083B8A]' : 'text-slate-900'}`}>
             {lang === 'en' ? labelEn : labelHi}
           </div>
-          {amountLine && <div className={`font-extrabold text-base mb-0.5 ${selected ? 'text-foreground' : 'text-foreground'}`}>{amountLine}</div>}
-          <div className="text-xs text-muted-foreground leading-snug">{lang === 'en' ? subEn : subHi}</div>
+          {amountLine && <div className={`font-extrabold text-base mb-1 ${selected ? 'text-slate-900' : 'text-slate-700'}`}>{amountLine}</div>}
+          <div className="text-xs text-slate-500 font-medium">{lang === 'en' ? subEn : subHi}</div>
         </div>
-        <div className={`w-5 h-5 rounded-full shrink-0 border flex items-center justify-center transition-all ${selected ? 'bg-foreground border-foreground' : 'bg-transparent border-border'}`}>
-          {selected && <CheckCircle2 className="h-3 w-3 text-background" />}
+        <div className={`w-5 h-5 rounded-full shrink-0 border-2 flex items-center justify-center transition-all ${selected ? 'bg-[#0B5ED7] border-[#0B5ED7]' : 'bg-transparent border-slate-300'}`}>
+          {selected && <CheckCircle2 className="h-3 w-3 text-white" />}
         </div>
       </div>
     </button>
@@ -327,27 +326,29 @@ export default function Checkout() {
   // ── STEP 2: REVIEW ─────────────────────────────────────────────────────────
   if (step === 2) {
     return (
-      <div className="animate-in fade-in duration-500 max-w-xl mx-auto pb-12">
+      <div className="animate-in fade-in duration-300 max-w-xl mx-auto pb-12">
         <StepBar step={3} lang={lang} onBack={() => goToStep(1)} />
-        <h1 className="text-2xl font-black mb-1.5 tracking-tight">{lang === 'en' ? 'Review & Confirm' : 'समीक्षा और पुष्टि'}</h1>
-        <p className="text-muted-foreground mb-5">{lang === 'en' ? 'Check all details before placing your order.' : 'ऑर्डर देने से पहले सभी विवरण जाँचें।'}</p>
+        <h1 className="text-2xl font-bold mb-2 text-slate-900">{lang === 'en' ? 'Review & Confirm' : 'समीक्षा और पुष्टि'}</h1>
+        <p className="text-slate-500 mb-6">{lang === 'en' ? 'Check all details before placing your order.' : 'ऑर्डर देने से पहले सभी विवरण जाँचें।'}</p>
 
         {/* Order type badge */}
-        <div className={`flex items-center gap-2.5 p-3 rounded-md mb-4 border-2 ${orderType === 'now' ? 'bg-orange-50 border-orange-200' : 'bg-blue-50 border-blue-200'}`}>
-          <span className="text-xl">{orderType === 'now' ? '⚡' : '🕐'}</span>
+        <div className={`flex items-start gap-3 p-4 rounded-xl mb-6 border shadow-sm ${orderType === 'now' ? 'bg-[#FFFBEB] border-[#FDE68A]' : 'bg-[#EFF6FF] border-[#BFDBFE]'}`}>
+          <div className="mt-0.5">
+            {orderType === 'now' ? <Zap className="w-5 h-5 text-amber-600" /> : <Clock className="w-5 h-5 text-blue-600" />}
+          </div>
           <div>
-            <div className={`font-bold ${orderType === 'now' ? 'text-orange-700' : 'text-blue-700'}`}>
+            <div className={`font-bold ${orderType === 'now' ? 'text-amber-800' : 'text-[#1E40AF]'}`}>
               {orderType === 'now' ? (lang === 'en' ? 'Order Now — Immediate Dispatch' : 'अभी ऑर्डर — तत्काल डिलीवरी') : (lang === 'en' ? 'Order for Later — Scheduled' : 'बाद के लिए ऑर्डर')}
             </div>
-            {orderType === 'later' && <div className="text-xs text-blue-700 font-medium mt-0.5">{lang === 'en' ? 'Delivery Date:' : 'डिलीवरी:'} {formData.deliveryDate}</div>}
+            {orderType === 'later' && <div className="text-sm text-blue-700 font-semibold mt-1">{lang === 'en' ? 'Delivery Date:' : 'डिलीवरी:'} {formData.deliveryDate}</div>}
           </div>
         </div>
 
-        {/* Delivery */}
-        <div className="bg-card border border-border rounded-sm p-5 mb-3.5">
-          <div className="flex justify-between mb-3.5">
-            <h3 className="m-0 font-extrabold">{t('deliveryDetails')}</h3>
-            <Button variant="link" onClick={() => goToStep(1)} className="text-xs font-bold text-primary p-0 h-auto">✎ {lang === 'en' ? 'Edit' : 'बदलें'}</Button>
+        {/* Delivery Details Card */}
+        <div className="bg-white border border-slate-200 rounded-xl p-5 mb-6 shadow-sm">
+          <div className="flex justify-between items-center mb-4 pb-3 border-b border-slate-100">
+            <h3 className="m-0 font-bold text-slate-900 text-lg">{t('deliveryDetails')}</h3>
+            <Button variant="link" onClick={() => goToStep(1)} className="text-sm font-bold text-[#0B5ED7] p-0 h-auto">✎ {lang === 'en' ? 'Edit' : 'बदलें'}</Button>
           </div>
           {[
             [t('name'), formData.name],
@@ -359,68 +360,68 @@ export default function Checkout() {
             [t('address'), formData.address],
             ...(formData.applyGst && formData.gstNumber ? [['GSTIN', formData.gstNumber.toUpperCase()]] : []),
           ].filter(([, v]) => v).map(([k, v]) => (
-            <div key={k} className="flex justify-between text-sm mb-2 gap-2">
-              <span className="text-muted-foreground shrink-0 min-w-[80px]">{k}</span>
-              <span className="font-semibold text-right">{v}</span>
+            <div key={k} className="flex justify-between text-sm mb-2.5 gap-2">
+              <span className="text-slate-500 shrink-0 min-w-[90px]">{k}</span>
+              <span className="font-semibold text-slate-900 text-right">{v}</span>
             </div>
           ))}
         </div>
 
-        {/* Items */}
-        <div className="bg-card border border-border rounded-sm p-5 mb-3.5">
-          <h3 className="mb-3 font-extrabold">{lang === 'en' ? 'Items' : 'आइटम'}</h3>
+        {/* Items Card */}
+        <div className="bg-white border border-slate-200 rounded-xl p-5 mb-6 shadow-sm">
+          <h3 className="mb-4 font-bold text-slate-900 text-lg pb-3 border-b border-slate-100">{lang === 'en' ? 'Items' : 'आइटम'}</h3>
           {activeCart.map((item, idx) => {
             const name = item.type === 'custom' ? item.name : (lang === 'en' ? item.nameEn : item.nameHi);
             return (
-              <div key={idx} className={`flex justify-between text-sm mb-2 pb-2 ${idx < activeCart.length - 1 ? 'border-b border-dashed border-border' : ''}`}>
-                <span className="flex-1 text-muted-foreground pr-2">{name} × {item.qty}</span>
-                <span className="font-semibold">{item.price ? `₹${(item.price * item.qty).toLocaleString('en-IN')}` : '--'}</span>
+              <div key={idx} className={`flex justify-between text-sm mb-3 pb-3 ${idx < activeCart.length - 1 ? 'border-b border-dashed border-slate-200' : ''}`}>
+                <span className="flex-1 text-slate-700 pr-4">{name} <span className="font-semibold">× {item.qty}</span></span>
+                <span className="font-semibold text-slate-900">{item.price ? `₹${(item.price * item.qty).toLocaleString('en-IN')}` : '--'}</span>
               </div>
             );
           })}
-          <div className="border-t-2 border-border pt-2.5 mt-2">
-            <div className="flex justify-between text-sm mb-1.5">
-              <span>{lang === 'en' ? 'Subtotal' : 'उप-कुल'}</span><span className="font-medium">₹{subtotal.toLocaleString('en-IN')}</span>
+          <div className="border-t border-slate-200 pt-4 mt-2">
+            <div className="flex justify-between text-sm mb-2 text-slate-600">
+              <span>{lang === 'en' ? 'Subtotal' : 'उप-कुल'}</span><span className="font-semibold">₹{subtotal.toLocaleString('en-IN')}</span>
             </div>
             {gstAmount > 0 && (
-              <div className="flex justify-between text-sm mb-1.5 text-green-600">
-                <span>GST 18% ({formData.gstNumber.toUpperCase()})</span><span className="font-semibold">+ ₹{gstAmount.toLocaleString('en-IN')}</span>
+              <div className="flex justify-between text-sm mb-2 text-[#16A34A]">
+                <span>GST 18% ({formData.gstNumber.toUpperCase()})</span><span className="font-bold">+ ₹{gstAmount.toLocaleString('en-IN')}</span>
               </div>
             )}
-            <div className="flex justify-between font-black text-lg text-primary pt-2 border-t border-dashed border-border mt-1">
+            <div className="flex justify-between font-black text-xl text-[#083B8A] pt-3 mt-2 border-t border-dashed border-slate-300">
               <span>{lang === 'en' ? 'Grand Total' : 'कुल योग'}</span><span>₹{total.toLocaleString('en-IN')}</span>
             </div>
           </div>
         </div>
 
-        {/* Payment */}
-        <div className="bg-card border border-border rounded-sm p-5 mb-7">
-          <div className="flex items-center gap-2.5 mb-2.5">
-            {selectedPayment && (() => { const PIcon = selectedPayment.icon; return <div className="bg-foreground p-1 rounded-sm"><PIcon className="h-4 w-4 text-background" /></div>; })()}
-            <h3 className="m-0 text-primary font-extrabold">{lang === 'en' ? 'Payment' : 'भुगतान'}</h3>
-            <Button variant="link" onClick={() => goToStep(1)} className="ml-auto text-xs font-bold text-primary p-0 h-auto">✎ {lang === 'en' ? 'Change' : 'बदलें'}</Button>
+        {/* Payment Card Summary */}
+        <div className="bg-white border border-slate-200 rounded-xl p-5 mb-8 shadow-sm">
+          <div className="flex items-center gap-3 mb-4 pb-3 border-b border-slate-100">
+            {selectedPayment && (() => { const PIcon = selectedPayment.icon; return <div className="bg-[#EFF6FF] p-2 rounded-lg"><PIcon className="h-5 w-5 text-[#0B5ED7]" /></div>; })()}
+            <h3 className="m-0 text-slate-900 font-bold text-lg">{lang === 'en' ? 'Payment' : 'भुगतान'}</h3>
+            <Button variant="link" onClick={() => goToStep(1)} className="ml-auto text-sm font-bold text-[#0B5ED7] p-0 h-auto">✎ {lang === 'en' ? 'Change' : 'बदलें'}</Button>
           </div>
-          <div className="flex justify-between text-sm mb-1">
-            <span className="text-muted-foreground">{lang === 'en' ? 'Method' : 'विधि'}</span>
-            <span className="font-bold text-foreground">{lang === 'en' ? selectedPayment?.labelEn : selectedPayment?.labelHi}</span>
+          <div className="flex justify-between text-sm mb-2">
+            <span className="text-slate-500">{lang === 'en' ? 'Method' : 'विधि'}</span>
+            <span className="font-bold text-slate-900">{lang === 'en' ? selectedPayment?.labelEn : selectedPayment?.labelHi}</span>
           </div>
-          <div className="flex justify-between font-black text-lg mt-2.5 border-t border-dashed border-border pt-2.5 text-primary">
+          <div className="flex justify-between font-black text-lg mt-3 border-t border-dashed border-slate-200 pt-3 text-slate-900">
             <span>{lang === 'en' ? 'Pay Now' : 'अभी भुगतान'}</span>
             <span>₹{payableNow.toLocaleString('en-IN')}</span>
           </div>
           {formData.paymentMethod === 'advance' && (
-            <div className="text-xs text-muted-foreground mt-1.5 font-medium">
+            <div className="text-xs text-slate-500 mt-2 font-medium bg-slate-50 p-2 rounded-md">
               {lang === 'en' ? `Remaining ₹${(total - advance).toLocaleString('en-IN')} on delivery` : `शेष ₹${(total - advance).toLocaleString('en-IN')} डिलीवरी पर`}
             </div>
           )}
         </div>
 
         {/* Navigation */}
-        <div className="flex gap-3">
-          <Button variant="outline" size="lg" onClick={() => goToStep(1)} className="font-bold shrink-0">
+        <div className="flex gap-3 sticky bottom-4 z-10 bg-white p-3 rounded-2xl border border-slate-200 shadow-[0_8px_30px_rgba(0,0,0,0.12)]">
+          <Button variant="outline" size="lg" onClick={() => goToStep(1)} className="font-bold shrink-0 h-14 rounded-xl border-slate-300 text-slate-700 hover:bg-slate-50">
             <ChevronLeft className="mr-1 h-5 w-5" /> {lang === 'en' ? 'Edit' : 'बदलें'}
           </Button>
-          <Button size="lg" onClick={handlePlaceOrder} disabled={isProcessing} className="flex-1 font-extrabold">
+          <Button size="lg" onClick={handlePlaceOrder} disabled={isProcessing} className="flex-1 font-bold h-14 rounded-xl bg-[#0B5ED7] hover:bg-[#083B8A] text-white">
             {isProcessing ? <span className="animate-pulse">{lang === 'en' ? 'Processing...' : 'प्रोसेस हो रहा है...'}</span> : <><CheckCircle2 className="mr-2 h-5 w-5" /> {t('placeOrder')} <ChevronRight className="ml-1 h-5 w-5" /></>}
           </Button>
         </div>
@@ -430,31 +431,39 @@ export default function Checkout() {
 
   // ── STEP 1: DETAILS ────────────────────────────────────────────────────────
   return (
-    <div className="animate-in fade-in duration-500 max-w-xl mx-auto pb-12">
+    <div className="animate-in fade-in duration-300 max-w-xl mx-auto pb-12">
       <StepBar step={1} lang={lang} onBack={() => navigate(-1)} />
-      <h1 className="text-2xl font-black mb-1.5 tracking-tight">{t('checkout')}</h1>
-      <p className="mb-1 text-muted-foreground text-sm">
-        {activeCart.length} {lang === 'en' ? 'item(s)' : 'आइटम'} • {lang === 'en' ? 'Subtotal' : 'उप-कुल'}: <strong className="text-foreground">₹{subtotal.toLocaleString('en-IN')}</strong>
+      <h1 className="text-2xl font-bold mb-2 text-slate-900">{t('checkout')}</h1>
+      <p className="mb-6 text-slate-500 font-medium">
+        {activeCart.length} {lang === 'en' ? 'item(s)' : 'आइटम'} • {lang === 'en' ? 'Subtotal' : 'उप-कुल'}: <strong className="text-slate-900 font-bold">₹{subtotal.toLocaleString('en-IN')}</strong>
       </p>
-      <div className={`inline-flex items-center gap-1.5 border-2 px-3.5 py-1 rounded-full text-[13px] font-bold mb-6 ${orderType === 'now' ? 'bg-orange-50 border-orange-200 text-orange-700' : 'bg-blue-50 border-blue-200 text-blue-700'}`}>
-        {orderType === 'now' ? '⚡' : '🕐'} {orderType === 'now' ? (lang === 'en' ? 'Order Now — Immediate' : 'अभी ऑर्डर') : (lang === 'en' ? 'Order for Later — Scheduled' : 'बाद के लिए')}
+      
+      <div className={`flex items-start gap-3 p-4 rounded-xl mb-8 border shadow-sm ${orderType === 'now' ? 'bg-[#FFFBEB] border-[#FDE68A]' : 'bg-[#EFF6FF] border-[#BFDBFE]'}`}>
+        <div className="mt-0.5">
+          {orderType === 'now' ? <Zap className="w-5 h-5 text-amber-600" /> : <Clock className="w-5 h-5 text-blue-600" />}
+        </div>
+        <div>
+          <div className={`font-bold ${orderType === 'now' ? 'text-amber-800' : 'text-[#1E40AF]'}`}>
+            {orderType === 'now' ? (lang === 'en' ? 'Order Now — Immediate' : 'अभी ऑर्डर') : (lang === 'en' ? 'Order for Later — Scheduled' : 'बाद के लिए')}
+          </div>
+        </div>
       </div>
 
       <form onSubmit={handleNext} noValidate>
 
         {/* ── GST ─────────────────────────────────────────────── */}
         <SectionTitle>🧾 GST {lang === 'en' ? 'Details (Optional)' : 'विवरण (वैकल्पिक)'}</SectionTitle>
-        <div className="flex items-center justify-between bg-card border border-border p-3.5 rounded-sm mb-3">
+        <div className="flex items-center justify-between bg-white border border-slate-200 p-4 rounded-xl mb-4 shadow-sm">
           <div>
-            <span className="font-bold block text-sm">{lang === 'en' ? 'I have a GST Number' : 'मेरे पास GST नंबर है'}</span>
-            <span className="text-xs text-muted-foreground font-medium">{lang === 'en' ? '18% GST will be added to subtotal' : 'उप-कुल पर 18% GST जुड़ेगा'}</span>
+            <span className="font-bold block text-sm text-slate-900">{lang === 'en' ? 'I have a GST Number' : 'मेरे पास GST नंबर है'}</span>
+            <span className="text-xs text-slate-500 font-medium">{lang === 'en' ? '18% GST will be added to subtotal' : 'उप-कुल पर 18% GST जुड़ेगा'}</span>
           </div>
-          <div onClick={() => setFormData(p => ({ ...p, applyGst: !p.applyGst }))} className={`w-11 h-6 rounded-full relative cursor-pointer transition-colors shrink-0 ${formData.applyGst ? 'bg-foreground' : 'bg-muted-foreground/30'}`}>
-            <div className={`absolute top-[3px] w-[18px] h-[18px] rounded-full bg-background shadow-sm transition-all ${formData.applyGst ? 'left-[23px]' : 'left-[3px]'}`} />
+          <div onClick={() => setFormData(p => ({ ...p, applyGst: !p.applyGst }))} className={`w-14 h-8 rounded-full relative cursor-pointer transition-colors shrink-0 ${formData.applyGst ? 'bg-[#16A34A]' : 'bg-slate-200'}`}>
+            <div className={`absolute top-1 w-6 h-6 rounded-full bg-white shadow transition-all ${formData.applyGst ? 'left-7' : 'left-1'}`} />
           </div>
         </div>
         {formData.applyGst && (
-          <>
+          <div className="animate-in slide-in-from-top-2">
             <Field
               label="GST Number" required note="(15 characters — e.g. 27AAPFU0939F1ZV)"
               value={formData.gstNumber} maxLength={15}
@@ -464,13 +473,13 @@ export default function Checkout() {
               placeholder="27AAPFU0939F1ZV"
             />
             {formData.gstNumber && !errors.gstNumber && (
-              <div className="bg-green-50 border border-green-200 p-3.5 rounded-sm mb-4 text-sm">
-                <div className="flex justify-between mb-1"><span>Subtotal</span><span className="font-medium">₹{subtotal.toLocaleString('en-IN')}</span></div>
-                <div className="flex justify-between mb-1 text-green-700"><span>+ GST @ 18%</span><span className="font-bold">₹{Math.round(subtotal * GST_RATE).toLocaleString('en-IN')}</span></div>
-                <div className="flex justify-between font-extrabold border-t border-green-200 pt-2 mt-1.5 text-foreground"><span>{lang === 'en' ? 'Total with GST' : 'GST सहित कुल'}</span><span>₹{(subtotal + Math.round(subtotal * GST_RATE)).toLocaleString('en-IN')}</span></div>
+              <div className="bg-[#F0FDF4] border border-[#BBF7D0] p-4 rounded-xl mb-6 text-sm shadow-sm">
+                <div className="flex justify-between mb-2"><span className="text-slate-600">Subtotal</span><span className="font-semibold text-slate-900">₹{subtotal.toLocaleString('en-IN')}</span></div>
+                <div className="flex justify-between mb-2 text-[#16A34A]"><span>+ GST @ 18%</span><span className="font-bold">₹{Math.round(subtotal * GST_RATE).toLocaleString('en-IN')}</span></div>
+                <div className="flex justify-between font-bold border-t border-[#BBF7D0] pt-3 mt-2 text-slate-900"><span>{lang === 'en' ? 'Total with GST' : 'GST सहित कुल'}</span><span className="text-lg">₹{(subtotal + Math.round(subtotal * GST_RATE)).toLocaleString('en-IN')}</span></div>
               </div>
             )}
-          </>
+          </div>
         )}
 
         {/* ── DELIVERY DATE ────────────────────────────────────── */}
@@ -484,7 +493,7 @@ export default function Checkout() {
               error="" touched={false}
               extraClassName="cursor-pointer"
             />
-            <p className="text-xs -mt-3 mb-3 text-muted-foreground font-medium">
+            <p className="text-xs -mt-3 mb-5 text-amber-600 font-semibold bg-amber-50 p-2 rounded-lg border border-amber-100">
               ⚠ {lang === 'en' ? 'Earliest available delivery date is tomorrow.' : 'उपलब्ध सबसे जल्दी डिलीवरी कल है।'}
             </p>
           </>
@@ -492,7 +501,7 @@ export default function Checkout() {
 
         {/* ── PAYMENT ──────────────────────────────────────────── */}
         <SectionTitle>💳 {lang === 'en' ? 'Select Payment Option' : 'भुगतान विकल्प चुनें'}</SectionTitle>
-        <div className="flex flex-col gap-3 mb-2">
+        <div className="flex flex-col gap-3 mb-3">
           {paymentOptions.map(opt => (
             <PaymentCard key={opt.value} lang={lang} {...opt}
               selected={formData.paymentMethod === opt.value}
@@ -500,9 +509,9 @@ export default function Checkout() {
             />
           ))}
         </div>
-        <div className="flex items-center gap-1.5 px-3 py-2 bg-green-50 border border-green-200 rounded-sm mb-1 text-xs">
-          <CheckCircle2 className="h-3.5 w-3.5 text-green-600" />
-          <span className="text-green-700 font-bold">
+        <div className="flex items-center gap-2 px-4 py-3 bg-[#F0FDF4] border border-[#BBF7D0] rounded-xl mb-2 text-sm shadow-sm">
+          <CheckCircle2 className="h-4 w-4 text-[#16A34A] shrink-0" />
+          <span className="text-[#15803D] font-bold">
             {lang === 'en' ? `Selected: ${selectedPayment?.labelEn}` : `चुना गया: ${selectedPayment?.labelHi}`}
             {' — '}{lang === 'en' ? 'Pay Now:' : 'अभी:'} ₹{payableNow.toLocaleString('en-IN')}
           </span>
@@ -526,17 +535,17 @@ export default function Checkout() {
         />
 
         {/* Custom Mobile Input based on Country */}
-        <div className="mb-4">
-          <label className="block mb-1.5 font-semibold text-sm text-foreground">
-            {t('mobile')} <span className="text-destructive">*</span>
-            <span className="text-[11px] font-normal text-muted-foreground ml-1.5">
+        <div className="mb-5">
+          <label className="block mb-2 font-bold text-sm text-slate-700">
+            {t('mobile')} <span className="text-red-500">*</span>
+            <span className="text-xs font-medium text-slate-500 ml-1.5">
               {lang === 'en' ? '(auto-validates by country)' : '(देश अनुसार स्वतः जाँच)'}
             </span>
           </label>
-          <div className={`flex border rounded-sm overflow-hidden bg-card focus-within:ring-1 focus-within:ring-ring focus-within:border-ring transition-all ${
-            touched.mobile && errors.mobile ? 'border-destructive' : touched.mobile && formData.mobile && !errors.mobile ? 'border-green-600' : 'border-input'
+          <div className={`flex rounded-xl overflow-hidden bg-white focus-within:ring-4 transition-all border ${
+            touched.mobile && errors.mobile ? 'border-red-500 focus-within:ring-red-500/20' : touched.mobile && formData.mobile && !errors.mobile ? 'border-green-500 focus-within:ring-green-500/20' : 'border-slate-300 focus-within:border-[#0B5ED7] focus-within:ring-[#0B5ED7]/20'
           }`}>
-            <div className="px-3.5 py-2.5 bg-muted border-r border-border flex items-center gap-1.5 text-foreground text-sm font-semibold">
+            <div className="px-4 py-3 bg-slate-50 border-r border-slate-200 flex items-center gap-1.5 text-slate-700 text-sm font-bold shrink-0">
               <span>{selectedCountry?.flag || '🇮🇳'}</span>
               <span>+{selectedCountry?.phonecode || '91'}</span>
             </div>
@@ -546,13 +555,13 @@ export default function Checkout() {
               onChange={e => set('mobile', e.target.value.replace(/\D/g, '').slice(0, 15))}
               onBlur={() => blur('mobile')}
               placeholder={lang === 'en' ? 'Phone number' : 'फ़ोन नंबर'}
-              className="flex-1 px-3.5 py-2.5 border-none outline-none text-sm font-medium bg-transparent text-foreground placeholder:text-muted-foreground"
+              className="flex-1 px-4 py-3 border-none outline-none text-sm font-medium bg-transparent text-slate-900 placeholder:text-slate-400"
             />
           </div>
           {touched.mobile && errors.mobile && <FieldError msg={errors.mobile} />}
           {touched.mobile && !errors.mobile && formData.mobile && (
-            <div className="flex items-center gap-1 text-green-600 text-xs mt-1 mb-2 font-semibold">
-              <CheckCircle2 className="h-3.5 w-3.5" /> {lang === 'en' ? 'Valid number' : 'सही नंबर'}
+            <div className="flex items-center gap-1.5 text-green-600 text-xs mt-1.5 mb-2 font-bold">
+              <CheckCircle2 className="h-4 w-4" /> {lang === 'en' ? 'Valid number' : 'सही नंबर'}
             </div>
           )}
         </div>
@@ -607,13 +616,13 @@ export default function Checkout() {
 
         {/* Error summary */}
         {submitAttempted && Object.values(errors).some(Boolean) && (
-          <div className="bg-red-50 border border-red-200 rounded-sm p-3.5 mb-4 flex gap-2.5 items-start">
-            <AlertCircle className="h-5 w-5 text-destructive shrink-0 mt-0.5" />
+          <div className="bg-red-50 border border-red-200 rounded-xl p-4 mb-6 flex gap-3 items-start shadow-sm animate-in shake">
+            <AlertCircle className="h-6 w-6 text-red-600 shrink-0" />
             <div>
-              <div className="font-bold text-destructive mb-1 text-sm">
+              <div className="font-bold text-red-700 mb-1">
                 {lang === 'en' ? 'Please fix the errors above to continue.' : 'जारी रखने के लिए ऊपर की गलतियाँ ठीक करें।'}
               </div>
-              <div className="text-xs text-red-900 font-medium">
+              <div className="text-xs text-red-800 font-medium">
                 {Object.values(errors).filter(Boolean).length} {lang === 'en' ? 'field(s) need attention' : 'फ़ील्ड में सुधार ज़रूरी है'}
               </div>
             </div>
@@ -621,11 +630,11 @@ export default function Checkout() {
         )}
 
         {/* Nav buttons */}
-        <div className="flex gap-3 mt-7">
-          <Button type="button" variant="outline" size="lg" onClick={() => navigate(-1)} className="font-bold shrink-0">
+        <div className="flex gap-3 mt-8 sticky bottom-4 z-10 bg-white p-3 rounded-2xl border border-slate-200 shadow-[0_8px_30px_rgba(0,0,0,0.12)]">
+          <Button type="button" variant="outline" size="lg" onClick={() => navigate(-1)} className="font-bold shrink-0 h-14 rounded-xl border-slate-300 text-slate-700 hover:bg-slate-50">
             <ChevronLeft className="mr-1 h-5 w-5" /> {lang === 'en' ? 'Back' : 'वापस'}
           </Button>
-          <Button type="submit" size="lg" className="flex-1 font-extrabold">
+          <Button type="submit" size="lg" className="flex-1 font-bold h-14 rounded-xl bg-[#0B5ED7] hover:bg-[#083B8A] text-white">
             {lang === 'en' ? 'Save & Review Order' : 'सेव करें और देखें'} <ChevronRight className="ml-1 h-5 w-5" />
           </Button>
         </div>

@@ -26,71 +26,71 @@ export default function ProductCard({ product, onClick }) {
   return (
     <div
       onClick={onClick}
-      className="bg-card rounded-md border border-border overflow-hidden cursor-pointer flex flex-col transition-colors hover:border-foreground"
+      className="bg-white rounded-xl border border-slate-200 overflow-hidden cursor-pointer flex flex-col transition-all hover:shadow-md hover:border-[#0B5ED7]"
     >
       {/* Image */}
-      <div className="relative h-[140px] bg-muted overflow-hidden">
+      <div className="relative h-[140px] md:h-[160px] bg-slate-50 overflow-hidden border-b border-slate-100">
         <img
           src={product.image}
           alt={name}
-          className="w-full h-full object-cover"
+          className="w-full h-full object-cover mix-blend-multiply"
           loading="lazy"
         />
         {/* Out of stock overlay */}
         {!product.inStock && (
-          <div className="absolute inset-0 bg-white/70 flex items-center justify-center">
-            <span className="bg-foreground text-background px-2 py-1 rounded-sm text-xs font-bold">
+          <div className="absolute inset-0 bg-white/80 flex items-center justify-center backdrop-blur-[1px]">
+            <span className="bg-slate-800 text-white px-3 py-1 rounded text-xs font-bold shadow-sm">
               {lang === 'en' ? 'Out of Stock' : 'स्टॉक नहीं'}
             </span>
           </div>
         )}
         {/* Min order badge */}
         {product.minOrder > 1 && product.inStock && (
-          <div className="absolute top-2 left-2 bg-background px-2 py-1 rounded-sm text-[11px] font-extrabold text-foreground border border-border">
+          <div className="absolute top-2 left-2 bg-white/90 backdrop-blur-sm px-2 py-0.5 rounded text-[10px] font-bold text-slate-700 border border-slate-200 shadow-sm">
             Min {product.minOrder}
           </div>
         )}
         {/* Brand badge */}
         {product.brand && product.brand !== 'Generic' && (
-          <div className="absolute top-2 right-2 bg-foreground px-2 py-1 rounded-sm text-[11px] font-extrabold text-background">
+          <div className="absolute top-2 right-2 bg-slate-800/90 backdrop-blur-sm px-2 py-0.5 rounded text-[10px] font-bold text-white shadow-sm">
             {product.brand}
           </div>
         )}
       </div>
 
       {/* Content */}
-      <div className="p-2.5 pb-3 flex flex-col flex-1 gap-1">
-        <h3 className="text-sm font-semibold text-foreground leading-snug m-0 line-clamp-2">
+      <div className="p-3 flex flex-col flex-1 gap-1">
+        <h3 className="text-sm font-bold text-slate-900 leading-snug m-0 line-clamp-2">
           {name}
         </h3>
 
-        <div className="flex items-baseline gap-1 mt-0.5">
-          <span className="font-extrabold text-base text-foreground">
+        <div className="flex items-baseline gap-1 mt-1 mb-2">
+          <span className="font-extrabold text-base text-slate-900">
             ₹{product.price.toLocaleString('en-IN')}
           </span>
-          <span className="text-xs text-muted-foreground">/ {unit}</span>
+          <span className="text-[11px] font-medium text-slate-500">/ {unit}</span>
         </div>
 
         {/* Add to Cart */}
-        <div className="mt-auto pt-2" onClick={e => e.stopPropagation()}>
+        <div className="mt-auto pt-1" onClick={e => e.stopPropagation()}>
           {inCart ? (
-            <div className="flex items-center justify-between bg-muted border border-foreground rounded-sm p-1">
-              <Button variant="ghost" size="icon" className="h-6 w-6 text-foreground" onClick={(e) => { e.stopPropagation(); /* TODO: handle remove */ }}>
-                <Minus className="h-3 w-3" />
+            <div className="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-lg p-1">
+              <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-600 hover:text-slate-900" onClick={(e) => { e.stopPropagation(); /* TODO: handle remove */ }}>
+                <Minus className="h-4 w-4" />
               </Button>
-              <span className="font-bold text-sm text-foreground">{inCart.qty}</span>
-              <Button variant="ghost" size="icon" className="h-6 w-6 text-foreground" onClick={handleAdd}>
-                <Plus className="h-3 w-3" />
+              <span className="font-bold text-sm text-slate-900">{inCart.qty}</span>
+              <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-600 hover:text-slate-900" onClick={handleAdd}>
+                <Plus className="h-4 w-4" />
               </Button>
             </div>
           ) : (
             <Button
               onClick={handleAdd}
               disabled={!product.inStock}
-              variant={product.inStock ? "default" : "outline"}
-              className="w-full h-8 text-xs font-bold"
+              variant="default"
+              className={`w-full h-10 text-xs font-bold rounded-lg shadow-sm ${product.inStock ? 'bg-[#0B5ED7] hover:bg-[#083B8A] text-white' : 'bg-slate-100 text-slate-400'}`}
             >
-              {product.inStock ? `+ ${t('add')}` : (lang === 'en' ? 'Unavailable' : 'अनुपलब्ध')}
+              {product.inStock ? `+ ${lang === 'en' ? 'Add to Requirement' : 'ज़रूरत में जोड़ें'}` : (lang === 'en' ? 'Unavailable' : 'अनुपलब्ध')}
             </Button>
           )}
         </div>

@@ -27,13 +27,11 @@ function FilterChip({ label, active, onClick }) {
   return (
     <button
       onClick={onClick}
-      style={{
-        padding: '6px 14px', borderRadius: '999px', fontSize: '0.85rem', fontWeight: '500',
-        border: `1.5px solid ${active ? 'var(--primary-color)' : 'var(--border-color)'}`,
-        backgroundColor: active ? 'var(--primary-color)' : 'white',
-        color: active ? 'white' : 'var(--text-main)',
-        cursor: 'pointer', whiteSpace: 'nowrap', transition: 'all 0.15s'
-      }}
+      className={`px-4 py-1.5 rounded-full text-sm font-bold border-2 transition-all duration-200 ease-in-out cursor-pointer whitespace-nowrap ${
+        active 
+          ? 'bg-[#0B5ED7] border-[#0B5ED7] text-white hover:bg-[#0B5ED7] hover:text-white' 
+          : 'bg-white border-slate-200 text-slate-600 hover:bg-[#0B5ED7] hover:border-[#0B5ED7] hover:text-white'
+      }`}
     >
       {label}
     </button>
@@ -125,22 +123,21 @@ export default function ProductCatalogue() {
       </div>
 
       {/* Order Type Toggle */}
-      <div style={{ display: 'flex', backgroundColor: '#f3f4f6', padding: '4px', borderRadius: 'var(--radius-md)', marginBottom: '16px' }}>
-        {[{ v: 'now', icon: <Zap size={16} />, en: 'Order Now', hi: 'अभी ऑर्डर' }, { v: 'later', icon: <Clock size={16} />, en: 'Order for Later', hi: 'बाद के लिए' }].map(opt => (
-          <button
-            key={opt.v}
-            onClick={() => setOrderType(opt.v)}
-            style={{
-              flex: 1, padding: '10px', borderRadius: 'var(--radius-sm)',
-              backgroundColor: orderType === opt.v ? 'var(--primary-color)' : 'transparent',
-              color: orderType === opt.v ? 'white' : 'var(--text-muted)',
-              fontWeight: '600', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px',
-              transition: 'all 0.2s', fontSize: '0.9rem'
-            }}
-          >
-            {opt.icon} {lang === 'en' ? opt.en : opt.hi}
-          </button>
-        ))}
+      <div className="flex bg-slate-100 p-1 rounded-xl mb-6 border border-slate-200">
+        {[{ v: 'now', icon: <Zap size={16} />, en: 'Order Now', hi: 'अभी ऑर्डर' }, { v: 'later', icon: <Clock size={16} />, en: 'Order for Later', hi: 'बाद के लिए' }].map(opt => {
+          const isActive = orderType === opt.v;
+          return (
+            <button
+              key={opt.v}
+              onClick={() => setOrderType(opt.v)}
+              className={`flex-1 py-2.5 rounded-xl flex items-center justify-center gap-2 text-sm font-bold transition-all duration-200 ease-in-out ${
+                isActive ? 'bg-[#0B5ED7] text-white shadow-sm hover:bg-[#0B5ED7] hover:text-white' : 'bg-transparent text-slate-600 hover:bg-[#0B5ED7] hover:text-white'
+              }`}
+            >
+              {opt.icon} {lang === 'en' ? opt.en : opt.hi}
+            </button>
+          )
+        })}
       </div>
 
       {/* Search + Filter Bar */}

@@ -47,8 +47,11 @@ export default {
         md: "calc(var(--radius) - 2px)",
         sm: "calc(var(--radius) - 4px)",
       },
+      boxShadow: {
+        'card': '0 4px 16px rgba(15, 23, 42, 0.06)',
+        'card-hover': '0 8px 24px rgba(15, 23, 42, 0.10)',
+      }
     },
   },
   plugins: [require("tailwindcss-animate")],
 }
-
