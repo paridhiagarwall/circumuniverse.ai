@@ -1,6 +1,8 @@
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLang } from '../contexts/LangContext';
-import { demoOrders } from '../data/demo';
+import { apiFetch } from '../lib/api';
+import { useAuth } from '../contexts/AuthContext';
 import { Package, ChevronRight, CheckCircle2 } from 'lucide-react';
 
 const statusConfig = {
@@ -14,17 +16,41 @@ const statusConfig = {
 export default function MyOrders() {
   const { lang, t } = useLang();
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const [orders, setOrders] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (!user) {
+      navigate('/auth');
+      return;
+    }
+    
+    async function loadOrders() {
+      try {
+        const data = await apiFetch('/orders');
+        setOrders(data);
+      } catch (err) {
+        console.error(err);
+      } finally {
+        setLoading(false);
+      }
+    }
+    loadOrders();
+  }, [user, navigate]);
+
+  if (loading) return <div className="text-center py-12 text-slate-500">Loading orders...</div>;
 
   return (
     <div className="animate-in fade-in max-w-3xl mx-auto pb-16">
       <div className="flex justify-between items-center mb-6">
         <h1 className="text-2xl md:text-3xl font-bold text-slate-900 m-0">{t('orders')}</h1>
         <span className="text-slate-500 font-semibold text-sm">
-          {demoOrders.length} {lang === 'en' ? 'orders' : 'ऑर्डर'}
+          {orders.length} {lang === 'en' ? 'orders' : 'ऑर्डर'}
         </span>
       </div>
 
-      {demoOrders.length === 0 ? (
+      {orders.length === 0 ? (
         <div className="flex flex-col items-center justify-center min-h-[50vh] text-center px-4 bg-white border border-slate-200 rounded-xl shadow-sm">
           <div className="w-20 h-20 bg-slate-50 rounded-full flex items-center justify-center mb-4">
             <Package className="w-10 h-10 text-slate-300" />
@@ -36,7 +62,7 @@ export default function MyOrders() {
         </div>
       ) : (
         <div className="flex flex-col gap-4">
-          {demoOrders.map(order => {
+          {orders.map(order => {
             const cfg = statusConfig[order.status] || statusConfig['Pending'];
             const allDone = order.timeline.every(t => t.done);
 

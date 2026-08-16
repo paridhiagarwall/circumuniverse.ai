@@ -1,17 +1,13 @@
-import prisma from '../config/prisma.js';
+import { Category, Subcategory } from '../models/index.js';
 
 // @desc    Fetch all categories with subcategories
 // @route   GET /api/categories
 // @access  Public
 export const getCategories = async (req, res) => {
   try {
-    const categories = await prisma.category.findMany({
-      include: {
-        subcategories: true
-      },
-      orderBy: {
-        createdAt: 'asc'
-      }
+    const categories = await Category.findAll({
+      include: [{ model: Subcategory, as: 'subcategories' }],
+      order: [['createdAt', 'ASC']]
     });
     res.json(categories);
   } catch (error) {
@@ -25,11 +21,8 @@ export const getCategories = async (req, res) => {
 // @access  Public
 export const getCategoryById = async (req, res) => {
   try {
-    const category = await prisma.category.findUnique({
-      where: { id: req.params.id },
-      include: {
-        subcategories: true
-      }
+    const category = await Category.findByPk(req.params.id, {
+      include: [{ model: Subcategory, as: 'subcategories' }]
     });
 
     if (category) {

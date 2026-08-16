@@ -1,6 +1,7 @@
 import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
+import { sequelize, syncDb } from './models/index.js';
 
 import authRoutes from './routes/authRoutes.js';
 import categoryRoutes from './routes/categoryRoutes.js';
@@ -19,7 +20,7 @@ app.use(express.json());
 
 // Routes
 app.get('/', (req, res) => {
-  res.send('SNE B2B API (SQL Edition) is running...');
+  res.send('SNE B2B API (Sequelize ORM Edition) is running...');
 });
 
 app.use('/api/auth', authRoutes);
@@ -33,9 +34,22 @@ app.use(notFound);
 app.use(errorHandler);
 
 const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => {
-  console.log(`🚀 Server running on port ${PORT}`);
-});
+
+// Test DB and start server
+sequelize.authenticate()
+  .then(() => {
+    console.log('✅ Database connection has been established successfully.');
+    return syncDb();
+  })
+  .then(() => {
+    console.log('✅ Database synced successfully.');
+    app.listen(PORT, () => {
+      console.log(`🚀 Server running on port ${PORT}`);
+    });
+  })
+  .catch((err) => {
+    console.error('❌ Unable to connect to the database:', err);
+  });
 
 // Keep event loop alive
 setInterval(() => {}, 1000 * 60 * 60);

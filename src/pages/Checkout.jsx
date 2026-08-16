@@ -2,6 +2,8 @@ import { useState, useCallback, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLang } from '../contexts/LangContext';
 import { useCart } from '../contexts/CartContext';
+import { useAuth } from '../contexts/AuthContext';
+import { apiFetch } from '../lib/api';
 import { Button } from '../components/ui/Button';
 import { Country, State, City } from 'country-state-city';
 import { GST_RATE } from '../data/demo';
@@ -282,18 +284,44 @@ export default function Checkout() {
   };
 
   const [isProcessing, setIsProcessing] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
+  const { user } = useAuth(); // Import useAuth at the top
 
-  const handlePlaceOrder = () => {
-    if (formData.paymentMethod === 'pay_now' || formData.paymentMethod === 'advance') {
-      setIsProcessing(true);
-      setTimeout(() => {
-        setIsProcessing(false);
-        clearCart(orderType);
-        navigate('/order-confirmation');
-      }, 2000);
-    } else {
+  const handlePlaceOrder = async () => {
+    if (!user) {
+      navigate('/auth');
+      return;
+    }
+
+    setIsProcessing(true);
+    setErrorMsg('');
+
+    try {
+      // Map frontend cart items to API shape
+      const payloadItems = activeCart.map(item => ({
+        productId: item.type === 'catalog' ? item.id : undefined,
+        type: item.type === 'catalog' ? 'product' : 'custom',
+        qty: item.qty,
+        nameEn: item.nameEn,
+        nameHi: item.nameHi,
+      }));
+
+      const res = await apiFetch('/orders', {
+        method: 'POST',
+        body: JSON.stringify({
+          orderType,
+          items: payloadItems
+        })
+      });
+
+      // Clear the local cart
       clearCart(orderType);
-      navigate('/order-confirmation');
+      navigate('/order-confirmation', { state: { orderId: res.id } });
+    } catch (err) {
+      console.error(err);
+      setErrorMsg(err.message || 'Failed to place order');
+    } finally {
+      setIsProcessing(false);
     }
   };
 

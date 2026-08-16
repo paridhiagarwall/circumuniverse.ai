@@ -1,10 +1,10 @@
 import { useParams, useNavigate } from 'react-router-dom';
 import { useLang } from '../contexts/LangContext';
 import { useCart } from '../contexts/CartContext';
-import { products } from '../data/demo';
+import { apiFetch } from '../lib/api';
 import { Button } from '../components/ui/Button';
 import { Plus, CheckCircle2, MessageCircle, AlertCircle, ArrowRight, Package } from 'lucide-react';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 
 export default function ProductDetails() {
   const { id } = useParams();
@@ -12,12 +12,30 @@ export default function ProductDetails() {
   const { lang, t } = useLang();
   const { addToCart, orderType, cart } = useCart();
   const [added, setAdded] = useState(false);
+  const [product, setProduct] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
 
-  const product = products.find(p => p.id === id);
-  if (!product) return <div className="p-6 text-center text-slate-500 font-medium">Product not found</div>;
+  useEffect(() => {
+    async function fetchProduct() {
+      try {
+        const data = await apiFetch(`/products/${id}`);
+        setProduct(data);
+      } catch (err) {
+        console.error(err);
+        setError(true);
+      } finally {
+        setLoading(false);
+      }
+    }
+    fetchProduct();
+  }, [id]);
+
+  if (loading) return <div className="p-12 text-center text-slate-500">Loading product details...</div>;
+  if (error || !product) return <div className="p-12 text-center text-slate-500 font-medium">Product not found</div>;
 
   const name = lang === 'en' ? product.nameEn : product.nameHi;
-  const desc = lang === 'en' ? product.descEn : product.descHi;
+  const desc = lang === 'en' ? product.detailsEn : product.detailsHi; // Map DB fields properly
   const unit = lang === 'en' ? product.unitEn : product.unitHi;
   const inCart = cart.find(i => i.id === product.id);
 

@@ -1,19 +1,21 @@
 import { useLang } from '../../contexts/LangContext';
 import { useCart } from '../../contexts/CartContext';
+import { useAuth } from '../../contexts/AuthContext';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { ShoppingCart, Globe, User, BarChart2, Package, HelpCircle, Home, ArrowLeft } from 'lucide-react';
+import { ShoppingCart, Globe, User, BarChart2, Package, HelpCircle, Home, ArrowLeft, LogIn, LogOut } from 'lucide-react';
 import { Button } from '../ui/Button';
 
 export default function TopBar() {
   const { lang, toggleLang, t } = useLang();
   const { cartCount } = useCart();
+  const { user, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
   const navLinks = [
+    { path: '/analytics', label: lang === 'en' ? 'Dashboard' : 'डैशबोर्ड', icon: BarChart2 },
     { path: '/', label: t('home'), icon: Home },
     { path: '/catalogue', label: t('catalogue'), icon: Package },
-    { path: '/analytics', label: lang === 'en' ? 'Dashboard' : 'डैशबोर्ड', icon: BarChart2 },
     { path: '/orders', label: t('orders'), icon: Package },
     { path: '/help', label: t('help'), icon: HelpCircle },
   ];
@@ -76,16 +78,42 @@ export default function TopBar() {
             <span className="sm:hidden">{lang === 'en' ? 'HI' : 'EN'}</span>
           </button>
 
-          {/* Account */}
-          <Button
-            variant="outline"
-            size="icon"
-            onClick={() => navigate('/account')}
-            className="h-9 w-9 rounded-full hidden md:flex"
-            title={lang === 'en' ? 'Account' : 'खाता'}
-          >
-            <User className="h-4 w-4" />
-          </Button>
+          {/* Account or Auth */}
+          {user ? (
+            <div className="flex items-center gap-1 md:gap-2">
+              <Button
+                variant="outline"
+                size="icon"
+                onClick={() => navigate('/account')}
+                className="h-9 w-9 rounded-full hidden md:flex"
+                title={lang === 'en' ? 'Account' : 'खाता'}
+              >
+                <User className="h-4 w-4" />
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => {
+                  logout();
+                  navigate('/auth');
+                }}
+                className="h-9 w-9 rounded-full text-red-500 hover:text-red-700 hover:bg-red-50"
+                title={lang === 'en' ? 'Logout' : 'लॉग आउट'}
+              >
+                <LogOut className="h-4 w-4" />
+              </Button>
+            </div>
+          ) : (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => navigate('/auth')}
+              className="h-9 hidden md:flex font-bold"
+            >
+              <LogIn className="h-4 w-4 mr-1" />
+              Sign In
+            </Button>
+          )}
 
           {/* Cart */}
           <Button

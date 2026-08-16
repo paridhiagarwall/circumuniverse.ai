@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { useLang } from '../contexts/LangContext';
 import { Button } from '../components/ui/Button';
 import { CheckCircle2, Copy, ArrowRight, PackageOpen } from 'lucide-react';
@@ -7,9 +7,10 @@ import { useState } from 'react';
 export default function OrderConfirmation() {
   const { lang, t } = useLang();
   const navigate = useNavigate();
+  const location = useLocation();
   const [copied, setCopied] = useState(false);
   
-  const orderId = 'ORD-' + Math.floor(1000 + Math.random() * 9000);
+  const orderId = location.state?.orderId || ('ORD-' + Math.floor(1000 + Math.random() * 9000));
 
   const handleCopy = () => {
     navigator.clipboard.writeText(orderId);

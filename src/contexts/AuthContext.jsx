@@ -1,0 +1,113 @@
+import { createContext, useContext, useState, useEffect } from 'react';
+import { apiFetch } from '../lib/api';
+
+const AuthContext = createContext();
+
+export function AuthProvider({ children }) {
+  const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  // Load user on mount
+  useEffect(() => {
+    const fetchUser = async () => {
+      const token = localStorage.getItem('sne_token');
+      if (token) {
+        try {
+          const userData = await apiFetch('/auth/me');
+          setUser(userData);
+        } catch (error) {
+          console.error('Failed to authenticate:', error);
+          localStorage.removeItem('sne_token');
+        }
+      }
+      setLoading(false);
+    };
+    fetchUser();
+  }, []);
+
+  const login = async (email, password) => {
+    try {
+      const data = await apiFetch('/auth/login', {
+        method: 'POST',
+        body: JSON.stringify({ email, password })
+      });
+      localStorage.setItem('sne_token', data.token);
+      setUser(data);
+      return { success: true };
+    } catch (error) {
+      return { success: false, message: error.message };
+    }
+  };
+
+  const register = async (userData) => {
+    try {
+      const data = await apiFetch('/auth/register', {
+        method: 'POST',
+        body: JSON.stringify(userData)
+      });
+      localStorage.setItem('sne_token', data.token);
+      setUser(data);
+      return { success: true };
+    } catch (error) {
+      return { success: false, message: error.message };
+    }
+  };
+
+  const verifyEmail = async (otp) => {
+    try {
+      const data = await apiFetch('/auth/verify', {
+        method: 'POST',
+        body: JSON.stringify({ otp })
+      });
+      if (user) {
+        setUser({ ...user, isVerified: true });
+      }
+      return { success: true, message: data.message };
+    } catch (error) {
+      return { success: false, message: error.message };
+    }
+  };
+
+  const forgotPassword = async (email) => {
+    try {
+      const data = await apiFetch('/auth/forgot-password', {
+        method: 'POST',
+        body: JSON.stringify({ email })
+      });
+      return { success: true, message: data.message };
+    } catch (error) {
+      return { success: false, message: error.message };
+    }
+  };
+
+  const resetPassword = async (email, otp, newPassword) => {
+    try {
+      const data = await apiFetch('/auth/reset-password', {
+        method: 'POST',
+        body: JSON.stringify({ email, otp, newPassword })
+      });
+      return { success: true, message: data.message };
+    } catch (error) {
+      return { success: false, message: error.message };
+    }
+  };
+
+  const logout = () => {
+    localStorage.removeItem('sne_token');
+    setUser(null);
+  };
+
+  const updateUser = (userData) => {
+    setUser(userData);
+  };
+
+  return (
+    <AuthContext.Provider value={{ user, loading, login, register, verifyEmail, forgotPassword, resetPassword, logout, updateUser }}>
+      {children}
+    </AuthContext.Provider>
+  );
+}
+
+export function useAuth() {
+  return useContext(AuthContext);
+}

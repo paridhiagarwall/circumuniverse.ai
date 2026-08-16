@@ -1,0 +1,137 @@
+CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
+
+DROP TABLE IF EXISTS "CartItem" CASCADE;
+DROP TABLE IF EXISTS "Timeline" CASCADE;
+DROP TABLE IF EXISTS "OrderItem" CASCADE;
+DROP TABLE IF EXISTS "Order" CASCADE;
+DROP TABLE IF EXISTS "ProductSpec" CASCADE;
+DROP TABLE IF EXISTS "Product" CASCADE;
+DROP TABLE IF EXISTS "Subcategory" CASCADE;
+DROP TABLE IF EXISTS "Category" CASCADE;
+DROP TABLE IF EXISTS "Address" CASCADE;
+DROP TABLE IF EXISTS "User" CASCADE;
+
+CREATE TABLE "User" (
+  "id" TEXT PRIMARY KEY DEFAULT uuid_generate_v4()::text,
+  "name" TEXT NOT NULL,
+  "phone" TEXT UNIQUE NOT NULL,
+  "email" TEXT UNIQUE,
+  "password" TEXT NOT NULL,
+  "role" TEXT NOT NULL DEFAULT 'user',
+  "companyName" TEXT,
+  "gstNumber" TEXT,
+  "createdAt" TIMESTAMP NOT NULL DEFAULT NOW(),
+  "updatedAt" TIMESTAMP NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE "Address" (
+  "id" TEXT PRIMARY KEY DEFAULT uuid_generate_v4()::text,
+  "street" TEXT,
+  "city" TEXT,
+  "state" TEXT,
+  "pincode" TEXT,
+  "isDefault" BOOLEAN NOT NULL DEFAULT false,
+  "userId" TEXT NOT NULL REFERENCES "User"("id") ON DELETE CASCADE
+);
+
+CREATE TABLE "Category" (
+  "id" TEXT PRIMARY KEY DEFAULT uuid_generate_v4()::text,
+  "slug" TEXT UNIQUE NOT NULL,
+  "nameEn" TEXT NOT NULL,
+  "nameHi" TEXT NOT NULL,
+  "icon" TEXT,
+  "createdAt" TIMESTAMP NOT NULL DEFAULT NOW(),
+  "updatedAt" TIMESTAMP NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE "Subcategory" (
+  "id" TEXT PRIMARY KEY DEFAULT uuid_generate_v4()::text,
+  "slug" TEXT UNIQUE NOT NULL,
+  "nameEn" TEXT NOT NULL,
+  "nameHi" TEXT NOT NULL,
+  "categoryId" TEXT NOT NULL REFERENCES "Category"("id") ON DELETE CASCADE
+);
+
+CREATE TABLE "Product" (
+  "id" TEXT PRIMARY KEY DEFAULT uuid_generate_v4()::text,
+  "slug" TEXT UNIQUE NOT NULL,
+  "nameEn" TEXT NOT NULL,
+  "nameHi" TEXT NOT NULL,
+  "categoryId" TEXT NOT NULL REFERENCES "Category"("id"),
+  "subcategoryId" TEXT NOT NULL REFERENCES "Subcategory"("id"),
+  "price" DOUBLE PRECISION NOT NULL,
+  "unitEn" TEXT NOT NULL DEFAULT 'piece',
+  "unitHi" TEXT NOT NULL DEFAULT 'पीस',
+  "image" TEXT,
+  "inStock" BOOLEAN NOT NULL DEFAULT true,
+  "brand" TEXT,
+  "detailsEn" TEXT,
+  "detailsHi" TEXT,
+  "ordersCount" INTEGER NOT NULL DEFAULT 0,
+  "createdAt" TIMESTAMP NOT NULL DEFAULT NOW(),
+  "updatedAt" TIMESTAMP NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE "ProductSpec" (
+  "id" TEXT PRIMARY KEY DEFAULT uuid_generate_v4()::text,
+  "keyEn" TEXT,
+  "keyHi" TEXT,
+  "valEn" TEXT,
+  "valHi" TEXT,
+  "productId" TEXT NOT NULL REFERENCES "Product"("id") ON DELETE CASCADE
+);
+
+CREATE TABLE "Order" (
+  "id" TEXT PRIMARY KEY DEFAULT uuid_generate_v4()::text,
+  "userId" TEXT NOT NULL REFERENCES "User"("id") ON DELETE CASCADE,
+  "orderType" TEXT NOT NULL,
+  "status" TEXT NOT NULL DEFAULT 'Pending',
+  "statusHi" TEXT NOT NULL DEFAULT 'लंबित',
+  "total" DOUBLE PRECISION NOT NULL,
+  "advance" DOUBLE PRECISION NOT NULL DEFAULT 0,
+  "gstAmount" DOUBLE PRECISION NOT NULL DEFAULT 0,
+  "paymentStatus" TEXT NOT NULL DEFAULT 'Payment Due',
+  "paymentStatusHi" TEXT NOT NULL DEFAULT 'भुगतान बाकी',
+  "paymentMethod" TEXT NOT NULL DEFAULT 'Bank Transfer',
+  "gstNumber" TEXT,
+  "deliveryDate" TEXT,
+  "createdAt" TIMESTAMP NOT NULL DEFAULT NOW(),
+  "updatedAt" TIMESTAMP NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE "OrderItem" (
+  "id" TEXT PRIMARY KEY DEFAULT uuid_generate_v4()::text,
+  "productId" TEXT, -- Nullable for custom items
+  "type" TEXT NOT NULL,
+  "nameEn" TEXT,
+  "nameHi" TEXT,
+  "price" DOUBLE PRECISION,
+  "qty" INTEGER NOT NULL,
+  "catName" TEXT,
+  "subcatName" TEXT,
+  "orderId" TEXT NOT NULL REFERENCES "Order"("id") ON DELETE CASCADE
+);
+
+CREATE TABLE "Timeline" (
+  "id" TEXT PRIMARY KEY DEFAULT uuid_generate_v4()::text,
+  "status" TEXT,
+  "label" TEXT,
+  "labelHi" TEXT,
+  "done" BOOLEAN NOT NULL DEFAULT false,
+  "date" TEXT,
+  "orderId" TEXT NOT NULL REFERENCES "Order"("id") ON DELETE CASCADE
+);
+
+CREATE TABLE "CartItem" (
+  "id" TEXT PRIMARY KEY DEFAULT uuid_generate_v4()::text,
+  "userId" TEXT NOT NULL REFERENCES "User"("id") ON DELETE CASCADE,
+  "productId" TEXT,
+  "type" TEXT NOT NULL DEFAULT 'product',
+  "nameEn" TEXT,
+  "nameHi" TEXT,
+  "price" DOUBLE PRECISION,
+  "qty" INTEGER NOT NULL,
+  "orderType" TEXT NOT NULL,
+  "createdAt" TIMESTAMP NOT NULL DEFAULT NOW(),
+  "updatedAt" TIMESTAMP NOT NULL DEFAULT NOW()
+);

@@ -1,5 +1,7 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useLang } from '../contexts/LangContext';
+import { useAuth } from '../contexts/AuthContext';
+import { apiFetch } from '../lib/api';
 import { User, Lock, Bell, Globe, ChevronRight, Eye, EyeOff, CheckCircle2 } from 'lucide-react';
 import Input from '../components/ui/Input';
 import Button from '../components/ui/Button';
@@ -60,19 +62,52 @@ function Toggle({ checked, onChange }) {
 
 export default function AccountSettings() {
   const { lang, t, toggleLang } = useLang();
+  const { user, logout, updateUser } = useAuth();
+  
   const [activeSection, setActiveSection] = useState(null);
   const [showPw, setShowPw] = useState(false);
   const [saved, setSaved] = useState(false);
 
   const [profile, setProfile] = useState({
-    name: 'Rahul Sharma', mobile: '9876543210', businessName: 'Sharma General Store',
-    email: 'rahul@example.com', village: 'Rampur', district: 'Karnal', state: 'Haryana', pincode: '132001'
+    name: '', mobile: '', businessName: '', email: '', gstNumber: '', village: 'Rampur', district: 'Karnal', state: 'Haryana', pincode: '132001'
   });
+
+  useEffect(() => {
+    if (user) {
+      setProfile(p => ({
+        ...p,
+        name: user.name || '',
+        mobile: user.phone || '',
+        businessName: user.companyName || '',
+        email: user.email || '',
+        gstNumber: user.gstNumber || ''
+      }));
+    }
+  }, [user]);
 
   const [passwords, setPasswords] = useState({ current: '', newPw: '', confirm: '' });
   const [notifications, setNotifications] = useState({ orderUpdates: true, paymentAlerts: true, promotions: false, smsAlerts: true });
 
-  const handleSaveProfile = () => { setSaved(true); setTimeout(() => { setSaved(false); setActiveSection(null); }, 1500); };
+  const handleSaveProfile = async () => {
+    try {
+      const res = await apiFetch('/auth/profile', {
+        method: 'PUT',
+        body: JSON.stringify({
+          name: profile.name,
+          companyName: profile.businessName,
+          email: profile.email,
+          gstNumber: profile.gstNumber
+        })
+      });
+      if (updateUser) updateUser(res);
+      setSaved(true);
+      setTimeout(() => { setSaved(false); setActiveSection(null); }, 1500);
+    } catch (err) {
+      console.error(err);
+      alert('Failed to save profile');
+    }
+  };
+  
   const handleChangePw = (e) => { e.preventDefault(); setSaved(true); setTimeout(() => { setSaved(false); setActiveSection(null); setPasswords({ current: '', newPw: '', confirm: '' }); }, 1500); };
 
   if (saved) {

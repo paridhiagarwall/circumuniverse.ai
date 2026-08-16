@@ -1,12 +1,10 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { useLang } from '../contexts/LangContext';
 import { useCart } from '../contexts/CartContext';
-import { categories, products } from '../data/demo';
+import { apiFetch } from '../lib/api';
 import ProductCard from '../components/ui/ProductCard';
 import { Search, SlidersHorizontal, X, Zap, Clock } from 'lucide-react';
-
-const ALL_BRANDS = [...new Set(products.map(p => p.brand).filter(Boolean))].sort();
 
 const SORT_OPTIONS = [
   { value: 'default', labelEn: 'Default', labelHi: 'डिफ़ॉल्ट' },
@@ -47,11 +45,33 @@ export default function ProductCatalogue() {
   const catId = searchParams.get('cat');
   const subId = searchParams.get('sub');
 
+  const [categories, setCategories] = useState([]);
+  const [products, setProducts] = useState([]);
+  const [loading, setLoading] = useState(true);
+
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState('default');
   const [stockFilter, setStockFilter] = useState('all');
   const [selectedBrands, setSelectedBrands] = useState([]);
   const [showFilters, setShowFilters] = useState(false);
+
+  useEffect(() => {
+    async function loadData() {
+      try {
+        const [catsData, prodsData] = await Promise.all([
+          apiFetch('/categories'),
+          apiFetch('/products')
+        ]);
+        setCategories(catsData);
+        setProducts(prodsData.products || []);
+      } catch (error) {
+        console.error('Failed to load catalogue data:', error);
+      } finally {
+        setLoading(false);
+      }
+    }
+    loadData();
+  }, []);
 
   const cat = categories.find(c => c.id === catId);
   const sub = cat?.subcategories.find(s => s.id === subId);
@@ -235,7 +255,9 @@ export default function ProductCatalogue() {
       )}
 
       {/* Results */}
-      {filteredProducts.length === 0 ? (
+      {loading ? (
+        <div className="text-center py-12 text-slate-500">Loading products...</div>
+      ) : filteredProducts.length === 0 ? (
         <div style={{ textAlign: 'center', padding: '60px 0', color: 'var(--text-muted)' }}>
           <p style={{ fontSize: '1.25rem', marginBottom: '8px' }}>🔍</p>
           <p style={{ fontWeight: '500', color: 'var(--text-main)', margin: '0 0 4px' }}>

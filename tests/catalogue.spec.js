@@ -1,0 +1,86 @@
+import { test, expect } from '@playwright/test';
+
+test.describe('Product Catalogue', () => {
+  let testEmail;
+  const testPassword = 'Password123!';
+
+  test.beforeEach(async ({ page }) => {
+    testEmail = `test_${Date.now()}_${Math.floor(Math.random() * 1000)}@example.com`;
+    let testPhone = Math.floor(1000000000 + Math.random() * 9000000000).toString();
+    // Quick register & login
+    await page.goto('/auth');
+    await page.getByRole('button', { name: /^Register$/i }).click();
+    await page.getByLabel(/full name/i).fill('Cat User');
+    await page.getByLabel('Email').fill(testEmail);
+    await page.getByLabel(/mobile number/i).fill(testPhone);
+    await page.getByLabel(/^password$/i).fill(testPassword);
+    await page.getByLabel(/confirm password/i).fill(testPassword);
+    await page.getByRole('button', { name: /^Register$/i }).click();
+    await page.getByLabel(/verification code/i).fill('0000');
+    await page.getByRole('button', { name: /verify email/i }).click();
+    
+    await expect(page).toHaveURL('http://localhost:5173/');
+    
+    // Navigate to catalogue
+    await page.goto('/catalogue');
+  });
+
+  test('View Catalogue and Product Lists (SNE-TC-0236, SNE-TC-0238)', async ({ page }) => {
+    // Ensure search bar exists
+    await expect(page.getByPlaceholder(/search/i)).toBeVisible();
+    
+    // Ensure product cards are rendered (we assume at least one demo product exists)
+    // Looking for an 'Add to Cart' button is a good proxy for a product card
+    const addToCartButtons = page.getByRole('button', { name: /add to cart/i });
+    
+    // Wait for network/data to load
+    await expect(addToCartButtons.first()).toBeVisible({ timeout: 10000 });
+  });
+
+  test('View Product Details and Adjust Quantity (SNE-TC-0275, SNE-TC-0280)', async ({ page }) => {
+    const productCard = page.locator('.bg-white.rounded-xl.shadow-sm').first(); // Assuming typical card styling
+    
+    if (await productCard.isVisible()) {
+      // Click on the product image or title to open details
+      // Some cards might use a Link surrounding the image
+      await productCard.locator('img').first().click();
+      
+      // Wait for details modal or page
+      // Look for a larger view, typically with specifications
+      await expect(page.getByText(/specifications|description/i).first()).toBeVisible();
+      
+      // Test quantity adjustment (SNE-TC-0290)
+      const plusButton = page.getByRole('button', { name: /\+/ });
+      const minusButton = page.getByRole('button', { name: /-/ });
+      
+      if (await plusButton.isVisible()) {
+        await plusButton.click();
+        await plusButton.click();
+        
+        // Value should be 3 (assuming starting at 1)
+        const qtyDisplay = page.locator('span.px-4'); // Typically where qty is shown between + and -
+        await expect(qtyDisplay).toContainText('3');
+        
+        await minusButton.click();
+        await expect(qtyDisplay).toContainText('2');
+      }
+    }
+  });
+
+  test('Search and Filter (SNE-TC-0245, SNE-TC-0250)', async ({ page }) => {
+    // Type in search bar
+    const searchInput = page.getByPlaceholder(/search/i);
+    await searchInput.fill('seed');
+    
+    // Wait a bit for debounce or immediate filter
+    await page.waitForTimeout(500);
+    
+    // Verify results updated (just ensure no crash and something is visible)
+    // If no results, an empty state might show
+    const emptyState = page.getByText(/no products found/i);
+    const products = page.getByRole('button', { name: /add to cart/i });
+    
+    // Either it shows products or empty state
+    await expect(products.first().or(emptyState)).toBeVisible();
+  });
+});

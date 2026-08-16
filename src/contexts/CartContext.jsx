@@ -1,50 +1,139 @@
-import { createContext, useState, useContext } from 'react';
+import { createContext, useState, useContext, useEffect } from 'react';
+import { apiFetch } from '../lib/api';
+import { useAuth } from './AuthContext';
 
 const CartContext = createContext();
 
-const emptyCart = () => [];
-
 export function CartProvider({ children }) {
-  // Two independent carts
+  const { user } = useAuth();
   const [nowCart, setNowCart] = useState([]);
   const [laterCart, setLaterCart] = useState([]);
-
-  // Global order intent — determines which cart is 'active'
   const [orderType, setOrderType] = useState('now');
+
+  // Load cart from API when user logs in
+  useEffect(() => {
+    if (user) {
+      apiFetch('/cart')
+        .then(data => {
+          setNowCart(data.filter(i => i.orderType === 'now'));
+          setLaterCart(data.filter(i => i.orderType === 'later'));
+        })
+        .catch(err => console.error('Failed to load cart:', err));
+    } else {
+      setNowCart([]);
+      setLaterCart([]);
+    }
+  }, [user]);
 
   const getActiveCart = () => orderType === 'now' ? nowCart : laterCart;
   const setActiveCart = (fn) => orderType === 'now' ? setNowCart(fn) : setLaterCart(fn);
 
-  const addToCart = (item) => {
-    setActiveCart(prev => {
-      const existing = prev.find(i => i.id === item.id && i.type === item.type);
-      if (existing) {
-        return prev.map(i =>
-          i.id === item.id && i.type === item.type
-            ? { ...i, qty: i.qty + (item.qty || 1) }
-            : i
-        );
+  const addToCart = async (item) => {
+    // Optimistic local update
+    const active = getActiveCart();
+    const existing = active.find(i => (item.id && i.productId === item.id) || (i.id === item.id && i.type === item.type));
+    
+    if (!user) {
+      // Offline mode
+      setActiveCart(prev => {
+        if (existing) {
+          return prev.map(i =>
+            i.id === item.id && i.type === item.type
+              ? { ...i, qty: i.qty + (item.qty || 1) }
+              : i
+          );
+        }
+        return [...prev, { ...item, qty: item.qty || 1 }];
+      });
+      return;
+    }
+
+    try {
+      if (existing && existing.id) {
+        // ID here means backend cart item ID for existing ones, or frontend ID for offline
+        // Wait, if it exists on backend, existing.id is cartItem id, and existing.productId is the product's id.
+        // It's tricky to map frontend `item.id` to backend `cartItem.productId`.
+        // Let's just POST it. The backend handles upsert if it's the same productId and orderType!
       }
-      return [...prev, { ...item, qty: item.qty || 1 }];
-    });
+      
+      const payload = {
+        productId: item.type === 'catalog' ? item.id : undefined,
+        type: item.type === 'catalog' ? 'product' : 'custom',
+        nameEn: item.nameEn,
+        nameHi: item.nameHi,
+        price: item.price,
+        qty: item.qty || 1,
+        orderType
+      };
+
+      const res = await apiFetch('/cart', {
+        method: 'POST',
+        body: JSON.stringify(payload)
+      });
+      
+      // Reload cart to get proper IDs
+      const data = await apiFetch('/cart');
+      setNowCart(data.filter(i => i.orderType === 'now'));
+      setLaterCart(data.filter(i => i.orderType === 'later'));
+
+    } catch (err) {
+      console.error('Failed to add to cart:', err);
+    }
   };
 
-  const updateQty = (id, type, newQty, cartType = orderType) => {
+  const updateQty = async (id, type, newQty, cartType = orderType) => {
     if (newQty < 1) return;
-    const setter = cartType === 'now' ? setNowCart : setLaterCart;
-    setter(prev => prev.map(i =>
-      i.id === id && i.type === type ? { ...i, qty: newQty } : i
-    ));
+    
+    if (!user) {
+      const setter = cartType === 'now' ? setNowCart : setLaterCart;
+      setter(prev => prev.map(i => i.id === id ? { ...i, qty: newQty } : i));
+      return;
+    }
+
+    try {
+      await apiFetch(`/cart/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify({ qty: newQty })
+      });
+      const setter = cartType === 'now' ? setNowCart : setLaterCart;
+      setter(prev => prev.map(i => i.id === id ? { ...i, qty: newQty } : i));
+    } catch (err) {
+      console.error('Failed to update qty:', err);
+    }
   };
 
-  const removeFromCart = (id, type, cartType = orderType) => {
-    const setter = cartType === 'now' ? setNowCart : setLaterCart;
-    setter(prev => prev.filter(i => !(i.id === id && i.type === type)));
+  const removeFromCart = async (id, type, cartType = orderType) => {
+    if (!user) {
+      const setter = cartType === 'now' ? setNowCart : setLaterCart;
+      setter(prev => prev.filter(i => i.id !== id));
+      return;
+    }
+
+    try {
+      await apiFetch(`/cart/${id}`, { method: 'DELETE' });
+      const setter = cartType === 'now' ? setNowCart : setLaterCart;
+      setter(prev => prev.filter(i => i.id !== id));
+    } catch (err) {
+      console.error('Failed to remove item:', err);
+    }
   };
 
-  const clearCart = (cartType = orderType) => {
-    if (cartType === 'now') setNowCart([]);
-    else setLaterCart([]);
+  const clearCart = async (cartType = orderType) => {
+    if (!user) {
+      if (cartType === 'now') setNowCart([]);
+      else setLaterCart([]);
+      return;
+    }
+
+    // Backend doesn't have a clear cart endpoint, we can delete one by one
+    try {
+      const c = cartType === 'now' ? nowCart : laterCart;
+      await Promise.all(c.map(item => apiFetch(`/cart/${item.id}`, { method: 'DELETE' })));
+      if (cartType === 'now') setNowCart([]);
+      else setLaterCart([]);
+    } catch (err) {
+      console.error('Failed to clear cart:', err);
+    }
   };
 
   const getEstimatedTotal = (cartType = orderType) => {

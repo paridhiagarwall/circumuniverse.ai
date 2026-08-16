@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLang } from '../contexts/LangContext';
 import { useCart } from '../contexts/CartContext';
-import { categories, products } from '../data/demo';
+import { apiFetch } from '../lib/api';
 import { Search, ChevronRight, PlusCircle, Package, ArrowRight, FileText, Gift, HelpCircle, Box } from 'lucide-react';
 import ProductCard from '../components/ui/ProductCard';
 import { Button } from '../components/ui/Button';
@@ -12,9 +12,30 @@ export default function Home() {
   const navigate = useNavigate();
   const { orderType, setOrderType } = useCart();
 
+  const [categories, setCategories] = useState([]);
+  const [products, setProducts] = useState([]);
   const [expandedCategory, setExpandedCategory] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    async function loadData() {
+      try {
+        const [catsData, prodsData] = await Promise.all([
+          apiFetch('/categories'),
+          apiFetch('/products')
+        ]);
+        setCategories(catsData);
+        setProducts(prodsData.products || []);
+      } catch (error) {
+        console.error('Failed to load home data:', error);
+      } finally {
+        setLoading(false);
+      }
+    }
+    loadData();
+  }, []);
 
   const handleSearch = (e) => {
     const q = e.target.value;
@@ -29,6 +50,10 @@ export default function Home() {
   };
 
   const featuredProducts = products.filter(p => p.inStock).slice(0, 6);
+
+  if (loading) {
+    return <div className="p-8 text-center text-slate-500">Loading...</div>;
+  }
 
   return (
     <div className="animate-in pb-16">

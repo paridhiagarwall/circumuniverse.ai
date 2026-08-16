@@ -1,0 +1,76 @@
+import { test, expect } from '@playwright/test';
+
+test.describe('Cart and Custom Requirements', () => {
+  let testEmail;
+  const testPassword = 'Password123!';
+
+  test.beforeEach(async ({ page }) => {
+    testEmail = `test_${Date.now()}_${Math.floor(Math.random() * 1000)}@example.com`;
+    let testPhone = Math.floor(1000000000 + Math.random() * 9000000000).toString();
+    // Quick register & login
+    await page.goto('/auth');
+    await page.getByRole('button', { name: /^Register$/i }).click();
+    await page.getByLabel(/full name/i).fill('Cart User');
+    await page.getByLabel('Email').fill(testEmail);
+    await page.getByLabel(/mobile number/i).fill(testPhone);
+    await page.getByLabel(/^password$/i).fill(testPassword);
+    await page.getByLabel(/confirm password/i).fill(testPassword);
+    await page.getByRole('button', { name: /^Register$/i }).click();
+    await page.getByLabel(/verification code/i).fill('0000');
+    await page.getByRole('button', { name: /verify email/i }).click();
+    
+    await expect(page).toHaveURL('http://localhost:5173/');
+  });
+
+  test('Empty Cart State (SNE-TC-0318)', async ({ page }) => {
+    await page.goto('/cart');
+    
+    // Check for empty cart message
+    await expect(page.getByText(/your cart is empty/i)).toBeVisible();
+    await expect(page.getByRole('button', { name: /browse products/i })).toBeVisible();
+  });
+
+  test('Add to Cart and Modify Cart (SNE-TC-0316, SNE-TC-0319, SNE-TC-0320)', async ({ page }) => {
+    // Go to catalogue and add a product
+    await page.goto('/catalogue');
+    
+    // Wait for Add to cart button and click it
+    const addToCartButton = page.getByRole('button', { name: /add to cart/i }).first();
+    await expect(addToCartButton).toBeVisible({ timeout: 10000 });
+    await addToCartButton.click();
+    
+    // Go to cart
+    await page.goto('/cart');
+    
+    // Verify product is in cart (not empty)
+    await expect(page.getByText(/your cart is empty/i)).not.toBeVisible();
+    
+    // Find remove button (could be a trash icon, let's look for a button near quantity)
+    const removeButton = page.getByRole('button', { name: /remove|delete/i }).first()
+      .or(page.locator('button.text-red-500').first());
+      
+    if (await removeButton.isVisible()) {
+      await removeButton.click();
+      // Should be empty again
+      await expect(page.getByText(/your cart is empty/i)).toBeVisible();
+    }
+  });
+
+  test('Custom Requirements (SNE-TC-0366, SNE-TC-0368)', async ({ page }) => {
+    // Go to cart
+    await page.goto('/cart');
+    
+    // Fill custom requirement
+    const reqTextarea = page.getByPlaceholder(/describe what you need/i).or(page.locator('textarea').first());
+    await expect(reqTextarea).toBeVisible();
+    
+    await reqTextarea.fill('I need 50kg of urea fertilizer by next week.');
+    
+    const submitReqButton = page.getByRole('button', { name: /submit requirement/i });
+    await submitReqButton.click();
+    
+    // Wait for success indication (e.g. text clears or a success message)
+    // SNE-TC-0366 indicates successful submission
+    await expect(reqTextarea).toHaveValue(''); // Assuming it clears on success
+  });
+});

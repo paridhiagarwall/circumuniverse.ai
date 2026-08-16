@@ -1,8 +1,10 @@
 import { useParams, useNavigate } from 'react-router-dom';
 import { useLang } from '../contexts/LangContext';
-import { demoOrders } from '../data/demo';
+import { apiFetch } from '../lib/api';
+import { useAuth } from '../contexts/AuthContext';
 import { Button } from '../components/ui/Button';
 import { Receipt, PhoneCall, Calendar, CheckCircle2, Circle } from 'lucide-react';
+import { useState, useEffect } from 'react';
 
 const statusColors = {
   'Delivered': { bg: 'bg-[#F0FDF4]', text: 'text-[#16A34A]' },
@@ -16,10 +18,32 @@ export default function OrderDetails() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { lang, t } = useLang();
+  const { user } = useAuth();
+  
+  const [order, setOrder] = useState(null);
+  const [loading, setLoading] = useState(true);
 
-  const order = demoOrders.find(o => o.id === id);
+  useEffect(() => {
+    if (!user) {
+      navigate('/auth');
+      return;
+    }
+    
+    async function loadOrder() {
+      try {
+        const data = await apiFetch(`/orders/${id}`);
+        setOrder(data);
+      } catch (err) {
+        console.error(err);
+      } finally {
+        setLoading(false);
+      }
+    }
+    loadOrder();
+  }, [id, user, navigate]);
 
-  if (!order) return <div className="p-6 text-center text-slate-500">Order not found</div>;
+  if (loading) return <div className="p-12 text-center text-slate-500">Loading order...</div>;
+  if (!order) return <div className="p-12 text-center text-slate-500">Order not found</div>;
 
   const sc = statusColors[order.status] || statusColors['Pending'];
 
@@ -30,7 +54,7 @@ export default function OrderDetails() {
         <div>
           <h1 className="text-2xl font-bold text-slate-900 mb-1">{order.id}</h1>
           <p className="text-sm font-semibold text-slate-500 m-0">
-            {lang === 'en' ? 'Placed on' : 'दिनांक'} {order.date}
+            {lang === 'en' ? 'Placed on' : 'दिनांक'} {new Date(order.createdAt).toLocaleDateString()}
           </p>
         </div>
         <span className={`${sc.bg} ${sc.text} px-3 py-1.5 rounded-lg font-bold text-xs uppercase tracking-wider`}>
@@ -42,7 +66,7 @@ export default function OrderDetails() {
       <div className="bg-white border border-slate-200 rounded-xl p-5 md:p-6 mb-4 shadow-sm">
         <h3 className="text-lg font-bold text-slate-900 mb-5 pb-3 border-b border-slate-100">{lang === 'en' ? 'Order Tracking' : 'ऑर्डर ट्रैकिंग'}</h3>
         <div className="flex flex-col">
-          {order.timeline.map((step, idx) => (
+          {order.timeline?.map((step, idx) => (
             <div key={idx} className="flex gap-4">
               <div className="flex flex-col items-center">
                 <div className={`mt-0.5 ${step.done ? 'text-[#16A34A]' : 'text-slate-300'}`}>

@@ -1,0 +1,61 @@
+import sequelize from '../config/database.js';
+import User from './User.js';
+import Category from './Category.js';
+import Subcategory from './Subcategory.js';
+import Product from './Product.js';
+import ProductSpec from './ProductSpec.js';
+import Order from './Order.js';
+import OrderItem from './OrderItem.js';
+import Timeline from './Timeline.js';
+import CartItem from './CartItem.js';
+
+// Relationships
+
+// Category -> Subcategories
+Category.hasMany(Subcategory, { foreignKey: 'categoryId', as: 'subcategories' });
+Subcategory.belongsTo(Category, { foreignKey: 'categoryId', as: 'category' });
+
+// Category -> Products
+Category.hasMany(Product, { foreignKey: 'categoryId', as: 'products' });
+Product.belongsTo(Category, { foreignKey: 'categoryId', as: 'category' });
+
+// Subcategory -> Products
+Subcategory.hasMany(Product, { foreignKey: 'subcategoryId', as: 'products' });
+Product.belongsTo(Subcategory, { foreignKey: 'subcategoryId', as: 'subcategory' });
+
+// Product -> Specs
+Product.hasMany(ProductSpec, { foreignKey: 'productId', as: 'specs', onDelete: 'CASCADE' });
+ProductSpec.belongsTo(Product, { foreignKey: 'productId', as: 'product' });
+
+// User -> Orders
+User.hasMany(Order, { foreignKey: 'userId', as: 'orders' });
+Order.belongsTo(User, { foreignKey: 'userId', as: 'user' });
+
+// Order -> Items, Timeline
+Order.hasMany(OrderItem, { foreignKey: 'orderId', as: 'items', onDelete: 'CASCADE' });
+OrderItem.belongsTo(Order, { foreignKey: 'orderId', as: 'order' });
+
+Order.hasMany(Timeline, { foreignKey: 'orderId', as: 'timeline', onDelete: 'CASCADE' });
+Timeline.belongsTo(Order, { foreignKey: 'orderId', as: 'order' });
+
+// User -> CartItems
+User.hasMany(CartItem, { foreignKey: 'userId', as: 'cartItems' });
+CartItem.belongsTo(User, { foreignKey: 'userId', as: 'user' });
+
+// Sync wrapper function if needed
+export const syncDb = async () => {
+  await sequelize.sync({ alter: false });
+};
+
+export {
+  sequelize,
+  User,
+  Category,
+  Subcategory,
+  Product,
+  ProductSpec,
+  Order,
+  OrderItem,
+  Timeline,
+  CartItem
+};

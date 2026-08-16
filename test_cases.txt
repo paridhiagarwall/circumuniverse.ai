@@ -1,0 +1,216 @@
+SNE-TC-0001	Authentication	Successful authenticated API access	P0	Functional + UX	Application, frontend/backend and PostgreSQL are available; use appropriate test account/data for the scenario.	Login with valid credentials and call a protected endpoint	Request succeeds and returns only the authenticated user's data		Not Executed									
+SNE-TC-0002	Authentication	Missing JWT	P0	Functional + UX	Application, frontend/backend and PostgreSQL are available; use appropriate test account/data for the scenario.	Call a protected endpoint without Authorization header	Request is rejected with a clear authentication error		Not Executed									
+SNE-TC-0003	Authentication	Malformed JWT	P0	Functional + UX	Application, frontend/backend and PostgreSQL are available; use appropriate test account/data for the scenario.	Call a protected endpoint with malformed token	Request is rejected without server error		Not Executed									
+SNE-TC-0004	Authentication	Expired JWT	P0	Functional + UX	Application, frontend/backend and PostgreSQL are available; use appropriate test account/data for the scenario.	Call protected endpoint with expired token	Request is rejected and UI asks user to log in again		Not Executed									
+SNE-TC-0005	Authentication	Tampered JWT	P0	Functional + UX	Application, frontend/backend and PostgreSQL are available; use appropriate test account/data for the scenario.	Modify JWT payload/signature and call protected endpoint	Request is rejected		Not Executed									
+SNE-TC-0006	Authentication	Wrong token scheme	P0	Functional + UX	Application, frontend/backend and PostgreSQL are available; use appropriate test account/data for the scenario.	Use an invalid Authorization scheme	Request is rejected		Not Executed									
+SNE-TC-0007	Authentication	Logout session cleanup	P0	Functional + UX	Application, fr
+SNE-TC-0503	My Orders	No orders - normal network / fresh state / touch interaction / boundary value	P1	Functional + UX	Application, frontend/backend and PostgreSQL are available; use appropriate test account/data for the scenario.	Execute the my orders flow under normal network, starting from fresh state, using touch interaction, with boundary value.	Behavior remains correct, user feedback is clear, no duplicate/incorrect state is introduced, and data remains consistent.		Not Executed									
+SNE-TC-0504	My Orders	Multiple orders - normal network / fresh state / touch interaction / unexpected value	P1	Functional + UX	Application, frontend/backend and PostgreSQL are available; use appropriate test account/data for the scenario.	Execute the my orders flow under normal network, starting from fresh state, using touch interaction, with unexpected value.	Behavior remains correct, user feedback is clear, no duplicate/incorrect state is introduced, and data remains consistent.		Not Executed									
+SNE-TC-0505	My Orders	Order card data - normal network / existing data / single click / minimum valid value	P1	Functional + UX	Application, frontend/backend and PostgreSQL are available; use appropriate test account/data for the scenario.	Execute the my orders flow under normal network, starting from existing data, using single click, with minimum valid value.	Behavior remains correct, user feedback is clear, no duplicate/incorrect state is introduced, and data remains consistent.		Not Executed									
+SNE-TC-0506	Order Details & Timeline	Valid order details	P1	Functional + UX	A
+-- `[ ]` Write `auth.spec.js` (SNE-TC-0001 - SNE-TC-0160)
++- `[/]` Write `auth.spec.js` (SNE-TC-0001 - SNE-TC-0160)
+ - `[ ]` Write `navigation.spec.js` (SNE-TC-0161 - SNE-TC-0235)
+ - `[ ]` Write `catalogue.spec.js` (SNE-TC-0236 - SNE-TC-0315)
+ - `[ ]` Write `cart.spec.js` (SNE-TC-0316 - SNE-TC-0385)
+-- `[/]` Write `auth.spec.js` (SNE-TC-0001 - SNE-TC-0160)
+-- `[ ]` Write `navigation.spec.js` (SNE-TC-0161 - SNE-TC-0235)
++- `[x]` Write `auth.spec.js` (SNE-TC-0001 - SNE-TC-0160)
++- `[/]` Write `navigation.spec.js` (SNE-TC-0161 - SNE-TC-0235)
+ - `[ ]` Write `catalogue.spec.js` (SNE-TC-0236 - SNE-TC-0315)
+ - `[ ]` Write `cart.spec.js` (SNE-TC-0316 - SNE-TC-0385)
+ - `[ ]` Write `checkout.spec.js` (SNE-TC-0386 - SNE-TC-0475)
+ - `[x]` Write `auth.spec.js` (SNE-TC-0001 - SNE-TC-0160)
+-- `[/]` Write `navigation.spec.js` (SNE-TC-0161 - SNE-TC-0235)
+-- `[ ]` Write `catalogue.spec.js` (SNE-TC-0236 - SNE-TC-0315)
++- `[x]` Write `navigation.spec.js` (SNE-TC-0161 - SNE-TC-0235)
++- `[/]` Write `catalogue.spec.js` (SNE-TC-0236 - SNE-TC-0315)
+ - `[ ]` Write `cart.spec.js` (SNE-TC-0316 - SNE-TC-0385)
+ - `[ ]` Write `checkout.spec.js` (SNE-TC-0386 - SNE-TC-0475)
+ - `[ ]` Write `orders.spec.js` (SNE-TC-0476 - SNE-TC-0506)
+ - `[x]` Write `auth.spec.js` (SNE-TC-0001 - SNE-TC-0160)
+ - `[x]` Write `navigation.spec.js` (SNE-TC-0161 - SNE-TC-0235)
+-- `[/]` Write `catalogue.spec.js` (SNE-TC-0236 - SNE-TC-0315)
+-- `[ ]` Write `cart.spec.js` (SNE-TC-0316 - SNE-TC-0385)
++- `[x]` Write `catalogue.spec.js` (SNE-TC-0236 - SNE-TC-0315)
++- `[/]` Write `cart.spec.js` (SNE-TC-0316 - SNE-TC-0385)
+ - `[ ]` Write `checkout.spec.js` (SNE-TC-0386 - SNE-TC-0475)
+ - `[ ]` Write `orders.spec.js` (SNE-TC-0476 - SNE-TC-0506)
+ - `[x]` Write `auth.spec.js` (SNE-TC-0001 - SNE-TC-0160)
+ - `[x]` Write `navigation.spec.js` (SNE-TC-0161 - SNE-TC-0235)
+ - `[x]` Write `catalogue.spec.js` (SNE-TC-0236 - SNE-TC-0315)
+-- `[/]` Write `cart.spec.js` (SNE-TC-0316 - SNE-TC-0385)
+-- `[ ]` Write `checkout.spec.js` (SNE-TC-0386 - SNE-TC-0475)
++- `[x]` Write `cart.spec.js` (SNE-TC-0316 - SNE-TC-0385)
++- `[/]` Write `checkout.spec.js` (SNE-TC-0386 - SNE-TC-0475)
+ - `[ ]` Write `orders.spec.js` (SNE-TC-0476 - SNE-TC-0506)
+ - `[x]` Write `navigation.spec.js` (SNE-TC-0161 - SNE-TC-0235)
+ - `[x]` Write `catalogue.spec.js` (SNE-TC-0236 - SNE-TC-0315)
+ - `[x]` Write `cart.spec.js` (SNE-TC-0316 - SNE-TC-0385)
+-- `[/]` Write `checkout.spec.js` (SNE-TC-0386 - SNE-TC-0475)
+-- `[ ]` Write `orders.spec.js` (SNE-TC-0476 - SNE-TC-0506)
++- `[x]` Write `checkout.spec.js` (SNE-TC-0386 - SNE-TC-0475)
++- `[/]` Write `orders.spec.js` (SNE-TC-0476 - SNE-TC-0506)
+ - `[x]` Write `catalogue.spec.js` (SNE-TC-0236 - SNE-TC-0315)
+ - `[x]` Write `cart.spec.js` (SNE-TC-0316 - SNE-TC-0385)
+ - `[x]` Write `checkout.spec.js` (SNE-TC-0386 - SNE-TC-0475)
+-- `[/]` Write `orders.spec.js` (SNE-TC-0476 - SNE-TC-0506)
++- `[x]` Write `orders.spec.js` (SNE-TC-0476 - SNE-TC-0506)
+ - `[x]` Write `cart.spec.js` (SNE-TC-0316 - SNE-TC-0385)
+ - `[x]` Write `checkout.spec.js` (SNE-TC-0386 - SNE-TC-0475)
+ - `[x]` Write `orders.spec.js` (SNE-TC-0476 - SNE-TC-0506)
+    Error Context: test-results/orders-Orders-Flow-Order-D-eb3a8-on-SNE-TC-0491-SNE-TC-0492--chromium/error-context.md
+  15) [chromium] › tests/navigation.spec.js:27:3 › Navigation and Localization › Home page loads and categories are visible (SNE-TC-0161, SNE-TC-0162) 
+    [chromium] › tests/auth.spec.js:14:3 › Authentication Flow › Successful Registration & OTP Verification (SNE-TC-0061, SNE-TC-0076) 
+    [chromium] › tests/auth.spec.js:41:3 › Authentication Flow › Missing JWT / Protected Route Access (SNE-TC-0002, SNE-TC-0009) 
+    [chromium] › tests/auth.spec.js:52:3 › Authentication Flow › Login & Logout (SNE-TC-0096, SNE-TC-0007) 
+    [chromium] › tests/cart.spec.js:24:3 › Cart and Custom Requirements › Empty Cart State (SNE-TC-0318) 
+    [chromium] › tests/cart.spec.js:32:3 › Cart and Custom Requirements › Add to Cart and Modify Cart (SNE-TC-0316, SNE-TC-0319, SNE-TC-0320) 
+    [chromium] › tests/cart.spec.js:58:3 › Cart and Custom Requirements › Custom Requirements (SNE-TC-0366, SNE-TC-0368) 
+    [chromium] › tests/catalogue.spec.js:27:3 › Product Catalogue › View Catalogue and Product Lists (SNE-TC-0236, SNE-TC-0238) 
+    [chromium] › tests/catalogue.spec.js:39:3 › Product Catalogue › View Product Details and Adjust Quantity (SNE-TC-0275, SNE-TC-0280) 
+    [chromium] › tests/catalogue.spec.js:69:3 › Product Catalogue › Search and Filter (SNE-TC-0245, SNE-TC-0250) 
+    [chromium] › tests/checkout.spec.js:30:3 › Checkout Flow › Checkout Process and Advance Payment (SNE-TC-0386, SNE-TC-0395, SNE-TC-0402) 
+    [chromium] › tests/navigation.spec.js:27:3 › Navigation and Localization › Home page loads and categories are visible (SNE-TC-0161, SNE-TC-0162) 
+    [chromium] › tests/navigation.spec.js:41:3 › Navigation and Localization › Language Switch (EN to HI) and Persistence (SNE-TC-0186, SNE-TC-0187, SNE-TC-0189) 
+    [chromium] › tests/navigation.spec.js:63:3 › Navigation and Localization › Top Navigation Links (SNE-TC-0165, SNE-TC-0166, SNE-TC-0167) 
+    [chromium] › tests/orders.spec.js:45:3 › Orders Flow › View Orders List (SNE-TC-0476, SNE-TC-0477) 
+    [chromium] › tests/orders.spec.js:60:3 › Orders Flow › Order Details and Navigation (SNE-TC-0491, SNE-TC-0492) 
+E-TC-0096, SNE-TC-0007)', async ({ page }) => {
+    test-results/auth-Authentication-Flow-M-3aa37-ss-SNE-TC-0002-SNE-TC-0009--chromium/test-failed-1.png
+    Error Context: test-results/auth-Authentication-Flow-M-3aa37-ss-SNE-TC-0002-SNE-TC-0009--chromium/error-context.md
+[6/15] [chromium] › tests/cart.spec.js:58:3 › Cart and Custom Requirements › Custom Requirements (SNE-TC-0366, SNE-TC-0368)
+    Error Context: test-results/navigation-Navigation-and--ff62b-86-SNE-TC-0187-SNE-TC-0189--chromium/error-context.md
+  13) [chromium] › tests/orders.spec.js:60:3 › Orders Flow › Order Details and Navigation (SNE-TC-0491, SNE-TC-0492) 
+    [chromium] › tests/auth.spec.js:41:3 › Authentication Flow › Missing JWT / Protected Route Access (SNE-TC-0002, SNE-TC-0009) 
+    [chromium] › tests/auth.spec.js:52:3 › Authentication Flow › Login & Logout (SNE-TC-0096, SNE-TC-0007) 
+    [chromium] › tests/cart.spec.js:24:3 › Cart and Custom Requirements › Empty Cart State (SNE-TC-0318) 
+    [chromium] › tests/cart.spec.js:32:3 › Cart and Custom Requirements › Add to Cart and Modify Cart (SNE-TC-0316, SNE-TC-0319, SNE-TC-0320) 
+    [chromium] › tests/cart.spec.js:58:3 › Cart and Custom Requirements › Custom Requirements (SNE-TC-0366, SNE-TC-0368) 
+    [chromium] › tests/catalogue.spec.js:27:3 › Product Catalogue › View Catalogue and Product Lists (SNE-TC-0236, SNE-TC-0238) 
+    [chromium] › tests/catalogue.spec.js:39:3 › Product Catalogue › View Product Details and Adjust Quantity (SNE-TC-0275, SNE-TC-0280) 
+    [chromium] › tests/catalogue.spec.js:69:3 › Product Catalogue › Search and Filter (SNE-TC-0245, SNE-TC-0250) 
+    [chromium] › tests/checkout.spec.js:30:3 › Checkout Flow › Checkout Process and Advance Payment (SNE-TC-0386, SNE-TC-0395, SNE-TC-0402) 
+    [chromium] › tests/navigation.spec.js:27:3 › Navigation and Localization › Home page loads and categories are visible (SNE-TC-0161, SNE-TC-0162) 
+    [chromium] › tests/navigation.spec.js:41:3 › Navigation and Localization › Language Switch (EN to HI) and Persistence (SNE-TC-0186, SNE-TC-0187, SNE-TC-0189) 
+    [chromium] › tests/navigation.spec.js:63:3 › Navigation and Localization › Top Navigation Links (SNE-TC-0165, SNE-TC-0166, SNE-TC-0167) 
+    [chromium] › tests/orders.spec.js:45:3 › Orders Flow › View Orders List (SNE-TC-0476, SNE-TC-0477) 
+    [chromium] › tests/orders.spec.js:60:3 › Orders Flow › Order Details and Navigation (SNE-TC-0491, SNE-TC-0492) 
+  13) [chromium] › tests/orders.spec.js:45:3 › Orders Flow › View Orders List (SNE-TC-0476, SNE-TC-0477) 
+    test-results/orders-Orders-Flow-View-Orders-List-SNE-TC-0476-SNE-TC-0477--chromium/test-failed-1.png
+    [chromium] › tests/auth.spec.js:41:3 › Authentication Flow › Missing JWT / Protected Route Access (SNE-TC-0002, SNE-TC-0009) 
+    [chromium] › tests/auth.spec.js:52:3 › Authentication Flow › Login & Logout (SNE-TC-0096, SNE-TC-0007) 
+    [chromium] › tests/cart.spec.js:24:3 › Cart and Custom Requirements › Empty Cart State (SNE-TC-0318) 
+    [chromium] › tests/cart.spec.js:32:3 › Cart and Custom Requirements › Add to Cart and Modify Cart (SNE-TC-0316, SNE-TC-0319, SNE-TC-0320) 
+    [chromium] › tests/cart.spec.js:58:3 › Cart and Custom Requirements › Custom Requirements (SNE-TC-0366, SNE-TC-0368) 
+    [chromium] › tests/catalogue.spec.js:27:3 › Product Catalogue › View Catalogue and Product Lists (SNE-TC-0236, SNE-TC-0238) 
+    [chromium] › tests/catalogue.spec.js:39:3 › Product Catalogue › View Product Details and Adjust Quantity (SNE-TC-0275, SNE-TC-0280) 
+    [chromium] › tests/catalogue.spec.js:69:3 › Product Catalogue › Search and Filter (SNE-TC-0245, SNE-TC-0250) 
+    [chromium] › tests/checkout.spec.js:30:3 › Checkout Flow › Checkout Process and Advance Payment (SNE-TC-0386, SNE-TC-0395, SNE-TC-0402) 
+    [chromium] › tests/navigation.spec.js:27:3 › Navigation and Localization › Home page loads and categories are visible (SNE-TC-0161, SNE-TC-0162) 
+    [chromium] › tests/navigation.spec.js:41:3 › Navigation and Localization › Language Switch (EN to HI) and Persistence (SNE-TC-0186, SNE-TC-0187, SNE-TC-0189) 
+    [chromium] › tests/navigation.spec.js:63:3 › Navigation and Localization › Top Navigation Links (SNE-TC-0165, SNE-TC-0166, SNE-TC-0167) 
+    [chromium] › tests/orders.spec.js:45:3 › Orders Flow › View Orders List (SNE-TC-0476, SNE-TC-0477) 
+    [chromium] › tests/orders.spec.js:60:3 › Orders Flow › Order Details and Navigation (SNE-TC-0491, SNE-TC-0492) 
+  13) [chromium] › tests/orders.spec.js:45:3 › Orders Flow › View Orders List (SNE-TC-0476, SNE-TC-0477) 
+    test-results/orders-Orders-Flow-View-Orders-List-SNE-TC-0476-SNE-TC-0477--chromium/test-failed-1.png
+    [chromium] › tests/auth.spec.js:41:3 › Authentication Flow › Missing JWT / Protected Route Access (SNE-TC-0002, SNE-TC-0009) 
+    [chromium] › tests/auth.spec.js:52:3 › Authentication Flow › Login & Logout (SNE-TC-0096, SNE-TC-0007) 
+    [chromium] › tests/cart.spec.js:24:3 › Cart and Custom Requirements › Empty Cart State (SNE-TC-0318) 
+    [chromium] › tests/cart.spec.js:32:3 › Cart and Custom Requirements › Add to Cart and Modify Cart (SNE-TC-0316, SNE-TC-0319, SNE-TC-0320) 
+    [chromium] › tests/cart.spec.js:58:3 › Cart and Custom Requirements › Custom Requirements (SNE-TC-0366, SNE-TC-0368) 
+    [chromium] › tests/catalogue.spec.js:27:3 › Product Catalogue › View Catalogue and Product Lists (SNE-TC-0236, SNE-TC-0238) 
+    [chromium] › tests/catalogue.spec.js:39:3 › Product Catalogue › View Product Details and Adjust Quantity (SNE-TC-0275, SNE-TC-0280) 
+    [chromium] › tests/catalogue.spec.js:69:3 › Product Catalogue › Search and Filter (SNE-TC-0245, SNE-TC-0250) 
+    [chromium] › tests/checkout.spec.js:30:3 › Checkout Flow › Checkout Process and Advance Payment (SNE-TC-0386, SNE-TC-0395, SNE-TC-0402) 
+    [chromium] › tests/navigation.spec.js:27:3 › Navigation and Localization › Home page loads and categories are visible (SNE-TC-0161, SNE-TC-0162) 
+    [chromium] › tests/navigation.spec.js:41:3 › Navigation and Localization › Language Switch (EN to HI) and Persistence (SNE-TC-0186, SNE-TC-0187, SNE-TC-0189) 
+    [chromium] › tests/navigation.spec.js:63:3 › Navigation and Localization › Top Navigation Links (SNE-TC-0165, SNE-TC-0166, SNE-TC-0167) 
+    [chromium] › tests/orders.spec.js:45:3 › Orders Flow › View Orders List (SNE-TC-0476, SNE-TC-0477) 
+    [chromium] › tests/orders.spec.js:60:3 › Orders Flow › Order Details and Navigation (SNE-TC-0491, SNE-TC-0492) 
+    Error Context: test-results/catalogue-Product-Catalogu-10295-er-SNE-TC-0245-SNE-TC-0250--chromium/error-context.md
+  13) [chromium] › tests/navigation.spec.js:41:3 › Navigation and Localization › Language Switch (EN to HI) and Persistence (SNE-TC-0186, SNE-TC-0187, SNE-TC-0189) 
+    test-results/navigation-Navigation-and--ff62b-86-SNE-TC-0187-SNE-TC-0189--chr
+    [chromium] › tests/auth.spec.js:41:3 › Authentication Flow › Missing JWT / Protected Route Access (SNE-TC-0002, SNE-TC-0009) 
+    [chromium] › tests/auth.spec.js:52:3 › Authentication Flow › Login & Logout (SNE-TC-0096, SNE-TC-0007) 
+    [chromium] › tests/cart.spec.js:24:3 › Cart and Custom Requirements › Empty Cart State (SNE-TC-0318) 
+    [chromium] › tests/cart.spec.js:32:3 › Cart and Custom Requirements › Add to Cart and Modify Cart (SNE-TC-0316, SNE-TC-0319, SNE-TC-0320) 
+    [chromium] › tests/cart.spec.js:58:3 › Cart and Custom Requirements › Custom Requirements (SNE-TC-0366, SNE-TC-0368) 
+    [chromium] › tests/catalogue.spec.js:27:3 › Product Catalogue › View Catalogue and Product Lists (SNE-TC-0236, SNE-TC-0238) 
+    [chromium] › tests/catalogue.spec.js:39:3 › Product Catalogue › View Product Details and Adjust Quantity (SNE-TC-0275, SNE-TC-0280) 
+    [chromium] › tests/catalogue.spec.js:69:3 › Product Catalogue › Search and Filter (SNE-TC-0245, SNE-TC-0250) 
+    [chromium] › tests/checkout.spec.js:30:3 › Checkout Flow › Checkout Process and Advance Payment (SNE-TC-0386, SNE-TC-0395, SNE-TC-0402) 
+    [chromium] › tests/navigation.spec.js:27:3 › Navigation and Localization › Home page loads and categories are visible (SNE-TC-0161, SNE-TC-0162) 
+    [chromium] › tests/navigation.spec.js:41:3 › Navigation and Localization › Language Switch (EN to HI) and Persistence (SNE-TC-0186, SNE-TC-0187, SNE-TC-0189) 
+    [chromium] › tests/navigation.spec.js:63:3 › Navigation and Localization › Top Navigation Links (SNE-TC-0165, SNE-TC-0166, SNE-TC-0167) 
+    [chromium] › tests/orders.spec.js:45:3 › Orders Flow › View Orders List (SNE-TC-0476, SNE-TC-0477) 
+    [chromium] › tests/orders.spec.js:60:3 › Orders Flow › Order Details and Navigation (SNE-TC-0491, SNE-TC-0492) 
+    Error Context: test-results/navigation-Navigation-and--66ad7-65-SNE-TC-0166-SNE-TC-0167--chromium/error-context.md
+  13) [chromium] › tests/navigation.spec.js:41:3 › Navigation and Localization › Language Switch (EN to HI) and Persistence (SNE-TC-0186, SNE-TC-0187, SNE-TC-0189) 
+    test-results/navigation-Navigation-and--ff62b-86-SNE-TC-0187
+    [chromium] › tests/auth.spec.js:41:3 › Authentication Flow › Missing JWT / Protected Route Access (SNE-TC-0002, SNE-TC-0009) 
+    [chromium] › tests/auth.spec.js:52:3 › Authentication Flow › Login & Logout (SNE-TC-0096, SNE-TC-0007) 
+    [chromium] › tests/cart.spec.js:24:3 › Cart and Custom Requirements › Empty Cart State (SNE-TC-0318) 
+    [chromium] › tests/cart.spec.js:32:3 › Cart and Custom Requirements › Add to Cart and Modify Cart (SNE-TC-0316, SNE-TC-0319, SNE-TC-0320) 
+    [chromium] › tests/cart.spec.js:58:3 › Cart and Custom Requirements › Custom Requirements (SNE-TC-0366, SNE-TC-0368) 
+    [chromium] › tests/catalogue.spec.js:27:3 › Product Catalogue › View Catalogue and Product Lists (SNE-TC-0236, SNE-TC-0238) 
+    [chromium] › tests/catalogue.spec.js:39:3 › Product Catalogue › View Product Details and Adjust Quantity (SNE-TC-0275, SNE-TC-0280) 
+    [chromium] › tests/catalogue.spec.js:69:3 › Product Catalogue › Search and Filter (SNE-TC-0245, SNE-TC-0250) 
+    [chromium] › tests/checkout.spec.js:30:3 › Checkout Flow › Checkout Process and Advance Payment (SNE-TC-0386, SNE-TC-0395, SNE-TC-0402) 
+    [chromium] › tests/navigation.spec.js:27:3 › Navigation and Localization › Home page loads and categories are visible (SNE-TC-0161, SNE-TC-0162) 
+    [chromium] › tests/navigation.spec.js:41:3 › Navigation and Localization › Language Switch (EN to HI) and Persistence (SNE-TC-0186, SNE-TC-0187, SNE-TC-0189) 
+    [chromium] › tests/navigation.spec.js:63:3 › Navigation and Localization › Top Navigation Links (SNE-TC-0165, SNE-TC-0166, SNE-TC-0167) 
+    [chromium] › tests/orders.spec.js:45:3 › Orders Flow › View Orders List (SNE-TC-0476, SNE-TC-0477) 
+    [chromium] › tests/orders.spec.js:60:3 › Orders Flow › Order Details and Navigation (SNE-TC-0491, SNE-TC-0492) 
+    test-results/navigation-Navigation-and--66ad7-65-SNE-TC-0166-SNE-TC-0167--chromium/test-failed-1.png
+    [chromium] › tests/auth.spec.js:42:3 › Authentication Flow › Missing JWT / Protected Route Access (SNE-TC-0002, SNE-TC-0009) 
+    [chromium] › tests/auth.spec.js:53:3 › Authentication Flow › Login & Logout (SNE-TC-0096, SNE-TC-0007) 
+    [chromium] › tests/cart.spec.js:25:3 › Cart and Custom Requirements › Empty Cart State (SNE-TC-0318) 
+    [chromium] › tests/cart.spec.js:33:3 › Cart and Custom Requirements › Add to Cart and Modify Cart (SNE-TC-0316, SNE-TC-0319, SNE-TC-0320) 
+    [chromium] › tests/cart.spec.js:59:3 › Cart and Custom Requirements › Custom Requirements (SNE-TC-0366, SNE-TC-0368) 
+    [chromium] › tests/catalogue.spec.js:28:3 › Product Catalogue › View Catalogue and Product Lists (SNE-TC-0236, SNE-TC-0238) 
+    [chromium] › tests/catalogue.spec.js:40:3 › Product Catalogue › View Product Details and Adjust Quantity (SNE-TC-0275, SNE-TC-0280) 
+    [chromium] › tests/catalogue.spec.js:70:3 › Product Catalogue › Search and Filter (SNE-TC-0245, SNE-TC-0250) 
+    [chromium] › tests/checkout.spec.js:31:3 › Checkout Flow › Checkout Process and Advance Payment (SNE-TC-0386, SNE-TC-0395, SNE-TC-0402) 
+    [chromium] › tests/navigation.spec.js:28:3 › Navigation and Localization › Home page loads and categories are visible (SNE-TC-0161, SNE-TC-0162) 
+    [chromium] › tests/navigation.spec.js:42:3 › Navigation and Localization › Language Switch (EN to HI) and Persistence (SNE-TC-0186, SNE-TC-0187, SNE-TC-0189) 
+    [chromium] › tests/navigation.spec.js:64:3 › Navigation and Localization › Top Navigation Links (SNE-TC-0165, SNE-TC-0166, SNE-TC-0167) 
+    [chromium] › tests/orders.spec.js:46:3 › Orders Flow › View Orders List (SNE-TC-0476, SNE-TC-0477) 
+    [chromium] › tests/orders.spec.js:61:3 › Orders Flow › Order Details and Navigation (SNE-TC-0491, SNE-TC-0492) 
+      42 |   test('Language Switch (EN to HI) and Persistence (SNE-TC-0186, SNE-TC-0187, SNE-TC-0189)', async ({ page }) => {
+ts/orders.spec.js:61:3 › Orders Flow › Order Details and Navigation (SNE-TC-0491, SNE-TC-0492)
+    [chromium] › tests/auth.spec.js:15:3 › Authentication Flow › Successful Registration & OTP Verification (SNE-TC-0061, SNE-TC-0076) 
+    [chromium] › tests/auth.spec.js:42:3 › Authentication Flow › Missing JWT / Protected Route Access (SNE-TC-0002, SNE-TC-0009) 
+    [chromium] › tests/auth.spec.js:53:3 › Authentication Flow › Login & Logout (SNE-TC-0096, SNE-TC-0007) 
+    [chromium] › tests/cart.spec.js:25:3 › Cart and Custom Requirements › Empty Cart State (SNE-TC-0318) 
+    [chromium] › tests/cart.spec.js:33:3 › Cart and Custom Requirements › Add to Cart and Modify Cart (SNE-TC-0316, SNE-TC-0319, SNE-TC-0320) 
+    [chromium] › tests/cart.spec.js:59:3 › Cart and Custom Requirements › Custom Requirements (SNE-TC-0366, SNE-TC-0368) 
+    [chromium] › tests/catalogue.spec.js:28:3 › Product Catalogue › View Catalogue and Product Lists (SNE-TC-0236, SNE-TC-0238) 
+    [chromium] › tests/catalogue.spec.js:70:3 › Product Catalogue › Search and Filter (SNE-TC-0245, SNE-TC-0250) 
+    [chromium] › tests/checkout.spec.js:31:3 › Checkout Flow › Checkout Process and Advance Payment (SNE-TC-0386, SNE-TC-0395, SNE-TC-0402) 
+    [chromium] › tests/navigation.spec.js:28:3 › Navigation and Localization › Home page loads and categories are visible (SNE-TC-0161, SNE-TC-0162) 
+    [chromium] › tests/navigation.spec.js:42:3 › Navigation and Localization › Language Switch (EN to HI) and Persistence (SNE-TC-0186, SNE-TC-0187, SNE-TC-0189) 
+    [chromium] › tests/navigation.spec.js:64:3 › Navigation and Localization › Top Navigation Links (SNE-TC-0165, SNE-TC-0166, SNE-TC-0167) 
+    [chromium] › tests/orders.spec.js:46:3 › Orders Flow › View Orders List (SNE-TC-0476, SNE-TC-0477) 
+   test('Top Navigation Links (SNE-TC-0165, SNE-TC-0166, SNE-TC-0167)', async ({ page }) => {
+e-Product-Catalogu-17b31-ts-SNE-TC-0236-SNE-TC-0238--chromium/test-failed-1.png
+./test-results/catalogue-Product-Catalogu-17b31-ts-SNE-TC-0236-SNE-TC-0238--chromium/error-context.md
+./test-results/checkout-Checkout-Flow-Che-c1100-86-SNE-TC-0395-SNE-TC-0402--chromium/test-failed-1.png
+./test-results/checkout-Checkout-Flow-Che-c1100-86-SNE-TC-0395-SNE-TC-0402--chromium/error-context.md
+./test-results/navigation-Navigation-and--66ad7-65-SNE-TC-0166-SNE-TC-0167--chromium/test-failed-1.png
+./test-results/navigation-Navigation-and--66ad7-65-SNE-TC-0166-SNE-TC-0167--chromium/error-context.md
+./test-results/auth-Authentication-Flow-L-65c6c-ut-SNE-TC-0096-SNE-TC-0007--chromium/test-failed-1.png
+./test-results/auth-Authentication-Flow-L-65c6c-ut-SNE-TC-0096-SNE-TC-0007--chromium/error-context.md
+./test-results/navigation-Navigation-and--ff62b-86-SNE-TC-0187-SNE-TC-0189--chromium/test-failed-1.png
+./test-results/navigation-Navigation-and--ff62b-86-SNE-TC-0187-SNE-TC-0189--chromium/error-context.md
+./test-results/cart-Cart-and-Custom-Requi-61440-pty-Cart-State-SNE-TC-0318--chromium/test-failed-1.png
+./test-results/cart-Cart-and-Custom-Requi-61440-pty-Cart-State-SNE-TC-0318--chromium/error-context.md
+./test-results/orders-Orders-Flow-View-Orders-List-SNE-TC-0476-SNE-TC-0477--chromium/test-failed-1.png
+./test-results/orders-Orders-Flow-View-Orders-List-SNE-TC-0476-SNE-TC-0477--chromium/error-context.md
+./test-results/auth-Authentication-Flow-M-3aa37-ss-SNE-TC-0002-SNE-TC-0009--chromium/test-failed-1.png
+./test-results/auth-Authentication-Flow-M-3aa37-ss-SNE-TC-0002-SNE-TC-0009--chromium/error-context.md
+./test-results/auth-Authentication-Flow-S-7d5e6-on-SNE-TC-0061-SNE-TC-0076--chromium/test-failed-1.png
+./test-results/auth-Authentication-Flow-S-7d5e6-on-SNE-TC-0061-SNE-TC-0076--chromium/error-context.md
+./test-results/cart-Cart-and-Custom-Requi-dab3a-ts-SNE-TC-0366-SNE-TC-0368--chromium/test-failed-1.png
+./test-results/cart-Cart-and-Custom-Requi-dab3a-ts-SNE-TC-0366-SNE-TC-0368--chromium/error-context.md

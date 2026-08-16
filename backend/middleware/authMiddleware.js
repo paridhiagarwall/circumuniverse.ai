@@ -1,5 +1,5 @@
 import jwt from 'jsonwebtoken';
-import prisma from '../config/prisma.js';
+import { User } from '../models/index.js';
 
 export const protect = async (req, res, next) => {
   let token;
@@ -10,22 +10,10 @@ export const protect = async (req, res, next) => {
   ) {
     try {
       token = req.headers.authorization.split(' ')[1];
-
-      // Decode token
       const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
-      // Get user from the token
-      req.user = await prisma.user.findUnique({
-        where: { id: decoded.id },
-        select: {
-          id: true,
-          name: true,
-          phone: true,
-          email: true,
-          role: true,
-          companyName: true,
-          gstNumber: true,
-        }
+      req.user = await User.findByPk(decoded.id, {
+        attributes: ['id', 'name', 'phone', 'email', 'role', 'companyName', 'gstNumber']
       });
 
       if (!req.user) {
