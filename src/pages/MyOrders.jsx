@@ -16,15 +16,17 @@ const statusConfig = {
 export default function MyOrders() {
   const { lang, t } = useLang();
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (!user) {
+    if (!authLoading && !user) {
       navigate('/auth');
       return;
     }
+    
+    if (authLoading || !user) return; // Wait for auth to resolve
     
     async function loadOrders() {
       try {
@@ -37,7 +39,7 @@ export default function MyOrders() {
       }
     }
     loadOrders();
-  }, [user, navigate]);
+  }, [user, authLoading, navigate]);
 
   if (loading) return <div className="text-center py-12 text-slate-500">Loading orders...</div>;
 

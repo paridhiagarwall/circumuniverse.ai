@@ -22,55 +22,84 @@ test.describe('Orders Flow', () => {
     await expect(page).toHaveURL('http://localhost:5173/');
     
     // Seed an order by going through checkout
-    await page.goto('/catalogue');
-    const addToCartButton = page.getByRole('button', { name: /add to cart/i }).first();
-    if (await addToCartButton.isVisible()) {
-      await addToCartButton.click();
-      await page.goto('/cart');
+    await page.getByRole('navigation').getByRole('button', { name: /catalogue|कैटलॉग/i }).first().click();
+    const addToCartButton = page.getByRole('button', { name: /add to requirement/i }).first();
+    await expect(addToCartButton).toBeVisible({ timeout: 10000 });
+    await addToCartButton.click({ force: true });
+    
+    // Wait for cart to update
+    await expect(page.locator('header').getByText('1').first()).toBeVisible({ timeout: 5000 });
+    
+    // Go to cart
+    await page.locator('header').getByRole('button', { name: /Requirement/i }).click();
       const checkoutButton = page.getByRole('button', { name: /checkout|proceed/i });
-      if (await checkoutButton.isVisible()) {
+      await expect(checkoutButton).toBeVisible();
+      if (true) {
         await checkoutButton.click();
         
-        const addressInput = page.getByLabel(/address/i).or(page.getByPlaceholder(/enter.*address/i));
-        if (await addressInput.isVisible()) await addressInput.fill('123 Order St');
+        const nameInput = page.locator('input[name="name"]').first();
+        await nameInput.fill('Order User');
         
-        const placeOrderButton = page.getByRole('button', { name: /place order|pay/i });
-        if (await placeOrderButton.isVisible()) await placeOrderButton.click();
+        const mobileInput = page.locator('input[name="mobile"]').first();
+        await mobileInput.fill('9999999999');
+        
+        const addressInput = page.locator('textarea[name="address"]').first();
+        await addressInput.fill('123 Order St');
+        
+        await page.getByRole('combobox').nth(1).selectOption({ label: 'Delhi' });
+        
+        const isSelect = await page.getByRole('combobox').nth(2).isVisible({ timeout: 1000 }).catch(() => false);
+        if (isSelect) {
+          await page.getByRole('combobox').nth(2).selectOption({ index: 1 }).catch(() => {});
+        } else {
+          await page.locator('input[name="city"]').first().fill('Testville').catch(() => {});
+        }
+        
+        const zipInput = page.locator('input[name="pincode"]').first();
+        await zipInput.fill('123456');
+        
+        const saveButton = page.getByRole('button', { name: /save.*review/i });
+        await saveButton.click();
+        
+        const placeOrderButton = page.getByRole('button', { name: /place order|pay|ऑर्डर करें/i });
+        await placeOrderButton.waitFor({ state: 'visible' });
+        await placeOrderButton.click();
         
         // Wait for it to process
-        await page.waitForTimeout(2000);
+        try {
+          await expect(page).toHaveURL(/.*\/order-confirmation/, { timeout: 10000 });
+        } catch (e) {
+          console.log("Failed to navigate to order success. Current URL:", page.url());
+          throw e;
+        }
       }
-    }
   });
 
   test('View Orders List (SNE-TC-0476, SNE-TC-0477)', async ({ page }) => {
     // Navigate to Orders (might be in TopBar or Account menu)
     // If there is an Orders link, click it. Otherwise go directly.
-    await page.goto('/orders');
+    await page.getByRole('navigation').getByRole('button', { name: /my order|मेरे ऑर्डर/i }).first().click();
     
-    // Ensure "My Orders" heading is visible
-    await expect(page.getByRole('heading', { name: /my orders/i })).toBeVisible();
+    // Ensure "Orders" heading is visible
+    await expect(page.getByRole('heading', { name: /orders|ऑर्डर/i })).toBeVisible();
     
     // Ensure the order we just placed is in the list
     // Look for an order ID or a status like "Pending" or "Confirmed"
-    const orderCard = page.locator('.bg-white.rounded-xl').first(); // Adjust selector as needed
+    const orderCard = page.locator('div.bg-white.rounded-xl').filter({ hasText: /pending|processing|confirmed/i }).first();
     await expect(orderCard).toBeVisible();
-    await expect(orderCard.getByText(/pending|processing|confirmed/i).first()).toBeVisible();
   });
 
   test('Order Details and Navigation (SNE-TC-0491, SNE-TC-0492)', async ({ page }) => {
-    await page.goto('/orders');
+    await page.getByRole('navigation').getByRole('button', { name: /my order|मेरे ऑर्डर/i }).first().click();
     
-    // Click on the first order to view details
-    // Could be a link wrapping the order or a "View Details" button
-    const viewDetailsButton = page.getByRole('button', { name: /view details/i }).first()
-      .or(page.locator('a[href^="/orders/"]').first());
-      
-    if (await viewDetailsButton.isVisible()) {
-      await viewDetailsButton.click();
+    // Click on the first order card to view details
+    // We expect the text "Orders" or "Order" inside the card if it's a real order card
+    const orderCard = page.locator('div.bg-white.rounded-xl').filter({ hasText: /order|ऑर्डर/i }).first();
+    if (await orderCard.isVisible()) {
+      await orderCard.click();
       
       // Ensure we navigated to order details
-      await expect(page).toHaveURL(/.*\/orders\/.+/);
+      await expect(page).toHaveURL(/.*\/order\/.+/);
       
       // Verify Order Details elements
       await expect(page.getByText(/order id/i)).toBeVisible();

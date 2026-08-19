@@ -21,8 +21,9 @@ test.describe('Product Catalogue', () => {
     
     await expect(page).toHaveURL('http://localhost:5173/');
     
-    // Navigate to catalogue
-    await page.goto('/catalogue');
+    // Navigate to catalogue using TopBar to avoid hard reload race condition
+    await page.getByRole('navigation').getByRole('button', { name: /catalogue|कैटलॉग/i }).first().click();
+    await expect(page).toHaveURL(/.*\/catalogue/);
   });
 
   test('View Catalogue and Product Lists (SNE-TC-0236, SNE-TC-0238)', async ({ page }) => {
@@ -31,7 +32,7 @@ test.describe('Product Catalogue', () => {
     
     // Ensure product cards are rendered (we assume at least one demo product exists)
     // Looking for an 'Add to Cart' button is a good proxy for a product card
-    const addToCartButtons = page.getByRole('button', { name: /add to cart/i });
+    const addToCartButtons = page.getByRole('button', { name: /add to requirement/i });
     
     // Wait for network/data to load
     await expect(addToCartButtons.first()).toBeVisible({ timeout: 10000 });
@@ -77,8 +78,8 @@ test.describe('Product Catalogue', () => {
     
     // Verify results updated (just ensure no crash and something is visible)
     // If no results, an empty state might show
-    const emptyState = page.getByText(/no products found/i);
-    const products = page.getByRole('button', { name: /add to cart/i });
+    const emptyState = page.getByText(/no products match/i);
+    const products = page.getByRole('button', { name: /add to requirement/i });
     
     // Either it shows products or empty state
     await expect(products.first().or(emptyState)).toBeVisible();

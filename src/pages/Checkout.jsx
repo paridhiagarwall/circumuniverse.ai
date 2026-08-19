@@ -123,15 +123,17 @@ function FieldError({ msg }) {
 }
 
 // ── Styled Select ─────────────────────────────────────────────────────────────
-function StyledSelect({ label, value, onChange, onBlur, options, placeholder, error, touched, required }) {
+function StyledSelect({ label, value, onChange, onBlur, options, placeholder, error, touched, required, id }) {
   const isValid = touched && value && !error;
   const isError = touched && error;
+  const selectId = id || label.replace(/\s+/g, '-').toLowerCase();
   return (
     <div className="mb-5">
-      <label className="block mb-2 font-bold text-sm text-slate-700">
+      <label htmlFor={selectId} className="block mb-2 font-bold text-sm text-slate-700">
         {label} {required && <span className="text-red-500">*</span>}
       </label>
       <select
+        id={selectId}
         value={value}
         onChange={onChange}
         onBlur={onBlur}
@@ -150,17 +152,20 @@ function StyledSelect({ label, value, onChange, onBlur, options, placeholder, er
 }
 
 // ── Inline Input ─────────────────────────────────────────────────────────────
-function Field({ label, value, onChange, onBlur, placeholder, error, touched, required, type = 'text', maxLength, note, extraClassName }) {
+function Field({ label, value, onChange, onBlur, placeholder, error, touched, required, type = 'text', maxLength, note, extraClassName, id, name }) {
   const isValid = touched && value && !error;
   const isError = touched && error;
+  const inputId = id || label.replace(/\s+/g, '-').toLowerCase();
   return (
     <div className="mb-5">
-      <label className="block mb-2 font-bold text-sm text-slate-700">
+      <label htmlFor={inputId} className="block mb-2 font-bold text-sm text-slate-700">
         {label} {required && <span className="text-red-500">*</span>}
         {note && <span className="text-xs font-medium text-slate-500 ml-1.5">{note}</span>}
       </label>
       {type === 'textarea' ? (
         <textarea
+          id={inputId}
+          name={name}
           value={value} onChange={onChange} onBlur={onBlur} placeholder={placeholder} maxLength={maxLength} rows={3}
           className={`w-full px-4 py-3 rounded-xl text-sm font-medium border bg-white outline-none resize-y transition-all ${
             isError ? 'border-red-500 focus:ring-4 focus:ring-red-500/20' : isValid ? 'border-green-500 focus:ring-4 focus:ring-green-500/20' : 'border-slate-300 focus:border-[#0B5ED7] focus:ring-4 focus:ring-[#0B5ED7]/20'
@@ -168,6 +173,8 @@ function Field({ label, value, onChange, onBlur, placeholder, error, touched, re
         />
       ) : (
         <input
+          id={inputId}
+          name={name}
           type={type} value={value} onChange={onChange} onBlur={onBlur} placeholder={placeholder} maxLength={maxLength}
           className={`w-full px-4 py-3 rounded-xl text-sm font-medium border bg-white outline-none transition-all ${
             isError ? 'border-red-500 focus:ring-4 focus:ring-red-500/20' : isValid ? 'border-green-500 focus:ring-4 focus:ring-green-500/20' : 'border-slate-300 focus:border-[#0B5ED7] focus:ring-4 focus:ring-[#0B5ED7]/20'
@@ -210,6 +217,7 @@ function PaymentCard({ value, selected, onSelect, icon: Icon, labelEn, labelHi, 
 
 // ════════════════════════════════════════════════════════════════════════════
 export default function Checkout() {
+  const { user } = useAuth();
   const { lang, t } = useLang();
   const { getEstimatedTotal, nowCart, laterCart, clearCart, orderType } = useCart();
   const navigate = useNavigate();
@@ -223,11 +231,21 @@ export default function Checkout() {
   const [step, setStep] = useState(1);
 
   const [formData, setFormData] = useState({
-    name: '', mobile: '', country: 'IN', stateCode: '', city: '', pincode: '', address: '',
+    name: user?.name || '', mobile: user?.mobile || '', country: 'IN', stateCode: '', city: '', pincode: '', address: '',
     deliveryDate: getTomorrowStr(),
     paymentMethod: orderType === 'now' ? 'pay_now' : 'pay_later',
     gstNumber: '', applyGst: false,
   });
+
+  useEffect(() => {
+    if (user && !formData.name && !formData.mobile) {
+      setFormData(prev => ({
+        ...prev,
+        name: user.name || '',
+        mobile: user.mobile || ''
+      }));
+    }
+  }, [user]);
 
   const [errors,  setErrors]  = useState({});
   const [touched, setTouched] = useState({});
@@ -285,7 +303,7 @@ export default function Checkout() {
 
   const [isProcessing, setIsProcessing] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
-  const { user } = useAuth(); // Import useAuth at the top
+
 
   const handlePlaceOrder = async () => {
     if (!user) {
@@ -548,7 +566,7 @@ export default function Checkout() {
         {/* ── DELIVERY DETAILS ─────────────────────────────────── */}
         <SectionTitle>📍 {t('deliveryDetails')}</SectionTitle>
 
-        <Field label={t('name')} required value={formData.name}
+        <Field label={t('name')} required name="name" value={formData.name}
           onChange={e => set('name', e.target.value)} onBlur={() => blur('name')}
           error={errors.name} touched={touched.name} placeholder={lang === 'en' ? 'Full name' : 'पूरा नाम'} />
 
@@ -579,6 +597,8 @@ export default function Checkout() {
             </div>
             <input
               type="tel"
+              name="mobile"
+              id="mobile-number"
               value={formData.mobile}
               onChange={e => set('mobile', e.target.value.replace(/\D/g, '').slice(0, 15))}
               onBlur={() => blur('mobile')}
@@ -615,7 +635,7 @@ export default function Checkout() {
             error={errors.city} touched={touched.city}
           />
         ) : (
-          <Field label={lang === 'en' ? 'City / Town / Village' : 'शहर / कस्बा / गाँव'} required
+          <Field label={lang === 'en' ? 'City / Town / Village' : 'शहर / कस्बा / गाँव'} required name="city"
             value={formData.city}
             onChange={e => set('city', e.target.value)} onBlur={() => blur('city')}
             error={errors.city} touched={touched.city}
@@ -624,7 +644,7 @@ export default function Checkout() {
         )}
 
         {/* Pincode */}
-        <Field label={lang === 'en' ? 'PIN / ZIP Code' : 'पिन / ZIP कोड'} required
+        <Field label={lang === 'en' ? 'PIN / ZIP Code' : 'पिन / ZIP कोड'} required name="pincode"
           type="tel" maxLength={10}
           value={formData.pincode}
           onChange={e => set('pincode', e.target.value.replace(/\D/g, '').slice(0, 10))}
@@ -635,7 +655,7 @@ export default function Checkout() {
         />
 
         {/* Full address */}
-        <Field label={t('address')} required type="textarea"
+        <Field label={t('address')} required name="address" type="textarea"
           value={formData.address}
           onChange={e => set('address', e.target.value)} onBlur={() => blur('address')}
           error={errors.address} touched={touched.address}

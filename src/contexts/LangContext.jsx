@@ -98,14 +98,20 @@ const dictionary = {
 };
 
 export function LangProvider({ children }) {
-  const [lang, setLang] = useState('en');
+  const [lang, setLang] = useState(() => {
+    return localStorage.getItem('sne_lang') || 'en';
+  });
 
   const t = (key) => {
     return dictionary[lang][key] || key;
   };
 
   const toggleLang = () => {
-    setLang(prev => prev === 'en' ? 'hi' : 'en');
+    setLang(prev => {
+      const newLang = prev === 'en' ? 'hi' : 'en';
+      localStorage.setItem('sne_lang', newLang);
+      return newLang;
+    });
   };
 
   return (

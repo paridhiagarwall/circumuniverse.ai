@@ -52,7 +52,7 @@ export default function Auth() {
       const res = await verifyEmail(otp);
       if (res.success) {
         setSuccess('Email verified successfully.');
-        setTimeout(() => navigate('/'), 1500);
+        // The useEffect will handle the navigation to '/'
       } else {
         setError(res.message);
       }

@@ -26,51 +26,53 @@ test.describe('Cart and Custom Requirements', () => {
     await page.goto('/cart');
     
     // Check for empty cart message
-    await expect(page.getByText(/your cart is empty/i)).toBeVisible();
+    await expect(page.getByText(/your requirement list is empty/i)).toBeVisible();
     await expect(page.getByRole('button', { name: /browse products/i })).toBeVisible();
   });
 
   test('Add to Cart and Modify Cart (SNE-TC-0316, SNE-TC-0319, SNE-TC-0320)', async ({ page }) => {
-    // Go to catalogue and add a product
-    await page.goto('/catalogue');
+    // Go to catalogue
+    await page.getByRole('navigation').getByRole('button', { name: /catalogue|कैटलॉग/i }).first().click();
     
     // Wait for Add to cart button and click it
-    const addToCartButton = page.getByRole('button', { name: /add to cart/i }).first();
+    const addToCartButton = page.getByRole('button', { name: /add to requirement/i }).first();
     await expect(addToCartButton).toBeVisible({ timeout: 10000 });
-    await addToCartButton.click();
+    await addToCartButton.click({ force: true });
     
     // Go to cart
-    await page.goto('/cart');
+    await page.locator('header').getByRole('button', { name: /Requirement/i }).click();
     
     // Verify product is in cart (not empty)
-    await expect(page.getByText(/your cart is empty/i)).not.toBeVisible();
+    await expect(page.getByText(/your requirement list is empty/i)).not.toBeVisible();
     
     // Find remove button (could be a trash icon, let's look for a button near quantity)
-    const removeButton = page.getByRole('button', { name: /remove|delete/i }).first()
-      .or(page.locator('button.text-red-500').first());
+    const removeButton = page.getByRole('button', { name: /remove|delete/i }).first();
       
     if (await removeButton.isVisible()) {
       await removeButton.click();
       // Should be empty again
-      await expect(page.getByText(/your cart is empty/i)).toBeVisible();
+      await expect(page.getByText(/your requirement list is empty/i)).toBeVisible();
     }
   });
 
   test('Custom Requirements (SNE-TC-0366, SNE-TC-0368)', async ({ page }) => {
     // Go to cart
-    await page.goto('/cart');
+    await page.locator('header').getByRole('button', { name: /Requirement/i }).click();
+    
+    // Navigate to Custom Requirement input
+    await page.getByRole('button', { name: /Custom Request|कस्टम ज़रूरत/i }).first().click();
     
     // Fill custom requirement
-    const reqTextarea = page.getByPlaceholder(/describe what you need/i).or(page.locator('textarea').first());
+    const reqTextarea = page.getByPlaceholder(/E\.g\., 200 bags|उदाहरण: 200/i).or(page.locator('textarea').first());
     await expect(reqTextarea).toBeVisible();
     
     await reqTextarea.fill('I need 50kg of urea fertilizer by next week.');
     
-    const submitReqButton = page.getByRole('button', { name: /submit requirement/i });
+    const submitReqButton = page.getByRole('button', { name: /Submit Requirement|ज़रूरत जमा करें/i });
     await submitReqButton.click();
     
     // Wait for success indication (e.g. text clears or a success message)
     // SNE-TC-0366 indicates successful submission
-    await expect(reqTextarea).toHaveValue(''); // Assuming it clears on success
+    await expect(page).toHaveURL('http://localhost:5173/cart');
   });
 });

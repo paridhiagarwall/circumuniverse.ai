@@ -59,8 +59,8 @@ export function CartProvider({ children }) {
       const payload = {
         productId: item.type === 'catalog' ? item.id : undefined,
         type: item.type === 'catalog' ? 'product' : 'custom',
-        nameEn: item.nameEn,
-        nameHi: item.nameHi,
+        nameEn: item.nameEn || item.name,
+        nameHi: item.nameHi || item.name,
         price: item.price,
         qty: item.qty || 1,
         orderType

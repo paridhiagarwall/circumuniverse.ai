@@ -37,7 +37,7 @@ function CartTabContent({ items, cartType, lang, t, updateQty, removeFromCart, n
     <>
       <div className="flex flex-col gap-3 mb-6 mt-4">
         {items.map((item, idx) => {
-          const name = item.type === 'custom' ? item.name : (lang === 'en' ? item.nameEn : item.nameHi);
+          const name = item.type === 'custom' ? (item.name || item.nameEn) : (lang === 'en' ? item.nameEn : item.nameHi);
           const itemTotal = (item.price || 0) * item.qty;
           return (
             <div key={`${item.id}-${idx}`} className="bg-white border border-slate-200 p-3 md:p-4 rounded-xl flex gap-3 md:gap-4 items-start shadow-sm hover:border-[#0B5ED7] transition-colors">
@@ -53,7 +53,7 @@ function CartTabContent({ items, cartType, lang, t, updateQty, removeFromCart, n
                 <div>
                   <div className="flex justify-between gap-2 mb-1">
                     <h3 className="font-bold text-sm md:text-base text-slate-900 m-0 truncate-2">{name}</h3>
-                    <button onClick={() => removeFromCart(item.id, item.type, cartType)} className="text-slate-400 hover:text-red-500 transition-colors shrink-0 p-1">
+                    <button aria-label="Remove item" onClick={() => removeFromCart(item.id, item.type, cartType)} className="text-slate-400 hover:text-red-500 transition-colors shrink-0 p-1">
                       <Trash2 className="w-4 h-4" />
                     </button>
                   </div>
@@ -105,7 +105,7 @@ function CartTabContent({ items, cartType, lang, t, updateQty, removeFromCart, n
         
         <div className="space-y-3 mb-4">
           {items.map((item, idx) => {
-            const name = item.type === 'custom' ? item.name : (lang === 'en' ? item.nameEn : item.nameHi);
+            const name = item.type === 'custom' ? (item.name || item.nameEn) : (lang === 'en' ? item.nameEn : item.nameHi);
             return (
               <div key={idx} className="flex justify-between text-sm">
                 <span className="text-slate-600 pr-4 truncate">{name} × {item.qty}</span>

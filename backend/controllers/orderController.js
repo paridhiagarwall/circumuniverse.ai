@@ -115,6 +115,7 @@ export const getOrders = async (req, res) => {
       where,
       include: [
         { model: OrderItem, as: 'items' },
+        { model: Timeline, as: 'timeline' },
         { model: User, as: 'user', attributes: ['name', 'phone'] }
       ],
       order: [['createdAt', 'DESC']]

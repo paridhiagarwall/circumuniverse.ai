@@ -22,36 +22,60 @@ test.describe('Checkout Flow', () => {
     await expect(page).toHaveURL('http://localhost:5173/');
     
     // Add item to cart to prepare for checkout
-    await page.goto('/catalogue');
-    const addToCartButton = page.getByRole('button', { name: /add to cart/i }).first();
+    await page.getByRole('navigation').getByRole('button', { name: /catalogue|कैटलॉग/i }).first().click();
+    const addToCartButton = page.getByRole('button', { name: /add to requirement/i }).first();
     await expect(addToCartButton).toBeVisible({ timeout: 10000 });
-    await addToCartButton.click();
+    await addToCartButton.click({ force: true });
   });
 
   test('Checkout Process and Advance Payment (SNE-TC-0386, SNE-TC-0395, SNE-TC-0402)', async ({ page }) => {
     // Go to cart
-    await page.goto('/cart');
+    await page.locator('header').getByRole('button', { name: /Requirement/i }).click();
     
     // Proceed to checkout
     const checkoutButton = page.getByRole('button', { name: /checkout|proceed/i });
     await expect(checkoutButton).toBeVisible();
     await checkoutButton.click();
     
+    page.on('pageerror', error => console.log('PAGE ERROR:', error.message));
+    page.on('console', msg => {
+      if (msg.type() === 'error') console.log('CONSOLE ERROR:', msg.text());
+    });
+
     // Ensure we are on checkout page
     await expect(page).toHaveURL(/.*\/checkout/);
     
     // Fill Delivery Address (SNE-TC-0396)
-    // Assume there is a form with address fields
-    const addressInput = page.getByLabel(/address/i).or(page.getByPlaceholder(/enter.*address/i));
-    if (await addressInput.isVisible()) {
-      await addressInput.fill('123 Test Farm Road');
-      
-      const cityInput = page.getByLabel(/city/i).or(page.getByPlaceholder(/city/i));
-      if (await cityInput.isVisible()) await cityInput.fill('Testville');
-      
-      const zipInput = page.getByLabel(/pin.*code|zip/i).or(page.getByPlaceholder(/pin/i));
-      if (await zipInput.isVisible()) await zipInput.fill('123456');
+    const nameInput = page.locator('input[name="name"]').first();
+    try {
+      await nameInput.waitFor({ state: 'visible', timeout: 5000 });
+    } catch (e) {
+      console.log("CHECKOUT PAGE CONTENT:", await page.content());
+      throw e;
     }
+    await nameInput.fill('Checkout User');
+    
+    const mobileInput = page.locator('input[name="mobile"]').first();
+    await mobileInput.fill('9999999999');
+    
+    const addressInput = page.locator('textarea[name="address"]').first();
+    await addressInput.fill('123 Test Farm Road');
+    
+    await page.getByRole('combobox').nth(1).selectOption({ label: 'Delhi' });
+    
+    const isSelect = await page.getByRole('combobox').nth(2).isVisible({ timeout: 1000 }).catch(() => false);
+    if (isSelect) {
+      await page.getByRole('combobox').nth(2).selectOption({ index: 1 }).catch(() => {});
+    } else {
+      await page.locator('input[name="city"]').first().fill('Testville').catch(() => {});
+    }
+    
+    const zipInput = page.locator('input[name="pincode"]').first();
+    await zipInput.fill('123456');
+
+    // Click Save & Review Order to proceed to next step
+    const saveButton = page.getByRole('button', { name: /save.*review/i });
+    await saveButton.click();
 
     // Verify Advance Payment Summary (SNE-TC-0402)
     // Typically SNE B2B platform takes 20-30% advance. Just check that some total or advance is visible.
@@ -65,10 +89,10 @@ test.describe('Checkout Flow', () => {
     // Wait for success screen or redirection to orders
     // The payment might be mock UI for now.
     // Let's assume it has a "Payment Successful" or goes to "/orders"
-    await expect(page.getByText(/successful|confirmed/i).or(page.locator('text="Orders"'))).toBeVisible({ timeout: 15000 });
+    await expect(page.getByText(/submitted/i)).toBeVisible({ timeout: 15000 });
     
     // Verify cart is empty after order (SNE-TC-0475)
-    await page.goto('/cart');
-    await expect(page.getByText(/your cart is empty/i)).toBeVisible();
+    await page.locator('header').getByRole('button', { name: /Requirement/i }).click();
+    await expect(page.getByText(/your requirement list is empty/i)).toBeVisible();
   });
 });

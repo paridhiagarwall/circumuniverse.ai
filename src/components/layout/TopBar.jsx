@@ -13,10 +13,10 @@ export default function TopBar() {
   const location = useLocation();
 
   const navLinks = [
-    { path: '/analytics', label: lang === 'en' ? 'Dashboard' : 'डैशबोर्ड', icon: BarChart2 },
     { path: '/', label: t('home'), icon: Home },
+    { path: '/analytics', label: lang === 'en' ? 'Dashboard' : 'डैशबोर्ड', icon: BarChart2 },
     { path: '/catalogue', label: t('catalogue'), icon: Package },
-    { path: '/orders', label: t('orders'), icon: Package },
+    { path: '/orders', label: lang === 'en' ? 'My Order' : 'मेरे ऑर्डर', icon: Package },
     { path: '/help', label: t('help'), icon: HelpCircle },
   ];
 

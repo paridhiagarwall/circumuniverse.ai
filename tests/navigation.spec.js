@@ -27,38 +27,41 @@ test.describe('Navigation and Localization', () => {
 
   test('Home page loads and categories are visible (SNE-TC-0161, SNE-TC-0162)', async ({ page }) => {
     // Check for standard home elements
-    await expect(page.getByText(/categories/i)).toBeVisible();
-    await expect(page.getByText(/recent/i)).toBeVisible(); // Or whatever recent items section is called
-    
+    await expect(page.getByRole('heading', { name: /categories/i })).toBeVisible();
+    await expect(page.getByText(/popular/i)).toBeVisible(); // Changed to match "Popular Products"
+
     // Click on a category and verify navigation (SNE-TC-0212)
     // We assume there's a link or button for 'Agriculture' or similar in demo data. Let's just click the first category card.
-    const firstCategory = page.locator('.grid > div').first(); // Assuming a grid layout for categories
+    const firstCategory = page.locator('div.rounded-xl.overflow-hidden.border').first(); 
     if (await firstCategory.isVisible()) {
-      await firstCategory.click();
+      await firstCategory.getByRole('button').first().click(); // expand accordion
+      const firstSubcat = firstCategory.locator('.flex-wrap > button').first();
+      await expect(firstSubcat).toBeVisible();
+      await firstSubcat.click();
       await expect(page).toHaveURL(/.*\/catalogue.*/);
     }
   });
 
   test('Language Switch (EN to HI) and Persistence (SNE-TC-0186, SNE-TC-0187, SNE-TC-0189)', async ({ page }) => {
     // Initially English
-    await expect(page.getByText(/categories/i)).toBeVisible();
-    
-    // Find language toggle (usually "A/अ" or similar icon in top bar)
-    const langToggle = page.getByRole('button', { name: /अ/i }).or(page.getByText(/अ/i));
+    await expect(page.getByRole('heading', { name: /categories/i })).toBeVisible();
+
+    // Find language toggle
+    const langToggle = page.getByRole('button', { name: /हिन्दी|HI/i }).first();
     await langToggle.click();
-    
+
     // Verify Hindi translation (e.g. 'श्रेणियां' for Categories)
     // We will just verify that the english word 'Categories' is gone, or 'श्रेणियां' appears
-    await expect(page.getByText(/श्रेणियां/)).toBeVisible();
-    
+    await expect(page.getByRole('heading', { name: /श्रेणियां/ })).toBeVisible();
+
     // Refresh page and check persistence (SNE-TC-0189)
     await page.reload();
-    await expect(page.getByText(/श्रेणियां/)).toBeVisible();
-    
+    await expect(page.getByRole('heading', { name: /श्रेणियां/ })).toBeVisible();
+
     // Switch back to English (SNE-TC-0188)
-    const engToggle = page.getByRole('button', { name: /A/i }).or(page.getByText(/A/i));
+    const engToggle = page.getByRole('button', { name: /English|EN/i }).or(page.getByText(/English|EN/i)).first();
     await engToggle.click();
-    await expect(page.getByText(/categories/i)).toBeVisible();
+    await expect(page.getByRole('heading', { name: /categories/i })).toBeVisible();
   });
 
   test('Top Navigation Links (SNE-TC-0165, SNE-TC-0166, SNE-TC-0167)', async ({ page }) => {
@@ -67,10 +70,10 @@ test.describe('Navigation and Localization', () => {
     await expect(page).toHaveURL(/.*\/cart/);
     
     // Open Account (Help, Orders etc might be in a dropdown or bottom nav)
-    await page.getByRole('link', { name: /home/i }).or(page.locator('a[href="/"]')).click();
+    await page.getByRole('link', { name: /home/i }).or(page.locator('a[href="/"]')).first().click();
     await expect(page).toHaveURL('http://localhost:5173/');
     
-    await page.getByRole('link', { name: /catalogue/i }).or(page.locator('a[href="/catalogue"]')).click();
+    await page.getByRole('link', { name: /catalogue/i }).or(page.locator('a[href="/catalogue"]')).first().click();
     await expect(page).toHaveURL(/.*\/catalogue/);
   });
 });
