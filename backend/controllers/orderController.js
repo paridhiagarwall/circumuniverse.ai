@@ -4,11 +4,13 @@ const CATEGORY_COLORS = ['#2563eb', '#f97316', '#7c3aed', '#0891b2', '#16a34a', 
 
 const MONTH_LABELS_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
+const isValidQty = (qty) => Number.isInteger(qty) && qty > 0 && qty <= 100000;
+
 // @desc    Create new order
 // @route   POST /api/orders
 // @access  Private
 export const addOrderItems = async (req, res) => {
-  const transaction = await sequelize.transaction();
+  let transaction = null;
   try {
     const { orderType, items, shippingAddress, applyGst, gstNumber, paymentMethod, idempotencyKey } = req.body;
 
@@ -34,19 +36,23 @@ export const addOrderItems = async (req, res) => {
     const validatedItems = [];
 
     for (const item of items) {
+      if (!isValidQty(item.qty)) {
+        return res.status(400).json({ message: 'Quantity must be a whole number greater than 0' });
+      }
+
       if (item.type === 'product' && item.productId) {
         const product = await Product.findByPk(item.productId);
-        
+
         if (!product) {
           return res.status(404).json({ message: `Product not found: ${item.productId}` });
         }
-        
+
         if (!product.inStock) {
           return res.status(400).json({ message: `Product is out of stock: ${product.nameEn}` });
         }
 
         calculatedTotal += product.price * item.qty;
-        
+
         validatedItems.push({
           productId: product.id,
           type: 'product',
@@ -87,6 +93,8 @@ export const addOrderItems = async (req, res) => {
       paymentStatus = 'Advance Paid';
       paymentStatusHi = 'अग्रिम भुगतान हो गया';
     }
+
+    transaction = await sequelize.transaction();
 
     const order = await Order.create({
       userId: req.user.id,
@@ -139,7 +147,7 @@ export const addOrderItems = async (req, res) => {
 
     res.status(201).json(createdOrder);
   } catch (error) {
-    await transaction.rollback();
+    if (transaction) await transaction.rollback();
     console.error('Error creating order:', error);
     res.status(500).json({ message: 'Server Error' });
   }

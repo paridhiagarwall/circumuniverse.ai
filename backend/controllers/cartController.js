@@ -1,5 +1,7 @@
 import { CartItem, Product } from '../models/index.js';
 
+const isValidQty = (qty) => Number.isInteger(qty) && qty > 0 && qty <= 100000;
+
 // @desc    Get user cart
 // @route   GET /api/cart
 // @access  Private
@@ -21,6 +23,10 @@ export const getCart = async (req, res) => {
 export const addToCart = async (req, res) => {
   try {
     const { productId, type, nameEn, nameHi, price, qty, orderType } = req.body;
+
+    if (!isValidQty(qty)) {
+      return res.status(400).json({ message: 'Quantity must be a whole number greater than 0' });
+    }
 
     if (type === 'product' && productId) {
       const product = await Product.findByPk(productId);
@@ -65,7 +71,11 @@ export const addToCart = async (req, res) => {
 export const updateCartItem = async (req, res) => {
   try {
     const { qty } = req.body;
-    
+
+    if (!isValidQty(qty)) {
+      return res.status(400).json({ message: 'Quantity must be a whole number greater than 0' });
+    }
+
     const cartItem = await CartItem.findOne({
       where: { id: req.params.id, userId: req.user.id }
     });
