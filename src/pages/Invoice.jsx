@@ -1,27 +1,61 @@
 import { useParams, useNavigate } from 'react-router-dom';
+import { useState, useEffect } from 'react';
 import { useLang } from '../contexts/LangContext';
-import { demoOrders } from '../data/demo';
+import { useAuth } from '../contexts/AuthContext';
+import { apiFetch } from '../lib/api';
 import { ArrowLeft, Download, Printer } from 'lucide-react';
 
 const STATUS_COLORS = {
   'Paid': { bg: 'bg-[#F0FDF4]', text: 'text-[#16A34A]' },
   'Partially Paid': { bg: 'bg-[#FFFBEB]', text: 'text-[#D97706]' },
+  'Advance Paid': { bg: 'bg-[#FFFBEB]', text: 'text-[#D97706]' },
   'Payment Due': { bg: 'bg-red-50', text: 'text-red-600' },
+};
+
+const PAYMENT_METHOD_LABELS = {
+  pay_now: 'Pay Now',
+  pay_later: 'Pay Later',
+  advance: 'Advance Payment',
 };
 
 export default function Invoice() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { lang, t } = useLang();
+  const { user } = useAuth();
 
-  const order = demoOrders.find(o => o.id === id);
-  if (!order) return <div className="p-6 text-center text-slate-500 font-medium">Invoice not found</div>;
+  const [order, setOrder] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    if (!user) {
+      navigate('/auth');
+      return;
+    }
+
+    async function loadOrder() {
+      try {
+        const data = await apiFetch(`/orders/${id}`);
+        setOrder(data);
+      } catch (err) {
+        setError(err.message);
+      } finally {
+        setLoading(false);
+      }
+    }
+    loadOrder();
+  }, [id, user, navigate]);
+
+  if (loading) return <div className="p-12 text-center text-slate-500 font-medium">{lang === 'en' ? 'Loading invoice...' : 'इनवॉइस लोड हो रहा है...'}</div>;
+  if (error || !order) return <div className="p-12 text-center text-slate-500 font-medium">{lang === 'en' ? 'Invoice not found' : 'इनवॉइस नहीं मिला'}</div>;
 
   const paymentCfg = STATUS_COLORS[order.paymentStatus] || STATUS_COLORS['Payment Due'];
-  const subtotal = order.total;
+  const subtotal = order.total - (order.gstAmount || 0);
   const gstAmount = order.gstAmount || 0;
-  const grandTotal = subtotal + gstAmount;
+  const grandTotal = order.total;
   const balanceDue = grandTotal - order.advance;
+  const billToAddress = order.shippingAddress;
 
   return (
     <div className="animate-in fade-in bg-slate-50 min-h-screen pb-16 pt-4">
@@ -63,15 +97,21 @@ export default function Invoice() {
         <div className="p-8 md:p-10 grid grid-cols-1 md:grid-cols-3 gap-8 bg-slate-50 border-b border-slate-200">
           <div>
             <p className="text-xs uppercase font-bold text-slate-400 tracking-wider mb-3">Bill To</p>
-            <p className="font-bold text-slate-900 mb-1">Rahul Sharma</p>
-            <p className="text-sm text-slate-700 mb-1">+91 88751 37569</p>
-            <p className="text-sm text-slate-500 m-0">Village Rampur, Karnal</p>
+            <p className="font-bold text-slate-900 mb-1">{billToAddress?.name || order.user?.name || '—'}</p>
+            <p className="text-sm text-slate-700 mb-1">{billToAddress?.mobile || order.user?.phone || ''}</p>
+            {billToAddress ? (
+              <p className="text-sm text-slate-500 m-0">
+                {billToAddress.address}, {billToAddress.city}, {billToAddress.stateCode} {billToAddress.pincode}
+              </p>
+            ) : order.user?.companyName ? (
+              <p className="text-sm text-slate-500 m-0">{order.user.companyName}</p>
+            ) : null}
           </div>
           <div>
             <p className="text-xs uppercase font-bold text-slate-400 tracking-wider mb-3">Order Info</p>
-            <p className="text-sm mb-1.5"><span className="text-slate-500">Date:</span> <strong className="text-slate-900">{order.date}</strong></p>
-            <p className="text-sm mb-1.5"><span className="text-slate-500">Delivery:</span> <strong className="text-slate-900">{order.deliveryDate}</strong></p>
-            <p className="text-sm m-0"><span className="text-slate-500">Method:</span> <strong className="text-slate-900">{order.paymentMethod}</strong></p>
+            <p className="text-sm mb-1.5"><span className="text-slate-500">Date:</span> <strong className="text-slate-900">{new Date(order.createdAt).toLocaleDateString()}</strong></p>
+            <p className="text-sm mb-1.5"><span className="text-slate-500">Delivery:</span> <strong className="text-slate-900">{order.deliveryDate || (lang === 'en' ? 'Not specified' : 'निर्दिष्ट नहीं')}</strong></p>
+            <p className="text-sm m-0"><span className="text-slate-500">Method:</span> <strong className="text-slate-900">{PAYMENT_METHOD_LABELS[order.paymentMethod] || order.paymentMethod}</strong></p>
           </div>
           <div>
             <p className="text-xs uppercase font-bold text-slate-400 tracking-wider mb-3">Reference</p>
