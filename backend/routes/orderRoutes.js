@@ -4,7 +4,8 @@ import {
   getOrders,
   getOrderById,
   updateOrder,
-  deleteOrder
+  deleteOrder,
+  getAnalytics
 } from '../controllers/orderController.js';
 import { protect, admin } from '../middleware/authMiddleware.js';
 
@@ -13,6 +14,8 @@ const router = express.Router();
 router.route('/')
   .post(protect, addOrderItems)
   .get(protect, getOrders);
+
+router.get('/analytics/summary', protect, getAnalytics);
 
 router.route('/:id')
   .get(protect, getOrderById)

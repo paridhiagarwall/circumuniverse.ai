@@ -1,11 +1,20 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLang } from '../contexts/LangContext';
-import { analyticsData, demoOrders } from '../data/demo';
+import { useAuth } from '../contexts/AuthContext';
+import { apiFetch } from '../lib/api';
 import {
   TrendingUp, Package, CheckCircle2, XCircle, Clock,
   AlertCircle, RefreshCw, Truck, ArrowRight, IndianRupee
 } from 'lucide-react';
+
+const EMPTY_ANALYTICS = {
+  totalOrders: 0, activeOrders: 0, delivered: 0, cancelled: 0, failed: 0,
+  totalSpent: 0, paidAmount: 0, pendingDues: 0, advancePaid: 0, savedAmount: 0, gstPaid: 0, avgOrderValue: 0,
+  onTimeDeliveries: 0, lateDeliveries: 0, avgDeliveryDays: 0,
+  immediateOrders: 0, scheduledOrders: 0,
+  monthlyOrders: [], categorySpend: [], topProducts: [], recentActivity: []
+};
 
 const BAR_H = 120;
 
@@ -56,11 +65,29 @@ function SectionHeader({ titleEn, titleHi, lang, action, onAction }) {
 export default function Analytics() {
   const { lang } = useLang();
   const navigate = useNavigate();
-  const d = analyticsData;
+  const { user } = useAuth();
   const [period, setPeriod] = useState('all');
+  const [d, setD] = useState(EMPTY_ANALYTICS);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (!user) return;
+    apiFetch('/orders/analytics/summary')
+      .then(setD)
+      .catch(err => console.error('Failed to load analytics:', err))
+      .finally(() => setLoading(false));
+  }, [user]);
 
   const maxSpent = Math.max(...d.monthlyOrders.map(m => m.spent), 1);
   const totalCatSpend = d.categorySpend.reduce((s, c) => s + c.spent, 0);
+
+  if (loading) {
+    return (
+      <div style={{ padding: '48px', textAlign: 'center', color: 'var(--text-muted)' }}>
+        {lang === 'en' ? 'Loading your dashboard...' : 'डैशबोर्ड लोड हो रहा है...'}
+      </div>
+    );
+  }
 
   return (
     <div className="animate-fade-in" style={{ paddingBottom: '64px', maxWidth: '1100px', margin: '0 auto' }}>
@@ -70,7 +97,7 @@ export default function Analytics() {
         <div>
           <h1 style={{ marginBottom: '4px' }}>{lang === 'en' ? 'My Business Dashboard' : 'मेरा बिज़नेस डैशबोर्ड'}</h1>
           <p style={{ margin: 0, fontSize: '0.875rem' }}>
-            {lang === 'en' ? 'Rahul Sharma · Sharma General Store · Rampur, Haryana' : 'राहुल शर्मा · शर्मा जनरल स्टोर · रामपुर, हरयाणा'}
+            {[user?.name, user?.companyName].filter(Boolean).join(' · ')}
           </p>
         </div>
         <div style={{ display: 'flex', gap: '6px', backgroundColor: '#f3f4f6', padding: '4px', borderRadius: 'var(--radius-full)' }}>

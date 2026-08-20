@@ -1,4 +1,8 @@
-import { Order, OrderItem, Timeline, Product, User, sequelize } from '../models/index.js';
+import { Order, OrderItem, Timeline, Product, User, Category, sequelize } from '../models/index.js';
+
+const CATEGORY_COLORS = ['#2563eb', '#f97316', '#7c3aed', '#0891b2', '#16a34a', '#dc2626'];
+
+const MONTH_LABELS_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 // @desc    Create new order
 // @route   POST /api/orders
@@ -209,6 +213,142 @@ export const updateOrder = async (req, res) => {
       res.status(404).json({ message: 'Order not found' });
     }
   } catch (error) {
+    res.status(500).json({ message: 'Server Error' });
+  }
+};
+
+// @desc    Get aggregated analytics for the authenticated user's own orders
+// @route   GET /api/orders/analytics/summary
+// @access  Private
+export const getAnalytics = async (req, res) => {
+  try {
+    const orders = await Order.findAll({
+      where: { userId: req.user.id },
+      include: [{ model: OrderItem, as: 'items' }],
+      order: [['createdAt', 'DESC']]
+    });
+
+    const totalOrders = orders.length;
+    const delivered = orders.filter(o => o.status === 'Delivered').length;
+    const cancelled = orders.filter(o => o.status === 'Cancelled').length;
+    const failed = orders.filter(o => o.status === 'Failed').length;
+    const activeOrders = totalOrders - delivered - cancelled - failed;
+
+    const totalSpent = orders.reduce((s, o) => s + o.total, 0);
+    const gstPaid = orders.reduce((s, o) => s + (o.gstAmount || 0), 0);
+    const advancePaid = orders
+      .filter(o => o.paymentStatus === 'Advance Paid')
+      .reduce((s, o) => s + (o.advance || 0), 0);
+    const paidAmount = orders.reduce((s, o) => {
+      if (o.paymentStatus === 'Paid') return s + o.total;
+      if (o.paymentStatus === 'Advance Paid') return s + (o.advance || 0);
+      return s;
+    }, 0);
+    const pendingDues = totalSpent - paidAmount;
+    const avgOrderValue = totalOrders > 0 ? Math.round(totalSpent / totalOrders) : 0;
+
+    const immediateOrders = orders.filter(o => o.orderType === 'now').length;
+    const scheduledOrders = orders.filter(o => o.orderType === 'later').length;
+
+    // Delivery timing has no dedicated "delivered at" timestamp in the schema yet,
+    // so these stay real-but-zero until that data exists rather than being estimated.
+    const onTimeDeliveries = 0;
+    const lateDeliveries = 0;
+    const avgDeliveryDays = 0;
+
+    // Last 6 months, oldest first, real counts/spend from this user's orders
+    const now = new Date();
+    const monthlyOrders = [];
+    for (let i = 5; i >= 0; i--) {
+      const bucket = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      const monthOrders = orders.filter(o => {
+        const d = new Date(o.createdAt);
+        return d.getFullYear() === bucket.getFullYear() && d.getMonth() === bucket.getMonth();
+      });
+      monthlyOrders.push({
+        month: MONTH_LABELS_EN[bucket.getMonth()],
+        count: monthOrders.length,
+        spent: monthOrders.reduce((s, o) => s + o.total, 0)
+      });
+    }
+
+    // Category spend, keyed by the catName recorded on each order item
+    const categories = await Category.findAll();
+    const catByName = new Map(categories.map(c => [c.nameEn, c]));
+    const categoryAgg = new Map();
+    for (const order of orders) {
+      for (const item of order.items) {
+        const key = item.catName || 'Other';
+        if (!categoryAgg.has(key)) categoryAgg.set(key, { spent: 0, orderIds: new Set() });
+        const agg = categoryAgg.get(key);
+        agg.spent += (item.price || 0) * item.qty;
+        agg.orderIds.add(order.id);
+      }
+    }
+    const categorySpend = Array.from(categoryAgg.entries())
+      .map(([name, agg], idx) => {
+        const cat = catByName.get(name);
+        return {
+          nameEn: name,
+          nameHi: cat?.nameHi || name,
+          spent: agg.spent,
+          orders: agg.orderIds.size,
+          color: CATEGORY_COLORS[idx % CATEGORY_COLORS.length],
+          icon: cat?.icon || '📦'
+        };
+      })
+      .sort((a, b) => b.spent - a.spent);
+
+    // Top products, keyed by product id (falling back to name for custom items)
+    const productAgg = new Map();
+    for (const order of orders) {
+      for (const item of order.items) {
+        const key = item.productId || item.nameEn;
+        if (!key) continue;
+        if (!productAgg.has(key)) {
+          productAgg.set(key, { nameEn: item.nameEn, nameHi: item.nameHi, timesOrdered: 0, totalQty: 0, lastOrdered: order.createdAt });
+        }
+        const agg = productAgg.get(key);
+        agg.timesOrdered += 1;
+        agg.totalQty += item.qty;
+        if (new Date(order.createdAt) > new Date(agg.lastOrdered)) agg.lastOrdered = order.createdAt;
+      }
+    }
+    const topProducts = Array.from(productAgg.values())
+      .sort((a, b) => b.timesOrdered - a.timesOrdered || b.totalQty - a.totalQty)
+      .slice(0, 3)
+      .map(p => ({ ...p, lastOrdered: new Date(p.lastOrdered).toLocaleDateString('en-IN') }));
+
+    // Recent activity, sourced from real Timeline entries across this user's orders
+    const timelineEntries = totalOrders === 0 ? [] : await Timeline.findAll({
+      where: { orderId: orders.map(o => o.id), done: true },
+      order: [['date', 'DESC']],
+      limit: 4
+    });
+    const orderById = new Map(orders.map(o => [o.id, o]));
+    const recentActivity = timelineEntries
+      .filter(t => orderById.has(t.orderId))
+      .map(t => {
+        const order = orderById.get(t.orderId);
+        const shortId = order.id.slice(0, 8);
+        return {
+          messageEn: `${t.label} — Order #${shortId}`,
+          messageHi: `${t.labelHi} — ऑर्डर #${shortId}`,
+          date: t.date ? new Date(t.date).toLocaleDateString('en-IN') : '',
+          color: order.status === 'Cancelled' ? '#6b7280' : order.status === 'Delivered' ? '#16a34a' : '#2563eb',
+          icon: order.status === 'Cancelled' ? '❌' : order.status === 'Delivered' ? '✅' : '📦'
+        };
+      });
+
+    res.json({
+      totalOrders, activeOrders, delivered, cancelled, failed,
+      totalSpent, paidAmount, pendingDues, advancePaid, savedAmount: 0, gstPaid, avgOrderValue,
+      onTimeDeliveries, lateDeliveries, avgDeliveryDays,
+      immediateOrders, scheduledOrders,
+      monthlyOrders, categorySpend, topProducts, recentActivity
+    });
+  } catch (error) {
+    console.error('Error building analytics:', error);
     res.status(500).json({ message: 'Server Error' });
   }
 };
