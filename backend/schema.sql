@@ -8,7 +8,6 @@ DROP TABLE IF EXISTS "ProductSpec" CASCADE;
 DROP TABLE IF EXISTS "Product" CASCADE;
 DROP TABLE IF EXISTS "Subcategory" CASCADE;
 DROP TABLE IF EXISTS "Category" CASCADE;
-DROP TABLE IF EXISTS "Address" CASCADE;
 DROP TABLE IF EXISTS "User" CASCADE;
 
 CREATE TABLE "User" (
@@ -24,16 +23,6 @@ CREATE TABLE "User" (
   "isVerified" BOOLEAN NOT NULL DEFAULT false,
   "createdAt" TIMESTAMP NOT NULL DEFAULT NOW(),
   "updatedAt" TIMESTAMP NOT NULL DEFAULT NOW()
-);
-
-CREATE TABLE "Address" (
-  "id" TEXT PRIMARY KEY DEFAULT uuid_generate_v4()::text,
-  "street" TEXT,
-  "city" TEXT,
-  "state" TEXT,
-  "pincode" TEXT,
-  "isDefault" BOOLEAN NOT NULL DEFAULT false,
-  "userId" TEXT NOT NULL REFERENCES "User"("id") ON DELETE CASCADE
 );
 
 CREATE TABLE "Category" (
