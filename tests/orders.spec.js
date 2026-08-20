@@ -75,6 +75,32 @@ test.describe('Orders Flow', () => {
       }
   });
 
+  test('Duplicate submission with the same idempotency key creates exactly one order (SNE-TC-0399, SNE-TC-0452, SNE-TC-0673)', async ({ page }) => {
+    const token = await page.evaluate(() => localStorage.getItem('sne_token'));
+    const headers = { Authorization: `Bearer ${token}` };
+    const idempotencyKey = `test-key-${Date.now()}`;
+    const orderBody = {
+      orderType: 'now',
+      paymentMethod: 'pay_now',
+      idempotencyKey,
+      items: [{ type: 'custom', nameEn: 'Idempotency Test Item', qty: 1 }]
+    };
+
+    const first = await page.request.post('/api/orders', { headers, data: orderBody });
+    expect(first.status()).toBe(201);
+    const firstOrder = await first.json();
+
+    const second = await page.request.post('/api/orders', { headers, data: orderBody });
+    expect(second.status()).toBe(200);
+    const secondOrder = await second.json();
+
+    expect(secondOrder.id).toBe(firstOrder.id);
+
+    const allOrders = await (await page.request.get('/api/orders', { headers })).json();
+    const matching = allOrders.filter(o => o.idempotencyKey === idempotencyKey);
+    expect(matching.length).toBe(1);
+  });
+
   test('View Orders List (SNE-TC-0476, SNE-TC-0477)', async ({ page }) => {
     // Navigate to Orders (might be in TopBar or Account menu)
     // If there is an Orders link, click it. Otherwise go directly.

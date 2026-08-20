@@ -76,4 +76,11 @@ test.describe('Navigation and Localization', () => {
     await page.getByRole('link', { name: /catalogue/i }).or(page.locator('a[href="/catalogue"]')).first().click();
     await expect(page).toHaveURL(/.*\/catalogue/);
   });
+
+  test('Unknown route shows a fallback page (SNE-TC-0171)', async ({ page }) => {
+    await page.goto('/this-page-does-not-exist');
+    await expect(page.getByText(/page not found/i)).toBeVisible();
+    await page.getByRole('button', { name: /go to home/i }).click();
+    await expect(page).toHaveURL('http://localhost:5173/');
+  });
 });

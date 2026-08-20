@@ -74,6 +74,46 @@ test.describe('Multi-User Data Isolation (SNE-TC-0721 to SNE-TC-0733)', () => {
     await expect(page.getByText(/no orders/i)).toBeVisible({ timeout: 5000 });
   });
 
+  test('User B cannot read or modify User A\'s order/cart via direct API calls (SNE-TC-0508, SNE-TC-0725, SNE-TC-0726, SNE-TC-0727)', async ({ page }) => {
+    const phoneA = Math.floor(1000000000 + Math.random() * 9000000000).toString();
+    const phoneB = Math.floor(1000000000 + Math.random() * 9000000000).toString();
+    const emailA = `iso_a_${Date.now()}@example.com`;
+    const emailB = `iso_b_${Date.now()}@example.com`;
+
+    // ── User A: create a real order and a cart item ──
+    await register(page, 'IDOR User A', emailA, phoneA);
+    const tokenA = await page.evaluate(() => localStorage.getItem('sne_token'));
+    const headersA = { Authorization: `Bearer ${tokenA}` };
+
+    const orderRes = await page.request.post('/api/orders', {
+      headers: headersA,
+      data: { orderType: 'now', paymentMethod: 'pay_now', items: [{ type: 'custom', nameEn: 'A Private Item', qty: 1 }] }
+    });
+    const order = await orderRes.json();
+
+    const cartRes = await page.request.post('/api/cart', {
+      headers: headersA,
+      data: { type: 'custom', nameEn: 'A Private Cart Item', qty: 1, orderType: 'now' }
+    });
+    const cartItem = await cartRes.json();
+
+    await logout(page);
+
+    // ── User B: attempt to read/modify A's resources by guessing IDs ──
+    await register(page, 'IDOR User B', emailB, phoneB);
+    const tokenB = await page.evaluate(() => localStorage.getItem('sne_token'));
+    const headersB = { Authorization: `Bearer ${tokenB}` };
+
+    const readOrder = await page.request.get(`/api/orders/${order.id}`, { headers: headersB });
+    expect(readOrder.status()).toBe(403);
+
+    const updateCart = await page.request.put(`/api/cart/${cartItem.id}`, { headers: headersB, data: { qty: 99 } });
+    expect(updateCart.status()).toBe(404);
+
+    const deleteCart = await page.request.delete(`/api/cart/${cartItem.id}`, { headers: headersB });
+    expect(deleteCart.status()).toBe(404);
+  });
+
   test('Protected route redirects to /auth when logged out (SNE-TC-0007, SNE-TC-0827)', async ({ page }) => {
     // Clear any stored auth
     await page.goto('/auth');

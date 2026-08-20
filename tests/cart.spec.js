@@ -22,6 +22,25 @@ test.describe('Cart and Custom Requirements', () => {
     await expect(page).toHaveURL('http://localhost:5173/');
   });
 
+  test('Rejects invalid cart quantities (SNE-TC-0332, SNE-TC-0333, SNE-TC-0334)', async ({ page }) => {
+    const token = await page.evaluate(() => localStorage.getItem('sne_token'));
+    const headers = { Authorization: `Bearer ${token}` };
+
+    for (const qty of [-5, 0, 2.5]) {
+      const res = await page.request.post('/api/cart', {
+        headers,
+        data: { type: 'custom', nameEn: 'Bad Qty Item', qty, orderType: 'now' }
+      });
+      expect(res.status()).toBe(400);
+    }
+
+    const okRes = await page.request.post('/api/cart', {
+      headers,
+      data: { type: 'custom', nameEn: 'Good Qty Item', qty: 3, orderType: 'now' }
+    });
+    expect(okRes.status()).toBe(201);
+  });
+
   test('Empty Cart State (SNE-TC-0318)', async ({ page }) => {
     await page.goto('/cart');
     

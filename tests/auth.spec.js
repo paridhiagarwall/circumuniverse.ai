@@ -38,6 +38,14 @@ test.describe('Authentication Flow', () => {
     await expect(page).toHaveURL('http://localhost:5173/');
   });
 
+  test('Registration rejects a weak password at the API layer (SNE-TC-0072, SNE-TC-0663, SNE-TC-0664)', async ({ page }) => {
+    // Calling the API directly (bypassing the client-side check) must still be rejected
+    const res = await page.request.post('/api/auth/register', {
+      data: { name: 'Weak Pw User', email: testEmail, phone: testPhone, password: '123' }
+    });
+    expect(res.status()).toBe(400);
+  });
+
   test('Missing JWT / Protected Route Access (SNE-TC-0002, SNE-TC-0009)', async ({ page, context }) => {
     // Clear any existing state
     await page.evaluate(() => localStorage.clear());
