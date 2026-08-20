@@ -20,6 +20,10 @@ export const registerUser = async (req, res) => {
       return res.status(400).json({ message: 'Please add all required fields' });
     }
 
+    if (password.length < 6) {
+      return res.status(400).json({ message: 'Password must be at least 6 characters' });
+    }
+
     const cleanEmail = email.trim().toLowerCase();
 
     // Check email uniqueness
@@ -192,7 +196,7 @@ export const getMe = async (req, res) => {
 // @access  Private
 export const updateProfile = async (req, res) => {
   try {
-    const { name, companyName, gstNumber, email } = req.body;
+    const { name, companyName, gstNumber, email, address } = req.body;
 
     const user = await User.findByPk(req.user.id);
 
@@ -200,6 +204,7 @@ export const updateProfile = async (req, res) => {
       if (name) user.name = name.trim();
       if (companyName !== undefined) user.companyName = companyName;
       if (gstNumber !== undefined) user.gstNumber = gstNumber;
+      if (address !== undefined) user.address = address;
       if (email !== undefined) {
         const cleanEmail = email.trim().toLowerCase();
         // Check if another user has this email
@@ -219,6 +224,7 @@ export const updateProfile = async (req, res) => {
         email: user.email,
         companyName: user.companyName,
         gstNumber: user.gstNumber,
+        address: user.address,
         role: user.role,
         isVerified: user.isVerified
       });
