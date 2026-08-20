@@ -16,6 +16,7 @@ const Order = sequelize.define('Order', {
   gstNumber: { type: DataTypes.TEXT },
   deliveryDate: { type: DataTypes.TEXT },
   shippingAddress: { type: DataTypes.JSONB },
+  idempotencyKey: { type: DataTypes.TEXT, unique: true },
   createdAt: { type: DataTypes.DATE, defaultValue: DataTypes.NOW },
   updatedAt: { type: DataTypes.DATE, defaultValue: DataTypes.NOW }
 });

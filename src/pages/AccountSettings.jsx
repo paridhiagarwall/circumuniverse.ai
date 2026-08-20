@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useLang } from '../contexts/LangContext';
 import { useAuth } from '../contexts/AuthContext';
 import { apiFetch } from '../lib/api';
@@ -63,13 +64,14 @@ function Toggle({ checked, onChange }) {
 export default function AccountSettings() {
   const { lang, t, toggleLang } = useLang();
   const { user, logout, updateUser } = useAuth();
+  const navigate = useNavigate();
   
   const [activeSection, setActiveSection] = useState(null);
   const [showPw, setShowPw] = useState(false);
   const [saved, setSaved] = useState(false);
 
   const [profile, setProfile] = useState({
-    name: '', mobile: '', businessName: '', email: '', gstNumber: '', village: 'Rampur', district: 'Karnal', state: 'Haryana', pincode: '132001'
+    name: '', mobile: '', businessName: '', email: '', gstNumber: '', village: '', district: '', state: '', pincode: ''
   });
 
   useEffect(() => {
@@ -108,7 +110,27 @@ export default function AccountSettings() {
     }
   };
   
-  const handleChangePw = (e) => { e.preventDefault(); setSaved(true); setTimeout(() => { setSaved(false); setActiveSection(null); setPasswords({ current: '', newPw: '', confirm: '' }); }, 1500); };
+  const handleChangePw = async (e) => {
+    e.preventDefault();
+    if (passwords.newPw !== passwords.confirm) {
+      alert(lang === 'en' ? 'Passwords do not match' : 'पासवर्ड मेल नहीं खाते');
+      return;
+    }
+    if (passwords.newPw.length < 6) {
+      alert(lang === 'en' ? 'Password must be at least 6 characters' : 'पासवर्ड कम से कम 6 अक्षर का होना चाहिए');
+      return;
+    }
+    try {
+      await apiFetch('/auth/change-password', {
+        method: 'PUT',
+        body: JSON.stringify({ currentPassword: passwords.current, newPassword: passwords.newPw })
+      });
+      setSaved(true);
+      setTimeout(() => { setSaved(false); setActiveSection(null); setPasswords({ current: '', newPw: '', confirm: '' }); }, 1500);
+    } catch (err) {
+      alert(err.message || (lang === 'en' ? 'Failed to change password' : 'पासवर्ड बदलने में विफल'));
+    }
+  };
 
   if (saved) {
     return (
@@ -229,8 +251,12 @@ export default function AccountSettings() {
 
       {/* Danger Zone */}
       <Section title={lang === 'en' ? 'Account Actions' : 'खाता क्रियाएं'}>
-        <RowItem label={lang === 'en' ? 'Log Out' : 'लॉग आउट'} onClick={() => {}} />
-        <RowItem label={lang === 'en' ? 'Delete Account' : 'खाता हटाएं'} onClick={() => {}} danger />
+        <RowItem label={lang === 'en' ? 'Log Out' : 'लॉग आउट'} onClick={() => { logout(); navigate('/auth'); }} />
+        <RowItem label={lang === 'en' ? 'Delete Account' : 'खाता हटाएं'} onClick={() => {
+          if (window.confirm(lang === 'en' ? 'Are you sure you want to delete your account? This cannot be undone.' : 'क्या आप वाकई अपना खाता हटाना चाहते हैं? यह पूर्ववत नहीं किया जा सकता।')) {
+            alert(lang === 'en' ? 'Please contact support to delete your account.' : 'अपना खाता हटाने के लिए कृपया सहायता से संपर्क करें।');
+          }
+        }} danger />
       </Section>
 
       {/* App version */}

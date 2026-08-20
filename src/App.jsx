@@ -2,6 +2,7 @@ import { BrowserRouter as Router, Routes, Route, Outlet } from 'react-router-dom
 import { LangProvider } from './contexts/LangContext';
 import { AuthProvider } from './contexts/AuthContext';
 import { CartProvider } from './contexts/CartContext';
+import ProtectedRoute from './components/ProtectedRoute';
 import TopBar from './components/layout/TopBar';
 import Footer from './components/layout/Footer';
 import BottomNav from './components/layout/BottomNav';
@@ -35,6 +36,9 @@ function AppLayout() {
   );
 }
 
+// Helper to wrap a page element with ProtectedRoute
+const P = (element) => <ProtectedRoute>{element}</ProtectedRoute>;
+
 function App() {
   return (
     <LangProvider>
@@ -43,21 +47,24 @@ function App() {
           <Router>
             <Routes>
               <Route element={<AppLayout />}>
+                {/* Public route */}
                 <Route path="/auth" element={<Auth />} />
-                <Route path="/" element={<Home />} />
-                <Route path="/catalogue" element={<ProductCatalogue />} />
-                <Route path="/catalogue/:categoryId" element={<ProductCatalogue />} />
-                <Route path="/product/:id" element={<ProductDetails />} />
-                <Route path="/cart" element={<RequirementCart />} />
-                <Route path="/add-requirement" element={<AddRequirement />} />
-                <Route path="/checkout" element={<Checkout />} />
-                <Route path="/order-confirmation" element={<OrderConfirmation />} />
-                <Route path="/orders" element={<MyOrders />} />
-                <Route path="/order/:id" element={<OrderDetails />} />
-                <Route path="/invoice/:id" element={<Invoice />} />
-                <Route path="/help" element={<Help />} />
-                <Route path="/analytics" element={<Analytics />} />
-                <Route path="/account" element={<AccountSettings />} />
+
+                {/* Protected routes */}
+                <Route path="/" element={P(<Home />)} />
+                <Route path="/catalogue" element={P(<ProductCatalogue />)} />
+                <Route path="/catalogue/:categoryId" element={P(<ProductCatalogue />)} />
+                <Route path="/product/:id" element={P(<ProductDetails />)} />
+                <Route path="/cart" element={P(<RequirementCart />)} />
+                <Route path="/add-requirement" element={P(<AddRequirement />)} />
+                <Route path="/checkout" element={P(<Checkout />)} />
+                <Route path="/order-confirmation" element={P(<OrderConfirmation />)} />
+                <Route path="/orders" element={P(<MyOrders />)} />
+                <Route path="/order/:id" element={P(<OrderDetails />)} />
+                <Route path="/invoice/:id" element={P(<Invoice />)} />
+                <Route path="/help" element={P(<Help />)} />
+                <Route path="/analytics" element={P(<Analytics />)} />
+                <Route path="/account" element={P(<AccountSettings />)} />
               </Route>
             </Routes>
           </Router>

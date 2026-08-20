@@ -6,10 +6,24 @@ import { Order, OrderItem, Timeline, Product, User, sequelize } from '../models/
 export const addOrderItems = async (req, res) => {
   const transaction = await sequelize.transaction();
   try {
-    const { orderType, items, shippingAddress, applyGst, gstNumber, paymentMethod } = req.body;
+    const { orderType, items, shippingAddress, applyGst, gstNumber, paymentMethod, idempotencyKey } = req.body;
 
     if (!items || items.length === 0) {
       return res.status(400).json({ message: 'No order items' });
+    }
+
+    // Idempotency: if this key was already used, return the existing order
+    if (idempotencyKey) {
+      const existingOrder = await Order.findOne({
+        where: { idempotencyKey, userId: req.user.id },
+        include: [
+          { model: OrderItem, as: 'items' },
+          { model: Timeline, as: 'timeline' }
+        ]
+      });
+      if (existingOrder) {
+        return res.status(200).json(existingOrder);
+      }
     }
 
     let calculatedTotal = 0;
@@ -81,6 +95,7 @@ export const addOrderItems = async (req, res) => {
       paymentStatusHi,
       gstNumber: applyGst ? gstNumber : null,
       shippingAddress: shippingAddress || null,
+      idempotencyKey: idempotencyKey || null,
       status: 'Pending',
       statusHi: 'लंबित',
       deliveryDate: shippingAddress?.deliveryDate || null

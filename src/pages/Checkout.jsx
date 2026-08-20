@@ -335,6 +335,7 @@ export default function Checkout() {
         body: JSON.stringify({
           orderType,
           items: payloadItems,
+          idempotencyKey: crypto.randomUUID(),
           shippingAddress: {
             name: formData.name,
             mobile: formData.mobile,
