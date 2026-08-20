@@ -29,7 +29,6 @@ export function CartProvider({ children }) {
   const setActiveCart = (fn) => orderType === 'now' ? setNowCart(fn) : setLaterCart(fn);
 
   const addToCart = async (item) => {
-    // Optimistic local update
     const active = getActiveCart();
     const existing = active.find(i => (item.id && i.productId === item.id) || (i.id === item.id && i.type === item.type));
     
@@ -49,13 +48,6 @@ export function CartProvider({ children }) {
     }
 
     try {
-      if (existing && existing.id) {
-        // ID here means backend cart item ID for existing ones, or frontend ID for offline
-        // Wait, if it exists on backend, existing.id is cartItem id, and existing.productId is the product's id.
-        // It's tricky to map frontend `item.id` to backend `cartItem.productId`.
-        // Let's just POST it. The backend handles upsert if it's the same productId and orderType!
-      }
-      
       const payload = {
         productId: item.type === 'catalog' ? item.id : undefined,
         type: item.type === 'catalog' ? 'product' : 'custom',
@@ -66,7 +58,7 @@ export function CartProvider({ children }) {
         orderType
       };
 
-      const res = await apiFetch('/cart', {
+      await apiFetch('/cart', {
         method: 'POST',
         body: JSON.stringify(payload)
       });
@@ -78,11 +70,14 @@ export function CartProvider({ children }) {
 
     } catch (err) {
       console.error('Failed to add to cart:', err);
+      throw err;
     }
   };
 
   const updateQty = async (id, type, newQty, cartType = orderType) => {
-    if (newQty < 1) return;
+    if (newQty < 1) {
+      return removeFromCart(id, type, cartType);
+    }
     
     if (!user) {
       const setter = cartType === 'now' ? setNowCart : setLaterCart;
@@ -99,6 +94,7 @@ export function CartProvider({ children }) {
       setter(prev => prev.map(i => i.id === id ? { ...i, qty: newQty } : i));
     } catch (err) {
       console.error('Failed to update qty:', err);
+      throw err;
     }
   };
 
@@ -115,6 +111,7 @@ export function CartProvider({ children }) {
       setter(prev => prev.filter(i => i.id !== id));
     } catch (err) {
       console.error('Failed to remove item:', err);
+      throw err;
     }
   };
 

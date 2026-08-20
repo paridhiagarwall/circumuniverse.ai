@@ -39,15 +39,19 @@ export default function ProductDetails() {
   const unit = lang === 'en' ? product.unitEn : product.unitHi;
   const inCart = cart.find(i => i.id === product.id);
 
-  const handleAdd = () => {
-    addToCart({
-      id: product.id, type: 'catalog',
-      nameEn: product.nameEn, nameHi: product.nameHi,
-      price: product.price, unitEn: product.unitEn, unitHi: product.unitHi,
-      image: product.image
-    });
-    setAdded(true);
-    setTimeout(() => setAdded(false), 2000);
+  const handleAdd = async () => {
+    try {
+      await addToCart({
+        id: product.id, type: 'catalog',
+        nameEn: product.nameEn, nameHi: product.nameHi,
+        price: product.price, unitEn: product.unitEn, unitHi: product.unitHi,
+        image: product.image
+      });
+      setAdded(true);
+      setTimeout(() => setAdded(false), 2000);
+    } catch (err) {
+      alert(lang === 'en' ? 'Failed to add to cart. Please try again.' : 'कार्ट में जोड़ने में विफल। कृपया पुनः प्रयास करें।');
+    }
   };
 
   return (

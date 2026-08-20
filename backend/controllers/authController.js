@@ -20,20 +20,27 @@ export const registerUser = async (req, res) => {
       return res.status(400).json({ message: 'Please add all required fields' });
     }
 
-    // Accept example.com for dev, or any valid email pattern handled by UI
-    const userExists = await User.findOne({ where: { email } });
+    const cleanEmail = email.trim().toLowerCase();
 
-    if (userExists) {
+    // Check email uniqueness
+    const emailExists = await User.findOne({ where: { email: cleanEmail } });
+    if (emailExists) {
       return res.status(400).json({ message: 'An account with this email already exists.' });
+    }
+
+    // Check phone uniqueness
+    const phoneExists = await User.findOne({ where: { phone: phone.trim() } });
+    if (phoneExists) {
+      return res.status(400).json({ message: 'An account with this mobile number already exists.' });
     }
 
     const salt = await bcrypt.genSalt(10);
     const hashedPassword = await bcrypt.hash(password, salt);
 
     const user = await User.create({
-      name,
-      phone,
-      email,
+      name: name.trim(),
+      phone: phone.trim(),
+      email: cleanEmail,
       password: hashedPassword,
       companyName,
       gstNumber,
@@ -55,6 +62,9 @@ export const registerUser = async (req, res) => {
     }
   } catch (error) {
     console.error('Register Error:', error);
+    if (error.name === 'SequelizeUniqueConstraintError') {
+      return res.status(400).json({ message: 'An account with these details already exists.' });
+    }
     res.status(500).json({ message: 'Server error' });
   }
 };
@@ -91,8 +101,9 @@ export const verifyEmail = async (req, res) => {
 export const loginUser = async (req, res) => {
   try {
     const { email, password } = req.body;
+    const cleanEmail = email.trim().toLowerCase();
 
-    const user = await User.findOne({ where: { email } });
+    const user = await User.findOne({ where: { email: cleanEmail } });
 
     if (user && (await bcrypt.compare(password, user.password))) {
       res.json({
@@ -120,8 +131,9 @@ export const loginUser = async (req, res) => {
 export const forgotPassword = async (req, res) => {
   try {
     const { email } = req.body;
+    const cleanEmail = email.trim().toLowerCase();
     
-    const user = await User.findOne({ where: { email } });
+    const user = await User.findOne({ where: { email: cleanEmail } });
     if (!user) {
       // Same message to not leak emails
       return res.status(200).json({ message: 'If the account exists, an OTP has been sent.' });
@@ -140,12 +152,13 @@ export const forgotPassword = async (req, res) => {
 export const resetPassword = async (req, res) => {
   try {
     const { email, otp, newPassword } = req.body;
+    const cleanEmail = email.trim().toLowerCase();
 
     if (otp !== '0000') {
       return res.status(400).json({ message: 'Invalid verification code.' });
     }
 
-    const user = await User.findOne({ where: { email } });
+    const user = await User.findOne({ where: { email: cleanEmail } });
     if (!user) {
       return res.status(404).json({ message: "We couldn't verify this account. Please try again." });
     }
@@ -179,10 +192,18 @@ export const updateProfile = async (req, res) => {
     const user = await User.findByPk(req.user.id);
 
     if (user) {
-      user.name = name || user.name;
+      if (name) user.name = name.trim();
       if (companyName !== undefined) user.companyName = companyName;
       if (gstNumber !== undefined) user.gstNumber = gstNumber;
-      if (email !== undefined) user.email = email;
+      if (email !== undefined) {
+        const cleanEmail = email.trim().toLowerCase();
+        // Check if another user has this email
+        const emailExists = await User.findOne({ where: { email: cleanEmail } });
+        if (emailExists && emailExists.id !== user.id) {
+          return res.status(400).json({ message: 'An account with this email already exists.' });
+        }
+        user.email = cleanEmail;
+      }
       
       await user.save();
 
@@ -201,6 +222,9 @@ export const updateProfile = async (req, res) => {
     }
   } catch (error) {
     console.error('Update Profile Error:', error);
+    if (error.name === 'SequelizeUniqueConstraintError') {
+      return res.status(400).json({ message: 'An account with these details already exists.' });
+    }
     res.status(500).json({ message: 'Server error' });
   }
 };

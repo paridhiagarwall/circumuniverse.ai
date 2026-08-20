@@ -60,8 +60,8 @@ function makeValidators(countryIso) {
 // ── Step Progress Bar ────────────────────────────────────────────────────────
 function StepBar({ step, lang, onBack }) {
   const steps = lang === 'en'
-    ? ['Payment & GST', 'Delivery Details', 'Review & Confirm']
-    : ['भुगतान', 'डिलीवरी विवरण', 'समीक्षा'];
+    ? ['Delivery & Payment', 'Review & Confirm']
+    : ['डिलीवरी और भुगतान', 'समीक्षा और पुष्टि'];
   return (
     <div className="mb-8">
       {/* Back arrow row */}
@@ -247,6 +247,12 @@ export default function Checkout() {
     }
   }, [user]);
 
+  useEffect(() => {
+    if (activeCart.length === 0) {
+      navigate('/cart');
+    }
+  }, [activeCart.length, navigate]);
+
   const [errors,  setErrors]  = useState({});
   const [touched, setTouched] = useState({});
   const [submitAttempted, setSubmitAttempted] = useState(false);
@@ -328,7 +334,20 @@ export default function Checkout() {
         method: 'POST',
         body: JSON.stringify({
           orderType,
-          items: payloadItems
+          items: payloadItems,
+          shippingAddress: {
+            name: formData.name,
+            mobile: formData.mobile,
+            country: formData.country,
+            stateCode: formData.stateCode,
+            city: formData.city,
+            pincode: formData.pincode,
+            address: formData.address,
+            deliveryDate: formData.deliveryDate
+          },
+          applyGst: formData.applyGst,
+          gstNumber: formData.applyGst ? formData.gstNumber : null,
+          paymentMethod: formData.paymentMethod
         })
       });
 
@@ -373,7 +392,7 @@ export default function Checkout() {
   if (step === 2) {
     return (
       <div className="animate-in fade-in duration-300 max-w-xl mx-auto pb-12">
-        <StepBar step={3} lang={lang} onBack={() => goToStep(1)} />
+        <StepBar step={2} lang={lang} onBack={() => goToStep(1)} />
         <h1 className="text-2xl font-bold mb-2 text-slate-900">{lang === 'en' ? 'Review & Confirm' : 'समीक्षा और पुष्टि'}</h1>
         <p className="text-slate-500 mb-6">{lang === 'en' ? 'Check all details before placing your order.' : 'ऑर्डर देने से पहले सभी विवरण जाँचें।'}</p>
 

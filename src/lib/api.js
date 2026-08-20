@@ -18,6 +18,11 @@ export const apiFetch = async (endpoint, options = {}) => {
     headers,
   });
 
+  if (response.status === 401) {
+    // Dispatch a global event so AuthContext can handle session expiry gracefully
+    window.dispatchEvent(new Event('session_expired'));
+  }
+
   if (!response.ok) {
     const errorData = await response.json().catch(() => ({}));
     throw new Error(errorData.message || 'API Error');

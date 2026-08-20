@@ -15,6 +15,7 @@ const Order = sequelize.define('Order', {
   paymentMethod: { type: DataTypes.TEXT, defaultValue: 'Bank Transfer' },
   gstNumber: { type: DataTypes.TEXT },
   deliveryDate: { type: DataTypes.TEXT },
+  shippingAddress: { type: DataTypes.JSONB },
   createdAt: { type: DataTypes.DATE, defaultValue: DataTypes.NOW },
   updatedAt: { type: DataTypes.DATE, defaultValue: DataTypes.NOW }
 });

@@ -5,7 +5,7 @@ import { Button } from './Button';
 
 export default function ProductCard({ product, onClick }) {
   const { lang, t } = useLang();
-  const { addToCart, nowCart, laterCart, orderType } = useCart();
+  const { addToCart, updateQty, nowCart, laterCart, orderType } = useCart();
 
   const name = lang === 'en' ? product.nameEn : product.nameHi;
   const unit = lang === 'en' ? product.unitEn : product.unitHi;
@@ -13,14 +13,29 @@ export default function ProductCard({ product, onClick }) {
   const activeCart = orderType === 'now' ? nowCart : laterCart;
   const inCart = activeCart.find(i => i.id === product.id);
 
-  const handleAdd = (e) => {
+  const handleAdd = async (e) => {
     e.stopPropagation();
-    addToCart({
-      id: product.id, type: 'catalog',
-      nameEn: product.nameEn, nameHi: product.nameHi,
-      price: product.price, unitEn: product.unitEn, unitHi: product.unitHi,
-      image: product.image
-    });
+    try {
+      await addToCart({
+        id: product.id, type: 'catalog',
+        nameEn: product.nameEn, nameHi: product.nameHi,
+        price: product.price, unitEn: product.unitEn, unitHi: product.unitHi,
+        image: product.image
+      });
+    } catch (err) {
+      alert(lang === 'en' ? 'Failed to add to cart. Please try again.' : 'कार्ट में जोड़ने में विफल। कृपया पुनः प्रयास करें।');
+    }
+  };
+
+  const handleMinus = async (e) => {
+    e.stopPropagation();
+    if (inCart) {
+      try {
+        await updateQty(inCart.id, inCart.type, inCart.qty - 1);
+      } catch (err) {
+        alert(lang === 'en' ? 'Failed to update quantity.' : 'मात्रा अपडेट करने में विफल।');
+      }
+    }
   };
 
   return (
@@ -75,7 +90,7 @@ export default function ProductCard({ product, onClick }) {
         <div className="mt-auto pt-1" onClick={e => e.stopPropagation()}>
           {inCart ? (
             <div className="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-lg p-1">
-              <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-600 hover:text-slate-900" onClick={(e) => { e.stopPropagation(); /* TODO: handle remove */ }}>
+              <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-600 hover:text-slate-900" onClick={handleMinus}>
                 <Minus className="h-4 w-4" />
               </Button>
               <span className="font-bold text-sm text-slate-900">{inCart.qty}</span>

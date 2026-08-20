@@ -23,6 +23,14 @@ export function AuthProvider({ children }) {
       setLoading(false);
     };
     fetchUser();
+
+    // Listen for global 401 Unauthorized errors (e.g. token expired)
+    const handleSessionExpiry = () => {
+      localStorage.removeItem('sne_token');
+      setUser(null);
+    };
+    window.addEventListener('session_expired', handleSessionExpiry);
+    return () => window.removeEventListener('session_expired', handleSessionExpiry);
   }, []);
 
   const login = async (email, password) => {

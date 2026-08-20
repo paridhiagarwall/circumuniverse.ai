@@ -6,7 +6,7 @@ import { Order, OrderItem, Timeline, Product, User, sequelize } from '../models/
 export const addOrderItems = async (req, res) => {
   const transaction = await sequelize.transaction();
   try {
-    const { orderType, items } = req.body;
+    const { orderType, items, shippingAddress, applyGst, gstNumber, paymentMethod } = req.body;
 
     if (!items || items.length === 0) {
       return res.status(400).json({ message: 'No order items' });
@@ -53,15 +53,37 @@ export const addOrderItems = async (req, res) => {
       }
     }
 
-    const gstAmount = calculatedTotal * 0.18;
+    const calculatedGst = (applyGst && gstNumber) ? calculatedTotal * 0.18 : 0;
+    const finalTotal = calculatedTotal + calculatedGst;
+    
+    let calculatedAdvance = 0;
+    let paymentStatus = 'Payment Due';
+    let paymentStatusHi = 'भुगतान बाकी';
+    
+    if (paymentMethod === 'pay_now') {
+      calculatedAdvance = finalTotal;
+      paymentStatus = 'Paid';
+      paymentStatusHi = 'भुगतान हो गया';
+    } else if (paymentMethod === 'advance') {
+      calculatedAdvance = Math.round(finalTotal * 0.20);
+      paymentStatus = 'Advance Paid';
+      paymentStatusHi = 'अग्रिम भुगतान हो गया';
+    }
 
     const order = await Order.create({
       userId: req.user.id,
       orderType,
-      total: calculatedTotal,
-      gstAmount,
+      total: finalTotal,
+      advance: calculatedAdvance,
+      gstAmount: calculatedGst,
+      paymentMethod: paymentMethod || 'Bank Transfer',
+      paymentStatus,
+      paymentStatusHi,
+      gstNumber: applyGst ? gstNumber : null,
+      shippingAddress: shippingAddress || null,
       status: 'Pending',
-      statusHi: 'लंबित'
+      statusHi: 'लंबित',
+      deliveryDate: shippingAddress?.deliveryDate || null
     }, { transaction });
 
     for (const vItem of validatedItems) {

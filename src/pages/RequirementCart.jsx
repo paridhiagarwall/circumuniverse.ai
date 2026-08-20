@@ -8,6 +8,22 @@ import { Minus, Plus, Trash2, ArrowRight, ShoppingCart, PlusCircle, Zap, Clock, 
 function CartTabContent({ items, cartType, lang, t, updateQty, removeFromCart, navigate, getEstimatedTotal }) {
   const total = getEstimatedTotal(cartType);
 
+  const handleUpdateQty = async (id, type, newQty) => {
+    try {
+      await updateQty(id, type, newQty, cartType);
+    } catch (err) {
+      alert(lang === 'en' ? 'Failed to update quantity.' : 'मात्रा अपडेट करने में विफल।');
+    }
+  };
+
+  const handleRemove = async (id, type) => {
+    try {
+      await removeFromCart(id, type, cartType);
+    } catch (err) {
+      alert(lang === 'en' ? 'Failed to remove item.' : 'आइटम हटाने में विफल।');
+    }
+  };
+
   if (items.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center py-16 px-4 text-center bg-white rounded-xl border border-slate-200 shadow-sm mt-4">
@@ -53,7 +69,7 @@ function CartTabContent({ items, cartType, lang, t, updateQty, removeFromCart, n
                 <div>
                   <div className="flex justify-between gap-2 mb-1">
                     <h3 className="font-bold text-sm md:text-base text-slate-900 m-0 truncate-2">{name}</h3>
-                    <button aria-label="Remove item" onClick={() => removeFromCart(item.id, item.type, cartType)} className="text-slate-400 hover:text-red-500 transition-colors shrink-0 p-1">
+                    <button aria-label="Remove item" onClick={() => handleRemove(item.id, item.type)} className="text-slate-400 hover:text-red-500 transition-colors shrink-0 p-1">
                       <Trash2 className="w-4 h-4" />
                     </button>
                   </div>
@@ -71,11 +87,11 @@ function CartTabContent({ items, cartType, lang, t, updateQty, removeFromCart, n
 
                 <div className="flex items-center justify-between mt-auto">
                   <div className="flex items-center border border-slate-200 rounded-lg overflow-hidden bg-white shadow-sm">
-                    <button onClick={() => updateQty(item.id, item.type, item.qty - 1, cartType)} className="p-1.5 md:p-2 bg-slate-50 hover:bg-slate-100 text-slate-600 transition-colors">
+                    <button onClick={() => handleUpdateQty(item.id, item.type, item.qty - 1)} className="p-1.5 md:p-2 bg-slate-50 hover:bg-slate-100 text-slate-600 transition-colors">
                       <Minus className="w-4 h-4" />
                     </button>
                     <span className="w-8 text-center font-bold text-sm md:text-base text-slate-900">{item.qty}</span>
-                    <button onClick={() => updateQty(item.id, item.type, item.qty + 1, cartType)} className="p-1.5 md:p-2 bg-slate-50 hover:bg-slate-100 text-slate-600 transition-colors">
+                    <button onClick={() => handleUpdateQty(item.id, item.type, item.qty + 1)} className="p-1.5 md:p-2 bg-slate-50 hover:bg-slate-100 text-slate-600 transition-colors">
                       <Plus className="w-4 h-4" />
                     </button>
                   </div>

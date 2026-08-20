@@ -89,14 +89,32 @@ export default function OrderDetails() {
 
       {/* Delivery Info */}
       <div className="bg-white border border-slate-200 rounded-xl p-5 mb-4 shadow-sm">
-        <div className="flex gap-3 items-start">
-          <div className="bg-slate-50 p-2 rounded-lg">
-            <Calendar className="w-5 h-5 text-slate-500" />
+        <h3 className="text-lg font-bold text-slate-900 mb-4 pb-3 border-b border-slate-100">{lang === 'en' ? 'Delivery Details' : 'डिलीवरी विवरण'}</h3>
+        <div className="flex flex-col gap-4">
+          <div className="flex gap-3 items-start">
+            <div className="bg-slate-50 p-2 rounded-lg">
+              <Calendar className="w-5 h-5 text-slate-500" />
+            </div>
+            <div>
+              <p className="text-xs font-semibold text-slate-500 mb-1">{lang === 'en' ? 'Delivery Date' : 'डिलीवरी तारीख'}</p>
+              <p className="font-bold text-slate-900 text-sm m-0">{order.deliveryDate || 'Not specified'}</p>
+            </div>
           </div>
-          <div>
-            <p className="text-xs font-semibold text-slate-500 mb-1">{lang === 'en' ? 'Delivery Date' : 'डिलीवरी तारीख'}</p>
-            <p className="font-bold text-slate-900 text-base m-0">{order.deliveryDate}</p>
-          </div>
+          {order.shippingAddress && (
+            <div className="bg-slate-50 p-4 rounded-lg">
+              <p className="font-bold text-slate-900 text-sm mb-1">{order.shippingAddress.name} ({order.shippingAddress.mobile})</p>
+              <p className="text-sm text-slate-600 m-0">
+                {order.shippingAddress.address}<br />
+                {order.shippingAddress.city}, {order.shippingAddress.stateCode} {order.shippingAddress.pincode}<br />
+                {order.shippingAddress.country}
+              </p>
+              {order.gstNumber && (
+                <div className="mt-2 pt-2 border-t border-slate-200">
+                  <p className="text-xs font-semibold text-slate-500 m-0">GST: <span className="font-bold text-slate-900">{order.gstNumber}</span></p>
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </div>
 
