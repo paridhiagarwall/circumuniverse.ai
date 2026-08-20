@@ -137,7 +137,7 @@ export default function ProductDetails() {
           {t('productDetails')}
         </h3>
         <p className="text-slate-600 leading-relaxed text-sm m-0">
-          {desc}
+          {desc || (lang === 'en' ? 'No detailed description available for this product.' : 'इस उत्पाद के लिए कोई विस्तृत विवरण उपलब्ध नहीं है।')}
         </p>
       </div>
 

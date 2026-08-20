@@ -50,10 +50,21 @@ export default function ProductCatalogue() {
   const [loading, setLoading] = useState(true);
 
   const [searchQuery, setSearchQuery] = useState('');
+  const [debouncedSearchQuery, setDebouncedSearchQuery] = useState('');
+  const [isFiltering, setIsFiltering] = useState(false);
   const [sortBy, setSortBy] = useState('default');
   const [stockFilter, setStockFilter] = useState('all');
   const [selectedBrands, setSelectedBrands] = useState([]);
   const [showFilters, setShowFilters] = useState(false);
+
+  useEffect(() => {
+    setIsFiltering(true);
+    const timer = setTimeout(() => {
+      setDebouncedSearchQuery(searchQuery);
+      setIsFiltering(false);
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
 
   useEffect(() => {
     async function loadData() {
@@ -107,8 +118,8 @@ export default function ProductCatalogue() {
       return true;
     });
 
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase();
+    if (debouncedSearchQuery.trim()) {
+      const q = debouncedSearchQuery.toLowerCase();
       list = list.filter(p => p.nameEn.toLowerCase().includes(q) || p.nameHi.includes(q));
     }
 
@@ -126,7 +137,7 @@ export default function ProductCatalogue() {
     else if (sortBy === 'orders_asc') list = [...list].sort((a, b) => (a.ordersCount || 0) - (b.ordersCount || 0));
 
     return list;
-  }, [catId, subId, searchQuery, selectedBrands, stockFilter, sortBy]);
+  }, [catId, subId, debouncedSearchQuery, selectedBrands, stockFilter, sortBy, products]);
 
   const clearFilters = () => {
     setSortBy('default'); setStockFilter('all'); setSelectedBrands([]);
@@ -160,35 +171,38 @@ export default function ProductCatalogue() {
         })}
       </div>
 
-      {/* Search + Filter Bar */}
-      <div style={{ display: 'flex', gap: '10px', marginBottom: '16px' }}>
-        <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: '10px', backgroundColor: 'white', padding: '10px 14px', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-color)' }}>
-          <Search size={18} color="var(--text-muted)" />
-          <input
-            type="text" placeholder={t('search')} value={searchQuery}
-            onChange={e => setSearchQuery(e.target.value)}
-            style={{ border: 'none', outline: 'none', width: '100%', fontSize: '0.95rem', background: 'transparent' }}
-          />
-          {searchQuery && <button onClick={() => setSearchQuery('')}><X size={16} color="var(--text-muted)" /></button>}
+      {/* Search + Filter Bar (Sticky) */}
+      <div style={{ position: 'sticky', top: 0, zIndex: 10, backgroundColor: '#f8fafc', paddingTop: '10px', paddingBottom: '16px', margin: '-10px -16px 0 -16px', paddingLeft: '16px', paddingRight: '16px' }}>
+        <div style={{ display: 'flex', gap: '10px' }}>
+          <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: '10px', backgroundColor: 'white', padding: '10px 14px', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-color)', boxShadow: '0 2px 4px rgba(0,0,0,0.02)' }}>
+            <Search size={18} color="var(--text-muted)" />
+            <input
+              type="text" placeholder={t('search')} value={searchQuery}
+              onChange={e => setSearchQuery(e.target.value)}
+              style={{ border: 'none', outline: 'none', width: '100%', fontSize: '0.95rem', background: 'transparent' }}
+            />
+            {searchQuery && <button onClick={() => setSearchQuery('')}><X size={16} color="var(--text-muted)" /></button>}
+          </div>
+          <button
+            onClick={() => setShowFilters(v => !v)}
+            style={{
+              display: 'flex', alignItems: 'center', gap: '6px', padding: '10px 16px',
+              borderRadius: 'var(--radius-md)', border: '1px solid var(--border-color)',
+              backgroundColor: activeFilterCount > 0 ? 'var(--primary-color)' : 'white',
+              color: activeFilterCount > 0 ? 'white' : 'var(--text-main)',
+              fontWeight: '600', cursor: 'pointer', whiteSpace: 'nowrap', fontSize: '0.9rem',
+              boxShadow: '0 2px 4px rgba(0,0,0,0.02)'
+            }}
+          >
+            <SlidersHorizontal size={18} />
+            {lang === 'en' ? 'Filter' : 'फ़िल्टर'}
+            {activeFilterCount > 0 && (
+              <span style={{ backgroundColor: 'white', color: 'var(--primary-color)', borderRadius: '50%', width: '18px', height: '18px', fontSize: '0.7rem', fontWeight: '700', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                {activeFilterCount}
+              </span>
+            )}
+          </button>
         </div>
-        <button
-          onClick={() => setShowFilters(v => !v)}
-          style={{
-            display: 'flex', alignItems: 'center', gap: '6px', padding: '10px 16px',
-            borderRadius: 'var(--radius-md)', border: '1px solid var(--border-color)',
-            backgroundColor: activeFilterCount > 0 ? 'var(--primary-color)' : 'white',
-            color: activeFilterCount > 0 ? 'white' : 'var(--text-main)',
-            fontWeight: '600', cursor: 'pointer', whiteSpace: 'nowrap', fontSize: '0.9rem'
-          }}
-        >
-          <SlidersHorizontal size={18} />
-          {lang === 'en' ? 'Filter' : 'फ़िल्टर'}
-          {activeFilterCount > 0 && (
-            <span style={{ backgroundColor: 'white', color: 'var(--primary-color)', borderRadius: '50%', width: '18px', height: '18px', fontSize: '0.7rem', fontWeight: '700', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              {activeFilterCount}
-            </span>
-          )}
-        </button>
       </div>
 
       {/* Filter Panel */}
@@ -255,17 +269,39 @@ export default function ProductCatalogue() {
       )}
 
       {/* Results */}
-      {loading ? (
-        <div className="text-center py-12 text-slate-500">Loading products...</div>
+      {loading || isFiltering ? (
+        <div className="text-center py-12 text-slate-500 animate-pulse">
+          {lang === 'en' ? 'Searching products...' : 'उत्पाद खोजे जा रहे हैं...'}
+        </div>
       ) : filteredProducts.length === 0 ? (
-        <div style={{ textAlign: 'center', padding: '60px 0', color: 'var(--text-muted)' }}>
-          <p style={{ fontSize: '1.25rem', marginBottom: '8px' }}>🔍</p>
-          <p style={{ fontWeight: '500', color: 'var(--text-main)', margin: '0 0 4px' }}>
-            {lang === 'en' ? 'No products match your filters' : 'कोई उत्पाद फ़िल्टर से मेल नहीं खाता'}
+        <div className="flex flex-col items-center justify-center py-16 px-4 bg-white rounded-xl border border-slate-200 shadow-sm mt-4 text-center">
+          <div className="w-16 h-16 bg-slate-50 rounded-full flex items-center justify-center mb-4">
+            <span style={{ fontSize: '1.5rem' }}>🔍</span>
+          </div>
+          <h3 className="text-lg font-bold text-slate-900 mb-2">
+            {lang === 'en' ? 'No products found' : 'कोई उत्पाद नहीं मिला'}
+          </h3>
+          <p className="text-slate-500 mb-6 text-sm">
+            {lang === 'en' 
+              ? 'Try adjusting your filters, or request a custom product.' 
+              : 'अपने फ़िल्टर समायोजित करने का प्रयास करें, या कस्टम उत्पाद का अनुरोध करें।'}
           </p>
-          <button onClick={clearFilters} style={{ color: 'var(--primary-color)', fontWeight: '600', marginTop: '12px' }}>
-            {lang === 'en' ? 'Clear filters' : 'फ़िल्टर हटाएं'}
-          </button>
+          <div className="flex gap-3">
+            {(activeFilterCount > 0 || debouncedSearchQuery) && (
+              <button 
+                onClick={() => { clearFilters(); setSearchQuery(''); }} 
+                className="px-5 py-2.5 rounded-lg font-bold text-sm bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors"
+              >
+                {lang === 'en' ? 'Clear Filters' : 'फ़िल्टर हटाएं'}
+              </button>
+            )}
+            <button 
+              onClick={() => navigate('/add-requirement')} 
+              className="px-5 py-2.5 rounded-lg font-bold text-sm bg-[#0B5ED7] hover:bg-[#083B8A] text-white shadow-sm transition-colors"
+            >
+              + {lang === 'en' ? 'Custom Requirement' : 'कस्टम आवश्यकता'}
+            </button>
+          </div>
         </div>
       ) : (
         <div className="grid-cols-responsive">
