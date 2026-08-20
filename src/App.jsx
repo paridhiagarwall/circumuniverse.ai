@@ -22,6 +22,7 @@ import Invoice from './pages/Invoice';
 import Help from './pages/Help';
 import Analytics from './pages/Analytics';
 import AccountSettings from './pages/AccountSettings';
+import NotFound from './pages/NotFound';
 
 function AppLayout() {
   return (
@@ -65,6 +66,9 @@ function App() {
                 <Route path="/help" element={P(<Help />)} />
                 <Route path="/analytics" element={P(<Analytics />)} />
                 <Route path="/account" element={P(<AccountSettings />)} />
+
+                {/* Fallback for unknown routes */}
+                <Route path="*" element={<NotFound />} />
               </Route>
             </Routes>
           </Router>
