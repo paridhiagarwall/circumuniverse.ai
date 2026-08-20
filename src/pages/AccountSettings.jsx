@@ -82,7 +82,10 @@ export default function AccountSettings() {
         mobile: user.phone || '',
         businessName: user.companyName || '',
         email: user.email || '',
-        gstNumber: user.gstNumber || ''
+        gstNumber: user.gstNumber || '',
+        village: user.address?.village || '',
+        district: user.address?.district || '',
+        pincode: user.address?.pincode || ''
       }));
     }
   }, [user]);
@@ -98,7 +101,12 @@ export default function AccountSettings() {
           name: profile.name,
           companyName: profile.businessName,
           email: profile.email,
-          gstNumber: profile.gstNumber
+          gstNumber: profile.gstNumber,
+          address: {
+            village: profile.village,
+            district: profile.district,
+            pincode: profile.pincode
+          }
         })
       });
       if (updateUser) updateUser(res);
@@ -150,7 +158,7 @@ export default function AccountSettings() {
           <h2>{lang === 'en' ? 'Edit Profile' : 'प्रोफाइल संपादित करें'}</h2>
         </div>
         <Input label={lang === 'en' ? 'Full Name' : 'पूरा नाम'} value={profile.name} onChange={e => setProfile(p => ({...p, name: e.target.value}))} />
-        <Input type="tel" label={lang === 'en' ? 'Mobile Number' : 'मोबाइल नंबर'} value={profile.mobile} onChange={e => setProfile(p => ({...p, mobile: e.target.value}))} />
+        <Input type="tel" label={lang === 'en' ? 'Mobile Number' : 'मोबाइल नंबर'} value={profile.mobile} onChange={() => {}} disabled />
         <Input label={lang === 'en' ? 'Business / Shop Name' : 'व्यापार / दुकान का नाम'} value={profile.businessName} onChange={e => setProfile(p => ({...p, businessName: e.target.value}))} />
         <Input label={lang === 'en' ? 'Email (Optional)' : 'ईमेल (वैकल्पिक)'} value={profile.email} onChange={e => setProfile(p => ({...p, email: e.target.value}))} />
         <Input label={lang === 'en' ? 'Village / Locality' : 'गांव / मोहल्ला'} value={profile.village} onChange={e => setProfile(p => ({...p, village: e.target.value}))} />

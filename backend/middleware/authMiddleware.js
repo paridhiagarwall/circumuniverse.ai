@@ -13,7 +13,7 @@ export const protect = async (req, res, next) => {
       const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
       req.user = await User.findByPk(decoded.id, {
-        attributes: ['id', 'name', 'phone', 'email', 'role', 'companyName', 'gstNumber']
+        attributes: ['id', 'name', 'phone', 'email', 'role', 'companyName', 'gstNumber', 'address', 'isVerified']
       });
 
       if (!req.user) {

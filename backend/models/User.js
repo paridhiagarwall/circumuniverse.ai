@@ -10,6 +10,7 @@ const User = sequelize.define('User', {
   role: { type: DataTypes.TEXT, allowNull: false, defaultValue: 'user' },
   companyName: { type: DataTypes.TEXT },
   gstNumber: { type: DataTypes.TEXT },
+  address: { type: DataTypes.JSONB },
   isVerified: { type: DataTypes.BOOLEAN, defaultValue: false },
   createdAt: { type: DataTypes.DATE, defaultValue: DataTypes.NOW },
   updatedAt: { type: DataTypes.DATE, defaultValue: DataTypes.NOW }

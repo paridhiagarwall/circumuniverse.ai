@@ -1,11 +1,13 @@
-export default function Input({ label, type = 'text', value, onChange, placeholder, required = false, multiline = false }) {
+export default function Input({ label, type = 'text', value, onChange, placeholder, required = false, multiline = false, disabled = false }) {
   const baseStyle = {
     width: '100%',
     padding: '12px 16px',
     borderRadius: 'var(--radius-md)',
     border: '1px solid var(--border-color)',
     fontSize: '1rem',
-    backgroundColor: 'var(--surface-color)',
+    backgroundColor: disabled ? 'var(--border-subtle, #f3f4f6)' : 'var(--surface-color)',
+    color: disabled ? 'var(--text-muted)' : undefined,
+    cursor: disabled ? 'not-allowed' : undefined,
     outline: 'none',
     transition: 'border-color 0.2s',
   };
@@ -30,6 +32,7 @@ export default function Input({ label, type = 'text', value, onChange, placehold
           onChange={onChange}
           placeholder={placeholder}
           required={required}
+          disabled={disabled}
           rows={4}
           style={{ ...baseStyle, resize: 'vertical' }}
         />
@@ -40,6 +43,7 @@ export default function Input({ label, type = 'text', value, onChange, placehold
           onChange={onChange}
           placeholder={placeholder}
           required={required}
+          disabled={disabled}
           style={baseStyle}
         />
       )}

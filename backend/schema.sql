@@ -20,6 +20,8 @@ CREATE TABLE "User" (
   "role" TEXT NOT NULL DEFAULT 'user',
   "companyName" TEXT,
   "gstNumber" TEXT,
+  "address" JSONB,
+  "isVerified" BOOLEAN NOT NULL DEFAULT false,
   "createdAt" TIMESTAMP NOT NULL DEFAULT NOW(),
   "updatedAt" TIMESTAMP NOT NULL DEFAULT NOW()
 );
