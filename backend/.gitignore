@@ -3,3 +3,7 @@ node_modules
 .env
 
 /generated/prisma
+
+# Leftover from the pre-Sequelize SQLite/Prisma phase; the app now runs on Postgres
+*.sqlite
+dev.db
