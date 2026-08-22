@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useLang } from '../contexts/LangContext';
 import { useAuth } from '../contexts/AuthContext';
 import { apiFetch } from '../lib/api';
+import { isStrongPassword, PASSWORD_POLICY_MESSAGE } from '../lib/passwordRules';
 import { User, Lock, Bell, Globe, ChevronRight, Eye, EyeOff, CheckCircle2 } from 'lucide-react';
 import Input from '../components/ui/Input';
 import Button from '../components/ui/Button';
@@ -42,6 +43,20 @@ function RowItem({ icon: Icon, label, value, onClick, danger }) {
   );
 }
 
+function EyeToggle({ shown, onClick, label }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={label}
+      aria-pressed={shown}
+      style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '32px', height: '32px', color: 'var(--text-muted)', background: 'transparent' }}
+    >
+      {shown ? <EyeOff size={18} /> : <Eye size={18} />}
+    </button>
+  );
+}
+
 function Toggle({ checked, onChange }) {
   return (
     <div
@@ -67,7 +82,7 @@ export default function AccountSettings() {
   const navigate = useNavigate();
   
   const [activeSection, setActiveSection] = useState(null);
-  const [showPw, setShowPw] = useState(false);
+  const [showPw, setShowPw] = useState({ current: false, newPw: false, confirm: false });
   const [saved, setSaved] = useState(false);
 
   const [profile, setProfile] = useState({
@@ -124,8 +139,8 @@ export default function AccountSettings() {
       alert(lang === 'en' ? 'Passwords do not match' : 'पासवर्ड मेल नहीं खाते');
       return;
     }
-    if (passwords.newPw.length < 6) {
-      alert(lang === 'en' ? 'Password must be at least 6 characters' : 'पासवर्ड कम से कम 6 अक्षर का होना चाहिए');
+    if (!isStrongPassword(passwords.newPw)) {
+      alert(PASSWORD_POLICY_MESSAGE);
       return;
     }
     try {
@@ -177,14 +192,33 @@ export default function AccountSettings() {
           <h2>{lang === 'en' ? 'Change Password' : 'पासवर्ड बदलें'}</h2>
         </div>
         <form onSubmit={handleChangePw}>
-          <Input type={showPw ? 'text' : 'password'} label={lang === 'en' ? 'Current Password' : 'वर्तमान पासवर्ड'} value={passwords.current} onChange={e => setPasswords(p => ({...p, current: e.target.value}))} required />
-          <Input type={showPw ? 'text' : 'password'} label={lang === 'en' ? 'New Password' : 'नया पासवर्ड'} value={passwords.newPw} onChange={e => setPasswords(p => ({...p, newPw: e.target.value}))} required />
-          <Input type={showPw ? 'text' : 'password'} label={lang === 'en' ? 'Confirm New Password' : 'नया पासवर्ड दोहराएं'} value={passwords.confirm} onChange={e => setPasswords(p => ({...p, confirm: e.target.value}))} required />
-          <button type="button" onClick={() => setShowPw(v => !v)} style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.875rem', color: 'var(--text-muted)', marginBottom: '24px' }}>
-            {showPw ? <EyeOff size={16} /> : <Eye size={16} />}
-            {showPw ? (lang === 'en' ? 'Hide passwords' : 'पासवर्ड छुपाएं') : (lang === 'en' ? 'Show passwords' : 'पासवर्ड दिखाएं')}
-          </button>
-          <Button fullWidth size="lg" type="submit">{lang === 'en' ? 'Update Password' : 'पासवर्ड अपडेट करें'}</Button>
+          <Input
+            type={showPw.current ? 'text' : 'password'}
+            label={lang === 'en' ? 'Current Password' : 'वर्तमान पासवर्ड'}
+            value={passwords.current}
+            onChange={e => setPasswords(p => ({...p, current: e.target.value}))}
+            required
+            endAdornment={<EyeToggle shown={showPw.current} onClick={() => setShowPw(p => ({...p, current: !p.current}))} label={lang === 'en' ? 'Toggle current password visibility' : 'वर्तमान पासवर्ड दृश्यता टॉगल करें'} />}
+          />
+          <Input
+            type={showPw.newPw ? 'text' : 'password'}
+            label={lang === 'en' ? 'New Password' : 'नया पासवर्ड'}
+            value={passwords.newPw}
+            onChange={e => setPasswords(p => ({...p, newPw: e.target.value}))}
+            required
+            endAdornment={<EyeToggle shown={showPw.newPw} onClick={() => setShowPw(p => ({...p, newPw: !p.newPw}))} label={lang === 'en' ? 'Toggle new password visibility' : 'नया पासवर्ड दृश्यता टॉगल करें'} />}
+          />
+          <Input
+            type={showPw.confirm ? 'text' : 'password'}
+            label={lang === 'en' ? 'Confirm New Password' : 'नया पासवर्ड दोहराएं'}
+            value={passwords.confirm}
+            onChange={e => setPasswords(p => ({...p, confirm: e.target.value}))}
+            required
+            endAdornment={<EyeToggle shown={showPw.confirm} onClick={() => setShowPw(p => ({...p, confirm: !p.confirm}))} label={lang === 'en' ? 'Toggle confirm password visibility' : 'पुष्टि पासवर्ड दृश्यता टॉगल करें'} />}
+          />
+          <div style={{ marginTop: '8px' }}>
+            <Button fullWidth size="lg" type="submit">{lang === 'en' ? 'Update Password' : 'पासवर्ड अपडेट करें'}</Button>
+          </div>
         </form>
         <div style={{ textAlign: 'center', marginTop: '20px' }}>
           <button style={{ color: 'var(--primary-color)', fontWeight: '600', fontSize: '0.875rem' }}>
