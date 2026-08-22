@@ -22,22 +22,36 @@ export default function Home() {
 
   useEffect(() => {
     async function loadData() {
-      try {
-        const [catsData, prodsData, popularData] = await Promise.all([
-          apiFetch('/categories'),
-          apiFetch('/products'),
-          apiFetch('/products/popular')
-        ]);
-        setCategories(catsData);
-        setProducts(prodsData.products || []);
-        // Backend computes this (COUNT DISTINCT userId across eligible orders,
-        // system-wide) — never derived from the products list on the client.
-        setPopularProduct(popularData.product || null);
-      } catch (error) {
-        console.error('Failed to load home data:', error);
-      } finally {
-        setLoading(false);
+      // allSettled, not all: these are three independent data sources. A failure
+      // in one (e.g. /products/popular erroring) must not prevent the other two
+      // from rendering — each section degrades to its own empty state on its own.
+      const [catsResult, prodsResult, popularResult] = await Promise.allSettled([
+        apiFetch('/categories'),
+        apiFetch('/products'),
+        apiFetch('/products/popular')
+      ]);
+
+      if (catsResult.status === 'fulfilled') {
+        setCategories(catsResult.value);
+      } else {
+        console.error('Failed to load categories:', catsResult.reason);
       }
+
+      if (prodsResult.status === 'fulfilled') {
+        setProducts(prodsResult.value.products || []);
+      } else {
+        console.error('Failed to load products:', prodsResult.reason);
+      }
+
+      // Backend computes this (COUNT DISTINCT userId across eligible orders,
+      // system-wide) — never derived from the products list on the client.
+      if (popularResult.status === 'fulfilled') {
+        setPopularProduct(popularResult.value.product || null);
+      } else {
+        console.error('Failed to load popular product:', popularResult.reason);
+      }
+
+      setLoading(false);
     }
     loadData();
   }, []);

@@ -28,7 +28,9 @@ test.describe('Navigation and Localization', () => {
   test('Home page loads and categories are visible (SNE-TC-0161, SNE-TC-0162)', async ({ page }) => {
     // Check for standard home elements
     await expect(page.getByRole('heading', { name: /categories/i })).toBeVisible();
-    await expect(page.getByText(/popular/i)).toBeVisible(); // Changed to match "Popular Products"
+    // Popular Product only renders when the system has real eligible order history
+    // (see getPopularProduct) — an environment with zero orders legitimately shows
+    // no Popular Product section at all, so this must not be asserted unconditionally.
 
     // Click on a category and verify navigation (SNE-TC-0212)
     // We assume there's a link or button for 'Agriculture' or similar in demo data. Let's just click the first category card.
@@ -85,5 +87,19 @@ test.describe('Navigation and Localization', () => {
     await expect(page.getByText(/page not found/i)).toBeVisible();
     await page.getByRole('button', { name: /go to home/i }).click();
     await expect(page).toHaveURL('http://localhost:5173/');
+  });
+
+  test('A failing Popular Product API does not prevent Categories/Products from rendering (resilience regression)', async ({ page }) => {
+    // Force /api/products/popular to fail while categories/products succeed normally —
+    // Home.jsx must use Promise.allSettled, not Promise.all, so one unrelated failure
+    // can't take down the other two independent data sources.
+    await page.route('**/api/products/popular', route => route.fulfill({ status: 500, body: JSON.stringify({ message: 'Server Error' }) }));
+
+    await page.goto('/');
+
+    // Categories (an entirely unrelated data source) must still render.
+    await expect(page.getByRole('heading', { name: /categories/i })).toBeVisible();
+    // Popular Product must gracefully show nothing rather than crash the page.
+    await expect(page.getByText(/popular product/i)).toHaveCount(0);
   });
 });
