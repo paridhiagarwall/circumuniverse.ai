@@ -11,11 +11,11 @@ import { protect, admin } from '../middleware/authMiddleware.js';
 const router = express.Router();
 
 router.route('/')
-  .get(getProducts)
+  .get(protect, getProducts)
   .post(protect, admin, createProduct);
 
 router.route('/:id')
-  .get(getProductById)
+  .get(protect, getProductById)
   .put(protect, admin, updateProduct)
   .delete(protect, admin, deleteProduct);
 

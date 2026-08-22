@@ -6,6 +6,15 @@ const MONTH_LABELS_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug',
 
 const isValidQty = (qty) => Number.isInteger(qty) && qty > 0 && qty <= 100000;
 
+// Custom/requirement items are created with price: null (see addOrderItems) because
+// there's no confirmed price until a vendor/admin quotes them. Surface that as an
+// explicit count on every order response so the frontend never has to infer it.
+const attachQuotationInfo = (orderInstance) => {
+  const json = orderInstance.toJSON ? orderInstance.toJSON() : orderInstance;
+  const pendingQuotationItemsCount = (json.items || []).filter(i => i.price === null).length;
+  return { ...json, pendingQuotationItemsCount, hasPendingQuotationItems: pendingQuotationItemsCount > 0 };
+};
+
 // @desc    Create new order
 // @route   POST /api/orders
 // @access  Private
@@ -28,7 +37,7 @@ export const addOrderItems = async (req, res) => {
         ]
       });
       if (existingOrder) {
-        return res.status(200).json(existingOrder);
+        return res.status(200).json(attachQuotationInfo(existingOrder));
       }
     }
 
@@ -79,12 +88,26 @@ export const addOrderItems = async (req, res) => {
 
     const calculatedGst = (applyGst && gstNumber) ? calculatedTotal * 0.18 : 0;
     const finalTotal = calculatedTotal + calculatedGst;
-    
+
+    // An order with no priced items yet (pure custom/requirement items) has nothing
+    // confirmed to pay — it must not be represented as a ₹0 "Payment Due" order, and
+    // payment cannot be initiated until a vendor/admin provides a quotation. Orders
+    // that mix priced + custom items still bill normally for the priced portion;
+    // calculatedTotal above already excludes unpriced custom items from the amount.
+    const hasUnpricedItems = validatedItems.some(item => item.price === null);
+    const isPendingQuotation = calculatedTotal === 0 && hasUnpricedItems;
+
     let calculatedAdvance = 0;
     let paymentStatus = 'Payment Due';
     let paymentStatusHi = 'भुगतान बाकी';
-    
-    if (paymentMethod === 'pay_now') {
+
+    if (isPendingQuotation) {
+      if (paymentMethod === 'pay_now' || paymentMethod === 'advance') {
+        return res.status(400).json({ message: 'Payment cannot be initiated until pricing is confirmed. This order is pending quotation.' });
+      }
+      paymentStatus = 'Pending Quotation';
+      paymentStatusHi = 'कोटेशन लंबित';
+    } else if (paymentMethod === 'pay_now') {
       calculatedAdvance = finalTotal;
       paymentStatus = 'Paid';
       paymentStatusHi = 'भुगतान हो गया';
@@ -145,7 +168,7 @@ export const addOrderItems = async (req, res) => {
       ]
     });
 
-    res.status(201).json(createdOrder);
+    res.status(201).json(attachQuotationInfo(createdOrder));
   } catch (error) {
     if (transaction) await transaction.rollback();
     console.error('Error creating order:', error);
@@ -169,8 +192,8 @@ export const getOrders = async (req, res) => {
       ],
       order: [['createdAt', 'DESC']]
     });
-    
-    res.json(orders);
+
+    res.json(orders.map(attachQuotationInfo));
   } catch (error) {
     res.status(500).json({ message: 'Server Error' });
   }
@@ -193,7 +216,7 @@ export const getOrderById = async (req, res) => {
       if (req.user.role !== 'admin' && order.userId !== req.user.id) {
         return res.status(403).json({ message: 'Not authorized to view this order' });
       }
-      res.json(order);
+      res.json(attachQuotationInfo(order));
     } else {
       res.status(404).json({ message: 'Order not found' });
     }
@@ -208,15 +231,39 @@ export const getOrderById = async (req, res) => {
 export const updateOrder = async (req, res) => {
   try {
     const { status, statusHi, paymentStatus } = req.body;
-    
+
     const order = await Order.findByPk(req.params.id);
-    if(order) {
+    if (order) {
+      const statusChanged = status && status !== order.status;
+
       await order.update({
         status: status || order.status,
         statusHi: statusHi || order.statusHi,
         paymentStatus: paymentStatus || order.paymentStatus
       });
-      res.json(order);
+
+      // Keep the customer-facing Timeline in sync with the status the admin just set —
+      // without this, an order could show status: 'Delivered' while its own progress
+      // timeline still says the second step never happened.
+      if (statusChanged) {
+        await Timeline.create({
+          status: status.toLowerCase(),
+          label: status,
+          labelHi: statusHi || status,
+          done: true,
+          date: new Date().toISOString(),
+          orderId: order.id
+        });
+      }
+
+      const updatedOrder = await Order.findByPk(order.id, {
+        include: [
+          { model: OrderItem, as: 'items' },
+          { model: Timeline, as: 'timeline' }
+        ]
+      });
+
+      res.json(attachQuotationInfo(updatedOrder));
     } else {
       res.status(404).json({ message: 'Order not found' });
     }

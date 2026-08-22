@@ -2,7 +2,7 @@ import { Category, Subcategory } from '../models/index.js';
 
 // @desc    Fetch all categories with subcategories
 // @route   GET /api/categories
-// @access  Public
+// @access  Private (any authenticated user)
 export const getCategories = async (req, res) => {
   try {
     const categories = await Category.findAll({
@@ -18,7 +18,7 @@ export const getCategories = async (req, res) => {
 
 // @desc    Fetch single category
 // @route   GET /api/categories/:id
-// @access  Public
+// @access  Private (any authenticated user)
 export const getCategoryById = async (req, res) => {
   try {
     const category = await Category.findByPk(req.params.id, {

@@ -85,9 +85,13 @@ test.describe('Multi-User Data Isolation (SNE-TC-0721 to SNE-TC-0733)', () => {
     const tokenA = await page.evaluate(() => localStorage.getItem('sne_token'));
     const headersA = { Authorization: `Bearer ${tokenA}` };
 
+    // Note: items here are custom/unpriced, so paymentMethod must NOT be pay_now/advance —
+    // the backend now rejects initiating payment before a quotation prices the order
+    // (see orderController.js addOrderItems). This test only needs a real order to exist
+    // to check cross-user access, so a pending-quotation order works fine for that.
     const orderRes = await page.request.post('/api/orders', {
       headers: headersA,
-      data: { orderType: 'now', paymentMethod: 'pay_now', items: [{ type: 'custom', nameEn: 'A Private Item', qty: 1 }] }
+      data: { orderType: 'now', items: [{ type: 'custom', nameEn: 'A Private Item', qty: 1 }] }
     });
     const order = await orderRes.json();
 

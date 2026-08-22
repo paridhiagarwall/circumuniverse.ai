@@ -79,9 +79,11 @@ test.describe('Orders Flow', () => {
     const token = await page.evaluate(() => localStorage.getItem('sne_token'));
     const headers = { Authorization: `Bearer ${token}` };
     const idempotencyKey = `test-key-${Date.now()}`;
+    // Items are custom/unpriced, so paymentMethod must not be pay_now/advance — the
+    // backend rejects initiating payment before a quotation prices the order. This
+    // test only cares about idempotency behavior, which is orthogonal to that rule.
     const orderBody = {
       orderType: 'now',
-      paymentMethod: 'pay_now',
       idempotencyKey,
       items: [{ type: 'custom', nameEn: 'Idempotency Test Item', qty: 1 }]
     };
@@ -138,5 +140,99 @@ test.describe('Orders Flow', () => {
         await expect(page).toHaveURL(/.*\/orders/);
       }
     }
+  });
+
+  test('Order made entirely of custom/unpriced items cannot take payment and is marked Pending Quotation (Q1 regression)', async ({ page }) => {
+    const token = await page.evaluate(() => localStorage.getItem('sne_token'));
+    const headers = { Authorization: `Bearer ${token}` };
+
+    // pay_now/advance must be rejected while nothing is priced yet.
+    const rejected = await page.request.post('/api/orders', {
+      headers,
+      data: { orderType: 'now', paymentMethod: 'pay_now', items: [{ type: 'custom', nameEn: 'Unpriced Item', qty: 1 }] }
+    });
+    expect(rejected.status()).toBe(400);
+
+    // Omitting a payment method succeeds, but must not look like a settled ₹0 order.
+    const created = await page.request.post('/api/orders', {
+      headers,
+      data: { orderType: 'now', items: [{ type: 'custom', nameEn: 'Unpriced Item', qty: 1 }] }
+    });
+    expect(created.status()).toBe(201);
+    const order = await created.json();
+    expect(order.paymentStatus).toBe('Pending Quotation');
+    expect(order.total).toBe(0);
+    expect(order.hasPendingQuotationItems).toBe(true);
+  });
+
+  test('Mixed order bills only the priced items and flags the rest as pending quotation (Q1 regression)', async ({ page }) => {
+    const token = await page.evaluate(() => localStorage.getItem('sne_token'));
+    const headers = { Authorization: `Bearer ${token}` };
+
+    const products = await (await page.request.get('/api/products', { headers })).json();
+    const product = products.products[0];
+
+    const res = await page.request.post('/api/orders', {
+      headers,
+      data: {
+        orderType: 'now',
+        paymentMethod: 'pay_now',
+        items: [
+          { type: 'product', productId: product.id, qty: 1 },
+          { type: 'custom', nameEn: 'Unpriced Add-on', qty: 1 }
+        ]
+      }
+    });
+    expect(res.status()).toBe(201);
+    const order = await res.json();
+
+    // Priced item still bills and pays normally — a custom item mixed in must not zero out the order.
+    expect(order.total).toBe(product.price);
+    expect(order.paymentStatus).toBe('Paid');
+    expect(order.hasPendingQuotationItems).toBe(true);
+    expect(order.pendingQuotationItemsCount).toBe(1);
+  });
+
+  test('Idempotency key collision across two different users creates two separate orders (bug fix regression)', async ({ page, browser }) => {
+    const tokenA = await page.evaluate(() => localStorage.getItem('sne_token'));
+    const products = await (await page.request.get('/api/products', { headers: { Authorization: `Bearer ${tokenA}` } })).json();
+    const product = products.products[0];
+    const sharedKey = `collision-${Date.now()}`;
+
+    const orderA = await page.request.post('/api/orders', {
+      headers: { Authorization: `Bearer ${tokenA}` },
+      data: { orderType: 'now', idempotencyKey: sharedKey, items: [{ type: 'product', productId: product.id, qty: 1 }] }
+    });
+    expect(orderA.status()).toBe(201);
+
+    // A second, independent user account reusing the exact same client-generated key
+    // must not 500 — idempotency is scoped per-user, not global.
+    const context2 = await browser.newContext();
+    const page2 = await context2.newPage();
+    const email2 = `collision_${Date.now()}@example.com`;
+    const phone2 = Math.floor(1000000000 + Math.random() * 9000000000).toString();
+    await page2.goto('/auth');
+    await page2.getByRole('main').getByRole('button', { name: /^Register$/i }).click();
+    await page2.getByLabel(/full name/i).fill('Collision User');
+    await page2.getByLabel('Email').fill(email2);
+    await page2.getByLabel(/mobile number/i).fill(phone2);
+    await page2.getByLabel(/^password$/i).fill(testPassword);
+    await page2.getByLabel(/confirm password/i).fill(testPassword);
+    await page2.getByRole('main').getByRole('button', { name: /^Register$/i }).click();
+    await page2.getByLabel(/verification code/i).fill('0000');
+    await page2.getByRole('button', { name: /verify email/i }).click();
+    const tokenB = await page2.evaluate(() => localStorage.getItem('sne_token'));
+
+    const orderB = await page2.request.post('/api/orders', {
+      headers: { Authorization: `Bearer ${tokenB}` },
+      data: { orderType: 'now', idempotencyKey: sharedKey, items: [{ type: 'product', productId: product.id, qty: 1 }] }
+    });
+    expect(orderB.status()).toBe(201);
+
+    const bodyA = await orderA.json();
+    const bodyB = await orderB.json();
+    expect(bodyA.id).not.toBe(bodyB.id);
+
+    await context2.close();
   });
 });

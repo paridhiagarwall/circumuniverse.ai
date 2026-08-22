@@ -21,6 +21,8 @@ CREATE TABLE "User" (
   "gstNumber" TEXT,
   "address" JSONB,
   "isVerified" BOOLEAN NOT NULL DEFAULT false,
+  -- Bumped on password change/reset to invalidate any JWTs issued before that point.
+  "tokenVersion" INTEGER NOT NULL DEFAULT 0,
   "createdAt" TIMESTAMP NOT NULL DEFAULT NOW(),
   "updatedAt" TIMESTAMP NOT NULL DEFAULT NOW()
 );
@@ -86,8 +88,13 @@ CREATE TABLE "Order" (
   "paymentMethod" TEXT NOT NULL DEFAULT 'Bank Transfer',
   "gstNumber" TEXT,
   "deliveryDate" TEXT,
+  "shippingAddress" JSONB,
+  "idempotencyKey" TEXT,
   "createdAt" TIMESTAMP NOT NULL DEFAULT NOW(),
-  "updatedAt" TIMESTAMP NOT NULL DEFAULT NOW()
+  "updatedAt" TIMESTAMP NOT NULL DEFAULT NOW(),
+  -- Idempotency is per-user, not global: two different users independently generating
+  -- the same key must not collide (a bare UNIQUE("idempotencyKey") did exactly that).
+  UNIQUE ("userId", "idempotencyKey")
 );
 
 CREATE TABLE "OrderItem" (

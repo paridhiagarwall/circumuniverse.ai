@@ -82,7 +82,9 @@ export default function MyOrders() {
                     <div>
                       <h3 className="text-lg font-bold text-slate-900 mb-1">{order.id}</h3>
                       <p className="text-sm font-semibold text-slate-500 mb-2">
-                        {order.items.length} {lang === 'en' ? 'item(s)' : 'आइटम'} &bull; ₹{order.total.toLocaleString('en-IN')}
+                        {order.items.length} {lang === 'en' ? 'item(s)' : 'आइटम'} &bull; {order.paymentStatus === 'Pending Quotation'
+                          ? (lang === 'en' ? 'Pricing pending' : 'कीमत लंबित')
+                          : `₹${order.total.toLocaleString('en-IN')}`}
                       </p>
                       <div className="flex gap-2 items-center flex-wrap">
                         <span className={`text-[11px] font-bold px-2 py-0.5 rounded uppercase tracking-wider ${cfg.bg} ${cfg.text}`}>
@@ -92,6 +94,16 @@ export default function MyOrders() {
                           {order.orderType === 'now' ? '⚡' : '🕐'}
                           {lang === 'en' ? (order.orderType === 'now' ? ' Immediate' : ' Scheduled') : (order.orderType === 'now' ? ' तत्काल' : ' शेड्यूल्ड')}
                         </span>
+                        {order.paymentStatus === 'Pending Quotation' && (
+                          <span className="text-[11px] font-bold px-2 py-0.5 rounded uppercase tracking-wider bg-amber-50 text-amber-700">
+                            🟠 {lang === 'en' ? 'Pending Quotation' : 'कोटेशन लंबित'}
+                          </span>
+                        )}
+                        {order.paymentStatus !== 'Pending Quotation' && order.hasPendingQuotationItems && (
+                          <span className="text-[11px] font-bold px-2 py-0.5 rounded uppercase tracking-wider bg-amber-50 text-amber-700">
+                            🟠 {order.pendingQuotationItemsCount} {lang === 'en' ? 'pending quote' : 'कोटेशन लंबित'}
+                          </span>
+                        )}
                       </div>
                     </div>
                   </div>

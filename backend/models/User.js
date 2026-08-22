@@ -12,6 +12,7 @@ const User = sequelize.define('User', {
   gstNumber: { type: DataTypes.TEXT },
   address: { type: DataTypes.JSONB },
   isVerified: { type: DataTypes.BOOLEAN, defaultValue: false },
+  tokenVersion: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },
   createdAt: { type: DataTypes.DATE, defaultValue: DataTypes.NOW },
   updatedAt: { type: DataTypes.DATE, defaultValue: DataTypes.NOW }
 });

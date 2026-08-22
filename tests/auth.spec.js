@@ -106,4 +106,59 @@ test.describe('Authentication Flow', () => {
     await page.waitForTimeout(2000);
     await expect(page).toHaveURL(/.*\/auth.*/);
   });
+
+  test('Login is case-insensitive on email, and stored email is normalized to lowercase (bug fix regression)', async ({ page }) => {
+    const mixedCaseEmail = testEmail.toUpperCase();
+
+    const reg = await page.request.post('/api/auth/register', {
+      data: { name: 'Case User', email: mixedCaseEmail, phone: testPhone, password: testPassword }
+    });
+    expect(reg.status()).toBe(201);
+    const regBody = await reg.json();
+    // Stored/returned email must be lowercase regardless of how it was submitted.
+    expect(regBody.email).toBe(testEmail.toLowerCase());
+
+    // Logging in with a THIRD, different casing must still succeed.
+    const login = await page.request.post('/api/auth/login', {
+      data: { email: `${testEmail.slice(0, 4).toUpperCase()}${testEmail.slice(4)}`, password: testPassword }
+    });
+    expect(login.status()).toBe(200);
+  });
+
+  test('Changing password invalidates previously issued JWTs (Q3 regression)', async ({ page }) => {
+    const reg = await page.request.post('/api/auth/register', {
+      data: { name: 'Token Version User', email: testEmail, phone: testPhone, password: testPassword }
+    });
+    const { token: oldToken } = await reg.json();
+
+    // Old token works before the password change.
+    const meBefore = await page.request.get('/api/auth/me', { headers: { Authorization: `Bearer ${oldToken}` } });
+    expect(meBefore.status()).toBe(200);
+
+    const changeRes = await page.request.put('/api/auth/change-password', {
+      headers: { Authorization: `Bearer ${oldToken}` },
+      data: { currentPassword: testPassword, newPassword: 'BrandNewPass456' }
+    });
+    expect(changeRes.status()).toBe(200);
+
+    // The very token used to change the password must now be rejected.
+    const meAfter = await page.request.get('/api/auth/me', { headers: { Authorization: `Bearer ${oldToken}` } });
+    expect(meAfter.status()).toBe(401);
+
+    // A fresh login with the new password must issue a working token.
+    const login = await page.request.post('/api/auth/login', {
+      data: { email: testEmail, password: 'BrandNewPass456' }
+    });
+    expect(login.status()).toBe(200);
+    const { token: newToken } = await login.json();
+    const meNew = await page.request.get('/api/auth/me', { headers: { Authorization: `Bearer ${newToken}` } });
+    expect(meNew.status()).toBe(200);
+  });
+
+  test('Registration rejects an invalid mobile number at the API layer (bug fix regression)', async ({ page }) => {
+    const tooShort = await page.request.post('/api/auth/register', {
+      data: { name: 'Bad Phone User', email: testEmail, phone: '12345', password: testPassword }
+    });
+    expect(tooShort.status()).toBe(400);
+  });
 });

@@ -3,7 +3,7 @@ import { Product, ProductSpec } from '../models/index.js';
 
 // @desc    Fetch all products with pagination, search, and filtering
 // @route   GET /api/products
-// @access  Public
+// @access  Private (any authenticated user)
 export const getProducts = async (req, res) => {
   try {
     const pageSize = Number(req.query.pageSize) || 10;
@@ -52,7 +52,7 @@ export const getProducts = async (req, res) => {
 
 // @desc    Fetch single product
 // @route   GET /api/products/:id
-// @access  Public
+// @access  Private (any authenticated user)
 export const getProductById = async (req, res) => {
   try {
     const product = await Product.findByPk(req.params.id, {

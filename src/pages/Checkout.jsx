@@ -8,7 +8,7 @@ import { Button } from '../components/ui/Button';
 import { Country, State, City } from 'country-state-city';
 import { GST_RATE } from '../data/demo';
 import {
-  CheckCircle2, AlertCircle, Zap, Banknote, Landmark,
+  CheckCircle2, AlertCircle, Zap, Banknote, Landmark, HelpCircle,
   ChevronLeft, ChevronRight, ArrowLeft
 } from 'lucide-react';
 
@@ -225,6 +225,15 @@ export default function Checkout() {
   const activeCart = orderType === 'now' ? nowCart : laterCart;
   const subtotal   = getEstimatedTotal(orderType);
 
+  // Custom/requirement items carry no price until a vendor/admin quotes them, so
+  // getEstimatedTotal() (price * qty) already excludes them. subtotal === 0 here
+  // means every item in the cart is still awaiting a quotation — there is nothing
+  // confirmed to charge, so no payment method should be offered yet (mirrors the
+  // backend's isPendingQuotation check in addOrderItems). A mix of priced + custom
+  // items keeps the normal payment flow for the priced portion.
+  const pendingQuotationCount = activeCart.filter(item => !item.price).length;
+  const isPendingQuotationOnly = subtotal === 0;
+
   // All countries with flag + dial code
   const allCountries = Country.getAllCountries();
 
@@ -321,14 +330,22 @@ export default function Checkout() {
     setErrorMsg('');
 
     try {
-      // Map frontend cart items to API shape
-      const payloadItems = activeCart.map(item => ({
-        productId: item.type === 'catalog' ? item.id : undefined,
-        type: item.type === 'catalog' ? 'product' : 'custom',
-        qty: item.qty,
-        nameEn: item.nameEn,
-        nameHi: item.nameHi,
-      }));
+      // Map frontend cart items to API shape. Cart items have two possible shapes here:
+      // freshly-added local items carry type:'catalog' with the product id on `id`
+      // (CartContext's offline/pre-reload state), while items loaded from the
+      // persisted API cart carry the backend's own type:'product' with the product id
+      // on `productId`. Both represent a real catalog product and must be priced —
+      // only true custom/requirement items (type:'custom') have no product/price.
+      const payloadItems = activeCart.map(item => {
+        const isCatalogProduct = item.type === 'catalog' || item.type === 'product';
+        return {
+          productId: isCatalogProduct ? (item.productId || item.id) : undefined,
+          type: isCatalogProduct ? 'product' : 'custom',
+          qty: item.qty,
+          nameEn: item.nameEn,
+          nameHi: item.nameHi,
+        };
+      });
 
       const res = await apiFetch('/orders', {
         method: 'POST',
@@ -348,7 +365,9 @@ export default function Checkout() {
           },
           applyGst: formData.applyGst,
           gstNumber: formData.applyGst ? formData.gstNumber : null,
-          paymentMethod: formData.paymentMethod
+          // Nothing is priced yet on a pending-quotation order — don't send a payment
+          // method the backend would otherwise have to reject.
+          paymentMethod: isPendingQuotationOnly ? null : formData.paymentMethod
         })
       });
 
@@ -463,22 +482,44 @@ export default function Checkout() {
         {/* Payment Card Summary */}
         <div className="bg-white border border-slate-200 rounded-xl p-5 mb-8 shadow-sm">
           <div className="flex items-center gap-3 mb-4 pb-3 border-b border-slate-100">
-            {selectedPayment && (() => { const PIcon = selectedPayment.icon; return <div className="bg-[#EFF6FF] p-2 rounded-lg"><PIcon className="h-5 w-5 text-[#0B5ED7]" /></div>; })()}
+            {!isPendingQuotationOnly && selectedPayment && (() => { const PIcon = selectedPayment.icon; return <div className="bg-[#EFF6FF] p-2 rounded-lg"><PIcon className="h-5 w-5 text-[#0B5ED7]" /></div>; })()}
             <h3 className="m-0 text-slate-900 font-bold text-lg">{lang === 'en' ? 'Payment' : 'भुगतान'}</h3>
-            <Button variant="link" onClick={() => goToStep(1)} className="ml-auto text-sm font-bold text-[#0B5ED7] p-0 h-auto">✎ {lang === 'en' ? 'Change' : 'बदलें'}</Button>
+            {!isPendingQuotationOnly && (
+              <Button variant="link" onClick={() => goToStep(1)} className="ml-auto text-sm font-bold text-[#0B5ED7] p-0 h-auto">✎ {lang === 'en' ? 'Change' : 'बदलें'}</Button>
+            )}
           </div>
-          <div className="flex justify-between text-sm mb-2">
-            <span className="text-slate-500">{lang === 'en' ? 'Method' : 'विधि'}</span>
-            <span className="font-bold text-slate-900">{lang === 'en' ? selectedPayment?.labelEn : selectedPayment?.labelHi}</span>
-          </div>
-          <div className="flex justify-between font-black text-lg mt-3 border-t border-dashed border-slate-200 pt-3 text-slate-900">
-            <span>{lang === 'en' ? 'Pay Now' : 'अभी भुगतान'}</span>
-            <span>₹{payableNow.toLocaleString('en-IN')}</span>
-          </div>
-          {formData.paymentMethod === 'advance' && (
-            <div className="text-xs text-slate-500 mt-2 font-medium bg-slate-50 p-2 rounded-md">
-              {lang === 'en' ? `Remaining ₹${(total - advance).toLocaleString('en-IN')} on delivery` : `शेष ₹${(total - advance).toLocaleString('en-IN')} डिलीवरी पर`}
+          {isPendingQuotationOnly ? (
+            <div className="flex items-start gap-2 text-sm">
+              <span className="shrink-0">🟠</span>
+              <p className="m-0 text-amber-700 font-medium leading-relaxed">
+                {lang === 'en'
+                  ? "Pending Quotation — no payment needed now. We'll share pricing before anything is charged."
+                  : 'कोटेशन लंबित — अभी भुगतान की ज़रूरत नहीं। कुछ भी चार्ज होने से पहले हम कीमत भेजेंगे।'}
+              </p>
             </div>
+          ) : (
+            <>
+              <div className="flex justify-between text-sm mb-2">
+                <span className="text-slate-500">{lang === 'en' ? 'Method' : 'विधि'}</span>
+                <span className="font-bold text-slate-900">{lang === 'en' ? selectedPayment?.labelEn : selectedPayment?.labelHi}</span>
+              </div>
+              <div className="flex justify-between font-black text-lg mt-3 border-t border-dashed border-slate-200 pt-3 text-slate-900">
+                <span>{lang === 'en' ? 'Pay Now' : 'अभी भुगतान'}</span>
+                <span>₹{payableNow.toLocaleString('en-IN')}</span>
+              </div>
+              {formData.paymentMethod === 'advance' && (
+                <div className="text-xs text-slate-500 mt-2 font-medium bg-slate-50 p-2 rounded-md">
+                  {lang === 'en' ? `Remaining ₹${(total - advance).toLocaleString('en-IN')} on delivery` : `शेष ₹${(total - advance).toLocaleString('en-IN')} डिलीवरी पर`}
+                </div>
+              )}
+              {pendingQuotationCount > 0 && (
+                <div className="text-xs text-amber-700 mt-3 font-semibold bg-amber-50 p-2 rounded-md border border-amber-200">
+                  🟠 {lang === 'en'
+                    ? `${pendingQuotationCount} item(s) pending quotation — not included in this total yet.`
+                    : `${pendingQuotationCount} आइटम कोटेशन के लंबित — अभी इस कुल राशि में शामिल नहीं हैं।`}
+                </div>
+              )}
+            </>
           )}
         </div>
 
@@ -567,21 +608,49 @@ export default function Checkout() {
 
         {/* ── PAYMENT ──────────────────────────────────────────── */}
         <SectionTitle>💳 {lang === 'en' ? 'Select Payment Option' : 'भुगतान विकल्प चुनें'}</SectionTitle>
-        <div className="flex flex-col gap-3 mb-3">
-          {paymentOptions.map(opt => (
-            <PaymentCard key={opt.value} lang={lang} {...opt}
-              selected={formData.paymentMethod === opt.value}
-              onSelect={v => setFormData(p => ({ ...p, paymentMethod: v }))}
-            />
-          ))}
-        </div>
-        <div className="flex items-center gap-2 px-4 py-3 bg-[#F0FDF4] border border-[#BBF7D0] rounded-xl mb-2 text-sm shadow-sm">
-          <CheckCircle2 className="h-4 w-4 text-[#16A34A] shrink-0" />
-          <span className="text-[#15803D] font-bold">
-            {lang === 'en' ? `Selected: ${selectedPayment?.labelEn}` : `चुना गया: ${selectedPayment?.labelHi}`}
-            {' — '}{lang === 'en' ? 'Pay Now:' : 'अभी:'} ₹{payableNow.toLocaleString('en-IN')}
-          </span>
-        </div>
+        {isPendingQuotationOnly ? (
+          <div className="flex items-start gap-3 px-4 py-4 bg-amber-50 border border-amber-200 rounded-xl mb-3 shadow-sm">
+            <HelpCircle className="h-5 w-5 text-amber-600 shrink-0 mt-0.5" />
+            <div>
+              <p className="font-bold text-amber-800 text-sm mb-1">
+                🟠 {lang === 'en' ? 'Pending Quotation' : 'कोटेशन लंबित'}
+              </p>
+              <p className="text-amber-700 text-xs font-medium m-0 leading-relaxed">
+                {lang === 'en'
+                  ? "This requirement doesn't have a confirmed price yet, so no payment is needed now. Our team will review it and share a quotation — you'll be able to pay once it's ready."
+                  : 'इस ज़रूरत की कीमत अभी तय नहीं है, इसलिए अभी भुगतान की ज़रूरत नहीं है। हमारी टीम इसकी समीक्षा कर कोटेशन भेजेगी — कोटेशन मिलने के बाद आप भुगतान कर सकेंगे।'}
+              </p>
+            </div>
+          </div>
+        ) : (
+          <>
+            {pendingQuotationCount > 0 && (
+              <div className="flex items-center gap-2 px-4 py-3 bg-amber-50 border border-amber-200 rounded-xl mb-3 text-xs shadow-sm">
+                <HelpCircle className="h-4 w-4 text-amber-600 shrink-0" />
+                <span className="text-amber-700 font-semibold">
+                  {lang === 'en'
+                    ? `${pendingQuotationCount} item(s) still need a quotation — the amount below only covers priced items and your final total may increase.`
+                    : `${pendingQuotationCount} आइटम को अभी भी कोटेशन चाहिए — नीचे की राशि केवल कीमत वाले आइटम की है और अंतिम कुल राशि बढ़ सकती है।`}
+                </span>
+              </div>
+            )}
+            <div className="flex flex-col gap-3 mb-3">
+              {paymentOptions.map(opt => (
+                <PaymentCard key={opt.value} lang={lang} {...opt}
+                  selected={formData.paymentMethod === opt.value}
+                  onSelect={v => setFormData(p => ({ ...p, paymentMethod: v }))}
+                />
+              ))}
+            </div>
+            <div className="flex items-center gap-2 px-4 py-3 bg-[#F0FDF4] border border-[#BBF7D0] rounded-xl mb-2 text-sm shadow-sm">
+              <CheckCircle2 className="h-4 w-4 text-[#16A34A] shrink-0" />
+              <span className="text-[#15803D] font-bold">
+                {lang === 'en' ? `Selected: ${selectedPayment?.labelEn}` : `चुना गया: ${selectedPayment?.labelHi}`}
+                {' — '}{lang === 'en' ? 'Pay Now:' : 'अभी:'} ₹{payableNow.toLocaleString('en-IN')}
+              </span>
+            </div>
+          </>
+        )}
 
         {/* ── DELIVERY DETAILS ─────────────────────────────────── */}
         <SectionTitle>📍 {t('deliveryDetails')}</SectionTitle>

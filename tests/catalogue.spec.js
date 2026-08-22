@@ -26,6 +26,24 @@ test.describe('Product Catalogue', () => {
     await expect(page).toHaveURL(/.*\/catalogue/);
   });
 
+  test('Catalogue APIs reject unauthenticated requests (Q2 regression)', async ({ page }) => {
+    // A logged-out client (frontend hiding the catalogue behind a route is not enough —
+    // the API itself must refuse to serve it). Use a fresh, unauthenticated request
+    // context so no Authorization header is sent at all.
+    const anonContext = await page.context().browser().newContext();
+    const products = await anonContext.request.get('http://localhost:5173/api/products');
+    expect(products.status()).toBe(401);
+
+    const categories = await anonContext.request.get('http://localhost:5173/api/categories');
+    expect(categories.status()).toBe(401);
+    await anonContext.close();
+
+    // A logged-in client must still see the catalogue normally.
+    const token = await page.evaluate(() => localStorage.getItem('sne_token'));
+    const authedProducts = await page.request.get('/api/products', { headers: { Authorization: `Bearer ${token}` } });
+    expect(authedProducts.status()).toBe(200);
+  });
+
   test('View Catalogue and Product Lists (SNE-TC-0236, SNE-TC-0238)', async ({ page }) => {
     // Ensure search bar exists
     await expect(page.getByPlaceholder(/search/i)).toBeVisible();

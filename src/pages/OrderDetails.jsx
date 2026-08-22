@@ -139,26 +139,44 @@ export default function OrderDetails() {
       {/* Payment Summary */}
       <div className="bg-white border border-slate-200 rounded-xl p-5 mb-6 shadow-sm">
         <h3 className="text-lg font-bold text-slate-900 mb-4 pb-3 border-b border-slate-100">{lang === 'en' ? 'Payment Summary' : 'भुगतान सारांश'}</h3>
-        <div className="flex flex-col gap-2.5">
-          <div className="flex justify-between text-sm">
-            <span className="text-slate-500 font-medium">{lang === 'en' ? 'Order Total' : 'कुल राशि'}</span>
-            <span className="font-bold text-slate-900">₹{order.total.toLocaleString('en-IN')}</span>
+        {order.paymentStatus === 'Pending Quotation' ? (
+          <div className="flex items-start gap-2 bg-amber-50 border border-amber-200 rounded-lg p-3">
+            <span className="shrink-0">🟠</span>
+            <p className="m-0 text-sm font-semibold text-amber-700 leading-relaxed">
+              {lang === 'en'
+                ? "Pending Quotation — our team is preparing your pricing. No payment is due yet."
+                : 'कोटेशन लंबित — हमारी टीम कीमत तैयार कर रही है। अभी कोई भुगतान देय नहीं है।'}
+            </p>
           </div>
-          {order.advance > 0 && (
+        ) : (
+          <div className="flex flex-col gap-2.5">
             <div className="flex justify-between text-sm">
-              <span className="text-slate-500 font-medium">{t('advancePayment')}</span>
-              <span className="font-bold text-[#16A34A]">- ₹{order.advance.toLocaleString('en-IN')}</span>
+              <span className="text-slate-500 font-medium">{lang === 'en' ? 'Order Total' : 'कुल राशि'}</span>
+              <span className="font-bold text-slate-900">₹{order.total.toLocaleString('en-IN')}</span>
             </div>
-          )}
-          <div className="border-t border-dashed border-slate-200 pt-3 mt-1 flex justify-between items-center">
-            <span className="font-bold text-slate-900">{lang === 'en' ? 'Balance Due' : 'शेष राशि'}</span>
-            <span className="font-black text-xl text-[#083B8A]">₹{(order.total - order.advance).toLocaleString('en-IN')}</span>
+            {order.advance > 0 && (
+              <div className="flex justify-between text-sm">
+                <span className="text-slate-500 font-medium">{t('advancePayment')}</span>
+                <span className="font-bold text-[#16A34A]">- ₹{order.advance.toLocaleString('en-IN')}</span>
+              </div>
+            )}
+            <div className="border-t border-dashed border-slate-200 pt-3 mt-1 flex justify-between items-center">
+              <span className="font-bold text-slate-900">{lang === 'en' ? 'Balance Due' : 'शेष राशि'}</span>
+              <span className="font-black text-xl text-[#083B8A]">₹{(order.total - order.advance).toLocaleString('en-IN')}</span>
+            </div>
+            <div className="flex justify-between items-center mt-2">
+              <span className="text-xs font-semibold text-slate-500">{lang === 'en' ? 'Payment Method' : 'भुगतान विधि'}</span>
+              <span className="text-xs font-bold text-slate-700 bg-slate-50 px-2 py-1 rounded">{order.paymentMethod}</span>
+            </div>
+            {order.hasPendingQuotationItems && (
+              <div className="text-xs text-amber-700 font-semibold bg-amber-50 p-2 rounded-md border border-amber-200 mt-1">
+                🟠 {lang === 'en'
+                  ? `${order.pendingQuotationItemsCount} item(s) pending quotation — not yet included in this total.`
+                  : `${order.pendingQuotationItemsCount} आइटम कोटेशन के लंबित — अभी इस कुल राशि में शामिल नहीं हैं।`}
+              </div>
+            )}
           </div>
-          <div className="flex justify-between items-center mt-2">
-            <span className="text-xs font-semibold text-slate-500">{lang === 'en' ? 'Payment Method' : 'भुगतान विधि'}</span>
-            <span className="text-xs font-bold text-slate-700 bg-slate-50 px-2 py-1 rounded">{order.paymentMethod}</span>
-          </div>
-        </div>
+        )}
       </div>
 
       <div className="flex flex-col md:flex-row gap-3">

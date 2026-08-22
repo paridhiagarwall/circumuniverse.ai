@@ -13,11 +13,17 @@ export const protect = async (req, res, next) => {
       const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
       req.user = await User.findByPk(decoded.id, {
-        attributes: ['id', 'name', 'phone', 'email', 'role', 'companyName', 'gstNumber', 'address', 'isVerified']
+        attributes: ['id', 'name', 'phone', 'email', 'role', 'companyName', 'gstNumber', 'address', 'isVerified', 'tokenVersion']
       });
 
       if (!req.user) {
         return res.status(401).json({ message: 'Not authorized, user not found' });
+      }
+
+      // Tokens embed the tokenVersion active at issue time; a password change/reset
+      // bumps the stored version, which immediately invalidates every older token.
+      if ((decoded.tokenVersion ?? 0) !== req.user.tokenVersion) {
+        return res.status(401).json({ message: 'Session expired. Please log in again.' });
       }
 
       next();

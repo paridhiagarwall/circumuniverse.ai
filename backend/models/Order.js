@@ -16,9 +16,15 @@ const Order = sequelize.define('Order', {
   gstNumber: { type: DataTypes.TEXT },
   deliveryDate: { type: DataTypes.TEXT },
   shippingAddress: { type: DataTypes.JSONB },
-  idempotencyKey: { type: DataTypes.TEXT, unique: true },
+  idempotencyKey: { type: DataTypes.TEXT },
   createdAt: { type: DataTypes.DATE, defaultValue: DataTypes.NOW },
   updatedAt: { type: DataTypes.DATE, defaultValue: DataTypes.NOW }
+}, {
+  indexes: [
+    // Idempotency keys only need to be unique per-user, not globally — two different
+    // users independently generating the same key must not collide (see backend fix notes).
+    { unique: true, fields: ['userId', 'idempotencyKey'], name: 'order_user_idempotency_key_unique' }
+  ]
 });
 
 export default Order;

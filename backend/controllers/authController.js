@@ -1,10 +1,20 @@
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
+import { Op } from 'sequelize';
 import { User } from '../models/index.js';
 
-// Generate JWT
-const generateToken = (id) => {
-  return jwt.sign({ id }, process.env.JWT_SECRET, {
+const PHONE_REGEX_DIGITS_MIN = 10;
+const PHONE_REGEX_DIGITS_MAX = 15;
+
+// Mirrors the length rule already enforced client-side in Auth.jsx, so the API
+// independently rejects what the UI already blocks (defense in depth).
+const isValidPhone = (digitsOnly) =>
+  digitsOnly.length >= PHONE_REGEX_DIGITS_MIN && digitsOnly.length <= PHONE_REGEX_DIGITS_MAX;
+
+// Generate JWT. tokenVersion is embedded so existing tokens can be invalidated
+// server-side (see protect()) without needing a token blacklist.
+const generateToken = (id, tokenVersion) => {
+  return jwt.sign({ id, tokenVersion }, process.env.JWT_SECRET, {
     expiresIn: '30d',
   });
 };
@@ -25,15 +35,21 @@ export const registerUser = async (req, res) => {
     }
 
     const cleanEmail = email.trim().toLowerCase();
+    const cleanPhone = phone.trim().replace(/\D/g, '');
 
-    // Check email uniqueness
-    const emailExists = await User.findOne({ where: { email: cleanEmail } });
+    if (!isValidPhone(cleanPhone)) {
+      return res.status(400).json({ message: 'Please enter a valid mobile number.' });
+    }
+
+    // Check email uniqueness (case-insensitive: emails are stored lowercase, but this
+    // guards against any legacy/non-normalized rows too)
+    const emailExists = await User.findOne({ where: { email: { [Op.iLike]: cleanEmail } } });
     if (emailExists) {
       return res.status(400).json({ message: 'An account with this email already exists.' });
     }
 
     // Check phone uniqueness
-    const phoneExists = await User.findOne({ where: { phone: phone.trim() } });
+    const phoneExists = await User.findOne({ where: { phone: cleanPhone } });
     if (phoneExists) {
       return res.status(400).json({ message: 'An account with this mobile number already exists.' });
     }
@@ -43,7 +59,7 @@ export const registerUser = async (req, res) => {
 
     const user = await User.create({
       name: name.trim(),
-      phone: phone.trim(),
+      phone: cleanPhone,
       email: cleanEmail,
       password: hashedPassword,
       companyName,
@@ -59,7 +75,7 @@ export const registerUser = async (req, res) => {
         phone: user.phone,
         role: user.role,
         isVerified: user.isVerified,
-        token: generateToken(user.id),
+        token: generateToken(user.id, user.tokenVersion),
       });
     } else {
       res.status(400).json({ message: 'Invalid user data' });
@@ -112,7 +128,7 @@ export const loginUser = async (req, res) => {
 
     const cleanEmail = email.trim().toLowerCase();
 
-    const user = await User.findOne({ where: { email: cleanEmail } });
+    const user = await User.findOne({ where: { email: { [Op.iLike]: cleanEmail } } });
 
     if (user && (await bcrypt.compare(password, user.password))) {
       res.json({
@@ -122,7 +138,7 @@ export const loginUser = async (req, res) => {
         phone: user.phone,
         role: user.role,
         isVerified: user.isVerified,
-        token: generateToken(user.id),
+        token: generateToken(user.id, user.tokenVersion),
       });
     } else {
       // Security: Don't leak if email exists
@@ -141,8 +157,8 @@ export const forgotPassword = async (req, res) => {
   try {
     const { email } = req.body;
     const cleanEmail = email.trim().toLowerCase();
-    
-    const user = await User.findOne({ where: { email: cleanEmail } });
+
+    const user = await User.findOne({ where: { email: { [Op.iLike]: cleanEmail } } });
     if (!user) {
       // Same message to not leak emails
       return res.status(200).json({ message: 'If the account exists, an OTP has been sent.' });
@@ -167,15 +183,17 @@ export const resetPassword = async (req, res) => {
       return res.status(400).json({ message: 'Invalid verification code.' });
     }
 
-    const user = await User.findOne({ where: { email: cleanEmail } });
+    const user = await User.findOne({ where: { email: { [Op.iLike]: cleanEmail } } });
     if (!user) {
       return res.status(404).json({ message: "We couldn't verify this account. Please try again." });
     }
 
     const salt = await bcrypt.genSalt(10);
     const hashedPassword = await bcrypt.hash(newPassword, salt);
-    
+
     user.password = hashedPassword;
+    // Invalidate any JWTs issued before this reset — see protect() in authMiddleware.js
+    user.tokenVersion = (user.tokenVersion || 0) + 1;
     await user.save();
 
     res.status(200).json({ message: 'Password updated successfully.' });
@@ -188,7 +206,10 @@ export const resetPassword = async (req, res) => {
 // @route   GET /api/auth/me
 // @access  Private
 export const getMe = async (req, res) => {
-  res.status(200).json(req.user);
+  // Whitelist explicitly rather than dumping req.user — it may carry internal fields
+  // (e.g. tokenVersion) that authMiddleware needs but clients shouldn't see.
+  const { id, name, phone, email, role, companyName, gstNumber, address, isVerified } = req.user;
+  res.status(200).json({ id, name, phone, email, role, companyName, gstNumber, address, isVerified });
 };
 
 // @desc    Update user profile
@@ -208,7 +229,7 @@ export const updateProfile = async (req, res) => {
       if (email !== undefined) {
         const cleanEmail = email.trim().toLowerCase();
         // Check if another user has this email
-        const emailExists = await User.findOne({ where: { email: cleanEmail } });
+        const emailExists = await User.findOne({ where: { email: { [Op.iLike]: cleanEmail } } });
         if (emailExists && emailExists.id !== user.id) {
           return res.status(400).json({ message: 'An account with this email already exists.' });
         }
@@ -267,6 +288,8 @@ export const changePassword = async (req, res) => {
 
     const salt = await bcrypt.genSalt(10);
     user.password = await bcrypt.hash(newPassword, salt);
+    // Invalidate any JWTs issued before this change — see protect() in authMiddleware.js
+    user.tokenVersion = (user.tokenVersion || 0) + 1;
     await user.save();
 
     res.json({ message: 'Password changed successfully' });

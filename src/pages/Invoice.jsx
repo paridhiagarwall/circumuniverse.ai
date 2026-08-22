@@ -10,6 +10,7 @@ const STATUS_COLORS = {
   'Partially Paid': { bg: 'bg-[#FFFBEB]', text: 'text-[#D97706]' },
   'Advance Paid': { bg: 'bg-[#FFFBEB]', text: 'text-[#D97706]' },
   'Payment Due': { bg: 'bg-red-50', text: 'text-red-600' },
+  'Pending Quotation': { bg: 'bg-amber-50', text: 'text-amber-700' },
 };
 
 const PAYMENT_METHOD_LABELS = {
@@ -176,10 +177,25 @@ export default function Invoice() {
               </div>
             )}
 
-            <div className="flex justify-between text-lg font-black bg-[#111111] text-white p-4 rounded-xl mt-2 shadow-sm">
-              <span>{lang === 'en' ? 'Balance Due' : 'शेष राशि'}</span>
-              <span>₹{balanceDue.toLocaleString('en-IN')}</span>
-            </div>
+            {order.paymentStatus === 'Pending Quotation' ? (
+              <div className="flex items-center gap-2 text-sm font-bold bg-amber-50 text-amber-700 border border-amber-200 p-4 rounded-xl mt-2">
+                <span>🟠</span>
+                <span>{lang === 'en' ? 'Pending Quotation — no amount due yet' : 'कोटेशन लंबित — अभी कोई राशि देय नहीं'}</span>
+              </div>
+            ) : (
+              <div className="flex justify-between text-lg font-black bg-[#111111] text-white p-4 rounded-xl mt-2 shadow-sm">
+                <span>{lang === 'en' ? 'Balance Due' : 'शेष राशि'}</span>
+                <span>₹{balanceDue.toLocaleString('en-IN')}</span>
+              </div>
+            )}
+
+            {order.hasPendingQuotationItems && order.paymentStatus !== 'Pending Quotation' && (
+              <div className="text-xs text-amber-700 font-semibold bg-amber-50 p-2 rounded-md border border-amber-200">
+                🟠 {lang === 'en'
+                  ? `${order.pendingQuotationItemsCount} item(s) above are pending quotation and not yet included in this total.`
+                  : `ऊपर के ${order.pendingQuotationItemsCount} आइटम कोटेशन के लंबित हैं और अभी इस कुल राशि में शामिल नहीं हैं।`}
+              </div>
+            )}
           </div>
         </div>
 
