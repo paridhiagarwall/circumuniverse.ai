@@ -1,9 +1,11 @@
 import { NavLink } from 'react-router-dom';
 import { Home, Package, FileText, ShoppingCart, HelpCircle } from 'lucide-react';
 import { useLang } from '../../contexts/LangContext';
+import { useAuth } from '../../contexts/AuthContext';
 
 export default function BottomNav() {
   const { lang } = useLang();
+  const { user } = useAuth();
 
   const navItems = [
     {
@@ -37,6 +39,10 @@ export default function BottomNav() {
       labelHi: 'मदद'
     }
   ];
+
+  // Every one of these routes is behind ProtectedRoute — showing it while logged
+  // out (e.g. on /auth) just bounces back on tap, same reasoning as TopBar/Footer.
+  if (!user) return null;
 
   return (
     <nav className="fixed bottom-0 left-0 right-0 bg-white border-t border-border z-50 md:hidden flex justify-around items-center h-[64px] px-2 shadow-[0_-4px_16px_rgba(15,23,42,0.04)]">

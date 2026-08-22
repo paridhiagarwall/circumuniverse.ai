@@ -95,6 +95,19 @@ test.describe('Navigation and Localization', () => {
     await expect(page).toHaveURL('http://localhost:5173/');
   });
 
+  test('Bottom navigation (mobile) is hidden while logged out and visible while logged in (bug fix regression)', async ({ page }) => {
+    // BottomNav previously had no logged-out guard at all (unlike TopBar/Footer,
+    // which were already fixed) — every route it links to is behind
+    // ProtectedRoute, so it showed a fully clickable dead-end nav bar on /auth.
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.reload();
+    await expect(page.getByText('Requirement', { exact: true })).toBeVisible();
+
+    await page.locator('header').getByRole('button', { name: /logout|लॉग आउट/i }).click();
+    await expect(page).toHaveURL(/.*\/auth.*/);
+    await expect(page.getByText('Requirement', { exact: true })).toHaveCount(0);
+  });
+
   test('A failing Popular Product API does not prevent Categories/Products from rendering (resilience regression)', async ({ page }) => {
     // Force /api/products/popular to fail while categories/products succeed normally —
     // Home.jsx must use Promise.allSettled, not Promise.all, so one unrelated failure
