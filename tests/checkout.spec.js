@@ -2,11 +2,12 @@ import { test, expect } from '@playwright/test';
 
 test.describe('Checkout Flow', () => {
   let testEmail;
+  let testPhone;
   const testPassword = 'Password123!';
 
   test.beforeEach(async ({ page }) => {
     testEmail = `test_${Date.now()}_${Math.floor(Math.random() * 1000)}@example.com`;
-    let testPhone = Math.floor(1000000000 + Math.random() * 9000000000).toString();
+    testPhone = ('9' + Math.floor(100000000 + Math.random() * 900000000)).toString();
     // Quick register & login
     await page.goto('/auth');
     await page.getByRole('button', { name: /^Register$/i }).click();
@@ -26,6 +27,20 @@ test.describe('Checkout Flow', () => {
     const addToCartButton = page.getByRole('button', { name: /add to requirement/i }).first();
     await expect(addToCartButton).toBeVisible({ timeout: 10000 });
     await addToCartButton.click({ force: true });
+  });
+
+  test('Checkout pre-fills name and mobile from the logged-in account (bug fix regression)', async ({ page }) => {
+    // formData previously read user?.mobile, a field that never existed on the user
+    // object (the real field is user.phone) — the checkout mobile field always loaded
+    // blank regardless of the account's registered number.
+    await page.locator('header').getByRole('button', { name: /Requirement/i }).click();
+    await page.getByRole('button', { name: /checkout|proceed/i }).click();
+    await expect(page).toHaveURL(/.*\/checkout/);
+
+    const nameInput = page.locator('input[name="name"]').first();
+    const mobileInput = page.locator('input[name="mobile"]').first();
+    await expect(nameInput).toHaveValue('Checkout User');
+    await expect(mobileInput).toHaveValue(testPhone);
   });
 
   test('Checkout Process and Advance Payment (SNE-TC-0386, SNE-TC-0395, SNE-TC-0402)', async ({ page }) => {

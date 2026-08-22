@@ -6,7 +6,7 @@ test.describe('Navigation and Localization', () => {
 
   test.beforeEach(async ({ page }) => {
     testEmail = `test_${Date.now()}_${Math.floor(Math.random() * 1000)}@example.com`;
-    let testPhone = Math.floor(1000000000 + Math.random() * 9000000000).toString();
+    let testPhone = ('9' + Math.floor(100000000 + Math.random() * 900000000)).toString();
     // Quick register & login for navigation tests
     await page.goto('/auth');
     await page.getByRole('button', { name: /^Register$/i }).click();
@@ -70,15 +70,21 @@ test.describe('Navigation and Localization', () => {
   });
 
   test('Top Navigation Links (SNE-TC-0165, SNE-TC-0166, SNE-TC-0167)', async ({ page }) => {
+    // Scoped to the TopBar (<header>, implicit role=banner) — TopBar's nav items
+    // are <button onClick={navigate}>, not real <a href> links, so an unscoped
+    // a[href]/role=link locator can accidentally match the Footer's Quick Links
+    // or the mobile-only BottomNav (md:hidden, invisible at desktop viewport)
+    // instead of actually testing the top bar this test is named for.
+    const topbar = page.getByRole('banner');
+
     // Open cart
-    await page.locator('a[href="/cart"]').first().click();
+    await topbar.getByRole('button', { name: /requirement/i }).click();
     await expect(page).toHaveURL(/.*\/cart/);
-    
-    // Open Account (Help, Orders etc might be in a dropdown or bottom nav)
-    await page.getByRole('link', { name: /home/i }).or(page.locator('a[href="/"]')).first().click();
+
+    await topbar.getByRole('button', { name: /^home$/i }).click();
     await expect(page).toHaveURL('http://localhost:5173/');
-    
-    await page.getByRole('link', { name: /catalogue/i }).or(page.locator('a[href="/catalogue"]')).first().click();
+
+    await topbar.getByRole('button', { name: /catalogue/i }).click();
     await expect(page).toHaveURL(/.*\/catalogue/);
   });
 

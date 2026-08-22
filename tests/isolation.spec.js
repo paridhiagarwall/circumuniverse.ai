@@ -35,8 +35,8 @@ test.describe('Multi-User Data Isolation (SNE-TC-0721 to SNE-TC-0733)', () => {
   }
 
   test('User A data is NOT visible to User B (SNE-TC-0728, SNE-TC-0733)', async ({ page }) => {
-    const phoneA = Math.floor(1000000000 + Math.random() * 9000000000).toString();
-    const phoneB = Math.floor(1000000000 + Math.random() * 9000000000).toString();
+    const phoneA = ('9' + Math.floor(100000000 + Math.random() * 900000000)).toString();
+    const phoneB = ('9' + Math.floor(100000000 + Math.random() * 900000000)).toString();
 
     // ── User A: Register, add item to cart, place order ──
     await register(page, 'User A Isolation', userAEmail, phoneA);
@@ -75,8 +75,8 @@ test.describe('Multi-User Data Isolation (SNE-TC-0721 to SNE-TC-0733)', () => {
   });
 
   test('User B cannot read or modify User A\'s order/cart via direct API calls (SNE-TC-0508, SNE-TC-0725, SNE-TC-0726, SNE-TC-0727)', async ({ page }) => {
-    const phoneA = Math.floor(1000000000 + Math.random() * 9000000000).toString();
-    const phoneB = Math.floor(1000000000 + Math.random() * 9000000000).toString();
+    const phoneA = ('9' + Math.floor(100000000 + Math.random() * 900000000)).toString();
+    const phoneB = ('9' + Math.floor(100000000 + Math.random() * 900000000)).toString();
     const emailA = `iso_a_${Date.now()}@example.com`;
     const emailB = `iso_b_${Date.now()}@example.com`;
 

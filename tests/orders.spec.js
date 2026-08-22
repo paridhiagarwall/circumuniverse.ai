@@ -6,7 +6,7 @@ test.describe('Orders Flow', () => {
 
   test.beforeEach(async ({ page }) => {
     testEmail = `test_${Date.now()}_${Math.floor(Math.random() * 1000)}@example.com`;
-    let testPhone = Math.floor(1000000000 + Math.random() * 9000000000).toString();
+    let testPhone = ('9' + Math.floor(100000000 + Math.random() * 900000000)).toString();
     // Quick register & login
     await page.goto('/auth');
     await page.getByRole('button', { name: /^Register$/i }).click();
@@ -210,7 +210,7 @@ test.describe('Orders Flow', () => {
     const context2 = await browser.newContext();
     const page2 = await context2.newPage();
     const email2 = `collision_${Date.now()}@example.com`;
-    const phone2 = Math.floor(1000000000 + Math.random() * 9000000000).toString();
+    const phone2 = ('9' + Math.floor(100000000 + Math.random() * 900000000)).toString();
     await page2.goto('/auth');
     await page2.getByRole('main').getByRole('button', { name: /^Register$/i }).click();
     await page2.getByLabel(/full name/i).fill('Collision User');

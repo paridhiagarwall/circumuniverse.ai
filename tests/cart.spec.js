@@ -6,7 +6,7 @@ test.describe('Cart and Custom Requirements', () => {
 
   test.beforeEach(async ({ page }) => {
     testEmail = `test_${Date.now()}_${Math.floor(Math.random() * 1000)}@example.com`;
-    let testPhone = Math.floor(1000000000 + Math.random() * 9000000000).toString();
+    let testPhone = ('9' + Math.floor(100000000 + Math.random() * 900000000)).toString();
     // Quick register & login
     await page.goto('/auth');
     await page.getByRole('button', { name: /^Register$/i }).click();

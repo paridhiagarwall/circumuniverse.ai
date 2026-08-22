@@ -8,7 +8,7 @@ test.describe('Authentication Flow', () => {
 
   test.beforeEach(async ({ page }) => {
     testEmail = `test_${Date.now()}_${Math.floor(Math.random() * 1000)}@example.com`;
-    testPhone = Math.floor(1000000000 + Math.random() * 9000000000).toString();
+    testPhone = ('9' + Math.floor(100000000 + Math.random() * 900000000)).toString();
     // Navigate to auth page before each test if not already there
     await page.goto('/auth');
   });
@@ -137,7 +137,7 @@ test.describe('Authentication Flow', () => {
 
     const changeRes = await page.request.put('/api/auth/change-password', {
       headers: { Authorization: `Bearer ${oldToken}` },
-      data: { currentPassword: testPassword, newPassword: 'BrandNewPass456' }
+      data: { currentPassword: testPassword, newPassword: 'BrandNewPass456!' }
     });
     expect(changeRes.status()).toBe(200);
 
@@ -147,7 +147,7 @@ test.describe('Authentication Flow', () => {
 
     // A fresh login with the new password must issue a working token.
     const login = await page.request.post('/api/auth/login', {
-      data: { email: testEmail, password: 'BrandNewPass456' }
+      data: { email: testEmail, password: 'BrandNewPass456!' }
     });
     expect(login.status()).toBe(200);
     const { token: newToken } = await login.json();
@@ -160,5 +160,26 @@ test.describe('Authentication Flow', () => {
       data: { name: 'Bad Phone User', email: testEmail, phone: '12345', password: testPassword }
     });
     expect(tooShort.status()).toBe(400);
+  });
+
+  test('Password fields have a show/hide toggle (UX improvement)', async ({ page }) => {
+    await page.getByRole('main').getByRole('button', { name: /^Register$/i }).click();
+    const passwordInput = page.locator('#auth-password');
+    const confirmInput = page.locator('#auth-confirm');
+
+    await expect(passwordInput).toHaveAttribute('type', 'password');
+    await expect(confirmInput).toHaveAttribute('type', 'password');
+
+    await page.getByRole('button', { name: 'Show password' }).first().click();
+    await expect(passwordInput).toHaveAttribute('type', 'text');
+    // Confirm-password field is independent — toggling one must not affect the other.
+    await expect(confirmInput).toHaveAttribute('type', 'password');
+
+    await page.getByRole('button', { name: 'Hide password' }).click();
+    await expect(passwordInput).toHaveAttribute('type', 'password');
+
+    await page.getByRole('button', { name: 'Show password' }).nth(1).click();
+    await expect(confirmInput).toHaveAttribute('type', 'text');
+    await expect(passwordInput).toHaveAttribute('type', 'password');
   });
 });

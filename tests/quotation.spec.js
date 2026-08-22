@@ -12,7 +12,7 @@ const promoteToAdmin = (userId) => {
 
 async function registerAndGetTokenAndId(request, name) {
   const email = `${name}_${Date.now()}_${Math.floor(Math.random() * 10000)}@example.com`;
-  const phone = Math.floor(1000000000 + Math.random() * 9000000000).toString();
+  const phone = ('9' + Math.floor(100000000 + Math.random() * 900000000)).toString();
   const res = await request.post('/api/auth/register', {
     data: { name, email, phone, password: 'Password123!' }
   });
