@@ -1,4 +1,4 @@
-import { BrowserRouter as Router, Routes, Route, Outlet } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Outlet, useLocation } from 'react-router-dom';
 import { LangProvider } from './contexts/LangContext';
 import { AuthProvider } from './contexts/AuthContext';
 import { CartProvider } from './contexts/CartContext';
@@ -25,13 +25,19 @@ import AccountSettings from './pages/AccountSettings';
 import NotFound from './pages/NotFound';
 
 function AppLayout() {
+  // The auth page now has its own branding panel (logo, tagline, "Why SNE"
+  // bullets) — the full marketing Footer below it repeated the exact same
+  // content, which read as redundant clutter on a login screen.
+  const { pathname } = useLocation();
+  const isAuthPage = pathname === '/auth';
+
   return (
     <>
       <TopBar />
       <main className="page-container">
         <Outlet />
       </main>
-      <Footer />
+      {!isAuthPage && <Footer />}
       <BottomNav />
     </>
   );

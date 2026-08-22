@@ -49,22 +49,26 @@ export default function TopBar() {
           </div>
         </div>
 
-        {/* Desktop Nav */}
-        <nav className="hidden md:flex items-center gap-1">
-          {navLinks.map(link => (
-            <button
-              key={link.path}
-              onClick={() => navigate(link.path)}
-              className={`px-4 py-2 font-bold rounded-xl transition-all duration-200 ease-in-out ${
-                isActive(link.path)
-                  ? 'bg-[#0B5ED7] text-white shadow-sm hover:bg-[#0B5ED7] hover:text-white'
-                  : 'text-slate-600 bg-transparent hover:bg-[#0B5ED7] hover:text-white'
-              }`}
-            >
-              {link.label}
-            </button>
-          ))}
-        </nav>
+        {/* Desktop Nav — every one of these routes is behind ProtectedRoute, so
+            there is nothing useful to show here while logged out (it would just
+            bounce back to /auth on click). */}
+        {user && (
+          <nav className="hidden md:flex items-center gap-1">
+            {navLinks.map(link => (
+              <button
+                key={link.path}
+                onClick={() => navigate(link.path)}
+                className={`px-4 py-2 font-bold rounded-xl transition-all duration-200 ease-in-out ${
+                  isActive(link.path)
+                    ? 'bg-[#0B5ED7] text-white shadow-sm hover:bg-[#0B5ED7] hover:text-white'
+                    : 'text-slate-600 bg-transparent hover:bg-[#0B5ED7] hover:text-white'
+                }`}
+              >
+                {link.label}
+              </button>
+            ))}
+          </nav>
+        )}
 
         {/* Right Actions */}
         <div className="flex items-center gap-2">
@@ -93,7 +97,8 @@ export default function TopBar() {
                 <LogOut className="h-4 w-4" />
               </Button>
             </div>
-          ) : (
+          ) : location.pathname !== '/auth' && (
+            // Redundant on the auth page itself — you're already there.
             <Button
               variant="outline"
               size="sm"
@@ -105,19 +110,21 @@ export default function TopBar() {
             </Button>
           )}
 
-          {/* Cart */}
-          <Button
-            onClick={() => navigate('/cart')}
-            className="h-9 px-3 relative font-semibold bg-primary text-primary-foreground hover:bg-primary/90"
-          >
-            <ShoppingCart className="h-4 w-4 sm:mr-2" />
-            <span className="hidden sm:inline">{t('cart')}</span>
-            {cartCount > 0 && (
-              <span className="absolute -top-1.5 -right-1.5 min-w-5 h-5 px-1 bg-white text-primary text-[10px] font-bold rounded-full flex items-center justify-center border-2 border-primary shadow-sm">
-                {cartCount}
-              </span>
-            )}
-          </Button>
+          {/* Cart — also behind ProtectedRoute, same reasoning as the nav links above */}
+          {user && (
+            <Button
+              onClick={() => navigate('/cart')}
+              className="h-9 px-3 relative font-semibold bg-primary text-primary-foreground hover:bg-primary/90"
+            >
+              <ShoppingCart className="h-4 w-4 sm:mr-2" />
+              <span className="hidden sm:inline">{t('cart')}</span>
+              {cartCount > 0 && (
+                <span className="absolute -top-1.5 -right-1.5 min-w-5 h-5 px-1 bg-white text-primary text-[10px] font-bold rounded-full flex items-center justify-center border-2 border-primary shadow-sm">
+                  {cartCount}
+                </span>
+              )}
+            </Button>
+          )}
         </div>
       </div>
     </header>

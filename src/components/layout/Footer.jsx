@@ -1,8 +1,10 @@
 import { useLang } from '../../contexts/LangContext';
+import { useAuth } from '../../contexts/AuthContext';
 import { Mail, Phone, MapPin } from 'lucide-react';
 
 export default function Footer() {
   const { lang, t } = useLang();
+  const { user } = useAuth();
 
   return (
     <footer style={{
@@ -19,7 +21,12 @@ export default function Footer() {
         {/* Brand */}
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '16px' }}>
-            <div style={{ width: '36px', height: '36px', background: 'linear-gradient(135deg, var(--accent-color), #fb923c)', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: '900', fontSize: '0.85rem', color: 'white' }}>SNE</div>
+            {/* Matches the translucent-white-on-blue treatment used in Auth.jsx's
+                branding panel — both sit on the same blue, unlike the solid-blue
+                mark used on white backgrounds (TopBar). Was previously an
+                unrelated orange gradient, inconsistent with every other instance
+                of this logo in the app. */}
+            <div style={{ width: '36px', height: '36px', background: 'rgba(255,255,255,0.15)', border: '1px solid rgba(255,255,255,0.2)', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: '900', fontSize: '0.85rem', color: 'white' }}>SNE</div>
             <span style={{ fontWeight: '800', fontSize: '1.1rem', letterSpacing: '-0.5px' }}>SNE Platform</span>
           </div>
           <p style={{ color: 'rgba(255,255,255,0.55)', fontSize: '0.875rem', lineHeight: '1.7', maxWidth: '260px', marginBottom: '20px' }}>
@@ -38,27 +45,31 @@ export default function Footer() {
           </div>
         </div>
 
-        {/* Quick Links */}
-        <div>
-          <h4 style={{ fontSize: '0.75rem', fontWeight: '700', letterSpacing: '0.1em', textTransform: 'uppercase', color: 'rgba(255,255,255,0.4)', marginBottom: '16px' }}>
-            {lang === 'en' ? 'Quick Links' : 'त्वरित लिंक'}
-          </h4>
-          <ul style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-            {[
-              { href: '/', label: t('home') }, { href: '/catalogue', label: t('catalogue') },
-              { href: '/cart', label: t('cart') }, { href: '/orders', label: t('orders') },
-              { href: '/analytics', label: lang === 'en' ? 'Dashboard' : 'डैशबोर्ड' }
-            ].map(link => (
-              <li key={link.href}>
-                <a href={link.href} style={{ color: 'rgba(255,255,255,0.6)', fontSize: '0.9rem', transition: 'color 0.15s' }}
-                  onMouseOver={e => e.currentTarget.style.color = 'white'}
-                  onMouseOut={e => e.currentTarget.style.color = 'rgba(255,255,255,0.6)'}>
-                  {link.label}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </div>
+        {/* Quick Links — every one of these routes is behind ProtectedRoute, so
+            there's nothing to link to while logged out (it would just bounce
+            back to /auth on click). */}
+        {user && (
+          <div>
+            <h4 style={{ fontSize: '0.75rem', fontWeight: '700', letterSpacing: '0.1em', textTransform: 'uppercase', color: 'rgba(255,255,255,0.4)', marginBottom: '16px' }}>
+              {lang === 'en' ? 'Quick Links' : 'त्वरित लिंक'}
+            </h4>
+            <ul style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              {[
+                { href: '/', label: t('home') }, { href: '/catalogue', label: t('catalogue') },
+                { href: '/cart', label: t('cart') }, { href: '/orders', label: t('orders') },
+                { href: '/analytics', label: lang === 'en' ? 'Dashboard' : 'डैशबोर्ड' }
+              ].map(link => (
+                <li key={link.href}>
+                  <a href={link.href} style={{ color: 'rgba(255,255,255,0.6)', fontSize: '0.9rem', transition: 'color 0.15s' }}
+                    onMouseOver={e => e.currentTarget.style.color = 'white'}
+                    onMouseOut={e => e.currentTarget.style.color = 'rgba(255,255,255,0.6)'}>
+                    {link.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
 
         {/* Contact */}
         <div>
