@@ -1,4 +1,5 @@
 import { Order, OrderItem, Timeline, Product, User, Category, Quotation, sequelize } from '../models/index.js';
+import { isValidMobileForCountry, mobileValidationMessage, normalizeNationalNumber } from '../utils/phoneValidation.js';
 
 const CATEGORY_COLORS = ['#2563eb', '#f97316', '#7c3aed', '#0891b2', '#16a34a', '#dc2626'];
 
@@ -100,6 +101,22 @@ export const addOrderItems = async (req, res) => {
 
     if (!items || items.length === 0) {
       return res.status(400).json({ message: 'No order items' });
+    }
+
+    // Independently re-validate the shipping mobile number against the shipping
+    // country — Checkout.jsx already validates this client-side, but a request hitting
+    // this API directly must not be able to bypass it. Only enforced when both fields
+    // are actually present, so this doesn't invent a new required-field rule for any
+    // caller that omits shippingAddress/mobile entirely.
+    if (shippingAddress?.mobile && shippingAddress?.country) {
+      const shippingCountry = shippingAddress.country.trim().toUpperCase();
+      const shippingMobile = normalizeNationalNumber(shippingAddress.mobile.trim(), shippingCountry);
+      if (!isValidMobileForCountry(shippingMobile, shippingCountry)) {
+        return res.status(400).json({ message: mobileValidationMessage(shippingCountry) });
+      }
+      // Persist the clean national number, not whatever raw string was submitted
+      // (e.g. one containing a redundantly re-typed country code).
+      shippingAddress.mobile = shippingMobile;
     }
 
     // Idempotency: if this key was already used, return the existing order

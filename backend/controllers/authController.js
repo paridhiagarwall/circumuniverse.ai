@@ -2,14 +2,21 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { Op } from 'sequelize';
 import { User } from '../models/index.js';
+import { isValidMobileForCountry, mobileValidationMessage, normalizeNationalNumber } from '../utils/phoneValidation.js';
 
-const PHONE_REGEX_DIGITS_MIN = 10;
-const PHONE_REGEX_DIGITS_MAX = 15;
+// Any two-letter code not recognized by libphonenumber-js falls back to 'IN' — matches
+// every pre-existing account (all 10-digit Indian numbers) and covers any caller that
+// hits this API directly without a phoneCountry (e.g. an older client).
+const DEFAULT_PHONE_COUNTRY = 'IN';
 
-// Mirrors the length rule already enforced client-side in Auth.jsx, so the API
-// independently rejects what the UI already blocks (defense in depth).
-const isValidPhone = (digitsOnly) =>
-  digitsOnly.length >= PHONE_REGEX_DIGITS_MIN && digitsOnly.length <= PHONE_REGEX_DIGITS_MAX;
+// Standard strong-password policy: 8+ characters, at least one uppercase, one
+// lowercase, one digit, and one special character. Mirrored client-side in
+// Auth.jsx/AccountSettings.jsx (src/lib/passwordRules.js) — enforced here
+// independently so the API never trusts client-side validation alone.
+export const PASSWORD_POLICY_MESSAGE =
+  'Password must be at least 8 characters and include an uppercase letter, a lowercase letter, a number, and a special character.';
+const STRONG_PASSWORD_REGEX = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$/;
+const isStrongPassword = (pw) => typeof pw === 'string' && STRONG_PASSWORD_REGEX.test(pw);
 
 // Generate JWT. tokenVersion is embedded so existing tokens can be invalidated
 // server-side (see protect()) without needing a token blacklist.
@@ -24,21 +31,22 @@ const generateToken = (id, tokenVersion) => {
 // @access  Public
 export const registerUser = async (req, res) => {
   try {
-    const { name, email, phone, password, companyName, gstNumber } = req.body;
+    const { name, email, phone, phoneCountry, password, companyName, gstNumber } = req.body;
 
     if (!name || !email || !phone || !password) {
       return res.status(400).json({ message: 'Please add all required fields' });
     }
 
-    if (password.length < 6) {
-      return res.status(400).json({ message: 'Password must be at least 6 characters' });
+    if (!isStrongPassword(password)) {
+      return res.status(400).json({ message: PASSWORD_POLICY_MESSAGE });
     }
 
     const cleanEmail = email.trim().toLowerCase();
-    const cleanPhone = phone.trim().replace(/\D/g, '');
+    const cleanPhoneCountry = (phoneCountry || DEFAULT_PHONE_COUNTRY).trim().toUpperCase();
+    const cleanPhone = normalizeNationalNumber(phone.trim(), cleanPhoneCountry);
 
-    if (!isValidPhone(cleanPhone)) {
-      return res.status(400).json({ message: 'Please enter a valid mobile number.' });
+    if (!isValidMobileForCountry(cleanPhone, cleanPhoneCountry)) {
+      return res.status(400).json({ message: mobileValidationMessage(cleanPhoneCountry) });
     }
 
     // Check email uniqueness (case-insensitive: emails are stored lowercase, but this
@@ -60,6 +68,7 @@ export const registerUser = async (req, res) => {
     const user = await User.create({
       name: name.trim(),
       phone: cleanPhone,
+      phoneCountry: cleanPhoneCountry,
       email: cleanEmail,
       password: hashedPassword,
       companyName,
@@ -73,6 +82,7 @@ export const registerUser = async (req, res) => {
         name: user.name,
         email: user.email,
         phone: user.phone,
+        phoneCountry: user.phoneCountry,
         role: user.role,
         isVerified: user.isVerified,
         token: generateToken(user.id, user.tokenVersion),
@@ -136,6 +146,7 @@ export const loginUser = async (req, res) => {
         name: user.name,
         email: user.email,
         phone: user.phone,
+        phoneCountry: user.phoneCountry,
         role: user.role,
         isVerified: user.isVerified,
         token: generateToken(user.id, user.tokenVersion),
@@ -183,6 +194,12 @@ export const resetPassword = async (req, res) => {
       return res.status(400).json({ message: 'Invalid verification code.' });
     }
 
+    // Previously unvalidated — resetPassword accepted any newPassword at all,
+    // including a single character, bypassing the policy enforced everywhere else.
+    if (!isStrongPassword(newPassword)) {
+      return res.status(400).json({ message: PASSWORD_POLICY_MESSAGE });
+    }
+
     const user = await User.findOne({ where: { email: { [Op.iLike]: cleanEmail } } });
     if (!user) {
       return res.status(404).json({ message: "We couldn't verify this account. Please try again." });
@@ -208,8 +225,8 @@ export const resetPassword = async (req, res) => {
 export const getMe = async (req, res) => {
   // Whitelist explicitly rather than dumping req.user — it may carry internal fields
   // (e.g. tokenVersion) that authMiddleware needs but clients shouldn't see.
-  const { id, name, phone, email, role, companyName, gstNumber, address, isVerified } = req.user;
-  res.status(200).json({ id, name, phone, email, role, companyName, gstNumber, address, isVerified });
+  const { id, name, phone, phoneCountry, email, role, companyName, gstNumber, address, isVerified } = req.user;
+  res.status(200).json({ id, name, phone, phoneCountry, email, role, companyName, gstNumber, address, isVerified });
 };
 
 // @desc    Update user profile
@@ -242,6 +259,7 @@ export const updateProfile = async (req, res) => {
         id: user.id,
         name: user.name,
         phone: user.phone,
+        phoneCountry: user.phoneCountry,
         email: user.email,
         companyName: user.companyName,
         gstNumber: user.gstNumber,
@@ -272,8 +290,8 @@ export const changePassword = async (req, res) => {
       return res.status(400).json({ message: 'Please provide current and new password' });
     }
 
-    if (newPassword.length < 6) {
-      return res.status(400).json({ message: 'New password must be at least 6 characters' });
+    if (!isStrongPassword(newPassword)) {
+      return res.status(400).json({ message: PASSWORD_POLICY_MESSAGE });
     }
 
     const user = await User.findByPk(req.user.id);
