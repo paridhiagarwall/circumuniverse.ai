@@ -2,6 +2,13 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useLang } from '../contexts/LangContext';
+import { isStrongPassword, PASSWORD_POLICY_MESSAGE } from '../lib/passwordRules';
+import { normalizeNationalNumber, isValidMobileNumber, mobilePlaceholder, mobileErrorMessage } from '../lib/phoneValidation';
+import { Country } from 'country-state-city';
+import { Eye, EyeOff } from 'lucide-react';
+
+// Same list Checkout.jsx already uses for the shipping mobile field.
+const allCountries = Country.getAllCountries();
 
 export default function Auth() {
   const [view, setView] = useState('LOGIN'); // LOGIN, REGISTER, VERIFY_EMAIL, FORGOT_PASSWORD, RESET_PASSWORD
@@ -10,7 +17,11 @@ export default function Auth() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
+  const [phoneCountry, setPhoneCountry] = useState('IN');
+  const [phoneTouched, setPhoneTouched] = useState(false);
   const [otp, setOtp] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -55,20 +66,21 @@ export default function Auth() {
         setLoading(false);
         return setError('Please enter a valid name (up to 100 characters).');
       }
-      if (!cleanPhone || cleanPhone.length < 10 || cleanPhone.length > 15) {
+      if (!isValidMobileNumber(cleanPhone, phoneCountry)) {
         setLoading(false);
-        return setError('Please enter a valid mobile number.');
+        setPhoneTouched(true);
+        return setError(mobileErrorMessage(phoneCountry, allCountries.find(c => c.isoCode === phoneCountry)?.name));
       }
-      if (password.length < 6) {
+      if (!isStrongPassword(password)) {
         setLoading(false);
-        return setError('Password must be at least 6 characters.');
+        return setError(PASSWORD_POLICY_MESSAGE);
       }
       if (password !== confirmPassword) {
         setLoading(false);
         return setError('Passwords do not match.');
       }
-      
-      const res = await register({ name: cleanName, email: cleanEmail, phone: cleanPhone, password });
+
+      const res = await register({ name: cleanName, email: cleanEmail, phone: cleanPhone, phoneCountry, password });
       if (!res.success) {
         setError(res.message);
       } else {
@@ -105,9 +117,9 @@ export default function Auth() {
         setLoading(false);
         return setError('OTP must be exactly 4 digits.');
       }
-      if (password.length < 6) {
+      if (!isStrongPassword(password)) {
         setLoading(false);
-        return setError('Password must be at least 6 characters.');
+        return setError(PASSWORD_POLICY_MESSAGE);
       }
       if (password !== confirmPassword) {
         setLoading(false);
@@ -135,25 +147,72 @@ export default function Auth() {
   };
 
   return (
-    <div className="min-h-[70vh] flex items-center justify-center bg-gray-50 p-4">
-      <div className="w-full max-w-md bg-white p-8 rounded-xl shadow-sm border border-gray-100">
-        
-        <div className="text-center mb-8">
-          <h2 className="text-2xl font-bold text-gray-900">
-            {view === 'LOGIN' && 'Welcome back'}
-            {view === 'REGISTER' && 'Create Account'}
-            {view === 'VERIFY_EMAIL' && 'Verify your email'}
-            {view === 'FORGOT_PASSWORD' && 'Reset your password'}
-            {view === 'RESET_PASSWORD' && 'Create New Password'}
-          </h2>
-          <p className="text-gray-500 mt-2">
-            {view === 'LOGIN' && 'Sign in to your account'}
-            {view === 'REGISTER' && 'Register to start ordering'}
-            {view === 'VERIFY_EMAIL' && `We sent a verification code to ${user?.email || email}`}
-            {view === 'FORGOT_PASSWORD' && 'Enter your email to receive a verification code'}
-            {view === 'RESET_PASSWORD' && 'Enter the verification code sent to your email.'}
+    // Split-screen within the normal page-container width (no viewport-breakout
+    // CSS hack — that's harder to get right without visual verification, and a
+    // small centered card is still much better filled by two content columns
+    // than left floating alone in the middle of a wide, mostly-empty page).
+    <div className="grid md:grid-cols-2 rounded-2xl overflow-hidden shadow-sm border border-gray-100 my-6 md:my-10">
+
+      {/* Branding panel — hidden on mobile, where there's no spare width to fill.
+          Content is top-anchored (not vertically centered) so it always renders
+          immediately regardless of window height, instead of depending on
+          100vh math that can leave a blank gap on short windows. */}
+      <div className="hidden md:flex flex-col bg-gradient-to-br from-[#0B5ED7] to-[#083B8A] text-white px-12 lg:px-20 py-16 relative overflow-hidden">
+        <div className="absolute top-0 right-0 w-96 h-96 bg-white opacity-5 rounded-full blur-3xl -translate-y-1/3 translate-x-1/4 pointer-events-none" />
+        <div className="relative z-10 max-w-md">
+          <div className="flex items-center gap-2 mb-8">
+            <div className="w-9 h-9 bg-white/15 border border-white/20 rounded-lg flex items-center justify-center font-black text-sm tracking-tighter">
+              SNE
+            </div>
+            <span className="font-extrabold text-lg tracking-tight">Platform</span>
+          </div>
+          <h1 className="text-3xl lg:text-4xl font-bold leading-tight mb-4">
+            India's premier B2B sourcing platform
+          </h1>
+          <p className="text-white/70 text-base leading-relaxed mb-10">
+            For local shopkeepers and small businesses — order now or schedule for later.
           </p>
+          <ul className="flex flex-col gap-4">
+            {['Direct from manufacturers', 'Rural & semi-urban delivery', 'Order Now or for Later'].map(item => (
+              <li key={item} className="flex items-center gap-3 text-white/85 font-medium">
+                <span className="w-5 h-5 rounded-full bg-white/15 flex items-center justify-center text-xs shrink-0">✓</span>
+                {item}
+              </li>
+            ))}
+          </ul>
         </div>
+      </div>
+
+      {/* Form panel — same top-anchored reasoning as the branding panel above */}
+      <div className="flex justify-center bg-gray-50 px-4 py-10">
+        <div className="w-full max-w-md">
+
+          {/* Brand mark — shown here too since the panel above is hidden on mobile */}
+          <div className="flex items-center justify-center gap-2 mb-6 md:hidden">
+            <div className="w-9 h-9 bg-[#0B5ED7] rounded-lg flex items-center justify-center font-black text-sm text-white tracking-tighter shadow-sm">
+              SNE
+            </div>
+            <span className="text-gray-900 font-extrabold text-lg tracking-tight">Platform</span>
+          </div>
+
+        <div className="bg-white p-8 rounded-xl shadow-sm border border-gray-100">
+
+          <div className="text-center mb-6">
+            <h2 className="text-2xl font-bold text-gray-900">
+              {view === 'LOGIN' && 'Welcome back'}
+              {view === 'REGISTER' && 'Create Account'}
+              {view === 'VERIFY_EMAIL' && 'Verify your email'}
+              {view === 'FORGOT_PASSWORD' && 'Reset your password'}
+              {view === 'RESET_PASSWORD' && 'Create New Password'}
+            </h2>
+            <p className="text-gray-500 mt-2">
+              {view === 'LOGIN' && 'Sign in to your account'}
+              {view === 'REGISTER' && 'Register to start ordering'}
+              {view === 'VERIFY_EMAIL' && `We sent a verification code to ${user?.email || email}`}
+              {view === 'FORGOT_PASSWORD' && 'Enter your email to receive a verification code'}
+              {view === 'RESET_PASSWORD' && 'Enter the verification code sent to your email.'}
+            </p>
+          </div>
 
         {error && (
           <div className="bg-red-50 text-red-600 p-3 rounded-lg mb-6 text-sm text-center font-medium border border-red-100">
@@ -184,21 +243,50 @@ export default function Auth() {
             </div>
           )}
 
-          {(view === 'REGISTER') && (
-            <div>
-              <label htmlFor="auth-phone" className="block text-sm font-medium text-gray-700 mb-1">Mobile Number</label>
-              <input
-                id="auth-phone"
-                type="tel"
-                inputMode="numeric"
-                required
-                value={phone}
-                onChange={e => setPhone(e.target.value.replace(/\D/g, ''))}
-                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#0B5ED7] focus:border-transparent outline-none transition-all"
-                placeholder="e.g. 9876543210"
-              />
-            </div>
-          )}
+          {(view === 'REGISTER') && (() => {
+            const phoneValid = phone ? isValidMobileNumber(phone, phoneCountry) : null;
+            const phoneCountryObj = allCountries.find(c => c.isoCode === phoneCountry);
+            const placeholderExample = mobilePlaceholder(phoneCountry);
+            return (
+              <div>
+                <label htmlFor="auth-phone" className="block text-sm font-medium text-gray-700 mb-1">Mobile Number</label>
+                <div className={`flex rounded-lg overflow-hidden bg-white focus-within:ring-2 transition-all border ${
+                  phoneTouched && phone && !phoneValid ? 'border-red-400 focus-within:ring-red-200' : 'border-gray-300 focus-within:ring-[#0B5ED7] focus-within:border-transparent'
+                }`}>
+                  <select
+                    aria-label="Country code"
+                    value={phoneCountry}
+                    onChange={e => { setPhoneCountry(e.target.value); setPhoneTouched(true); }}
+                    className="px-2 py-3 bg-gray-50 border-r border-gray-200 text-sm font-semibold text-gray-700 outline-none shrink-0 max-w-[110px]"
+                  >
+                    {allCountries.map(c => (
+                      <option key={c.isoCode} value={c.isoCode}>
+                        {c.flag} +{c.phonecode}
+                      </option>
+                    ))}
+                  </select>
+                  <input
+                    id="auth-phone"
+                    type="tel"
+                    inputMode="numeric"
+                    required
+                    maxLength={20}
+                    value={phone}
+                    onChange={e => setPhone(normalizeNationalNumber(e.target.value, phoneCountry))}
+                    onBlur={() => setPhoneTouched(true)}
+                    className="flex-1 min-w-0 px-4 py-3 border-none outline-none text-gray-900 placeholder:text-gray-400"
+                    placeholder={placeholderExample ? `e.g. ${placeholderExample}` : 'Mobile number'}
+                  />
+                </div>
+                {phoneTouched && phone && !phoneValid && (
+                  <p className="text-xs text-red-500 mt-1">{mobileErrorMessage(phoneCountry, phoneCountryObj?.name)}</p>
+                )}
+                {phoneTouched && phone && phoneValid && (
+                  <p className="text-xs text-green-600 mt-1">✓ Valid mobile number</p>
+                )}
+              </div>
+            );
+          })()}
 
           {(view === 'LOGIN' || view === 'REGISTER' || view === 'FORGOT_PASSWORD') && (
             <div>
@@ -239,30 +327,57 @@ export default function Auth() {
               <label htmlFor="auth-password" className="block text-sm font-medium text-gray-700 mb-1">
                 {view === 'RESET_PASSWORD' ? 'New Password' : 'Password'}
               </label>
-              <input
-                id="auth-password"
-                type="password"
-                required
-                value={password}
-                onChange={e => setPassword(e.target.value)}
-                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#0B5ED7] focus:border-transparent outline-none transition-all"
-                placeholder="••••••••"
-              />
+              <div className="relative">
+                <input
+                  id="auth-password"
+                  type={showPassword ? 'text' : 'password'}
+                  required
+                  value={password}
+                  onChange={e => setPassword(e.target.value)}
+                  className="w-full px-4 py-3 pr-11 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#0B5ED7] focus:border-transparent outline-none transition-all"
+                  placeholder="••••••••"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(v => !v)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  aria-pressed={showPassword}
+                  className="absolute right-1 top-1/2 -translate-y-1/2 w-9 h-9 flex items-center justify-center text-gray-400 hover:text-gray-600"
+                >
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
+              {(view === 'REGISTER' || view === 'RESET_PASSWORD') && (
+                <p className="text-xs text-gray-400 mt-1.5">
+                  8+ characters, with uppercase, lowercase, a number, and a special character.
+                </p>
+              )}
             </div>
           )}
 
           {(view === 'REGISTER' || view === 'RESET_PASSWORD') && (
             <div>
               <label htmlFor="auth-confirm" className="block text-sm font-medium text-gray-700 mb-1">Confirm Password</label>
-              <input
-                id="auth-confirm"
-                type="password"
-                required
-                value={confirmPassword}
-                onChange={e => setConfirmPassword(e.target.value)}
-                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#0B5ED7] focus:border-transparent outline-none transition-all"
-                placeholder="••••••••"
-              />
+              <div className="relative">
+                <input
+                  id="auth-confirm"
+                  type={showConfirmPassword ? 'text' : 'password'}
+                  required
+                  value={confirmPassword}
+                  onChange={e => setConfirmPassword(e.target.value)}
+                  className="w-full px-4 py-3 pr-11 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#0B5ED7] focus:border-transparent outline-none transition-all"
+                  placeholder="••••••••"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowConfirmPassword(v => !v)}
+                  aria-label={showConfirmPassword ? 'Hide password' : 'Show password'}
+                  aria-pressed={showConfirmPassword}
+                  className="absolute right-1 top-1/2 -translate-y-1/2 w-9 h-9 flex items-center justify-center text-gray-400 hover:text-gray-600"
+                >
+                  {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
             </div>
           )}
 
@@ -325,6 +440,8 @@ export default function Auth() {
               </button>
             </p>
           ) : null}
+        </div>
+        </div>
         </div>
       </div>
     </div>
