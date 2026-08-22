@@ -62,7 +62,7 @@ function Toggle({ checked, onChange }) {
 }
 
 export default function AccountSettings() {
-  const { lang, t, toggleLang } = useLang();
+  const { lang, t } = useLang();
   const { user, logout, updateUser } = useAuth();
   const navigate = useNavigate();
   
@@ -218,16 +218,13 @@ export default function AccountSettings() {
             <span style={{ fontWeight: '500' }}>{lang === 'en' ? 'App Language' : 'ऐप भाषा'}</span>
           </div>
           <div style={{ display: 'flex', gap: '8px' }}>
-            {['en', 'hi'].map(l => (
-              <button key={l} onClick={() => lang !== l && toggleLang()} style={{
-                padding: '6px 16px', borderRadius: '999px', fontWeight: '700', fontSize: '0.875rem', cursor: 'pointer',
-                backgroundColor: lang === l ? 'var(--primary-color)' : 'white',
-                color: lang === l ? 'white' : 'var(--text-main)',
-                border: `1.5px solid ${lang === l ? 'var(--primary-color)' : 'var(--border-color)'}`
-              }}>
-                {l === 'en' ? 'English' : 'हिन्दी'}
-              </button>
-            ))}
+            {/* Hindi temporarily disabled — see LangContext.jsx */}
+            <span style={{
+              padding: '6px 16px', borderRadius: '999px', fontWeight: '700', fontSize: '0.875rem',
+              backgroundColor: 'var(--primary-color)', color: 'white', border: '1.5px solid var(--primary-color)'
+            }}>
+              English
+            </span>
           </div>
         </div>
       </Section>

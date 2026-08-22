@@ -8,6 +8,7 @@ import Order from './Order.js';
 import OrderItem from './OrderItem.js';
 import Timeline from './Timeline.js';
 import CartItem from './CartItem.js';
+import Quotation from './Quotation.js';
 
 // Relationships
 
@@ -42,6 +43,12 @@ Timeline.belongsTo(Order, { foreignKey: 'orderId', as: 'order' });
 User.hasMany(CartItem, { foreignKey: 'userId', as: 'cartItems' });
 CartItem.belongsTo(User, { foreignKey: 'userId', as: 'user' });
 
+// OrderItem -> Quotations (version history for custom-item pricing)
+OrderItem.hasMany(Quotation, { foreignKey: 'orderItemId', as: 'quotations', onDelete: 'CASCADE' });
+Quotation.belongsTo(OrderItem, { foreignKey: 'orderItemId', as: 'orderItem' });
+Quotation.belongsTo(Order, { foreignKey: 'orderId', as: 'order' });
+Quotation.belongsTo(User, { foreignKey: 'quotedByUserId', as: 'quotedBy' });
+
 // Sync wrapper function if needed
 export const syncDb = async () => {
   await sequelize.sync({ alter: false });
@@ -57,5 +64,6 @@ export {
   Order,
   OrderItem,
   Timeline,
-  CartItem
+  CartItem,
+  Quotation
 };

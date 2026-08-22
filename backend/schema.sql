@@ -120,6 +120,23 @@ CREATE TABLE "Timeline" (
   "orderId" TEXT NOT NULL REFERENCES "Order"("id") ON DELETE CASCADE
 );
 
+CREATE TABLE "Quotation" (
+  "id" TEXT PRIMARY KEY DEFAULT uuid_generate_v4()::text,
+  "orderId" TEXT NOT NULL REFERENCES "Order"("id"),
+  "orderItemId" TEXT NOT NULL REFERENCES "OrderItem"("id") ON DELETE CASCADE,
+  "version" INTEGER NOT NULL,
+  "quotedAmount" DOUBLE PRECISION NOT NULL, -- per-unit price; must be > 0
+  "adminNote" TEXT,
+  "quotedByUserId" TEXT NOT NULL REFERENCES "User"("id"),
+  "status" TEXT NOT NULL DEFAULT 'Provided', -- Provided | Accepted | Rejected | Expired | Superseded
+  "previousQuotationId" TEXT REFERENCES "Quotation"("id"),
+  "expiresAt" TIMESTAMP NOT NULL, -- createdAt + 7 days
+  "respondedAt" TIMESTAMP,
+  "createdAt" TIMESTAMP NOT NULL DEFAULT NOW(),
+  "updatedAt" TIMESTAMP NOT NULL DEFAULT NOW(),
+  UNIQUE ("orderItemId", "version")
+);
+
 CREATE TABLE "CartItem" (
   "id" TEXT PRIMARY KEY DEFAULT uuid_generate_v4()::text,
   "userId" TEXT NOT NULL REFERENCES "User"("id") ON DELETE CASCADE,

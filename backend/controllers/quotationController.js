@@ -1,0 +1,248 @@
+import {
+  Order, OrderItem, Timeline, Quotation, User, sequelize
+} from '../models/index.js';
+import {
+  attachQuotationInfo, expireStaleQuotations, calculateGstAndTotal, sumPricedItems,
+  QUOTATION_VALIDITY_DAYS
+} from './orderController.js';
+
+const isValidAmount = (n) => typeof n === 'number' && Number.isFinite(n) && n > 0;
+
+// Loads the order + item and applies the ownership/existence checks shared by every
+// quotation endpoint below. `requireOwnerOnly` excludes the admin view-all bypass —
+// used for accept/reject, where an admin must not be able to act on a customer's behalf.
+const loadOrderAndItem = async (req, res, { requireOwnerOnly = false } = {}) => {
+  const { orderId, orderItemId } = req.params;
+
+  const order = await Order.findByPk(orderId, { include: [{ model: OrderItem, as: 'items' }] });
+  if (!order) {
+    res.status(404).json({ message: 'Order not found' });
+    return null;
+  }
+
+  const isOwner = order.userId === req.user.id;
+  const isAdmin = req.user.role === 'admin';
+  const authorized = requireOwnerOnly ? isOwner : (isOwner || isAdmin);
+  if (!authorized) {
+    res.status(403).json({ message: 'Not authorized to access this order' });
+    return null;
+  }
+
+  const item = order.items.find(i => i.id === orderItemId);
+  if (!item) {
+    res.status(404).json({ message: 'Order item not found' });
+    return null;
+  }
+  if (item.type !== 'custom') {
+    res.status(400).json({ message: 'Only custom/requirement items can be quoted' });
+    return null;
+  }
+
+  return { order, item, isAdmin, isOwner };
+};
+
+// @desc    Create or revise a quotation for a custom order item
+// @route   POST /api/orders/:orderId/items/:orderItemId/quotations
+// @access  Private/Admin
+export const createQuotation = async (req, res) => {
+  let transaction = null;
+  try {
+    const { quotedAmount, adminNote } = req.body;
+    if (!isValidAmount(quotedAmount)) {
+      return res.status(400).json({ message: 'quotedAmount must be a number greater than 0' });
+    }
+
+    const loaded = await loadOrderAndItem(req, res); // admin bypass allowed (isAdmin required below)
+    if (!loaded) return;
+    const { order, item } = loaded;
+
+    if (item.price !== null) {
+      return res.status(400).json({ message: 'This item already has a confirmed, accepted price and cannot be requoted.' });
+    }
+
+    await expireStaleQuotations(order.id);
+
+    transaction = await sequelize.transaction();
+
+    const latest = await Quotation.findOne({
+      where: { orderItemId: item.id },
+      order: [['version', 'DESC']],
+      transaction
+    });
+
+    // Revision: whatever quotation is currently active gets superseded by the new one.
+    // (If it had just expired, expireStaleQuotations above already moved it to
+    // 'Expired' — this only touches a still-'Provided' quotation.)
+    if (latest && latest.status === 'Provided') {
+      await latest.update({ status: 'Superseded' }, { transaction });
+    }
+
+    const now = new Date();
+    const expiresAt = new Date(now.getTime() + QUOTATION_VALIDITY_DAYS * 24 * 60 * 60 * 1000);
+
+    const quotation = await Quotation.create({
+      orderId: order.id,
+      orderItemId: item.id,
+      version: (latest?.version || 0) + 1,
+      quotedAmount,
+      adminNote: adminNote || null,
+      quotedByUserId: req.user.id,
+      status: 'Provided',
+      previousQuotationId: latest?.id || null,
+      expiresAt
+    }, { transaction });
+
+    await Timeline.create({
+      status: 'quotation_provided',
+      label: 'Quotation Provided',
+      labelHi: 'कोटेशन भेजा गया',
+      done: true,
+      date: now.toISOString(),
+      orderId: order.id
+    }, { transaction });
+
+    await transaction.commit();
+
+    const updatedOrder = await Order.findByPk(order.id, {
+      include: [{ model: OrderItem, as: 'items' }, { model: Timeline, as: 'timeline' }]
+    });
+
+    res.status(201).json({ quotation, order: attachQuotationInfo(updatedOrder) });
+  } catch (error) {
+    if (transaction) await transaction.rollback();
+    console.error('Error creating quotation:', error);
+    res.status(500).json({ message: 'Server Error' });
+  }
+};
+
+// @desc    Full version history for a custom order item's quotation
+// @route   GET /api/orders/:orderId/items/:orderItemId/quotations
+// @access  Private (order owner) / Admin (any order)
+export const listQuotations = async (req, res) => {
+  try {
+    const loaded = await loadOrderAndItem(req, res);
+    if (!loaded) return;
+    const { order, item } = loaded;
+
+    await expireStaleQuotations(order.id);
+
+    const quotations = await Quotation.findAll({
+      where: { orderItemId: item.id },
+      include: [{ model: User, as: 'quotedBy', attributes: ['name'] }],
+      order: [['version', 'DESC']]
+    });
+
+    res.json(quotations);
+  } catch (error) {
+    console.error('Error listing quotations:', error);
+    res.status(500).json({ message: 'Server Error' });
+  }
+};
+
+// @desc    Customer accepts a quotation — locks OrderItem.price and recomputes totals
+// @route   POST /api/orders/:orderId/items/:orderItemId/quotations/:quotationId/accept
+// @access  Private (order owner only — not admin)
+export const acceptQuotation = async (req, res) => {
+  let transaction = null;
+  try {
+    const loaded = await loadOrderAndItem(req, res, { requireOwnerOnly: true });
+    if (!loaded) return;
+    const { order, item } = loaded;
+
+    await expireStaleQuotations(order.id);
+
+    const quotation = await Quotation.findOne({ where: { id: req.params.quotationId, orderItemId: item.id } });
+    if (!quotation) {
+      return res.status(404).json({ message: 'Quotation not found' });
+    }
+    if (quotation.status !== 'Provided') {
+      return res.status(400).json({ message: `This quotation is ${quotation.status.toLowerCase()} and can no longer be accepted.` });
+    }
+
+    transaction = await sequelize.transaction();
+
+    await quotation.update({ status: 'Accepted', respondedAt: new Date() }, { transaction });
+    await item.update({ price: quotation.quotedAmount }, { transaction });
+
+    const allItems = await OrderItem.findAll({ where: { orderId: order.id }, transaction });
+    const subtotal = sumPricedItems(allItems);
+    const { gstAmount, total } = calculateGstAndTotal(subtotal, order.gstNumber);
+
+    const stillUnresolved = allItems.some(i => i.price === null);
+    const orderUpdate = { total, gstAmount };
+    if (!stillUnresolved && order.paymentStatus === 'Pending Quotation') {
+      orderUpdate.paymentStatus = 'Payment Due';
+      orderUpdate.paymentStatusHi = 'भुगतान बाकी';
+    }
+    await order.update(orderUpdate, { transaction });
+
+    await Timeline.create({
+      status: 'quotation_accepted',
+      label: 'Quotation Accepted',
+      labelHi: 'कोटेशन स्वीकृत',
+      done: true,
+      date: new Date().toISOString(),
+      orderId: order.id
+    }, { transaction });
+
+    await transaction.commit();
+
+    const updatedOrder = await Order.findByPk(order.id, {
+      include: [{ model: OrderItem, as: 'items' }, { model: Timeline, as: 'timeline' }]
+    });
+
+    res.json({ quotation, order: attachQuotationInfo(updatedOrder) });
+  } catch (error) {
+    if (transaction) await transaction.rollback();
+    console.error('Error accepting quotation:', error);
+    res.status(500).json({ message: 'Server Error' });
+  }
+};
+
+// @desc    Customer rejects a quotation — order returns to Pending Quotation, admin can revise
+// @route   POST /api/orders/:orderId/items/:orderItemId/quotations/:quotationId/reject
+// @access  Private (order owner only — not admin)
+export const rejectQuotation = async (req, res) => {
+  let transaction = null;
+  try {
+    const loaded = await loadOrderAndItem(req, res, { requireOwnerOnly: true });
+    if (!loaded) return;
+    const { order, item } = loaded;
+
+    await expireStaleQuotations(order.id);
+
+    const quotation = await Quotation.findOne({ where: { id: req.params.quotationId, orderItemId: item.id } });
+    if (!quotation) {
+      return res.status(404).json({ message: 'Quotation not found' });
+    }
+    if (quotation.status !== 'Provided') {
+      return res.status(400).json({ message: `This quotation is ${quotation.status.toLowerCase()} and can no longer be rejected.` });
+    }
+
+    transaction = await sequelize.transaction();
+
+    await quotation.update({ status: 'Rejected', respondedAt: new Date() }, { transaction });
+
+    const now = new Date().toISOString();
+    await Timeline.create({
+      status: 'quotation_rejected', label: 'Quotation Rejected', labelHi: 'कोटेशन अस्वीकृत',
+      done: true, date: now, orderId: order.id
+    }, { transaction });
+    await Timeline.create({
+      status: 'pending_quotation', label: 'Pending Quotation', labelHi: 'कोटेशन लंबित',
+      done: true, date: now, orderId: order.id
+    }, { transaction });
+
+    await transaction.commit();
+
+    const updatedOrder = await Order.findByPk(order.id, {
+      include: [{ model: OrderItem, as: 'items' }, { model: Timeline, as: 'timeline' }]
+    });
+
+    res.json({ quotation, order: attachQuotationInfo(updatedOrder) });
+  } catch (error) {
+    if (transaction) await transaction.rollback();
+    console.error('Error rejecting quotation:', error);
+    res.status(500).json({ message: 'Server Error' });
+  }
+};

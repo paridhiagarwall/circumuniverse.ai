@@ -42,7 +42,10 @@ test.describe('Navigation and Localization', () => {
     }
   });
 
-  test('Language Switch (EN to HI) and Persistence (SNE-TC-0186, SNE-TC-0187, SNE-TC-0189)', async ({ page }) => {
+  // Hindi is temporarily disabled (LangContext.jsx pinned to 'en', toggle removed from
+  // TopBar/AccountSettings) — skip rather than delete, so this comes back the moment
+  // the toggle is restored.
+  test.skip('Language Switch (EN to HI) and Persistence (SNE-TC-0186, SNE-TC-0187, SNE-TC-0189)', async ({ page }) => {
     // Initially English
     await expect(page.getByRole('heading', { name: /categories/i })).toBeVisible();
 

@@ -5,9 +5,11 @@ import {
   getOrderById,
   updateOrder,
   deleteOrder,
-  getAnalytics
+  getAnalytics,
+  payOrder
 } from '../controllers/orderController.js';
 import { protect, admin } from '../middleware/authMiddleware.js';
+import quotationRoutes from './quotationRoutes.js';
 
 const router = express.Router();
 
@@ -21,5 +23,10 @@ router.route('/:id')
   .get(protect, getOrderById)
   .put(protect, admin, updateOrder)
   .delete(protect, admin, deleteOrder);
+
+router.post('/:id/pay', protect, payOrder);
+
+// Quotation lifecycle for a custom item on an order — see quotationRoutes.js
+router.use('/:orderId/items/:orderItemId/quotations', quotationRoutes);
 
 export default router;

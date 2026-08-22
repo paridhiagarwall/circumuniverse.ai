@@ -19,6 +19,8 @@ export default function MyOrders() {
   const { user, loading: authLoading } = useAuth();
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [needsQuotationOnly, setNeedsQuotationOnly] = useState(false);
+  const isAdmin = user?.role === 'admin';
 
   useEffect(() => {
     if (!authLoading && !user) {
@@ -43,16 +45,34 @@ export default function MyOrders() {
 
   if (loading) return <div className="text-center py-12 text-slate-500">Loading orders...</div>;
 
+  const needsQuotationCount = orders.filter(o => o.hasPendingQuotationItems).length;
+  const visibleOrders = (isAdmin && needsQuotationOnly)
+    ? orders.filter(o => o.hasPendingQuotationItems)
+    : orders;
+
   return (
     <div className="animate-in fade-in max-w-3xl mx-auto pb-16">
       <div className="flex justify-between items-center mb-6">
-        <h1 className="text-2xl md:text-3xl font-bold text-slate-900 m-0">{t('orders')}</h1>
+        <h1 className="text-2xl md:text-3xl font-bold text-slate-900 m-0">{isAdmin ? (lang === 'en' ? 'All Orders' : 'सभी ऑर्डर') : t('orders')}</h1>
         <span className="text-slate-500 font-semibold text-sm">
-          {orders.length} {lang === 'en' ? 'orders' : 'ऑर्डर'}
+          {visibleOrders.length} {lang === 'en' ? 'orders' : 'ऑर्डर'}
         </span>
       </div>
 
-      {orders.length === 0 ? (
+      {isAdmin && (
+        <div className="flex gap-2 mb-6">
+          <button onClick={() => setNeedsQuotationOnly(false)}
+            className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors ${!needsQuotationOnly ? 'bg-[#0B5ED7] border-[#0B5ED7] text-white' : 'bg-white border-slate-200 text-slate-600'}`}>
+            {lang === 'en' ? 'All' : 'सभी'}
+          </button>
+          <button onClick={() => setNeedsQuotationOnly(true)}
+            className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors flex items-center gap-1.5 ${needsQuotationOnly ? 'bg-amber-500 border-amber-500 text-white' : 'bg-white border-slate-200 text-amber-700'}`}>
+            🟠 {lang === 'en' ? 'Needs Quotation' : 'कोटेशन चाहिए'} ({needsQuotationCount})
+          </button>
+        </div>
+      )}
+
+      {visibleOrders.length === 0 ? (
         <div className="flex flex-col items-center justify-center min-h-[50vh] text-center px-4 bg-white border border-slate-200 rounded-xl shadow-sm">
           <div className="w-20 h-20 bg-slate-50 rounded-full flex items-center justify-center mb-4">
             <Package className="w-10 h-10 text-slate-300" />
@@ -64,7 +84,7 @@ export default function MyOrders() {
         </div>
       ) : (
         <div className="flex flex-col gap-4">
-          {orders.map(order => {
+          {visibleOrders.map(order => {
             const cfg = statusConfig[order.status] || statusConfig['Pending'];
             const allDone = order.timeline.every(t => t.done);
 

@@ -97,22 +97,18 @@ const dictionary = {
   }
 };
 
+// Hindi is temporarily disabled — lang is pinned to 'en' regardless of any stored
+// preference from before this change, and toggleLang is a no-op so nothing that
+// still calls it can switch languages. Revert by restoring the localStorage-backed
+// state and the real toggle below.
 export function LangProvider({ children }) {
-  const [lang, setLang] = useState(() => {
-    return localStorage.getItem('sne_lang') || 'en';
-  });
+  const [lang] = useState('en');
 
   const t = (key) => {
     return dictionary[lang][key] || key;
   };
 
-  const toggleLang = () => {
-    setLang(prev => {
-      const newLang = prev === 'en' ? 'hi' : 'en';
-      localStorage.setItem('sne_lang', newLang);
-      return newLang;
-    });
-  };
+  const toggleLang = () => {};
 
   return (
     <LangContext.Provider value={{ lang, t, toggleLang }}>

@@ -2,11 +2,11 @@ import { useLang } from '../../contexts/LangContext';
 import { useCart } from '../../contexts/CartContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { ShoppingCart, Globe, User, BarChart2, Package, HelpCircle, Home, ArrowLeft, LogIn, LogOut } from 'lucide-react';
+import { ShoppingCart, User, BarChart2, Package, HelpCircle, Home, ArrowLeft, LogIn, LogOut } from 'lucide-react';
 import { Button } from '../ui/Button';
 
 export default function TopBar() {
-  const { lang, toggleLang, t } = useLang();
+  const { lang, t } = useLang();
   const { cartCount } = useCart();
   const { user, logout } = useAuth();
   const navigate = useNavigate();
@@ -68,16 +68,6 @@ export default function TopBar() {
 
         {/* Right Actions */}
         <div className="flex items-center gap-2">
-          {/* Lang Toggle */}
-          <button
-            onClick={toggleLang}
-            className="flex items-center rounded-xl px-3 h-9 text-xs font-bold border border-slate-200 transition-all duration-200 ease-in-out bg-white text-slate-600 hover:bg-[#0B5ED7] hover:border-[#0B5ED7] hover:text-white"
-          >
-            <Globe className="h-4 w-4 mr-1 sm:mr-2" />
-            <span className="hidden sm:inline">{lang === 'en' ? 'हिन्दी' : 'English'}</span>
-            <span className="sm:hidden">{lang === 'en' ? 'HI' : 'EN'}</span>
-          </button>
-
           {/* Account or Auth */}
           {user ? (
             <div className="flex items-center gap-1 md:gap-2">

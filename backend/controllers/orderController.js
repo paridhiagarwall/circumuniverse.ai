@@ -1,18 +1,93 @@
-import { Order, OrderItem, Timeline, Product, User, Category, sequelize } from '../models/index.js';
+import { Order, OrderItem, Timeline, Product, User, Category, Quotation, sequelize } from '../models/index.js';
 
 const CATEGORY_COLORS = ['#2563eb', '#f97316', '#7c3aed', '#0891b2', '#16a34a', '#dc2626'];
 
 const MONTH_LABELS_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
+export const QUOTATION_VALIDITY_DAYS = 7;
+
 const isValidQty = (qty) => Number.isInteger(qty) && qty > 0 && qty <= 100000;
 
+// Single source of truth for GST + final total from a known priced subtotal. Used at
+// order creation AND whenever a custom item's price is later confirmed via an accepted
+// quotation (see quotationController.js) — deliberately just the original inline
+// formula moved into one place, not a new or quotation-specific GST rule. GST election
+// is represented the same way it always has been: gstNumber non-null means "opted in".
+export const calculateGstAndTotal = (subtotal, gstNumber) => {
+  const gstAmount = gstNumber ? subtotal * 0.18 : 0;
+  return { gstAmount, total: subtotal + gstAmount };
+};
+
+// Single source of truth for how a chosen payment method maps to advance/paymentStatus.
+// Used at order creation AND by the pay-an-existing-order endpoint below.
+export const applyPaymentMethod = (finalTotal, paymentMethod) => {
+  if (paymentMethod === 'pay_now') {
+    return { advance: finalTotal, paymentStatus: 'Paid', paymentStatusHi: 'भुगतान हो गया' };
+  }
+  if (paymentMethod === 'advance') {
+    return { advance: Math.round(finalTotal * 0.20), paymentStatus: 'Advance Paid', paymentStatusHi: 'अग्रिम भुगतान हो गया' };
+  }
+  return { advance: 0, paymentStatus: 'Payment Due', paymentStatusHi: 'भुगतान बाकी' };
+};
+
+// Sum of already-priced items only — mirrors the priced-items-only accumulation
+// addOrderItems already does at creation time, just reading persisted rows instead.
+export const sumPricedItems = (items) => items.reduce((sum, item) => sum + (item.price != null ? item.price * item.qty : 0), 0);
+
 // Custom/requirement items are created with price: null (see addOrderItems) because
-// there's no confirmed price until a vendor/admin quotes them. Surface that as an
-// explicit count on every order response so the frontend never has to infer it.
-const attachQuotationInfo = (orderInstance) => {
+// there's no confirmed price until an admin quotes them and the customer accepts it.
+// Surface that, plus whether the order can currently be paid, on every order response
+// so the frontend never has to infer either from raw fields.
+export const attachQuotationInfo = (orderInstance) => {
   const json = orderInstance.toJSON ? orderInstance.toJSON() : orderInstance;
-  const pendingQuotationItemsCount = (json.items || []).filter(i => i.price === null).length;
-  return { ...json, pendingQuotationItemsCount, hasPendingQuotationItems: pendingQuotationItemsCount > 0 };
+  const items = json.items || [];
+  const pendingQuotationItemsCount = items.filter(i => i.price === null).length;
+  const hasPendingQuotationItems = pendingQuotationItemsCount > 0;
+  const paymentEligible = !hasPendingQuotationItems
+    && json.total > 0
+    && json.paymentStatus !== 'Paid'
+    && json.paymentStatus !== 'Advance Paid';
+  return { ...json, pendingQuotationItemsCount, hasPendingQuotationItems, paymentEligible };
+};
+
+// Reads the DB independently rather than trusting anything the client sends — the
+// authoritative gate used by POST /api/orders/:id/pay (see payOrder below).
+export const getPaymentIneligibilityReason = (order) => {
+  const items = order.items || [];
+  if (items.some(i => i.price === null)) return 'unresolved_quotation';
+  const subtotal = sumPricedItems(items);
+  const { total } = calculateGstAndTotal(subtotal, order.gstNumber);
+  if (total <= 0) return 'zero_payable_amount';
+  if (order.paymentStatus === 'Paid' || order.paymentStatus === 'Advance Paid') return 'already_paid';
+  return null;
+};
+
+const PAYMENT_INELIGIBLE_MESSAGES = {
+  unresolved_quotation: 'This order has custom item(s) still awaiting a quotation or acceptance.',
+  zero_payable_amount: 'There is nothing to pay on this order yet.',
+  already_paid: 'This order has already been paid.'
+};
+
+// Lazily transitions any quotation past its 7-day validity window to 'Expired' and
+// logs it on the Order timeline. Called wherever quotation state is read or acted on
+// (list/accept/reject/pay/order detail) so expiry is always reflected even though
+// there's no background job scheduler in this app to sweep it proactively.
+export const expireStaleQuotations = async (orderId, transaction) => {
+  const stale = await Quotation.findAll({ where: { orderId, status: 'Provided' }, transaction });
+  const now = new Date();
+  for (const q of stale) {
+    if (new Date(q.expiresAt) < now) {
+      await q.update({ status: 'Expired' }, { transaction });
+      await Timeline.create({
+        status: 'quotation_expired',
+        label: 'Quotation Expired',
+        labelHi: 'कोटेशन समाप्त हो गया',
+        done: true,
+        date: now.toISOString(),
+        orderId
+      }, { transaction });
+    }
+  }
 };
 
 // @desc    Create new order
@@ -86,14 +161,13 @@ export const addOrderItems = async (req, res) => {
       }
     }
 
-    const calculatedGst = (applyGst && gstNumber) ? calculatedTotal * 0.18 : 0;
-    const finalTotal = calculatedTotal + calculatedGst;
+    const { gstAmount: calculatedGst, total: finalTotal } = calculateGstAndTotal(calculatedTotal, applyGst ? gstNumber : null);
 
     // An order with no priced items yet (pure custom/requirement items) has nothing
     // confirmed to pay — it must not be represented as a ₹0 "Payment Due" order, and
-    // payment cannot be initiated until a vendor/admin provides a quotation. Orders
-    // that mix priced + custom items still bill normally for the priced portion;
-    // calculatedTotal above already excludes unpriced custom items from the amount.
+    // payment cannot be initiated until an admin provides a quotation the customer
+    // accepts. Orders that mix priced + custom items still bill normally for the
+    // priced portion; calculatedTotal above already excludes unpriced custom items.
     const hasUnpricedItems = validatedItems.some(item => item.price === null);
     const isPendingQuotation = calculatedTotal === 0 && hasUnpricedItems;
 
@@ -107,14 +181,8 @@ export const addOrderItems = async (req, res) => {
       }
       paymentStatus = 'Pending Quotation';
       paymentStatusHi = 'कोटेशन लंबित';
-    } else if (paymentMethod === 'pay_now') {
-      calculatedAdvance = finalTotal;
-      paymentStatus = 'Paid';
-      paymentStatusHi = 'भुगतान हो गया';
-    } else if (paymentMethod === 'advance') {
-      calculatedAdvance = Math.round(finalTotal * 0.20);
-      paymentStatus = 'Advance Paid';
-      paymentStatusHi = 'अग्रिम भुगतान हो गया';
+    } else {
+      ({ advance: calculatedAdvance, paymentStatus, paymentStatusHi } = applyPaymentMethod(finalTotal, paymentMethod));
     }
 
     transaction = await sequelize.transaction();
@@ -221,6 +289,73 @@ export const getOrderById = async (req, res) => {
       res.status(404).json({ message: 'Order not found' });
     }
   } catch (error) {
+    res.status(500).json({ message: 'Server Error' });
+  }
+};
+
+// @desc    Pay for an existing order (e.g. one that started as Pending Quotation and
+//          has since had all its custom items quoted and accepted). Order creation
+//          (addOrderItems) is the only other place payment gets set — both funnel
+//          through the same calculateGstAndTotal/applyPaymentMethod helpers.
+// @route   POST /api/orders/:id/pay
+// @access  Private (order owner only)
+export const payOrder = async (req, res) => {
+  let transaction = null;
+  try {
+    const { paymentMethod } = req.body;
+    if (paymentMethod !== 'pay_now' && paymentMethod !== 'advance') {
+      return res.status(400).json({ message: 'paymentMethod must be pay_now or advance' });
+    }
+
+    const order = await Order.findByPk(req.params.id, {
+      include: [{ model: OrderItem, as: 'items' }]
+    });
+    if (!order) {
+      return res.status(404).json({ message: 'Order not found' });
+    }
+    if (order.userId !== req.user.id) {
+      return res.status(403).json({ message: 'Not authorized to pay for this order' });
+    }
+
+    // Never trust client-side eligibility — sweep expired quotations first, then
+    // independently recompute from persisted OrderItem rows.
+    await expireStaleQuotations(order.id);
+
+    const reason = getPaymentIneligibilityReason(order);
+    if (reason) {
+      return res.status(400).json({ message: PAYMENT_INELIGIBLE_MESSAGES[reason], reason });
+    }
+
+    const subtotal = sumPricedItems(order.items);
+    const { gstAmount, total } = calculateGstAndTotal(subtotal, order.gstNumber);
+    const { advance, paymentStatus, paymentStatusHi } = applyPaymentMethod(total, paymentMethod);
+
+    transaction = await sequelize.transaction();
+
+    await order.update({ total, gstAmount, advance, paymentMethod, paymentStatus, paymentStatusHi }, { transaction });
+
+    const now = new Date().toISOString();
+    await Timeline.create({
+      status: 'payment_initiated', label: 'Payment Initiated', labelHi: 'भुगतान शुरू हुआ',
+      done: true, date: now, orderId: order.id
+    }, { transaction });
+    await Timeline.create({
+      status: 'payment_paid', label: 'Payment Paid', labelHi: 'भुगतान हो गया',
+      done: true, date: now, orderId: order.id
+    }, { transaction });
+
+    await transaction.commit();
+
+    const updatedOrder = await Order.findByPk(order.id, {
+      include: [
+        { model: OrderItem, as: 'items' },
+        { model: Timeline, as: 'timeline' }
+      ]
+    });
+    res.json(attachQuotationInfo(updatedOrder));
+  } catch (error) {
+    if (transaction) await transaction.rollback();
+    console.error('Error paying for order:', error);
     res.status(500).json({ message: 'Server Error' });
   }
 };

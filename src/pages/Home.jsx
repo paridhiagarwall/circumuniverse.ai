@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useLang } from '../contexts/LangContext';
 import { useCart } from '../contexts/CartContext';
 import { apiFetch } from '../lib/api';
-import { Search, ChevronRight, PlusCircle, Package, ArrowRight, FileText, Gift, HelpCircle, Box } from 'lucide-react';
+import { Search, ChevronRight, PlusCircle, Package, ArrowRight, HelpCircle, Box } from 'lucide-react';
 import ProductCard from '../components/ui/ProductCard';
 import { Button } from '../components/ui/Button';
 
@@ -111,12 +111,9 @@ export default function Home() {
       </div>
 
       {/* ── Quick Access Cards ────────────────────────────────── */}
-      <div className="grid grid-cols-5 gap-2 md:gap-4 mb-8 overflow-x-auto pb-2 scrollbar-none">
+      <div className="grid grid-cols-2 gap-2 md:gap-4 mb-8 overflow-x-auto pb-2 scrollbar-none">
         {[
           { icon: Box, labelEn: 'My Orders', labelHi: 'मेरे ऑर्डर', path: '/orders' },
-          { icon: FileText, labelEn: 'My Bills', labelHi: 'मेरे बिल', path: '/analytics' },
-          { icon: Package, labelEn: 'Samples', labelHi: 'सैंपल', path: '/catalogue' },
-          { icon: Gift, labelEn: 'Offers', labelHi: 'ऑफर', path: '/catalogue' },
           { icon: HelpCircle, labelEn: 'Help', labelHi: 'सहायता', path: '/help' },
         ].map(a => {
           const Icon = a.icon;
@@ -221,10 +218,11 @@ export default function Home() {
                   <ChevronRight className={`h-5 w-5 shrink-0 transition-transform ${isExpanded ? 'rotate-90 text-white' : 'text-slate-400'}`} />
                 </button>
                 {isExpanded && (
-                  <div className="border-t border-slate-100 p-3 flex flex-wrap gap-2 bg-slate-50/50">
+                  <div className="border-t border-slate-100 p-3 flex flex-wrap gap-2.5 bg-slate-50/50">
                     {cat.subcategories.map(sub => (
-                      <button key={sub.id} onClick={() => navigate(`/catalogue?cat=${cat.id}&sub=${sub.id}`)}
-                        className="px-3 py-1.5 bg-white border border-slate-200 rounded-md text-xs font-semibold text-slate-700 cursor-pointer transition-colors hover:border-[#0B5ED7] hover:text-[#0B5ED7]"
+                      <button key={sub.id} type="button"
+                        onClick={(e) => { e.stopPropagation(); navigate(`/catalogue?cat=${cat.id}&sub=${sub.id}`); }}
+                        className="min-h-[44px] px-4 py-2.5 bg-white border border-slate-300 rounded-lg text-sm font-semibold text-slate-700 shadow-sm cursor-pointer transition-all hover:border-[#0B5ED7] hover:text-[#0B5ED7] hover:shadow active:scale-95"
                       >
                         {lang === 'en' ? sub.nameEn : sub.nameHi}
                       </button>
