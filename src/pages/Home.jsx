@@ -14,6 +14,7 @@ export default function Home() {
 
   const [categories, setCategories] = useState([]);
   const [products, setProducts] = useState([]);
+  const [popularProduct, setPopularProduct] = useState(null);
   const [expandedCategory, setExpandedCategory] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState([]);
@@ -22,12 +23,16 @@ export default function Home() {
   useEffect(() => {
     async function loadData() {
       try {
-        const [catsData, prodsData] = await Promise.all([
+        const [catsData, prodsData, popularData] = await Promise.all([
           apiFetch('/categories'),
-          apiFetch('/products')
+          apiFetch('/products'),
+          apiFetch('/products/popular')
         ]);
         setCategories(catsData);
         setProducts(prodsData.products || []);
+        // Backend computes this (COUNT DISTINCT userId across eligible orders,
+        // system-wide) — never derived from the products list on the client.
+        setPopularProduct(popularData.product || null);
       } catch (error) {
         console.error('Failed to load home data:', error);
       } finally {
@@ -48,8 +53,6 @@ export default function Home() {
       setSearchResults([]);
     }
   };
-
-  const featuredProducts = products.filter(p => p.inStock).slice(0, 6);
 
   if (loading) {
     return <div className="p-8 text-center text-slate-500">Loading...</div>;
@@ -235,20 +238,27 @@ export default function Home() {
         </div>
       </div>
 
-      {/* ── Featured Products ────────────────────────────────── */}
-      <div>
-        <div className="flex justify-between items-center mb-4">
-          <h2 className="text-lg md:text-xl font-bold text-slate-900">{t('popularProducts')}</h2>
-          <Button variant="link" onClick={() => navigate('/catalogue')} className="font-semibold text-[#0B5ED7] p-0 h-auto">
-            {lang === 'en' ? 'View all' : 'सभी देखें'} <ArrowRight className="h-4 w-4 ml-1" />
-          </Button>
+      {/* ── Popular Product ──────────────────────────────────── */}
+      {popularProduct && (
+        <div>
+          <div className="flex justify-between items-center mb-4">
+            <h2 className="text-lg md:text-xl font-bold text-slate-900">{t('popularProducts')}</h2>
+            <Button variant="link" onClick={() => navigate('/catalogue')} className="font-semibold text-[#0B5ED7] p-0 h-auto">
+              {lang === 'en' ? 'View all' : 'सभी देखें'} <ArrowRight className="h-4 w-4 ml-1" />
+            </Button>
+          </div>
+          {/* Ranked by unique customers system-wide (COUNT DISTINCT userId), computed
+              on the backend — exactly one product, never a list. */}
+          <div className="max-w-xs">
+            <ProductCard product={popularProduct} onClick={() => navigate(`/product/${popularProduct.id}`)} />
+          </div>
+          <p className="text-xs text-slate-400 font-medium mt-2">
+            {lang === 'en'
+              ? `Ordered by ${popularProduct.uniqueUserCount} customer${popularProduct.uniqueUserCount === 1 ? '' : 's'}`
+              : `${popularProduct.uniqueUserCount} ग्राहकों द्वारा ऑर्डर किया गया`}
+          </p>
         </div>
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 md:gap-4">
-          {featuredProducts.map(product => (
-            <ProductCard key={product.id} product={product} onClick={() => navigate(`/product/${product.id}`)} />
-          ))}
-        </div>
-      </div>
+      )}
     </div>
   );
 }

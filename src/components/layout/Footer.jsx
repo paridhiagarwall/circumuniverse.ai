@@ -89,7 +89,6 @@ export default function Footer() {
               { icon: '✓', textEn: 'Direct from manufacturers', textHi: 'निर्माताओं से सीधे' },
               { icon: '✓', textEn: 'Rural & semi-urban delivery', textHi: 'ग्रामीण क्षेत्रों में डिलीवरी' },
               { icon: '✓', textEn: 'Order Now or for Later', textHi: 'अभी या बाद में ऑर्डर करें' },
-              { icon: '✓', textEn: 'Hindi & English support', textHi: 'हिंदी और अंग्रेजी सहायता' },
             ].map((item, i) => (
               <div key={i} style={{ display: 'flex', gap: '8px', alignItems: 'flex-start' }}>
                 <span style={{ color: 'var(--accent-color)', fontWeight: '700', flexShrink: 0 }}>{item.icon}</span>

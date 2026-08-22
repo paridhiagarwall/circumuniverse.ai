@@ -11,7 +11,7 @@ const dictionary = {
     help: 'Help',
     search: 'Search products...',
     categories: 'Categories',
-    popularProducts: 'Popular Products',
+    popularProducts: 'Popular Product',
     addToRequirement: 'Add Requirement',
     customRequirement: 'Custom Requirement',
     tellUsWhatYouNeed: 'Tell us what you need',

@@ -1,5 +1,5 @@
-import { Op } from 'sequelize';
-import { Product, ProductSpec } from '../models/index.js';
+import { Op, QueryTypes } from 'sequelize';
+import { Product, ProductSpec, sequelize } from '../models/index.js';
 
 // @desc    Fetch all products with pagination, search, and filtering
 // @route   GET /api/products
@@ -46,6 +46,58 @@ export const getProducts = async (req, res) => {
     });
   } catch (error) {
     console.error('Error fetching products:', error);
+    res.status(500).json({ message: 'Server Error' });
+  }
+};
+
+// @desc    The single product ordered by the highest number of DISTINCT users
+//          system-wide, among eligible orders (status not Cancelled/Failed).
+//          Ranking metric is COUNT(DISTINCT Order.userId) — never order count,
+//          quantity, or revenue. Ties break on: unique users -> total eligible
+//          orders for that product -> most recent eligible order. Computed
+//          entirely in SQL; the frontend never sees raw order data for this.
+// @route   GET /api/products/popular
+// @access  Private (any authenticated user)
+export const getPopularProduct = async (req, res) => {
+  try {
+    const ranked = await sequelize.query(`
+      SELECT
+        oi."productId" AS "productId",
+        COUNT(DISTINCT o."userId") AS "uniqueUserCount",
+        COUNT(DISTINCT o.id) AS "orderCount",
+        MAX(o."createdAt") AS "lastOrderedAt"
+      FROM "OrderItem" oi
+      JOIN "Order" o ON o.id = oi."orderId"
+      WHERE oi.type = 'product'
+        AND oi."productId" IS NOT NULL
+        AND o.status NOT IN ('Cancelled', 'Failed')
+      GROUP BY oi."productId"
+      ORDER BY "uniqueUserCount" DESC, "orderCount" DESC, "lastOrderedAt" DESC
+      LIMIT 1
+    `, { type: QueryTypes.SELECT });
+
+    if (!ranked || ranked.length === 0) {
+      return res.json({ product: null });
+    }
+
+    const { productId, uniqueUserCount, orderCount, lastOrderedAt } = ranked[0];
+    const product = await Product.findByPk(productId, { include: [{ model: ProductSpec, as: 'specs' }] });
+
+    if (!product) {
+      // Product was deleted after being ordered — nothing valid to show.
+      return res.json({ product: null });
+    }
+
+    res.json({
+      product: {
+        ...product.toJSON(),
+        uniqueUserCount: Number(uniqueUserCount),
+        orderCount: Number(orderCount),
+        lastOrderedAt
+      }
+    });
+  } catch (error) {
+    console.error('Error computing popular product:', error);
     res.status(500).json({ message: 'Server Error' });
   }
 };
