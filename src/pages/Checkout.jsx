@@ -6,6 +6,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { apiFetch } from '../lib/api';
 import { Button } from '../components/ui/Button';
 import { Country, State, City } from 'country-state-city';
+import { normalizeNationalNumber, isValidMobileNumber, mobilePlaceholder, mobileErrorMessage } from '../lib/phoneValidation';
 import { GST_RATE } from '../data/demo';
 import {
   CheckCircle2, AlertCircle, Zap, Banknote, Landmark, HelpCircle,
@@ -18,12 +19,6 @@ function getTomorrowStr() {
   return d.toISOString().split('T')[0];
 }
 
-// ── Phone-length map (digits expected after country code) ──────────────────
-const PHONE_LENGTHS = {
-  in: 10, us: 10, gb: 10, ae: 9, au: 9, ca: 10,
-  sg: 8, pk: 10, bd: 10, np: 10, lk: 9,
-};
-
 // ── Validators ──────────────────────────────────────────────────────────────
 function makeValidators(countryIso) {
   const c = Country.getCountryByCode(countryIso) || { phonecode: '91', name: 'India' };
@@ -31,10 +26,7 @@ function makeValidators(countryIso) {
     name:      v => v.trim().length < 2 ? 'Min 2 characters required' : '',
     mobile:    v => {
       if (!v) return 'Phone number is required';
-      const expected = PHONE_LENGTHS[countryIso?.toLowerCase()] || 7;
-      const localDigits = v.replace(/\D/g, '');
-      if (localDigits.length < expected)
-        return `Enter ${expected}-digit number for ${c.name}`;
+      if (!isValidMobileNumber(v, countryIso)) return mobileErrorMessage(countryIso, c.name);
       return '';
     },
     country:   v => !v ? 'Please select your country' : '',
@@ -240,7 +232,7 @@ export default function Checkout() {
   const [step, setStep] = useState(1);
 
   const [formData, setFormData] = useState({
-    name: user?.name || '', mobile: user?.mobile || '', country: 'IN', stateCode: '', city: '', pincode: '', address: '',
+    name: user?.name || '', mobile: user?.phone || '', country: user?.phoneCountry || 'IN', stateCode: '', city: '', pincode: '', address: '',
     deliveryDate: getTomorrowStr(),
     paymentMethod: orderType === 'now' ? 'pay_now' : 'pay_later',
     gstNumber: '', applyGst: false,
@@ -251,7 +243,8 @@ export default function Checkout() {
       setFormData(prev => ({
         ...prev,
         name: user.name || '',
-        mobile: user.mobile || ''
+        mobile: user.phone || '',
+        country: user.phoneCountry || prev.country
       }));
     }
   }, [user]);
@@ -275,6 +268,15 @@ export default function Checkout() {
     : [];
 
   const validators = makeValidators(formData.country);
+
+  // A mobile number already entered must be re-checked against the newly selected
+  // country's rules, not silently left validated against the old one.
+  useEffect(() => {
+    if (touched.mobile) {
+      setErrors(p => ({ ...p, mobile: makeValidators(formData.country).mobile(formData.mobile) }));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [formData.country]);
 
   const gstAmount  = formData.applyGst && !validators.gstNumber(formData.gstNumber)
     ? Math.round(subtotal * GST_RATE) : 0;
@@ -688,10 +690,11 @@ export default function Checkout() {
               type="tel"
               name="mobile"
               id="mobile-number"
+              maxLength={20}
               value={formData.mobile}
-              onChange={e => set('mobile', e.target.value.replace(/\D/g, '').slice(0, 15))}
+              onChange={e => set('mobile', normalizeNationalNumber(e.target.value, formData.country))}
               onBlur={() => blur('mobile')}
-              placeholder={lang === 'en' ? 'Phone number' : 'फ़ोन नंबर'}
+              placeholder={mobilePlaceholder(formData.country) || (lang === 'en' ? 'Phone number' : 'फ़ोन नंबर')}
               className="flex-1 px-4 py-3 border-none outline-none text-sm font-medium bg-transparent text-slate-900 placeholder:text-slate-400"
             />
           </div>
