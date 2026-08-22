@@ -1,16 +1,54 @@
-# React + Vite
+# SNE B2B Platform
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+A B2B sourcing and ordering platform for auto parts and automotive lubricants — product catalogue, requirement cart, custom quote requests, checkout, and order tracking.
 
-Currently, two official plugins are available:
+## Tech stack
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- **Frontend:** React + Vite, Tailwind CSS
+- **Backend:** Node.js + Express, Sequelize ORM
+- **Database:** PostgreSQL
+- **Testing:** Playwright
 
-## React Compiler
+## Features
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- User accounts with email verification and password recovery
+- Product catalogue with categories, search, and filtering
+- Requirement cart supporting immediate and scheduled orders
+- Custom/quote-required items with an admin pricing workflow
+- GST-aware checkout with multiple payment options
+- Order tracking with real status/payment history
+- Analytics dashboard
+- Role-based access for admin operations
 
-## Expanding the Oxlint configuration
+## Project structure
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+```
+backend/    Express API (routes, controllers, models, middleware)
+src/        React frontend (pages, components, contexts)
+tests/      Playwright end-to-end tests
+```
+
+## Getting started
+
+Requires Node.js and a local PostgreSQL instance.
+
+```bash
+# Backend
+cd backend
+npm install
+npm run dev
+
+# Frontend (from project root)
+npm install
+npm run dev
+```
+
+See `backend/.env.example` for required environment variables and `backend/config/database.js` for database connection setup.
+
+## Testing
+
+```bash
+npx playwright test
+```
+
+Requires the backend, frontend, and database to be running.
