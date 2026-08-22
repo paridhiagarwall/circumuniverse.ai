@@ -118,10 +118,21 @@ p  { font-size: 0.95rem; color: var(--text-muted); line-height: 1.6; }
   padding-top: calc(var(--topbar-height) + 16px);
 }
 @media (min-width: 768px) {
-  .page-container { 
-    padding: 32px 32px 64px; 
-    padding-top: calc(var(--topbar-height) + 32px); 
+  .page-container {
+    padding: 32px 32px 64px;
+    padding-top: calc(var(--topbar-height) + 32px);
   }
+}
+
+/* Full-viewport decorative backdrop behind the /auth card — spans the whole
+   window regardless of --max-width, so the space around a small centered
+   card on a wide/tall screen reads as an intentional backdrop, not empty
+   page. Fixed positioning keeps it out of document flow entirely. */
+.auth-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(1100px circle at 50% 0%, #eaf1fd 0%, var(--bg-color) 55%);
 }
 
 /* ─── Responsive Product Grid ────────────────────────────── */

@@ -33,6 +33,11 @@ function AppLayout() {
 
   return (
     <>
+      {/* On /auth the page is just a small centered card with nothing else on it —
+          the empty space around it (page-container caps content at --max-width)
+          otherwise reads as broken rather than intentional on wide/tall windows.
+          Fixed + negative z-index: purely decorative, never affects layout/flow. */}
+      {isAuthPage && <div className="auth-backdrop" aria-hidden="true" />}
       <TopBar />
       <main className="page-container">
         <Outlet />

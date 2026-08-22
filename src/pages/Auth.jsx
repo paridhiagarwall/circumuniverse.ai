@@ -151,7 +151,12 @@ export default function Auth() {
     // CSS hack — that's harder to get right without visual verification, and a
     // small centered card is still much better filled by two content columns
     // than left floating alone in the middle of a wide, mostly-empty page).
-    <div className="grid md:grid-cols-2 rounded-2xl overflow-hidden shadow-sm border border-gray-100 my-6 md:my-10">
+    // min-height + flex-centering (not a fixed 100vh) so it never clips on short
+    // windows — it just grows past the min-height if content needs more room.
+    // App.jsx's .auth-backdrop fills the space around it so the gap reads as an
+    // intentional backdrop rather than empty page.
+    <div className="flex items-center justify-center md:min-h-[70vh]">
+    <div className="grid md:grid-cols-2 rounded-2xl overflow-hidden shadow-sm border border-gray-100 my-6 md:my-10 w-full">
 
       {/* Branding panel — hidden on mobile, where there's no spare width to fill.
           Content is top-anchored (not vertically centered) so it always renders
@@ -444,6 +449,7 @@ export default function Auth() {
         </div>
         </div>
       </div>
+    </div>
     </div>
   );
 }
