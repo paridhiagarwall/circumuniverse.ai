@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLang } from '../contexts/LangContext';
 import { useCart } from '../contexts/CartContext';
@@ -321,12 +321,20 @@ export default function Checkout() {
   const [isProcessing, setIsProcessing] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
+  // Generated once per checkout attempt and reused across retries/re-fires, so the
+  // backend's per-user idempotency check (POST /api/orders) is the actual backstop
+  // against a duplicate order — not just the disabled={isProcessing} button state,
+  // which isn't guaranteed to be reflected in the DOM before a second rapid click
+  // fires (e.g. two native click events dispatched in the same tick).
+  const idempotencyKeyRef = useRef(null);
+  if (!idempotencyKeyRef.current) idempotencyKeyRef.current = crypto.randomUUID();
 
   const handlePlaceOrder = async () => {
     if (!user) {
       navigate('/auth');
       return;
     }
+    if (isProcessing) return;
 
     setIsProcessing(true);
     setErrorMsg('');
@@ -354,7 +362,7 @@ export default function Checkout() {
         body: JSON.stringify({
           orderType,
           items: payloadItems,
-          idempotencyKey: crypto.randomUUID(),
+          idempotencyKey: idempotencyKeyRef.current,
           shippingAddress: {
             name: formData.name,
             mobile: formData.mobile,
