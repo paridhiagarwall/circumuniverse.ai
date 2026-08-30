@@ -256,6 +256,20 @@ export const addOrderItems = async (req, res) => {
     res.status(201).json(attachQuotationInfo(createdOrder));
   } catch (error) {
     if (transaction) await transaction.rollback();
+    // Two truly-simultaneous requests carrying the same idempotencyKey can both pass
+    // the pre-check above (neither commit has happened yet) and both attempt to
+    // insert — UNIQUE(userId, idempotencyKey) then rejects the loser. Rather than
+    // surface that as a raw 500, fall back to the same "return the existing order"
+    // behavior the pre-check does for the non-racing case.
+    if (error.name === 'SequelizeUniqueConstraintError' && req.body.idempotencyKey) {
+      const existingOrder = await Order.findOne({
+        where: { idempotencyKey: req.body.idempotencyKey, userId: req.user.id },
+        include: [{ model: OrderItem, as: 'items' }, { model: Timeline, as: 'timeline' }]
+      });
+      if (existingOrder) {
+        return res.status(200).json(attachQuotationInfo(existingOrder));
+      }
+    }
     console.error('Error creating order:', error);
     res.status(500).json({ message: 'Server Error' });
   }
