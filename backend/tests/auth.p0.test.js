@@ -1,0 +1,236 @@
+import { describe, it, expect } from 'vitest';
+import request from 'supertest';
+import bcrypt from 'bcryptjs';
+import jwt from 'jsonwebtoken';
+import { app, createUser, STRONG_PASSWORD } from './helpers.js';
+import { User } from '../models/index.js';
+
+const uniq = () => `${Date.now()}${process.hrtime.bigint()}`;
+const validRegPayload = (overrides = {}) => {
+  const id = uniq();
+  return {
+    name: 'Jane Doe',
+    email: `reg_${id}@example.com`,
+    phone: `9${id.toString().slice(-9).padStart(9, '0')}`,
+    password: STRONG_PASSWORD,
+    ...overrides
+  };
+};
+
+describe('SNE-TC-0507..0510: Registration required fields', () => {
+  for (const field of ['name', 'email', 'phone', 'password']) {
+    it(`rejects registration missing ${field}`, async () => {
+      const payload = validRegPayload();
+      delete payload[field];
+      const res = await request(app).post('/api/auth/register').send(payload);
+      expect(res.status).toBe(400);
+      expect(res.body.message).toMatch(/required fields/i);
+    });
+  }
+});
+
+describe('SNE-TC-0511..0515: Password policy', () => {
+  const cases = [
+    ['no uppercase', 'lowercase1!'],
+    ['no lowercase', 'UPPERCASE1!'],
+    ['no digit', 'NoDigits!!'],
+    ['no special char', 'NoSpecial1'],
+    ['under 8 chars', 'Aa1!']
+  ];
+  for (const [label, password] of cases) {
+    it(`rejects weak password - ${label}`, async () => {
+      const res = await request(app).post('/api/auth/register').send(validRegPayload({ password }));
+      expect(res.status).toBe(400);
+      expect(res.body.message).toMatch(/password/i);
+    });
+  }
+});
+
+describe('SNE-TC-0516: Strong password accepted', () => {
+  it('registers successfully with a policy-compliant password', async () => {
+    const res = await request(app).post('/api/auth/register').send(validRegPayload());
+    expect(res.status).toBe(201);
+    expect(res.body.token).toBeTruthy();
+  });
+});
+
+describe('SNE-TC-0517: Duplicate email rejected case-insensitively', () => {
+  it('blocks a second registration with the same email in different case', async () => {
+    const payload = validRegPayload({ email: `Dup_${uniq()}@Example.com` });
+    const first = await request(app).post('/api/auth/register').send(payload);
+    expect(first.status).toBe(201);
+
+    const second = await request(app).post('/api/auth/register').send(
+      validRegPayload({ email: payload.email.toLowerCase() })
+    );
+    expect(second.status).toBe(400);
+    expect(second.body.message).toMatch(/already exists/i);
+  });
+});
+
+describe('SNE-TC-0518: Duplicate phone rejected', () => {
+  it('blocks a second registration with the same phone', async () => {
+    const phone = `9${uniq().toString().slice(-9).padStart(9, '0')}`;
+    const first = await request(app).post('/api/auth/register').send(validRegPayload({ phone }));
+    expect(first.status).toBe(201);
+
+    const second = await request(app).post('/api/auth/register').send(validRegPayload({ phone }));
+    expect(second.status).toBe(400);
+    expect(second.body.message).toMatch(/mobile number already exists/i);
+  });
+});
+
+describe('SNE-TC-0519: Invalid phone rejected for default country (IN)', () => {
+  it('rejects an obviously-invalid IN number with no phoneCountry given', async () => {
+    const res = await request(app).post('/api/auth/register').send(validRegPayload({ phone: '12345' }));
+    expect(res.status).toBe(400);
+    expect(res.body.message).toMatch(/\+91/);
+  });
+});
+
+describe('SNE-TC-0524: Password stored as bcrypt hash', () => {
+  it('never persists the plaintext password', async () => {
+    const payload = validRegPayload();
+    const res = await request(app).post('/api/auth/register').send(payload);
+    expect(res.status).toBe(201);
+    const user = await User.findByPk(res.body.id);
+    expect(user.password).not.toBe(payload.password);
+    expect(user.password.startsWith('$2')).toBe(true);
+    expect(await bcrypt.compare(payload.password, user.password)).toBe(true);
+  });
+});
+
+describe('SNE-TC-0525: Login missing email or password', () => {
+  it('rejects login with only email', async () => {
+    const res = await request(app).post('/api/auth/login').send({ email: 'a@b.com' });
+    expect(res.status).toBe(400);
+  });
+  it('rejects login with only password', async () => {
+    const res = await request(app).post('/api/auth/login').send({ password: 'x' });
+    expect(res.status).toBe(400);
+  });
+});
+
+describe('SNE-TC-0526/0527: Login error messages do not leak account existence', () => {
+  it('wrong password and nonexistent email return identical generic messages', async () => {
+    const user = await createUser();
+    const wrongPw = await request(app).post('/api/auth/login').send({ email: user.email, password: 'WrongPass1!' });
+    const noAccount = await request(app).post('/api/auth/login').send({ email: 'nobody-here@example.com', password: 'WrongPass1!' });
+
+    expect(wrongPw.status).toBe(401);
+    expect(noAccount.status).toBe(401);
+    expect(wrongPw.body.message).toBe(noAccount.body.message);
+  });
+});
+
+describe('SNE-TC-0529: Login JWT embeds tokenVersion', () => {
+  it('issues a token whose payload matches the user tokenVersion', async () => {
+    const user = await createUser();
+    const login = await request(app).post('/api/auth/login').send({ email: user.email, password: user.password });
+    expect(login.status).toBe(200);
+    const decoded = jwt.verify(login.body.token, process.env.JWT_SECRET);
+    const dbUser = await User.findByPk(user.id);
+    expect(decoded.tokenVersion).toBe(dbUser.tokenVersion);
+  });
+});
+
+describe('SNE-TC-0530/0531: /api/auth/me auth failures', () => {
+  it('rejects with no Authorization header', async () => {
+    const res = await request(app).get('/api/auth/me');
+    expect(res.status).toBe(401);
+  });
+  it('rejects with a malformed token', async () => {
+    const res = await request(app).get('/api/auth/me').set('Authorization', 'Bearer not-a-real-jwt');
+    expect(res.status).toBe(401);
+  });
+});
+
+describe('SNE-TC-0533/0534: Old JWT invalidated after password change/reset', () => {
+  it('rejects a pre-change token after change-password', async () => {
+    const user = await createUser();
+    const oldToken = user.token;
+    const change = await request(app)
+      .put('/api/auth/change-password')
+      .set('Authorization', `Bearer ${oldToken}`)
+      .send({ currentPassword: user.password, newPassword: 'NewStr0ng!Pass' });
+    expect(change.status).toBe(200);
+
+    const res = await request(app).get('/api/auth/me').set('Authorization', `Bearer ${oldToken}`);
+    expect(res.status).toBe(401);
+    expect(res.body.message).toMatch(/session expired/i);
+  });
+
+  it('rejects a pre-reset token after reset-password', async () => {
+    const user = await createUser();
+    const oldToken = user.token;
+    const reset = await request(app).post('/api/auth/reset-password').send({
+      email: user.email, otp: '0000', newPassword: 'NewStr0ng!Pass2'
+    });
+    expect(reset.status).toBe(200);
+
+    const res = await request(app).get('/api/auth/me').set('Authorization', `Bearer ${oldToken}`);
+    expect(res.status).toBe(401);
+  });
+});
+
+describe('SNE-TC-0537: Verify email requires auth', () => {
+  it('rejects with no Authorization header', async () => {
+    const res = await request(app).post('/api/auth/verify').send({ otp: '0000' });
+    expect(res.status).toBe(401);
+  });
+});
+
+describe('SNE-TC-0538: forgot-password does not leak account existence', () => {
+  it('returns the same generic message for a nonexistent email', async () => {
+    const res = await request(app).post('/api/auth/forgot-password').send({ email: 'ghost@example.com' });
+    expect(res.status).toBe(200);
+    expect(res.body.message).toMatch(/if the account exists/i);
+  });
+});
+
+describe('SNE-TC-0539: reset-password rejects weak newPassword', () => {
+  it('rejects a weak password even with correct OTP', async () => {
+    const user = await createUser();
+    const res = await request(app).post('/api/auth/reset-password').send({
+      email: user.email, otp: '0000', newPassword: 'weak'
+    });
+    expect(res.status).toBe(400);
+    expect(res.body.message).toMatch(/password/i);
+  });
+});
+
+describe('SNE-TC-0540: reset-password rejects wrong OTP', () => {
+  it('rejects when otp is not 0000', async () => {
+    const user = await createUser();
+    const res = await request(app).post('/api/auth/reset-password').send({
+      email: user.email, otp: '9999', newPassword: 'NewStr0ng!Pass'
+    });
+    expect(res.status).toBe(400);
+  });
+});
+
+describe('SNE-TC-0541: reset-password bumps tokenVersion', () => {
+  it('increments tokenVersion by exactly 1', async () => {
+    const user = await createUser();
+    const before = await User.findByPk(user.id);
+    await request(app).post('/api/auth/reset-password').send({
+      email: user.email, otp: '0000', newPassword: 'NewStr0ng!Pass'
+    });
+    const after = await User.findByPk(user.id);
+    expect(after.tokenVersion).toBe(before.tokenVersion + 1);
+  });
+});
+
+describe('SNE-TC-0542: Update profile blocks email already used by another user', () => {
+  it('returns 400 and leaves the email unchanged', async () => {
+    const userA = await createUser();
+    const userB = await createUser();
+    const res = await request(app)
+      .put('/api/auth/profile')
+      .set('Authorization', `Bearer ${userA.token}`)
+      .send({ email: userB.email });
+    expect(res.status).toBe(400);
+    const dbUserA = await User.findByPk(userA.id);
+    expect(dbUserA.email).toBe(userA.email);
+  });
+});
