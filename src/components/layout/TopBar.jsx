@@ -114,6 +114,7 @@ export default function TopBar() {
           {user && (
             <Button
               onClick={() => navigate('/cart')}
+              aria-label={cartCount > 0 ? `${t('cart')} (${cartCount})` : t('cart')}
               className="h-9 px-3 relative font-semibold bg-primary text-primary-foreground hover:bg-primary/90"
             >
               <ShoppingCart className="h-4 w-4 sm:mr-2" />

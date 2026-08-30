@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router-dom';
-import { Home, Package, FileText, ShoppingCart, HelpCircle } from 'lucide-react';
+import { Home, Package, LayoutGrid, ShoppingCart, HelpCircle } from 'lucide-react';
 import { useLang } from '../../contexts/LangContext';
 import { useAuth } from '../../contexts/AuthContext';
 
@@ -27,10 +27,10 @@ export default function BottomNav() {
       labelHi: 'जरूरत'
     },
     {
-      to: '/analytics', // Or wherever bills are. For now, let's say /analytics or /orders
-      icon: <FileText size={22} strokeWidth={2} />,
-      labelEn: 'Bills',
-      labelHi: 'बिल'
+      to: '/catalogue',
+      icon: <LayoutGrid size={22} strokeWidth={2} />,
+      labelEn: 'Catalogue',
+      labelHi: 'कैटलॉग'
     },
     {
       to: '/help',
