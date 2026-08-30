@@ -20,6 +20,7 @@ import MyOrders from './pages/MyOrders';
 import OrderDetails from './pages/OrderDetails';
 import Invoice from './pages/Invoice';
 import Help from './pages/Help';
+import UserGuide from './pages/UserGuide';
 import Analytics from './pages/Analytics';
 import AccountSettings from './pages/AccountSettings';
 import NotFound from './pages/NotFound';
@@ -75,6 +76,7 @@ function App() {
                 <Route path="/order/:id" element={P(<OrderDetails />)} />
                 <Route path="/invoice/:id" element={P(<Invoice />)} />
                 <Route path="/help" element={P(<Help />)} />
+                <Route path="/user-guide" element={P(<UserGuide />)} />
                 <Route path="/analytics" element={P(<Analytics />)} />
                 <Route path="/account" element={P(<AccountSettings />)} />
 

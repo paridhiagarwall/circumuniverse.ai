@@ -1,0 +1,202 @@
+import { useNavigate } from 'react-router-dom';
+import { useLang } from '../contexts/LangContext';
+import {
+  Search, PlusCircle, ClipboardList, FileCheck2, Truck, MessageSquareText,
+  PhoneCall, MessageCircle, ArrowLeft, PackageCheck, FileText, HelpCircle
+} from 'lucide-react';
+
+// Every route, status label, and payment method referenced below is verified
+// against the live app (src/App.jsx routes; backend/models/Order.js and
+// Quotation.js status vocab; the quotation flow in orderController.js /
+// quotationController.js; the payment options and phone/WhatsApp numbers in
+// src/pages/Help.jsx). Nothing here describes a step or status that doesn't
+// exist in the code — if the app changes, this page needs to change with it.
+
+const steps = [
+  { icon: Search, titleEn: 'Browse', titleHi: 'खोजें', bodyEn: 'Search from Home, or open a category from Home or the Catalogue page.', bodyHi: 'होम से खोजें, या होम/कैटलॉग से कोई श्रेणी खोलें।' },
+  { icon: PlusCircle, titleEn: 'Add to Requirement', titleHi: 'ज़रूरत में जोड़ें', bodyEn: 'Add products to your requirement cart from their card or product page.', bodyHi: 'उत्पाद कार्ड या पेज से अपनी ज़रूरत सूची में जोड़ें।' },
+  { icon: ClipboardList, titleEn: 'Review', titleHi: 'समीक्षा करें', bodyEn: 'Open the Requirement Cart to check items and quantities before ordering.', bodyHi: 'ऑर्डर से पहले ज़रूरत सूची में आइटम और मात्रा जांचें।' },
+  { icon: FileCheck2, titleEn: 'Confirm', titleHi: 'पक्का करें', bodyEn: 'At Checkout, fill delivery details, choose a payment method, and place the order.', bodyHi: 'चेकआउट पर डिलीवरी विवरण भरें, भुगतान तरीका चुनें और ऑर्डर करें।' },
+  { icon: Truck, titleEn: 'Track', titleHi: 'ट्रैक करें', bodyEn: 'Follow your order in My Orders — each order has a real-time tracking timeline.', bodyHi: 'मेरे ऑर्डर में अपना ऑर्डर देखें — हर ऑर्डर में रियल-टाइम ट्रैकिंग है।' },
+];
+
+const paymentMethods = [
+  { en: 'Pay Now', hi: 'अभी भुगतान करें', descEn: 'UPI or bank transfer, paid in full at checkout.', descHi: 'UPI या बैंक ट्रांसफर से पूरा भुगतान।' },
+  { en: 'Advance Payment', hi: 'अग्रिम भुगतान', descEn: '20% paid upfront, the rest on delivery.', descHi: '20% पहले, बाकी डिलीवरी पर।' },
+  { en: 'Pay Later', hi: 'बाद में भुगतान', descEn: 'Pay the full amount on delivery.', descHi: 'डिलीवरी पर पूरा भुगतान करें।' },
+];
+
+const orderStatuses = [
+  { en: 'Pending', hi: 'लंबित', descEn: 'Order placed, not yet taken up for processing.', descHi: 'ऑर्डर हो गया, अभी प्रोसेसिंग शुरू नहीं हुई।' },
+  { en: 'Processing', hi: 'प्रोसेसिंग में', descEn: 'Being prepared for dispatch.', descHi: 'डिस्पैच के लिए तैयार किया जा रहा है।' },
+  { en: 'Dispatched', hi: 'भेज दिया गया', descEn: 'On its way to you.', descHi: 'आपकी ओर भेजा जा चुका है।' },
+  { en: 'Delivered', hi: 'डिलीवर हो गया', descEn: 'Order has been delivered.', descHi: 'ऑर्डर डिलीवर हो गया है।' },
+  { en: 'Cancelled', hi: 'रद्द', descEn: 'Order was cancelled.', descHi: 'ऑर्डर रद्द कर दिया गया।' },
+  { en: 'Failed', hi: 'विफल', descEn: 'Order could not be completed.', descHi: 'ऑर्डर पूरा नहीं हो सका।' },
+];
+
+const paymentStatuses = [
+  { en: 'Payment Due', hi: 'भुगतान बाकी', descEn: 'Priced and ready — payment has not been made yet.', descHi: 'कीमत तय है — भुगतान अभी बाकी है।' },
+  { en: 'Paid', hi: 'भुगतान हो गया', descEn: 'Fully paid.', descHi: 'पूरा भुगतान हो चुका है।' },
+  { en: 'Advance Paid', hi: 'अग्रिम भुगतान हो गया', descEn: 'The 20% advance is paid; the balance is due on delivery.', descHi: '20% अग्रिम भुगतान हो गया; बाकी डिलीवरी पर देना है।' },
+  { en: 'Pending Quotation', hi: 'कोटेशन लंबित', descEn: "Contains a custom item that isn't priced yet — payment opens once you accept a quotation.", descHi: 'इसमें एक कस्टम आइटम है जिसकी कीमत तय नहीं — कोटेशन स्वीकार करने पर भुगतान शुरू होगा।' },
+];
+
+const quotationStatuses = [
+  { en: 'Provided', hi: 'दी गई', descEn: 'Our team has sent a price for your custom requirement.', descHi: 'हमारी टीम ने आपकी कस्टम ज़रूरत के लिए कीमत भेज दी है।' },
+  { en: 'Accepted', hi: 'स्वीकृत', descEn: 'You accepted it — the order moves to Payment Due.', descHi: 'आपने स्वीकार कर लिया — ऑर्डर अब भुगतान बाकी में है।' },
+  { en: 'Rejected', hi: 'अस्वीकृत', descEn: "You declined it — our team can send a revised quotation.", descHi: 'आपने अस्वीकार किया — हमारी टीम नया कोटेशन भेज सकती है।' },
+  { en: 'Expired', hi: 'समाप्त', descEn: 'The quotation was not responded to in time.', descHi: 'कोटेशन का समय पर जवाब नहीं दिया गया।' },
+  { en: 'Superseded', hi: 'बदल दी गई', descEn: 'Replaced by a newer quotation for the same requirement.', descHi: 'उसी ज़रूरत के लिए नई कोटेशन से बदल दी गई।' },
+];
+
+function Section({ icon: Icon, titleEn, titleHi, lang, children }) {
+  return (
+    <div className="bg-white border border-slate-200 rounded-2xl p-5 md:p-6 mb-5">
+      <div className="flex items-center gap-3 mb-4">
+        <div className="w-9 h-9 rounded-lg bg-[#EFF6FF] flex items-center justify-center text-[#0B5ED7] shrink-0">
+          <Icon size={18} strokeWidth={2.25} />
+        </div>
+        <h2 className="text-base md:text-lg font-bold text-slate-900 m-0">
+          {lang === 'en' ? titleEn : titleHi}
+        </h2>
+      </div>
+      {children}
+    </div>
+  );
+}
+
+function StatusTable({ rows, lang }) {
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full text-sm border-collapse">
+        <tbody>
+          {rows.map((r, i) => (
+            <tr key={i} className={i !== rows.length - 1 ? 'border-b border-slate-100' : ''}>
+              <td className="py-2.5 pr-4 font-bold text-slate-800 whitespace-nowrap align-top">
+                {lang === 'en' ? r.en : r.hi}
+              </td>
+              <td className="py-2.5 text-slate-500 align-top">
+                {lang === 'en' ? r.descEn : r.descHi}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+export default function UserGuide() {
+  const { lang } = useLang();
+  const navigate = useNavigate();
+
+  return (
+    <div className="animate-in pb-16 max-w-3xl mx-auto">
+      <button
+        onClick={() => navigate('/')}
+        className="flex items-center gap-1.5 text-sm font-semibold text-slate-500 hover:text-[#0B5ED7] mb-4 cursor-pointer"
+      >
+        <ArrowLeft className="h-4 w-4" /> {lang === 'en' ? 'Back to Home' : 'होम पर वापस जाएं'}
+      </button>
+
+      <h1 className="text-2xl md:text-3xl font-bold text-slate-900 mb-2">
+        {lang === 'en' ? 'User Guide' : 'यूज़र गाइड'}
+      </h1>
+      <p className="text-slate-500 mb-8">
+        {lang === 'en'
+          ? 'Everything you need to know about ordering, custom requirements, and tracking on SNE Platform.'
+          : 'SNE Platform पर ऑर्डर करने, कस्टम ज़रूरतों और ट्रैकिंग के बारे में सब कुछ।'}
+      </p>
+
+      <Section icon={PackageCheck} titleEn="Placing an Order" titleHi="ऑर्डर करना" lang={lang}>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5">
+          {steps.map((s, i) => {
+            const Icon = s.icon;
+            return (
+              <div key={i} className="flex gap-3">
+                <div className="w-8 h-8 rounded-full bg-slate-50 border border-slate-200 flex items-center justify-center text-[#0B5ED7] shrink-0">
+                  <Icon size={15} strokeWidth={2.25} />
+                </div>
+                <div>
+                  <div className="font-bold text-sm text-slate-900">{i + 1}. {lang === 'en' ? s.titleEn : s.titleHi}</div>
+                  <div className="text-xs text-slate-500">{lang === 'en' ? s.bodyEn : s.bodyHi}</div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+        <div className="border-t border-slate-100 pt-4">
+          <h3 className="text-sm font-bold text-slate-800 mb-2">
+            {lang === 'en' ? 'Payment Options' : 'भुगतान विकल्प'}
+          </h3>
+          <div className="space-y-2">
+            {paymentMethods.map((p, i) => (
+              <div key={i} className="text-sm">
+                <span className="font-bold text-slate-800">{lang === 'en' ? p.en : p.hi}</span>
+                <span className="text-slate-500"> — {lang === 'en' ? p.descEn : p.descHi}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </Section>
+
+      <Section icon={MessageSquareText} titleEn="Custom Requirements & Quotations" titleHi="कस्टम ज़रूरतें और कोटेशन" lang={lang}>
+        <p className="text-sm text-slate-500 mb-3">
+          {lang === 'en'
+            ? "Can't find something in the catalogue? Use \"Custom Requirement\" to describe what you need, with an optional photo and estimated quantity."
+            : 'कैटलॉग में कुछ नहीं मिला? "अपनी ज़रूरत बताएं" का उपयोग करें — फोटो (वैकल्पिक) और अनुमानित मात्रा के साथ।'}
+        </p>
+        <p className="text-sm text-slate-500 mb-4">
+          {lang === 'en'
+            ? "If the requirement isn't priced yet, the order is held as \"Pending Quotation\". Our team reviews it and sends a quotation. You can then accept it — the order moves to \"Payment Due\" so you can pay — or reject it, and our team can send a revised one."
+            : 'अगर कीमत तय नहीं है, तो ऑर्डर "कोटेशन लंबित" में रहता है। हमारी टीम इसकी समीक्षा कर कोटेशन भेजती है। आप इसे स्वीकार कर सकते हैं — ऑर्डर "भुगतान बाकी" में चला जाता है — या अस्वीकार कर सकते हैं, और टीम नया कोटेशन भेज सकती है।'}
+        </p>
+        <button
+          onClick={() => navigate('/add-requirement')}
+          className="text-sm font-bold text-[#0B5ED7] hover:underline"
+        >
+          {lang === 'en' ? 'Go to Custom Requirement →' : 'कस्टम ज़रूरत पर जाएं →'}
+        </button>
+      </Section>
+
+      <Section icon={FileText} titleEn="Order & Payment Status Guide" titleHi="ऑर्डर और भुगतान स्थिति गाइड" lang={lang}>
+        <h3 className="text-sm font-bold text-slate-800 mb-2">{lang === 'en' ? 'Order Status' : 'ऑर्डर स्थिति'}</h3>
+        <StatusTable rows={orderStatuses} lang={lang} />
+        <h3 className="text-sm font-bold text-slate-800 mb-2 mt-5">{lang === 'en' ? 'Payment Status' : 'भुगतान स्थिति'}</h3>
+        <StatusTable rows={paymentStatuses} lang={lang} />
+        <h3 className="text-sm font-bold text-slate-800 mb-2 mt-5">{lang === 'en' ? 'Quotation Status' : 'कोटेशन स्थिति'}</h3>
+        <StatusTable rows={quotationStatuses} lang={lang} />
+      </Section>
+
+      <Section icon={Truck} titleEn="Tracking & Invoices" titleHi="ट्रैकिंग और बिल" lang={lang}>
+        <p className="text-sm text-slate-500">
+          {lang === 'en'
+            ? 'Open "My Orders" to see every order you\'ve placed. Tap an order to see its tracking timeline and current status. Once an order is paid, its invoice is available from the order\'s View Invoice link.'
+            : '"मेरे ऑर्डर" में अपने सभी ऑर्डर देखें। किसी ऑर्डर पर टैप करें तो ट्रैकिंग टाइमलाइन और मौजूदा स्थिति दिखेगी। भुगतान होने के बाद, ऑर्डर के "बिल देखें" लिंक से इनवॉइस उपलब्ध है।'}
+        </p>
+      </Section>
+
+      <Section icon={HelpCircle} titleEn="Need Help?" titleHi="मदद चाहिए?" lang={lang}>
+        <p className="text-sm text-slate-500 mb-4">
+          {lang === 'en'
+            ? 'The Help page has FAQs and delivery/returns info. Or reach us directly:'
+            : 'Help पेज पर FAQ और डिलीवरी/वापसी जानकारी है। या सीधे संपर्क करें:'}
+        </p>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
+          <a href="tel:+918875137569" className="flex items-center gap-3 border border-slate-200 rounded-xl p-3 hover:border-[#0B5ED7] transition-colors">
+            <PhoneCall className="h-5 w-5 text-slate-500 shrink-0" />
+            <span className="text-sm font-semibold text-slate-800">+91 88751 37569</span>
+          </a>
+          <a href="https://wa.me/918875137569" target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 border border-slate-200 rounded-xl p-3 hover:border-[#16A34A] transition-colors">
+            <MessageCircle className="h-5 w-5 text-[#16A34A] shrink-0" />
+            <span className="text-sm font-semibold text-slate-800">{lang === 'en' ? 'WhatsApp' : 'व्हाट्सएप'}</span>
+          </a>
+        </div>
+        <button onClick={() => navigate('/help')} className="text-sm font-bold text-[#0B5ED7] hover:underline">
+          {lang === 'en' ? 'Go to Help →' : 'Help पर जाएं →'}
+        </button>
+      </Section>
+    </div>
+  );
+}
