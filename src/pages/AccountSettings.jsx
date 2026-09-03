@@ -410,7 +410,7 @@ export default function AccountSettings() {
         />
         <Input label={lang === 'en' ? 'District' : 'ज़िला'} value={profile.district} onChange={e => setProfile(p => ({...p, district: e.target.value}))} />
         <Input label={lang === 'en' ? 'Village / Locality' : 'गांव / मोहल्ला'} value={profile.village} onChange={e => setProfile(p => ({...p, village: e.target.value}))} />
-        <Button fullWidth size="lg" onClick={handleSaveProfile}>{lang === 'en' ? 'Save Changes' : 'परिवर्तन सहेजें'}</Button>
+        <Button size="lg" className="w-full" onClick={handleSaveProfile}>{lang === 'en' ? 'Save Changes' : 'परिवर्तन सहेजें'}</Button>
       </div>
     );
   }
@@ -448,7 +448,7 @@ export default function AccountSettings() {
             endAdornment={<EyeToggle shown={showPw.confirm} onClick={() => setShowPw(p => ({...p, confirm: !p.confirm}))} label={lang === 'en' ? 'Toggle confirm password visibility' : 'पुष्टि पासवर्ड दृश्यता टॉगल करें'} />}
           />
           <div style={{ marginTop: '8px' }}>
-            <Button fullWidth size="lg" type="submit">{lang === 'en' ? 'Update Password' : 'पासवर्ड अपडेट करें'}</Button>
+            <Button size="lg" className="w-full" type="submit">{lang === 'en' ? 'Update Password' : 'पासवर्ड अपडेट करें'}</Button>
           </div>
         </form>
         <div style={{ textAlign: 'center', marginTop: '20px' }}>
