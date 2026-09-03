@@ -245,6 +245,9 @@ export const updateProfile = async (req, res) => {
       if (address !== undefined) user.address = address;
       if (email !== undefined) {
         const cleanEmail = email.trim().toLowerCase();
+        if (!cleanEmail) {
+          return res.status(400).json({ message: 'Email is required.' });
+        }
         // Check if another user has this email
         const emailExists = await User.findOne({ where: { email: { [Op.iLike]: cleanEmail } } });
         if (emailExists && emailExists.id !== user.id) {

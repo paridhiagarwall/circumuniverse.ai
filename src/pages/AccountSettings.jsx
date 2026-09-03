@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { Country, State, City } from 'country-state-city';
 import { useLang } from '../contexts/LangContext';
 import { useAuth } from '../contexts/AuthContext';
 import { apiFetch } from '../lib/api';
@@ -7,6 +8,68 @@ import { isStrongPassword, PASSWORD_POLICY_MESSAGE } from '../lib/passwordRules'
 import { User, Lock, Bell, Globe, ChevronRight, Eye, EyeOff, CheckCircle2 } from 'lucide-react';
 import Input from '../components/ui/Input';
 import Button from '../components/ui/Button';
+
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+// Mirrors the shape of Checkout.jsx's makeValidators — same rules, same
+// country-aware PIN code check, kept separate because this form has no
+// mobile/address-line/gst fields to validate.
+function makeProfileValidators(countryIso) {
+  return {
+    name: v => {
+      const t = (v || '').trim();
+      if (!t) return 'Name is required';
+      if (t.length < 2) return 'Min 2 characters required';
+      if (t.length > 100) return 'Max 100 characters allowed';
+      return '';
+    },
+    email: v => {
+      const t = (v || '').trim();
+      if (!t) return 'Email is required';
+      return EMAIL_REGEX.test(t) ? '' : 'Enter a valid email address';
+    },
+    country: v => !v ? 'Please select your country' : '',
+    stateCode: v => !v ? 'Please select your state' : '',
+    city: v => !v ? 'Please select your city' : '',
+    pincode: v => {
+      const d = (v || '').replace(/\D/g, '');
+      if (!d) return 'PIN code is required';
+      if (countryIso === 'IN' && d.length !== 6) return 'PIN code must be 6 digits';
+      if (d.length < 4) return 'Must be at least 4 digits';
+      return '';
+    },
+  };
+}
+
+function Select({ label, value, onChange, onBlur, options, placeholder, error, touched, required, disabled, note }) {
+  const isError = touched && error;
+  return (
+    <div style={{ marginBottom: '16px' }}>
+      {label && (
+        <label style={{ display: 'block', marginBottom: '8px', fontWeight: '600', color: 'var(--text-main)', fontSize: '0.9rem' }}>
+          {label} {required && <span style={{ color: 'var(--danger-color)' }}>*</span>}
+          {note && <span style={{ marginLeft: '6px', fontWeight: '500', fontSize: '0.8rem', color: 'var(--text-muted)' }}>{note}</span>}
+        </label>
+      )}
+      <select
+        value={value}
+        onChange={onChange}
+        onBlur={onBlur}
+        disabled={disabled}
+        style={{
+          width: '100%', padding: '12px 16px', borderRadius: 'var(--radius-md)',
+          border: isError ? '1px solid var(--danger-color)' : '1px solid var(--border-color)',
+          fontSize: '1rem', backgroundColor: disabled ? 'var(--border-subtle, #f3f4f6)' : 'var(--surface-color)',
+          color: disabled ? 'var(--text-muted)' : undefined, cursor: disabled ? 'not-allowed' : 'pointer', outline: 'none',
+        }}
+      >
+        <option value="">{placeholder}</option>
+        {options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+      </select>
+      {isError && <div style={{ marginTop: '4px', fontSize: '0.8rem', fontWeight: '500', color: 'var(--danger-color)' }}>{error}</div>}
+    </div>
+  );
+}
 
 function Section({ title, children }) {
   return (
@@ -86,8 +149,12 @@ export default function AccountSettings() {
   const [saved, setSaved] = useState(false);
 
   const [profile, setProfile] = useState({
-    name: '', mobile: '', businessName: '', email: '', gstNumber: '', village: '', district: '', state: '', pincode: ''
+    name: '', mobile: '', businessName: '', email: '', gstNumber: '', addressLine: '',
+    village: '', district: '', country: 'IN', stateCode: '', city: '', pincode: ''
   });
+  const [touched, setTouched] = useState({});
+  const [errors, setErrors] = useState({});
+  const [pincodeStatus, setPincodeStatus] = useState({ loading: false, message: '' });
 
   useEffect(() => {
     if (user) {
@@ -98,28 +165,111 @@ export default function AccountSettings() {
         businessName: user.companyName || '',
         email: user.email || '',
         gstNumber: user.gstNumber || '',
+        addressLine: user.address?.addressLine || '',
         village: user.address?.village || '',
         district: user.address?.district || '',
+        country: user.address?.country || user.phoneCountry || 'IN',
+        stateCode: user.address?.stateCode || '',
+        city: user.address?.city || '',
         pincode: user.address?.pincode || ''
       }));
     }
   }, [user]);
 
+  const validators = makeProfileValidators(profile.country);
+  const allCountries = Country.getAllCountries();
+  const stateOptions = State.getStatesOfCountry(profile.country).map(s => ({ value: s.isoCode, label: s.name }));
+  const cityOptions = profile.stateCode
+    ? City.getCitiesOfState(profile.country, profile.stateCode).map(c => ({ value: c.name, label: c.name }))
+    : [];
+
+  const setField = (field, val) => {
+    setProfile(p => ({ ...p, [field]: val }));
+    if (touched[field] && validators[field]) {
+      setErrors(p => ({ ...p, [field]: validators[field](val) }));
+    }
+  };
+
+  const blurField = (field) => {
+    setTouched(p => ({ ...p, [field]: true }));
+    setErrors(p => ({ ...p, [field]: validators[field] ? validators[field](profile[field]) : '' }));
+  };
+
+  // Auto-fills district + state from a 6-digit Indian PIN using the free
+  // India Post lookup, and also pre-selects City when the district/post-office
+  // name matches an entry in country-state-city's list for that state (e.g.
+  // "Bhilwara" is both the district and a valid city) — otherwise city is
+  // left for the user to pick. State/city names are matched case-insensitively
+  // since India Post's casing doesn't always match country-state-city's.
+  const lookupPincode = async (digits) => {
+    setPincodeStatus({ loading: true, message: '' });
+    try {
+      const res = await fetch(`https://api.postalpincode.in/pincode/${digits}`);
+      const data = await res.json();
+      const po = data?.[0]?.PostOffice?.[0];
+      if (data?.[0]?.Status !== 'Success' || !po) {
+        setPincodeStatus({ loading: false, message: lang === 'en' ? "Couldn't find this PIN code — fill district/state manually." : 'यह पिन कोड नहीं मिला — ज़िला/राज्य मैन्युअल रूप से भरें।' });
+        return;
+      }
+      const matchedState = State.getStatesOfCountry('IN').find(s => s.name.toLowerCase() === po.State.toLowerCase());
+      // Match City against District only — a PIN's PostOffice.Name/Block is
+      // whichever small locality happens to be first in the API's list (e.g.
+      // "Asind", a village), not the actual city. District is stable per PIN
+      // and, for most Indian PINs, is also the nearest town/city.
+      let matchedCity = '';
+      if (matchedState && po.District) {
+        const cities = City.getCitiesOfState('IN', matchedState.isoCode);
+        const found = cities.find(c => c.name.toLowerCase() === po.District.toLowerCase());
+        matchedCity = found ? found.name : '';
+      }
+      setProfile(p => ({
+        ...p,
+        country: 'IN',
+        district: po.District || p.district,
+        stateCode: matchedState ? matchedState.isoCode : p.stateCode,
+        city: matchedCity
+      }));
+      setErrors(p => ({ ...p, country: '', stateCode: matchedState ? '' : p.stateCode, city: matchedCity ? '' : p.city }));
+      setPincodeStatus({
+        loading: false,
+        message: matchedCity
+          ? (lang === 'en' ? 'District, state & city auto-filled.' : 'ज़िला, राज्य और शहर अपने आप भर गए।')
+          : (lang === 'en' ? 'District & state auto-filled — please pick your city.' : 'ज़िला और राज्य अपने आप भर गए — कृपया अपना शहर चुनें।')
+      });
+    } catch {
+      setPincodeStatus({ loading: false, message: lang === 'en' ? 'Auto-fill failed — fill manually.' : 'ऑटो-फिल विफल — मैन्युअल रूप से भरें।' });
+    }
+  };
+
   const [passwords, setPasswords] = useState({ current: '', newPw: '', confirm: '' });
   const [notifications, setNotifications] = useState({ orderUpdates: true, paymentAlerts: true, promotions: false, smsAlerts: true });
 
   const handleSaveProfile = async () => {
+    const fields = ['name', 'email', 'country', 'stateCode', 'city', 'pincode'];
+    const newTouched = {}, newErrors = {};
+    fields.forEach(f => {
+      newTouched[f] = true;
+      newErrors[f] = validators[f] ? validators[f](profile[f]) : '';
+    });
+    setTouched(p => ({ ...p, ...newTouched }));
+    setErrors(p => ({ ...p, ...newErrors }));
+    if (fields.some(f => newErrors[f])) return;
+
     try {
       const res = await apiFetch('/auth/profile', {
         method: 'PUT',
         body: JSON.stringify({
-          name: profile.name,
+          name: profile.name.trim(),
           companyName: profile.businessName,
           email: profile.email,
           gstNumber: profile.gstNumber,
           address: {
+            addressLine: profile.addressLine,
             village: profile.village,
             district: profile.district,
+            country: profile.country,
+            stateCode: profile.stateCode,
+            city: profile.city,
             pincode: profile.pincode
           }
         })
@@ -172,13 +322,94 @@ export default function AccountSettings() {
           <button onClick={() => setActiveSection(null)} style={{ fontWeight: '600', color: 'var(--text-muted)' }}>← {lang === 'en' ? 'Back' : 'वापस'}</button>
           <h2>{lang === 'en' ? 'Edit Profile' : 'प्रोफाइल संपादित करें'}</h2>
         </div>
-        <Input label={lang === 'en' ? 'Full Name' : 'पूरा नाम'} value={profile.name} onChange={e => setProfile(p => ({...p, name: e.target.value}))} />
+        <Input
+          label={lang === 'en' ? 'Full Name' : 'पूरा नाम'}
+          required
+          maxLength={100}
+          value={profile.name}
+          onChange={e => setField('name', e.target.value)}
+          onBlur={() => blurField('name')}
+          error={errors.name} touched={touched.name}
+        />
         <Input type="tel" label={lang === 'en' ? 'Mobile Number' : 'मोबाइल नंबर'} value={profile.mobile} onChange={() => {}} disabled />
         <Input label={lang === 'en' ? 'Business / Shop Name' : 'व्यापार / दुकान का नाम'} value={profile.businessName} onChange={e => setProfile(p => ({...p, businessName: e.target.value}))} />
-        <Input label={lang === 'en' ? 'Email (Optional)' : 'ईमेल (वैकल्पिक)'} value={profile.email} onChange={e => setProfile(p => ({...p, email: e.target.value}))} />
-        <Input label={lang === 'en' ? 'Village / Locality' : 'गांव / मोहल्ला'} value={profile.village} onChange={e => setProfile(p => ({...p, village: e.target.value}))} />
+        <Input
+          label={lang === 'en' ? 'Email' : 'ईमेल'}
+          required
+          value={profile.email}
+          onChange={e => setField('email', e.target.value)}
+          onBlur={() => blurField('email')}
+          error={errors.email} touched={touched.email}
+        />
+        <Input
+          label={lang === 'en' ? 'Full Address' : 'पूरा पता'}
+          multiline
+          placeholder={lang === 'en' ? 'House no., street, landmark...' : 'मकान नं., गली, लैंडमार्क...'}
+          value={profile.addressLine}
+          onChange={e => setProfile(p => ({...p, addressLine: e.target.value}))}
+        />
+
+        <Input
+          label={lang === 'en' ? 'PIN Code' : 'पिन कोड'}
+          required
+          note={lang === 'en' ? '(fills district & state below)' : '(नीचे ज़िला और राज्य भर देगा)'}
+          value={profile.pincode}
+          onChange={e => {
+            const digits = e.target.value.replace(/\D/g, '').slice(0, 6);
+            setField('pincode', digits);
+            setPincodeStatus({ loading: false, message: '' });
+            if (digits.length === 6) lookupPincode(digits);
+          }}
+          onBlur={() => blurField('pincode')}
+          error={errors.pincode} touched={touched.pincode}
+        />
+        {(pincodeStatus.loading || pincodeStatus.message) && (
+          <p style={{ margin: '-10px 0 16px', fontSize: '0.8rem', fontWeight: '500', color: pincodeStatus.loading ? 'var(--text-muted)' : 'var(--primary-color)' }}>
+            {pincodeStatus.loading ? (lang === 'en' ? 'Looking up PIN code...' : 'पिन कोड खोजा जा रहा है...') : pincodeStatus.message}
+          </p>
+        )}
+
+        <Select
+          label={lang === 'en' ? 'Country' : 'देश'}
+          required
+          value={profile.country}
+          onChange={e => {
+            const val = e.target.value;
+            setProfile(p => ({ ...p, country: val, stateCode: '', city: '' }));
+            if (touched.country) setErrors(p => ({ ...p, country: makeProfileValidators(val).country(val) }));
+          }}
+          onBlur={() => blurField('country')}
+          options={allCountries.map(c => ({ value: c.isoCode, label: `${c.flag} ${c.name}` }))}
+          placeholder={lang === 'en' ? 'Select country' : 'देश चुनें'}
+          error={errors.country} touched={touched.country}
+        />
+        <Select
+          label={lang === 'en' ? 'State' : 'राज्य'}
+          required
+          value={profile.stateCode}
+          onChange={e => {
+            const val = e.target.value;
+            setProfile(p => ({ ...p, stateCode: val, city: '' }));
+            if (touched.stateCode) setErrors(p => ({ ...p, stateCode: validators.stateCode(val) }));
+          }}
+          onBlur={() => blurField('stateCode')}
+          options={stateOptions}
+          placeholder={lang === 'en' ? 'Select state' : 'राज्य चुनें'}
+          error={errors.stateCode} touched={touched.stateCode}
+        />
+        <Select
+          label={lang === 'en' ? 'City' : 'शहर'}
+          required
+          disabled={!profile.stateCode}
+          value={profile.city}
+          onChange={e => setField('city', e.target.value)}
+          onBlur={() => blurField('city')}
+          options={cityOptions}
+          placeholder={profile.stateCode ? (lang === 'en' ? 'Select city' : 'शहर चुनें') : (lang === 'en' ? 'Select state first' : 'पहले राज्य चुनें')}
+          error={errors.city} touched={touched.city}
+        />
         <Input label={lang === 'en' ? 'District' : 'ज़िला'} value={profile.district} onChange={e => setProfile(p => ({...p, district: e.target.value}))} />
-        <Input label={lang === 'en' ? 'PIN Code' : 'पिन कोड'} value={profile.pincode} onChange={e => setProfile(p => ({...p, pincode: e.target.value}))} />
+        <Input label={lang === 'en' ? 'Village / Locality' : 'गांव / मोहल्ला'} value={profile.village} onChange={e => setProfile(p => ({...p, village: e.target.value}))} />
         <Button fullWidth size="lg" onClick={handleSaveProfile}>{lang === 'en' ? 'Save Changes' : 'परिवर्तन सहेजें'}</Button>
       </div>
     );
