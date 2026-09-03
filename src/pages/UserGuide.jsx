@@ -2,28 +2,32 @@ import { useNavigate } from 'react-router-dom';
 import { useLang } from '../contexts/LangContext';
 import {
   Search, PlusCircle, ClipboardList, FileCheck2, Truck, MessageSquareText,
-  PhoneCall, MessageCircle, ArrowLeft, PackageCheck, FileText, HelpCircle
+  PhoneCall, MessageCircle, ArrowLeft, PackageCheck, FileText, HelpCircle, MapPin
 } from 'lucide-react';
 
 // Every route, status label, and payment method referenced below is verified
 // against the live app (src/App.jsx routes; backend/models/Order.js and
 // Quotation.js status vocab; the quotation flow in orderController.js /
 // quotationController.js; the payment options and phone/WhatsApp numbers in
-// src/pages/Help.jsx). Nothing here describes a step or status that doesn't
-// exist in the code — if the app changes, this page needs to change with it.
+// src/pages/Help.jsx; the Edit Profile fields in src/pages/AccountSettings.jsx).
+// Nothing here describes a step or status that doesn't exist in the code —
+// if the app changes, this page needs to change with it.
 
 const steps = [
   { icon: Search, titleEn: 'Browse', titleHi: 'खोजें', bodyEn: 'Search from Home, or open a category from Home or the Catalogue page.', bodyHi: 'होम से खोजें, या होम/कैटलॉग से कोई श्रेणी खोलें।' },
   { icon: PlusCircle, titleEn: 'Add to Requirement', titleHi: 'ज़रूरत में जोड़ें', bodyEn: 'Add products to your requirement cart from their card or product page.', bodyHi: 'उत्पाद कार्ड या पेज से अपनी ज़रूरत सूची में जोड़ें।' },
-  { icon: ClipboardList, titleEn: 'Review', titleHi: 'समीक्षा करें', bodyEn: 'Open the Requirement Cart to check items and quantities before ordering.', bodyHi: 'ऑर्डर से पहले ज़रूरत सूची में आइटम और मात्रा जांचें।' },
+  { icon: ClipboardList, titleEn: 'Review', titleHi: 'समीक्षा करें', bodyEn: 'Check items and quantities in your requirement cart — tap "Requirement" at the bottom of the screen, or use "View Cart" after adding a product.', bodyHi: 'अपनी ज़रूरत सूची में आइटम और मात्रा जांचें — स्क्रीन के नीचे "ज़रूरत" पर टैप करें, या उत्पाद जोड़ने के बाद "कार्ट देखें" का उपयोग करें।' },
   { icon: FileCheck2, titleEn: 'Confirm', titleHi: 'पक्का करें', bodyEn: 'At Checkout, fill delivery details, choose a payment method, and place the order.', bodyHi: 'चेकआउट पर डिलीवरी विवरण भरें, भुगतान तरीका चुनें और ऑर्डर करें।' },
   { icon: Truck, titleEn: 'Track', titleHi: 'ट्रैक करें', bodyEn: 'Follow your order in My Orders — each order has a real-time tracking timeline.', bodyHi: 'मेरे ऑर्डर में अपना ऑर्डर देखें — हर ऑर्डर में रियल-टाइम ट्रैकिंग है।' },
 ];
 
+// Matches the exact options offered in Checkout.jsx (paymentOptions) — which
+// options you see depends on whether you picked "Order Now" or "Order for
+// Later" back on Home/Catalogue.
 const paymentMethods = [
-  { en: 'Pay Now', hi: 'अभी भुगतान करें', descEn: 'UPI or bank transfer, paid in full at checkout.', descHi: 'UPI या बैंक ट्रांसफर से पूरा भुगतान।' },
-  { en: 'Advance Payment', hi: 'अग्रिम भुगतान', descEn: '20% paid upfront, the rest on delivery.', descHi: '20% पहले, बाकी डिलीवरी पर।' },
-  { en: 'Pay Later', hi: 'बाद में भुगतान', descEn: 'Pay the full amount on delivery.', descHi: 'डिलीवरी पर पूरा भुगतान करें।' },
+  { en: 'Pay Now (Full)', hi: 'अभी पूरा भुगतान', descEn: 'Only for "Order Now". Pay the full amount by UPI or bank transfer — gets priority dispatch.', descHi: 'सिर्फ "अभी ऑर्डर करें" के लिए। UPI या बैंक ट्रांसफर से पूरा भुगतान करें — प्राथमिकता डिलीवरी मिलती है।' },
+  { en: 'Advance 20%', hi: 'अग्रिम 20%', descEn: 'Available either way. Pay 20% now, the rest on delivery.', descHi: 'दोनों तरीकों में उपलब्ध। अभी 20% भुगतान करें, बाकी डिलीवरी पर।' },
+  { en: 'Pay on Delivery', hi: 'डिलीवरी पर भुगतान', descEn: 'Only for "Order for Later". Pay the full amount when the goods arrive.', descHi: 'सिर्फ "बाद के लिए ऑर्डर" के लिए। सामान मिलने पर पूरा भुगतान करें।' },
 ];
 
 const orderStatuses = [
@@ -48,6 +52,15 @@ const quotationStatuses = [
   { en: 'Rejected', hi: 'अस्वीकृत', descEn: "You declined it — our team can send a revised quotation.", descHi: 'आपने अस्वीकार किया — हमारी टीम नया कोटेशन भेज सकती है।' },
   { en: 'Expired', hi: 'समाप्त', descEn: 'The quotation was not responded to in time.', descHi: 'कोटेशन का समय पर जवाब नहीं दिया गया।' },
   { en: 'Superseded', hi: 'बदल दी गई', descEn: 'Replaced by a newer quotation for the same requirement.', descHi: 'उसी ज़रूरत के लिए नई कोटेशन से बदल दी गई।' },
+];
+
+// Matches the Edit Profile form in src/pages/AccountSettings.jsx field-for-field.
+const profileFields = [
+  { en: 'Full Name', hi: 'पूरा नाम', descEn: 'Up to 100 letters.', descHi: '100 अक्षर तक।' },
+  { en: 'Email', hi: 'ईमेल', descEn: 'Required — used for order updates.', descHi: 'ज़रूरी — ऑर्डर अपडेट के लिए इस्तेमाल होता है।' },
+  { en: 'Full Address', hi: 'पूरा पता', descEn: 'Your house number, street, and any landmark.', descHi: 'मकान नंबर, गली और कोई लैंडमार्क।' },
+  { en: 'PIN Code', hi: 'पिन कोड', descEn: "Just type your 6-digit PIN — your country, state, and district fill in by themselves. If your city isn't picked automatically, choose it from the list.", descHi: '6 अंकों का पिन कोड डालें — देश, राज्य और ज़िला अपने आप भर जाएंगे। शहर अपने आप न चुना जाए तो सूची से चुन लें।' },
+  { en: 'Village / Locality', hi: 'गांव / मोहल्ला', descEn: 'Add this too, so your delivery reaches the right place.', descHi: 'डिलीवरी सही जगह पहुंचे, इसलिए यह भी भरें।' },
 ];
 
 function Section({ icon: Icon, titleEn, titleHi, lang, children }) {
@@ -105,8 +118,8 @@ export default function UserGuide() {
       </h1>
       <p className="text-slate-500 mb-8">
         {lang === 'en'
-          ? 'Everything you need to know about ordering, custom requirements, and tracking on SNE Platform.'
-          : 'SNE Platform पर ऑर्डर करने, कस्टम ज़रूरतों और ट्रैकिंग के बारे में सब कुछ।'}
+          ? 'Everything you need to know about ordering, your profile & address, custom requirements, and tracking on SNE Platform.'
+          : 'SNE Platform पर ऑर्डर करने, प्रोफ़ाइल व पता, कस्टम ज़रूरतों और ट्रैकिंग के बारे में सब कुछ।'}
       </p>
 
       <Section icon={PackageCheck} titleEn="Placing an Order" titleHi="ऑर्डर करना" lang={lang}>
@@ -141,11 +154,30 @@ export default function UserGuide() {
         </div>
       </Section>
 
+      <Section icon={MapPin} titleEn="Your Profile & Address" titleHi="आपकी प्रोफ़ाइल और पता" lang={lang}>
+        <p className="text-sm text-slate-500 mb-4">
+          {lang === 'en'
+            ? 'Tap the account icon at the top and open "Edit Profile" — this is also where your delivery address lives.'
+            : 'ऊपर मौजूद अकाउंट आइकन पर टैप करें और "प्रोफाइल संपादित करें" खोलें — यहीं आपका डिलीवरी पता भी है।'}
+        </p>
+        <div className="space-y-2 mb-4">
+          {profileFields.map((f, i) => (
+            <div key={i} className="text-sm">
+              <span className="font-bold text-slate-800">{lang === 'en' ? f.en : f.hi}</span>
+              <span className="text-slate-500"> — {lang === 'en' ? f.descEn : f.descHi}</span>
+            </div>
+          ))}
+        </div>
+        <button onClick={() => navigate('/account')} className="text-sm font-bold text-[#0B5ED7] hover:underline">
+          {lang === 'en' ? 'Go to Account Settings →' : 'अकाउंट सेटिंग्स पर जाएं →'}
+        </button>
+      </Section>
+
       <Section icon={MessageSquareText} titleEn="Custom Requirements & Quotations" titleHi="कस्टम ज़रूरतें और कोटेशन" lang={lang}>
         <p className="text-sm text-slate-500 mb-3">
           {lang === 'en'
-            ? "Can't find something in the catalogue? Use \"Custom Requirement\" to describe what you need, with an optional photo and estimated quantity."
-            : 'कैटलॉग में कुछ नहीं मिला? "अपनी ज़रूरत बताएं" का उपयोग करें — फोटो (वैकल्पिक) और अनुमानित मात्रा के साथ।'}
+            ? "Can't find something in the catalogue? Use \"Custom Requirement\" to describe what you need and enter an estimated quantity."
+            : 'कैटलॉग में कुछ नहीं मिला? "अपनी ज़रूरत बताएं" का उपयोग करें — विवरण लिखें और अनुमानित मात्रा दर्ज करें।'}
         </p>
         <p className="text-sm text-slate-500 mb-4">
           {lang === 'en'
@@ -172,8 +204,8 @@ export default function UserGuide() {
       <Section icon={Truck} titleEn="Tracking & Invoices" titleHi="ट्रैकिंग और बिल" lang={lang}>
         <p className="text-sm text-slate-500">
           {lang === 'en'
-            ? 'Open "My Orders" to see every order you\'ve placed. Tap an order to see its tracking timeline and current status. Once an order is paid, its invoice is available from the order\'s View Invoice link.'
-            : '"मेरे ऑर्डर" में अपने सभी ऑर्डर देखें। किसी ऑर्डर पर टैप करें तो ट्रैकिंग टाइमलाइन और मौजूदा स्थिति दिखेगी। भुगतान होने के बाद, ऑर्डर के "बिल देखें" लिंक से इनवॉइस उपलब्ध है।'}
+            ? 'Open "My Orders" to see every order you\'ve placed. Tap an order to see its tracking timeline and current status. Every order — paid or not — has a "View Invoice" button to see its bill.'
+            : '"मेरे ऑर्डर" में अपने सभी ऑर्डर देखें। किसी ऑर्डर पर टैप करें तो ट्रैकिंग टाइमलाइन और मौजूदा स्थिति दिखेगी। हर ऑर्डर में — भुगतान हुआ हो या न हुआ हो — "बिल देखें" बटन से बिल देखा जा सकता है।'}
         </p>
       </Section>
 
