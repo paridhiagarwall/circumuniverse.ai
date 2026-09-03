@@ -144,7 +144,7 @@ export default function Home() {
               )}
             </div>
 
-            {/* Browse (with order-timing choice folded in) + Add Requirement */}
+            {/* Browse (with order-timing choice folded in) */}
             <div className="flex flex-col sm:flex-row gap-3 mb-4">
               <div className="flex rounded-lg overflow-hidden shadow-md border border-white/20 w-full sm:w-auto" role="group" aria-label={lang === 'en' ? 'Browse products' : 'उत्पाद देखें'}>
                 <button
@@ -160,9 +160,6 @@ export default function Home() {
                   <Clock3 className="h-4 w-4" /> {lang === 'en' ? 'Order for Later' : 'बाद के लिए'}
                 </button>
               </div>
-              <Button onClick={() => navigate('/add-requirement')} className="font-bold h-12 bg-[#16A34A] hover:bg-[#15803d] text-white w-full sm:w-auto px-6 shadow-md border border-[#16A34A]">
-                <PlusCircle className="h-4 w-4 mr-2" /> {lang === 'en' ? 'Add Requirement' : 'ज़रूरत बताएं'}
-              </Button>
             </div>
           </div>
 

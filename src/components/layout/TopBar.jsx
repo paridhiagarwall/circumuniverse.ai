@@ -1,13 +1,11 @@
 import { useLang } from '../../contexts/LangContext';
-import { useCart } from '../../contexts/CartContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { ShoppingCart, User, BarChart2, Package, HelpCircle, Home, ArrowLeft, LogIn, LogOut } from 'lucide-react';
+import { User, BarChart2, Package, HelpCircle, Home, ArrowLeft, LogIn, LogOut } from 'lucide-react';
 import { Button } from '../ui/Button';
 
 export default function TopBar() {
   const { lang, t } = useLang();
-  const { cartCount } = useCart();
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -107,23 +105,6 @@ export default function TopBar() {
             >
               <LogIn className="h-4 w-4 mr-1" />
               Sign In
-            </Button>
-          )}
-
-          {/* Cart — also behind ProtectedRoute, same reasoning as the nav links above */}
-          {user && (
-            <Button
-              onClick={() => navigate('/cart')}
-              aria-label={cartCount > 0 ? `${t('cart')} (${cartCount})` : t('cart')}
-              className="h-9 px-3 relative font-semibold bg-primary text-primary-foreground hover:bg-primary/90"
-            >
-              <ShoppingCart className="h-4 w-4 sm:mr-2" />
-              <span className="hidden sm:inline">{t('cart')}</span>
-              {cartCount > 0 && (
-                <span className="absolute -top-1.5 -right-1.5 min-w-5 h-5 px-1 bg-white text-primary text-[10px] font-bold rounded-full flex items-center justify-center border-2 border-primary shadow-sm">
-                  {cartCount}
-                </span>
-              )}
             </Button>
           )}
         </div>
