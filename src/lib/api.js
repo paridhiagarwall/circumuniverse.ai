@@ -6,6 +6,10 @@ export const apiFetch = async (endpoint, options = {}) => {
   
   const headers = {
     'Content-Type': 'application/json',
+    // Skips the Pinggy free-tier browser interstitial, which otherwise intercepts
+    // this fetch (real browser User-Agent) and returns its HTML splash page instead
+    // of proxying to the API.
+    'x-pinggy-no-screen': 'true',
     ...options.headers,
   };
 
