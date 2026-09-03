@@ -317,26 +317,28 @@ export default function Home() {
           or falls back to a client-side list. */}
       {popularProduct && (
         <div className="mb-8">
-          <div className="bg-gradient-to-br from-[#FFFBEB] to-white border border-amber-200 rounded-2xl p-4 md:p-6">
-            <div className="flex justify-between items-center mb-4">
-              <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-full bg-amber-100 flex items-center justify-center text-amber-600">
-                  <Star size={16} strokeWidth={2.5} fill="currentColor" />
-                </div>
-                <h2 className="text-lg md:text-xl font-bold text-slate-900">{t('popularProducts')}</h2>
+          <div className="flex justify-between items-center mb-4">
+            <div className="flex items-center gap-2">
+              <div className="w-8 h-8 rounded-full bg-amber-100 flex items-center justify-center text-amber-600">
+                <Star size={16} strokeWidth={2.5} fill="currentColor" />
               </div>
-              <Button variant="link" onClick={() => navigate('/catalogue')} className="font-semibold text-[#0B5ED7] p-0 h-auto">
-                {lang === 'en' ? 'View all' : 'सभी देखें'} <ArrowRight className="h-4 w-4 ml-1" />
-              </Button>
+              <h2 className="text-lg md:text-xl font-bold text-slate-900">{t('popularProducts')}</h2>
             </div>
-            <div className="max-w-xs">
-              <ProductCard product={popularProduct} onClick={() => navigate(`/product/${popularProduct.id}`)} />
+            <Button variant="link" onClick={() => navigate('/catalogue')} className="font-semibold text-[#0B5ED7] p-0 h-auto">
+              {lang === 'en' ? 'View all' : 'सभी देखें'} <ArrowRight className="h-4 w-4 ml-1" />
+            </Button>
+          </div>
+          <div className="w-full md:w-fit bg-gradient-to-br from-[#FFFBEB] to-white border border-amber-200 rounded-2xl p-4 md:p-6">
+            <div className="flex flex-col sm:flex-row sm:items-end gap-3">
+              <div className="w-full max-w-[220px] sm:max-w-[240px]">
+                <ProductCard product={popularProduct} onClick={() => navigate(`/product/${popularProduct.id}`)} />
+              </div>
+              <p className="text-xs text-slate-500 font-medium">
+                {lang === 'en'
+                  ? `Ordered by ${popularProduct.uniqueUserCount} customer${popularProduct.uniqueUserCount === 1 ? '' : 's'}`
+                  : `${popularProduct.uniqueUserCount} ग्राहकों द्वारा ऑर्डर किया गया`}
+              </p>
             </div>
-            <p className="text-xs text-slate-500 font-medium mt-2">
-              {lang === 'en'
-                ? `Ordered by ${popularProduct.uniqueUserCount} customer${popularProduct.uniqueUserCount === 1 ? '' : 's'}`
-                : `${popularProduct.uniqueUserCount} ग्राहकों द्वारा ऑर्डर किया गया`}
-            </p>
           </div>
         </div>
       )}
