@@ -3,10 +3,14 @@ import { useNavigate } from 'react-router-dom';
 import { useLang } from '../contexts/LangContext';
 import { useCart } from '../contexts/CartContext';
 import { Button } from '../components/ui/Button';
-import { Minus, Plus, Trash2, ArrowRight, ShoppingCart, PlusCircle, Zap, Clock, Package } from 'lucide-react';
+import { Minus, Plus, Trash2, ArrowRight, ShoppingCart, PlusCircle, Zap, Clock, Package, Paperclip, MessageSquareText } from 'lucide-react';
 
 function CartTabContent({ items, cartType, lang, t, updateQty, removeFromCart, navigate, getEstimatedTotal }) {
   const total = getEstimatedTotal(cartType);
+  // A tab made entirely of custom/requirement items has no real priced order to
+  // summarize — showing "Order Summary" / "Estimated Total ₹0" there reads as a
+  // firm order when it's really just a request awaiting our team's verification.
+  const isOnlyCustom = items.length > 0 && items.every(i => i.type === 'custom');
 
   const handleUpdateQty = async (id, type, newQty) => {
     try {
@@ -75,9 +79,21 @@ function CartTabContent({ items, cartType, lang, t, updateQty, removeFromCart, n
                   </div>
                   
                   {item.type === 'custom' ? (
-                    <span className="inline-block text-[10px] font-bold uppercase tracking-wider bg-amber-100 text-amber-800 px-2 py-0.5 rounded mb-2">
-                      {lang === 'en' ? 'Custom Requirement' : 'कस्टम ज़रूरत'}
-                    </span>
+                    <div className="flex items-center flex-wrap gap-2 mb-2">
+                      <span className="inline-block text-[10px] font-bold uppercase tracking-wider bg-amber-100 text-amber-800 px-2 py-0.5 rounded">
+                        {lang === 'en' ? 'Custom Requirement' : 'कस्टम ज़रूरत'}
+                      </span>
+                      {item.attachmentUrl && (
+                        <a
+                          href={item.attachmentUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 text-xs font-semibold text-[#0B5ED7] hover:underline"
+                        >
+                          <Paperclip className="w-3 h-3" /> {lang === 'en' ? 'View attachment' : 'अटैचमेंट देखें'}
+                        </a>
+                      )}
+                    </div>
                   ) : (
                     <p className="text-xs md:text-sm text-slate-500 m-0 mb-2 font-medium">
                       ₹{item.price?.toLocaleString('en-IN')} / {lang === 'en' ? item.unitEn : item.unitHi}
@@ -113,37 +129,61 @@ function CartTabContent({ items, cartType, lang, t, updateQty, removeFromCart, n
         <PlusCircle className="w-5 h-5" /> {lang === 'en' ? 'Add more products' : 'और उत्पाद जोड़ें'}
       </button>
 
-      {/* Order Summary */}
-      <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
-        <h3 className="font-bold text-lg text-slate-900 mb-4 pb-3 border-b border-slate-100">
-          {lang === 'en' ? 'Order Summary' : 'ऑर्डर सारांश'}
-        </h3>
-        
-        <div className="space-y-3 mb-4">
-          {items.map((item, idx) => {
-            const name = item.type === 'custom' ? (item.name || item.nameEn) : (lang === 'en' ? item.nameEn : item.nameHi);
-            return (
-              <div key={idx} className="flex justify-between text-sm">
-                <span className="text-slate-600 pr-4 truncate">{name} × {item.qty}</span>
-                <span className="font-semibold text-slate-900 shrink-0">{item.price ? `₹${(item.price * item.qty).toLocaleString('en-IN')}` : '--'}</span>
-              </div>
-            );
-          })}
+      {/* Order Summary — or, for an all-custom tab, a plain-language note that this
+          is a request our team reviews, not a priced order. */}
+      {isOnlyCustom ? (
+        <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
+          <div className="flex items-start gap-3 mb-5">
+            <div className="w-10 h-10 rounded-full bg-[#EFF6FF] flex items-center justify-center text-[#0B5ED7] shrink-0">
+              <MessageSquareText className="w-5 h-5" />
+            </div>
+            <div>
+              <h3 className="font-bold text-slate-900 mb-1">
+                {lang === 'en' ? 'Thanks for adding your requirement!' : 'आपकी ज़रूरत जोड़ने के लिए धन्यवाद!'}
+              </h3>
+              <p className="text-sm text-slate-500 leading-relaxed m-0">
+                {lang === 'en'
+                  ? "Our team will review it and try to arrange the product as soon as possible. We'll reach out to you with next steps."
+                  : 'हमारी टीम इसकी समीक्षा करेगी और जल्द से जल्द उत्पाद उपलब्ध कराने की कोशिश करेगी। हम आपसे जल्द संपर्क करेंगे।'}
+              </p>
+            </div>
+          </div>
+          <Button className="w-full h-14 text-base font-bold bg-[#0B5ED7] hover:bg-[#083B8A] text-white rounded-xl shadow-md" onClick={() => navigate('/checkout')}>
+            {lang === 'en' ? 'Submit Requirement' : 'ज़रूरत भेजें'} <ArrowRight className="w-5 h-5 ml-2" />
+          </Button>
         </div>
-        
-        <div className="border-t border-slate-200 pt-4 mb-2 flex justify-between items-center">
-          <span className="font-bold text-slate-900">{t('estimatedTotal')}</span>
-          <span className="font-black text-2xl text-[#083B8A]">₹{total.toLocaleString('en-IN')}</span>
+      ) : (
+        <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
+          <h3 className="font-bold text-lg text-slate-900 mb-4 pb-3 border-b border-slate-100">
+            {lang === 'en' ? 'Order Summary' : 'ऑर्डर सारांश'}
+          </h3>
+
+          <div className="space-y-3 mb-4">
+            {items.map((item, idx) => {
+              const name = item.type === 'custom' ? (item.name || item.nameEn) : (lang === 'en' ? item.nameEn : item.nameHi);
+              return (
+                <div key={idx} className="flex justify-between text-sm">
+                  <span className="text-slate-600 pr-4 truncate">{name} × {item.qty}</span>
+                  <span className="font-semibold text-slate-900 shrink-0">{item.price ? `₹${(item.price * item.qty).toLocaleString('en-IN')}` : '--'}</span>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="border-t border-slate-200 pt-4 mb-2 flex justify-between items-center">
+            <span className="font-bold text-slate-900">{t('estimatedTotal')}</span>
+            <span className="font-black text-2xl text-[#083B8A]">₹{total.toLocaleString('en-IN')}</span>
+          </div>
+
+          <p className="text-xs text-slate-500 font-medium mb-6">
+            {lang === 'en' ? '* Final price confirmed after sourcing' : '* सोर्सिंग के बाद अंतिम कीमत तय होगी'}
+          </p>
+
+          <Button className="w-full h-14 text-base font-bold bg-[#0B5ED7] hover:bg-[#083B8A] text-white rounded-xl shadow-md" onClick={() => navigate('/checkout')}>
+            {lang === 'en' ? 'Continue to Checkout' : 'चेकआउट करें'} <ArrowRight className="w-5 h-5 ml-2" />
+          </Button>
         </div>
-        
-        <p className="text-xs text-slate-500 font-medium mb-6">
-          {lang === 'en' ? '* Final price confirmed after sourcing' : '* सोर्सिंग के बाद अंतिम कीमत तय होगी'}
-        </p>
-        
-        <Button className="w-full h-14 text-base font-bold bg-[#0B5ED7] hover:bg-[#083B8A] text-white rounded-xl shadow-md" onClick={() => navigate('/checkout')}>
-          {lang === 'en' ? 'Continue to Checkout' : 'चेकआउट करें'} <ArrowRight className="w-5 h-5 ml-2" />
-        </Button>
-      </div>
+      )}
     </>
   );
 }
@@ -155,6 +195,15 @@ export default function RequirementCart() {
   const [activeTab, setActiveTab] = useState('now');
 
   const totalItems = nowCartCount + laterCartCount;
+  // "Fast Dispatch vs Scheduled" is a real choice only for actual product orders —
+  // meaningless noise when the whole cart is just custom requirements sitting in a
+  // single bucket, so the switcher (and the tab it'd otherwise force you to pick) is
+  // hidden for that case and the one non-empty bucket is shown directly.
+  const wholeCartOnlyCustom = totalItems > 0 && [...nowCart, ...laterCart].every(i => i.type === 'custom');
+  const showTabSwitcher = !(wholeCartOnlyCustom && (nowCartCount === 0 || laterCartCount === 0));
+  const effectiveActiveTab = showTabSwitcher ? activeTab : (nowCartCount > 0 ? 'now' : 'later');
+  const activeItems = effectiveActiveTab === 'now' ? nowCart : laterCart;
+  const isActiveTabOnlyCustom = activeItems.length > 0 && activeItems.every(i => i.type === 'custom');
 
   if (totalItems === 0) {
     return (
@@ -188,41 +237,47 @@ export default function RequirementCart() {
       </h1>
 
       {/* Tab Switcher */}
-      <div className="flex bg-slate-100 p-1 rounded-xl mb-6 border border-slate-200">
-        {[
-          { key: 'now', icon: Zap, labelEn: `Fast Dispatch (${nowCartCount})`, labelHi: `जल्दी भेजें (${nowCartCount})` },
-          { key: 'later', icon: Clock, labelEn: `Scheduled (${laterCartCount})`, labelHi: `शेड्यूल किया (${laterCartCount})` }
-        ].map(tab => {
-          const Icon = tab.icon;
-          const isActive = activeTab === tab.key;
-          return (
-            <button key={tab.key} onClick={() => setActiveTab(tab.key)} className={`
-              flex-1 py-2.5 rounded-xl flex items-center justify-center gap-2 text-sm font-bold transition-all duration-200 ease-in-out
-              ${isActive ? 'bg-[#0B5ED7] text-white shadow-sm hover:bg-[#0B5ED7] hover:text-white' : 'bg-transparent text-slate-600 hover:bg-[#0B5ED7] hover:text-white'}
-            `}>
-              <Icon className="w-4 h-4" /> {lang === 'en' ? tab.labelEn : tab.labelHi}
-            </button>
-          )
-        })}
-      </div>
+      {showTabSwitcher && (
+        <div className="flex bg-slate-100 p-1 rounded-xl mb-6 border border-slate-200">
+          {[
+            { key: 'now', icon: Zap, labelEn: `Fast Dispatch (${nowCartCount})`, labelHi: `जल्दी भेजें (${nowCartCount})` },
+            { key: 'later', icon: Clock, labelEn: `Scheduled (${laterCartCount})`, labelHi: `शेड्यूल किया (${laterCartCount})` }
+          ].map(tab => {
+            const Icon = tab.icon;
+            const isActive = activeTab === tab.key;
+            return (
+              <button key={tab.key} onClick={() => setActiveTab(tab.key)} className={`
+                flex-1 py-2.5 rounded-xl flex items-center justify-center gap-2 text-sm font-bold transition-all duration-200 ease-in-out
+                ${isActive ? 'bg-[#0B5ED7] text-white shadow-sm hover:bg-[#0B5ED7] hover:text-white' : 'bg-transparent text-slate-600 hover:bg-[#0B5ED7] hover:text-white'}
+              `}>
+                <Icon className="w-4 h-4" /> {lang === 'en' ? tab.labelEn : tab.labelHi}
+              </button>
+            )
+          })}
+        </div>
+      )}
 
       {/* Tab Info Message */}
       <div className={`flex items-start gap-3 p-3.5 rounded-xl border mb-6 text-sm font-medium ${
-        activeTab === 'now' ? 'bg-[#EFF6FF] border-[#BFDBFE] text-[#1E40AF]' : 'bg-slate-50 border-slate-200 text-slate-600'
+        effectiveActiveTab === 'now' ? 'bg-[#EFF6FF] border-[#BFDBFE] text-[#1E40AF]' : 'bg-slate-50 border-slate-200 text-slate-600'
       }`}>
         <div className="mt-0.5">
-          {activeTab === 'now' ? <Zap className="w-4 h-4" /> : <Clock className="w-4 h-4" />}
+          {effectiveActiveTab === 'now' ? <Zap className="w-4 h-4" /> : <Clock className="w-4 h-4" />}
         </div>
         <div>
-          {activeTab === 'now'
-            ? (lang === 'en' ? 'Items here will be dispatched immediately after order confirmation.' : 'ऑर्डर पुष्टि के बाद इन आइटमों को तुरंत भेजा जाएगा।')
-            : (lang === 'en' ? 'Items here are saved for a future scheduled delivery date.' : 'ये आइटम भविष्य की डिलीवरी तारीख के लिए सहेजे गए हैं।')}
+          {isActiveTabOnlyCustom
+            ? (lang === 'en'
+                ? "This is a request, not an order — we'll review it and follow up."
+                : 'यह एक अनुरोध है, ऑर्डर नहीं — हम इसकी समीक्षा कर आपसे संपर्क करेंगे।')
+            : effectiveActiveTab === 'now'
+              ? (lang === 'en' ? 'Items here will be dispatched immediately after order confirmation.' : 'ऑर्डर पुष्टि के बाद इन आइटमों को तुरंत भेजा जाएगा।')
+              : (lang === 'en' ? 'Items here are saved for a future scheduled delivery date.' : 'ये आइटम भविष्य की डिलीवरी तारीख के लिए सहेजे गए हैं।')}
         </div>
       </div>
 
       <CartTabContent
-        items={activeTab === 'now' ? nowCart : laterCart}
-        cartType={activeTab}
+        items={activeItems}
+        cartType={effectiveActiveTab}
         lang={lang} t={t}
         updateQty={updateQty}
         removeFromCart={removeFromCart}

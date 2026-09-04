@@ -3,7 +3,7 @@ import { useLang } from '../contexts/LangContext';
 import { apiFetch } from '../lib/api';
 import { useAuth } from '../contexts/AuthContext';
 import { Button } from '../components/ui/Button';
-import { Receipt, PhoneCall, Calendar, CheckCircle2, Circle, Send, ThumbsUp, ThumbsDown, Zap, Landmark, Clock3, AlertCircle } from 'lucide-react';
+import { Receipt, PhoneCall, Calendar, CheckCircle2, Circle, Send, ThumbsUp, ThumbsDown, Zap, Landmark, Clock3, AlertCircle, Paperclip } from 'lucide-react';
 import { useState, useEffect } from 'react';
 
 const statusColors = {
@@ -316,6 +316,16 @@ export default function OrderDetails() {
                 <div>
                   <p className="font-bold text-slate-900 text-sm mb-1">{lang === 'en' ? item.nameEn : item.nameHi}</p>
                   <p className="text-xs font-semibold text-slate-500 m-0">{item.catName} &bull; {item.subcatName} &bull; Qty: {item.qty}</p>
+                  {item.type === 'custom' && item.attachmentUrl && (
+                    <a
+                      href={item.attachmentUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-[#0B5ED7] hover:underline mt-1"
+                    >
+                      <Paperclip className="w-3 h-3" /> {lang === 'en' ? 'View attachment' : 'अटैचमेंट देखें'}
+                    </a>
+                  )}
                 </div>
                 <p className="font-bold text-slate-900 m-0 whitespace-nowrap">
                   {item.price !== null ? `₹${(item.price * item.qty).toLocaleString('en-IN')}` : (lang === 'en' ? 'Pending Quotation' : 'कोटेशन लंबित')}

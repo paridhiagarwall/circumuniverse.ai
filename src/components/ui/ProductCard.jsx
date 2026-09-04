@@ -105,7 +105,7 @@ export default function ProductCard({ product, onClick }) {
               variant="default"
               className={`w-full h-10 text-xs font-bold rounded-lg shadow-sm ${product.inStock ? 'bg-[#0B5ED7] hover:bg-[#083B8A] text-white' : 'bg-slate-100 text-slate-400'}`}
             >
-              {product.inStock ? `+ ${lang === 'en' ? 'Add to Requirement' : 'ज़रूरत में जोड़ें'}` : (lang === 'en' ? 'Unavailable' : 'अनुपलब्ध')}
+              {product.inStock ? `+ ${lang === 'en' ? 'Add to Cart' : 'कार्ट में जोड़ें'}` : (lang === 'en' ? 'Unavailable' : 'अनुपलब्ध')}
             </Button>
           )}
         </div>

@@ -121,7 +121,7 @@ export default function ProductDetails() {
           <div className="flex items-center gap-2 text-[#16A34A]">
             <CheckCircle2 className="h-5 w-5" />
             <span className="font-semibold text-sm">
-              {inCart.qty} {unit} {lang === 'en' ? 'added to your requirement' : 'आपकी ज़रूरत में जुड़ गया'}
+              {inCart.qty} {unit} {lang === 'en' ? 'added to your cart' : 'आपके कार्ट में जुड़ गया'}
             </span>
           </div>
           <Button variant="link" onClick={() => navigate('/cart')} className="text-[#15803D] font-bold text-sm p-0 h-auto flex items-center gap-1">
@@ -155,8 +155,8 @@ export default function ProductDetails() {
         >
           {added ? <CheckCircle2 className="mr-2 h-5 w-5" /> : <Plus className="mr-2 h-5 w-5" />}
           {added
-            ? (lang === 'en' ? 'Added to Requirement' : 'ज़रूरत में जुड़ गया')
-            : (product.inStock ? (lang === 'en' ? 'Add to Requirement' : 'ज़रूरत में जोड़ें') : (lang === 'en' ? 'Out of Stock' : 'स्टॉक में नहीं'))
+            ? (lang === 'en' ? 'Added to Cart' : 'कार्ट में जुड़ गया')
+            : (product.inStock ? (lang === 'en' ? 'Add to Cart' : 'कार्ट में जोड़ें') : (lang === 'en' ? 'Out of Stock' : 'स्टॉक में नहीं'))
           }
         </Button>
         <Button 

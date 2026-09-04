@@ -46,9 +46,15 @@ export default function MyOrders() {
   if (loading) return <div className="text-center py-12 text-slate-500">Loading orders...</div>;
 
   const needsQuotationCount = orders.filter(o => o.hasPendingQuotationItems).length;
+  // A requirement/suggestion order (every item type:'custom', nothing from the
+  // catalogue) already has its own list at Profile > My Submitted Requirements —
+  // showing it here too is redundant. Admins still need it here to find and
+  // quote it, so this only hides it from the submitting customer's own view.
+  const isPureSuggestionOrder = (order) => (order.items || []).length > 0 && order.items.every(i => i.type === 'custom');
+  const baseOrders = isAdmin ? orders : orders.filter(o => !isPureSuggestionOrder(o));
   const visibleOrders = (isAdmin && needsQuotationOnly)
-    ? orders.filter(o => o.hasPendingQuotationItems)
-    : orders;
+    ? baseOrders.filter(o => o.hasPendingQuotationItems)
+    : baseOrders;
 
   return (
     <div className="animate-in fade-in max-w-3xl mx-auto pb-16">
