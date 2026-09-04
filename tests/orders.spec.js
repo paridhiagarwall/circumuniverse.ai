@@ -23,7 +23,7 @@ test.describe('Orders Flow', () => {
     
     // Seed an order by going through checkout
     await page.getByRole('navigation').getByRole('button', { name: /catalogue|कैटलॉग/i }).first().click();
-    const addToCartButton = page.getByRole('button', { name: /add to requirement/i }).first();
+    const addToCartButton = page.getByRole('button', { name: /add to cart/i }).first();
     await expect(addToCartButton).toBeVisible({ timeout: 10000 });
     await addToCartButton.click({ force: true });
     

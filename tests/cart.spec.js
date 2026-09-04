@@ -54,7 +54,7 @@ test.describe('Cart and Custom Requirements', () => {
     await page.getByRole('navigation').getByRole('button', { name: /catalogue|कैटलॉग/i }).first().click();
     
     // Wait for Add to cart button and click it
-    const addToCartButton = page.getByRole('button', { name: /add to requirement/i }).first();
+    const addToCartButton = page.getByRole('button', { name: /add to cart/i }).first();
     await expect(addToCartButton).toBeVisible({ timeout: 10000 });
     await addToCartButton.click({ force: true });
     
@@ -74,24 +74,34 @@ test.describe('Cart and Custom Requirements', () => {
     }
   });
 
-  test('Custom Requirements (SNE-TC-0366, SNE-TC-0368)', async ({ page }) => {
+  test('Custom Requirements / Suggestions (SNE-TC-0366, SNE-TC-0368)', async ({ page }) => {
     // Go to cart
     await page.locator('header').getByRole('button', { name: /Requirement/i }).click();
-    
-    // Navigate to Custom Requirement input
-    await page.getByRole('button', { name: /Custom Request|कस्टम ज़रूरत/i }).first().click();
-    
-    // Fill custom requirement
+
+    // Navigate to the suggestion form
+    await page.getByRole('button', { name: /Submit Your Suggestion|अपना सुझाव भेजें/i }).first().click();
+    await expect(page).toHaveURL('http://localhost:5173/add-requirement');
+
+    // Fill the suggestion
     const reqTextarea = page.getByPlaceholder(/E\.g\., 200 bags|उदाहरण: 200/i).or(page.locator('textarea').first());
     await expect(reqTextarea).toBeVisible();
-    
     await reqTextarea.fill('I need 50kg of urea fertilizer by next week.');
-    
-    const submitReqButton = page.getByRole('button', { name: /Submit Requirement|ज़रूरत जमा करें/i });
+
+    // A suggestion is a request, not an order — it must submit directly to the
+    // backend and skip Checkout entirely (no shipping address/payment step).
+    const submitReqButton = page.getByRole('button', { name: /Submit Your Suggestion|अपना सुझाव भेजें/i });
     await submitReqButton.click();
-    
-    // Wait for success indication (e.g. text clears or a success message)
-    // SNE-TC-0366 indicates successful submission
-    await expect(page).toHaveURL('http://localhost:5173/cart');
+
+    await expect(page.getByText(/Submitted successfully!|सफलतापूर्वक जमा हो गया!/i)).toBeVisible();
+    // Redirects to the profile — not My Orders or the cart. A pure-suggestion
+    // order is intentionally filtered out of My Orders for the customer (see
+    // MyOrders.jsx), and a suggestion never enters the cart at all.
+    await expect(page).toHaveURL('http://localhost:5173/account', { timeout: 5000 });
+
+    // SNE-TC-0366/0368: the submission actually reached the backend, not just
+    // a client-side success screen — confirm it via Profile > My Submitted
+    // Requirements, the one place a customer can see it.
+    await page.getByRole('button', { name: /My Submitted Requirements/i }).click();
+    await expect(page.getByText('I need 50kg of urea fertilizer by next week.')).toBeVisible();
   });
 });

@@ -24,7 +24,7 @@ test.describe('Checkout Flow', () => {
     
     // Add item to cart to prepare for checkout
     await page.getByRole('navigation').getByRole('button', { name: /catalogue|कैटलॉग/i }).first().click();
-    const addToCartButton = page.getByRole('button', { name: /add to requirement/i }).first();
+    const addToCartButton = page.getByRole('button', { name: /add to cart/i }).first();
     await expect(addToCartButton).toBeVisible({ timeout: 10000 });
     await addToCartButton.click({ force: true });
   });

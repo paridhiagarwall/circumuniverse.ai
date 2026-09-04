@@ -113,7 +113,7 @@ for (const device of deviceList) {
       // URL here rather than through a nav click, since that's how a mobile user
       // would actually reach it too (e.g. via a Home page link).
       await page.goto('/catalogue');
-      const addToCartButton = page.getByRole('button', { name: /add to requirement/i }).first();
+      const addToCartButton = page.getByRole('button', { name: /add to cart/i }).first();
       await expect(addToCartButton).toBeVisible({ timeout: 10000 });
       // No force here: on very short viewports the first card's button can sit
       // partially under the fixed BottomNav before any scroll — a real tap right on

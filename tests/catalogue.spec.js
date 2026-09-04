@@ -50,7 +50,7 @@ test.describe('Product Catalogue', () => {
     
     // Ensure product cards are rendered (we assume at least one demo product exists)
     // Looking for an 'Add to Cart' button is a good proxy for a product card
-    const addToCartButtons = page.getByRole('button', { name: /add to requirement/i });
+    const addToCartButtons = page.getByRole('button', { name: /add to cart/i });
     
     // Wait for network/data to load
     await expect(addToCartButtons.first()).toBeVisible({ timeout: 10000 });
@@ -97,7 +97,7 @@ test.describe('Product Catalogue', () => {
     // Verify results updated (just ensure no crash and something is visible)
     // If no results, an empty state might show
     const emptyState = page.getByText(/no products match/i);
-    const products = page.getByRole('button', { name: /add to requirement/i });
+    const products = page.getByRole('button', { name: /add to cart/i });
     
     // Either it shows products or empty state
     await expect(products.first().or(emptyState)).toBeVisible();

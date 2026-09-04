@@ -46,7 +46,7 @@ test.describe('Multi-User Data Isolation (SNE-TC-0721 to SNE-TC-0733)', () => {
     await expect(page).toHaveURL(/.*\/catalogue/);
     
     // Wait for products to load and click add on first product
-    const addBtn = page.getByRole('button', { name: /add to requirement/i }).first();
+    const addBtn = page.getByRole('button', { name: /add to cart/i }).first();
     await expect(addBtn).toBeVisible({ timeout: 10000 });
     await addBtn.click();
 
