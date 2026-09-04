@@ -25,15 +25,6 @@ export function formatIST(dateInput) {
   return `${get('day')}:${get('month')}:${get('year')} ${get('hour')}:${get('minute')}:${get('second')} IST`;
 }
 
-// "dd:mm:yyyy IST" — for fields that are conceptually just a calendar date
-// (quotation expiry day, order-placed day) rather than a precise moment.
-export function formatISTDate(dateInput) {
-  const p = istParts(dateInput, { day: '2-digit', month: '2-digit', year: 'numeric' });
-  if (!p) return '';
-  const { get } = p;
-  return `${get('day')}:${get('month')}:${get('year')} IST`;
-}
-
 // "yyyy-mm-dd" in IST — for <input type="date"> value/min/max attributes,
 // and for date-range comparisons, both of which need this exact format and
 // must use IST's calendar date, not the browser's local or UTC date (which

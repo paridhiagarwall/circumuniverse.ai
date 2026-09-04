@@ -1,7 +1,7 @@
 import { useParams, useNavigate } from 'react-router-dom';
 import { useLang } from '../contexts/LangContext';
 import { apiFetch } from '../lib/api';
-import { formatIST, formatISTDate } from '../lib/dateFormat';
+import { formatIST } from '../lib/dateFormat';
 import { useAuth } from '../contexts/AuthContext';
 import { Button } from '../components/ui/Button';
 import { Receipt, PhoneCall, Calendar, CheckCircle2, Circle, Send, ThumbsUp, ThumbsDown, Zap, Landmark, Clock3, AlertCircle, Paperclip } from 'lucide-react';
@@ -109,8 +109,8 @@ function QuotationPanel({ item, order, isAdmin, isOwner, lang, onChanged }) {
           <p className="text-lg font-black text-slate-900 mb-1">₹{active.quotedAmount.toLocaleString('en-IN')} <span className="text-xs font-semibold text-slate-500">{lang === 'en' ? '/ unit' : '/ यूनिट'}</span></p>
           {active.adminNote && <p className="text-xs text-slate-600 mb-1">{active.adminNote}</p>}
           <p className="text-xs text-slate-400 font-medium mb-3">
-            {lang === 'en' ? 'Quoted on' : 'दिनांक'} {formatISTDate(active.createdAt)}
-            {' · '}{lang === 'en' ? 'Expires' : 'समाप्ति'} {formatISTDate(active.expiresAt)}
+            {lang === 'en' ? 'Quoted on' : 'दिनांक'} {formatIST(active.createdAt)}
+            {' · '}{lang === 'en' ? 'Expires' : 'समाप्ति'} {formatIST(active.expiresAt)}
           </p>
           {isOwner && !isAdmin && (
             <div className="flex gap-2">
@@ -243,7 +243,7 @@ export default function OrderDetails() {
         <div>
           <h1 className="text-2xl font-bold text-slate-900 mb-1">{order.id}</h1>
           <p className="text-sm font-semibold text-slate-500 m-0">
-            {lang === 'en' ? 'Placed on' : 'दिनांक'} {formatISTDate(order.createdAt)}
+            {lang === 'en' ? 'Placed on' : 'दिनांक'} {formatIST(order.createdAt)}
           </p>
         </div>
         <span className={`${sc.bg} ${sc.text} px-3 py-1.5 rounded-lg font-bold text-xs uppercase tracking-wider`}>
