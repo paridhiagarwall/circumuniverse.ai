@@ -5,9 +5,15 @@ import { protect } from '../middleware/authMiddleware.js';
 
 const router = express.Router();
 
+// 200/15min is a real abuse-prevention limit for production. Outside
+// production it was tripping on its own test suite: a full Playwright run
+// alone does 150+ registrations (each spec registers a fresh user), so a
+// couple of runs back-to-back — completely legitimate local/CI traffic, not
+// abuse — would exceed 200 within the window and start failing tests with a
+// 429 that has nothing to do with the thing actually being tested.
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  limit: 200,
+  limit: process.env.NODE_ENV === 'production' ? 200 : 5000,
   standardHeaders: true,
   legacyHeaders: false,
   message: { message: 'Too many attempts. Please try again later.' }
