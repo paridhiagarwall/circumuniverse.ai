@@ -645,11 +645,6 @@ export default function AccountSettings() {
             <Button size="lg" className="w-full" type="submit">{lang === 'en' ? 'Update Password' : 'पासवर्ड अपडेट करें'}</Button>
           </div>
         </form>
-        <div style={{ textAlign: 'center', marginTop: '20px' }}>
-          <button style={{ color: 'var(--primary-color)', fontWeight: '600', fontSize: '0.875rem' }}>
-            {lang === 'en' ? 'Forgot Password? Reset via OTP' : 'पासवर्ड भूल गए? OTP से रीसेट करें'}
-          </button>
-        </div>
       </div>
     );
   }
