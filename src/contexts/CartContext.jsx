@@ -55,7 +55,8 @@ export function CartProvider({ children }) {
         nameHi: item.nameHi || item.name,
         price: item.price,
         qty: item.qty || 1,
-        orderType
+        orderType,
+        attachmentUrl: item.attachmentUrl || undefined
       };
 
       await apiFetch('/cart', {

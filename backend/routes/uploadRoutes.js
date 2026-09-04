@@ -1,0 +1,28 @@
+import express from 'express';
+import multer from 'multer';
+import { protect } from '../middleware/authMiddleware.js';
+import { uploadRequirementAttachment, MAX_ATTACHMENT_BYTES } from '../middleware/uploadMiddleware.js';
+import { uploadRequirementFile } from '../controllers/uploadController.js';
+
+const router = express.Router();
+
+// Translates multer's raw errors into the same clear, user-facing text the
+// AddRequirement form itself checks for before ever hitting the network.
+const handleUpload = (req, res, next) => {
+  uploadRequirementAttachment(req, res, (err) => {
+    if (err instanceof multer.MulterError && err.code === 'LIMIT_FILE_SIZE') {
+      return res.status(400).json({ message: `File is too large. Max size is ${MAX_ATTACHMENT_BYTES / (1024 * 1024)} MB.` });
+    }
+    if (err && err.message === 'UNSUPPORTED_FILE_TYPE') {
+      return res.status(400).json({ message: 'Unsupported file type. Allowed: JPG, JPEG, PNG, HEIC/HEIF, MPO, PDF.' });
+    }
+    if (err) {
+      return res.status(400).json({ message: 'Upload failed. Please try again.' });
+    }
+    next();
+  });
+};
+
+router.post('/requirement', protect, handleUpload, uploadRequirementFile);
+
+export default router;

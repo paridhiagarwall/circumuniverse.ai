@@ -107,6 +107,7 @@ CREATE TABLE "OrderItem" (
   "qty" INTEGER NOT NULL,
   "catName" TEXT,
   "subcatName" TEXT,
+  "attachmentUrl" TEXT, -- custom-requirement attachment (photo/PDF), carried over from CartItem
   "orderId" TEXT NOT NULL REFERENCES "Order"("id") ON DELETE CASCADE
 );
 
@@ -147,6 +148,7 @@ CREATE TABLE "CartItem" (
   "price" DOUBLE PRECISION,
   "qty" INTEGER NOT NULL,
   "orderType" TEXT NOT NULL,
+  "attachmentUrl" TEXT, -- custom-requirement attachment (photo/PDF)
   "createdAt" TIMESTAMP NOT NULL DEFAULT NOW(),
   "updatedAt" TIMESTAMP NOT NULL DEFAULT NOW()
 );

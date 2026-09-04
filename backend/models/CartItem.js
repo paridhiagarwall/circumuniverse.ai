@@ -11,6 +11,7 @@ const CartItem = sequelize.define('CartItem', {
   price: { type: DataTypes.DOUBLE },
   qty: { type: DataTypes.INTEGER, allowNull: false },
   orderType: { type: DataTypes.TEXT, allowNull: false },
+  attachmentUrl: { type: DataTypes.TEXT },
   createdAt: { type: DataTypes.DATE, defaultValue: DataTypes.NOW },
   updatedAt: { type: DataTypes.DATE, defaultValue: DataTypes.NOW }
 });

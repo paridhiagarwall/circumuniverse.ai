@@ -354,6 +354,7 @@ export default function Checkout() {
           qty: item.qty,
           nameEn: item.nameEn,
           nameHi: item.nameHi,
+          attachmentUrl: isCatalogProduct ? undefined : item.attachmentUrl,
         };
       });
 

@@ -34,3 +34,28 @@ export const apiFetch = async (endpoint, options = {}) => {
 
   return response.json();
 };
+
+// Separate from apiFetch because a multipart body needs the browser to set its
+// own Content-Type (with the multipart boundary) — apiFetch always forces
+// application/json, which would break the upload.
+export const uploadRequirementFile = async (file) => {
+  const token = localStorage.getItem('sne_token');
+  const formData = new FormData();
+  formData.append('file', file);
+
+  const response = await fetch(`${BASE_URL}/uploads/requirement`, {
+    method: 'POST',
+    headers: {
+      'x-pinggy-no-screen': 'true',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: formData,
+  });
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.message || 'Upload failed');
+  }
+
+  return response.json();
+};

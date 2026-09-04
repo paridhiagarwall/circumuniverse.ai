@@ -173,7 +173,8 @@ export const addOrderItems = async (req, res) => {
           price: null,
           qty: item.qty,
           catName: item.catName,
-          subcatName: item.subcatName
+          subcatName: item.subcatName,
+          attachmentUrl: (item.attachmentUrl && item.attachmentUrl.startsWith('/api/uploads/requirements/')) ? item.attachmentUrl : null
         });
       }
     }

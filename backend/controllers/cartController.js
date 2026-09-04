@@ -22,10 +22,16 @@ export const getCart = async (req, res) => {
 // @access  Private
 export const addToCart = async (req, res) => {
   try {
-    const { productId, type, nameEn, nameHi, price, qty, orderType } = req.body;
+    const { productId, type, nameEn, nameHi, price, qty, orderType, attachmentUrl } = req.body;
 
     if (!isValidQty(qty)) {
       return res.status(400).json({ message: 'Quantity must be a whole number greater than 0' });
+    }
+
+    // Only ever set by our own upload endpoint (POST /api/uploads/requirement),
+    // never a client-supplied arbitrary URL — and only meaningful on custom items.
+    if (attachmentUrl && (type !== 'custom' || !attachmentUrl.startsWith('/api/uploads/requirements/'))) {
+      return res.status(400).json({ message: 'Invalid attachment' });
     }
 
     if (type === 'product' && productId) {
@@ -55,7 +61,8 @@ export const addToCart = async (req, res) => {
       nameHi: nameHi || null,
       price: price || null,
       qty,
-      orderType
+      orderType,
+      attachmentUrl: attachmentUrl || null
     });
 
     res.status(201).json(cartItem);

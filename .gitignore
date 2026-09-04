@@ -25,3 +25,7 @@ dist-ssr
 
 playwright-report/
 test-results/
+
+# Uploaded requirement attachments — user content, not source
+backend/uploads/requirements/*
+!backend/uploads/requirements/.gitkeep

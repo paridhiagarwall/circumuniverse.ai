@@ -11,6 +11,7 @@ const OrderItem = sequelize.define('OrderItem', {
   qty: { type: DataTypes.INTEGER, allowNull: false },
   catName: { type: DataTypes.TEXT },
   subcatName: { type: DataTypes.TEXT },
+  attachmentUrl: { type: DataTypes.TEXT },
   orderId: { type: DataTypes.TEXT, allowNull: false }
 }, { timestamps: false });
 
