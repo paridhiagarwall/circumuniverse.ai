@@ -414,7 +414,7 @@ export default function OrderDetails() {
         <Button className="flex-1 h-14 text-base font-bold bg-[#0B5ED7] hover:bg-[#083B8A] text-white rounded-xl shadow-md" onClick={() => navigate(`/invoice/${order.id}`)}>
           <Receipt className="w-5 h-5 mr-2" /> {t('invoice')}
         </Button>
-        <Button variant="outline" className="flex-1 h-14 text-base font-bold bg-white hover:bg-slate-50 border-slate-300 text-slate-700 rounded-xl shadow-sm">
+        <Button variant="outline" onClick={() => navigate('/help')} className="flex-1 h-14 text-base font-bold bg-white hover:bg-slate-50 border-slate-300 text-slate-700 rounded-xl shadow-sm">
           <PhoneCall className="w-5 h-5 mr-2" /> {t('contactSupport')}
         </Button>
       </div>

@@ -3,7 +3,7 @@ import { useLang } from '../contexts/LangContext';
 import { useCart } from '../contexts/CartContext';
 import { apiFetch } from '../lib/api';
 import { Button } from '../components/ui/Button';
-import { Plus, CheckCircle2, MessageCircle, AlertCircle, ArrowRight, Package } from 'lucide-react';
+import { Plus, CheckCircle2, AlertCircle, ArrowRight, Package } from 'lucide-react';
 import { useState, useEffect } from 'react';
 
 export default function ProductDetails() {
@@ -161,14 +161,6 @@ export default function ProductDetails() {
             ? (lang === 'en' ? 'Added to Cart' : 'कार्ट में जुड़ गया')
             : (product.inStock ? (lang === 'en' ? 'Add to Cart' : 'कार्ट में जोड़ें') : (lang === 'en' ? 'Out of Stock' : 'स्टॉक में नहीं'))
           }
-        </Button>
-        <Button 
-          size="lg" 
-          variant="outline" 
-          className="flex-1 font-bold h-12 md:h-14 rounded-xl border-slate-300 text-slate-700 hover:bg-slate-50 md:flex-none md:w-auto md:px-8 bg-white"
-        >
-          <MessageCircle className="mr-2 h-5 w-5 text-slate-400" />
-          {t('requestSample')}
         </Button>
       </div>
       
