@@ -96,7 +96,7 @@ test.describe('Cart and Custom Requirements', () => {
     // Redirects to the profile — not My Orders or the cart. A pure-suggestion
     // order is intentionally filtered out of My Orders for the customer (see
     // MyOrders.jsx), and a suggestion never enters the cart at all.
-    await expect(page).toHaveURL('http://localhost:5173/account', { timeout: 5000 });
+    await expect(page).toHaveURL('http://localhost:5173/account?section=requirements', { timeout: 5000 });
 
     // SNE-TC-0366/0368: the submission actually reached the backend, not just
     // a client-side success screen — and lands directly on Profile > My

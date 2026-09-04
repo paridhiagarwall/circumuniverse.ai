@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Country, State, City } from 'country-state-city';
 import { useLang } from '../contexts/LangContext';
 import { useAuth } from '../contexts/AuthContext';
@@ -296,11 +296,18 @@ export default function AccountSettings() {
   const { lang } = useLang();
   const { user, logout, updateUser } = useAuth();
   const navigate = useNavigate();
-  const location = useLocation();
 
-  // Lets a caller (e.g. AddRequirement, right after a successful submission)
-  // land directly on a specific section instead of the main settings list.
-  const [activeSection, setActiveSection] = useState(location.state?.openSection || null);
+  // Which sub-section is open lives in the URL (?section=...), not plain
+  // component state — a hard refresh loses in-memory state (and React
+  // Router's own location.state) but keeps the URL, so this is what makes
+  // "still on Edit Profile / Change Password / My Submitted Requirements
+  // after a refresh" actually work instead of silently dropping back to the
+  // main settings list.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const activeSection = searchParams.get('section');
+  const setActiveSection = (section) => {
+    setSearchParams(section ? { section } : {}, { replace: true });
+  };
   const [showPw, setShowPw] = useState({ current: false, newPw: false, confirm: false });
   const [saved, setSaved] = useState(false);
 

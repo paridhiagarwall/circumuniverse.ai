@@ -97,8 +97,11 @@ export default function AddRequirement() {
         // My Orders for the submitting customer (see MyOrders.jsx) — landing
         // there would show "No Orders Yet" right after a success message.
         // Go straight into Profile > My Submitted Requirements, where it's
-        // actually visible, instead of the main settings list.
-        navigate('/account', { state: { openSection: 'requirements' } });
+        // actually visible, instead of the main settings list. A query param,
+        // not router state — state doesn't survive a refresh, and this page
+        // should still be showing the right section if the user refreshes
+        // right after landing here.
+        navigate('/account?section=requirements');
       }, 1500);
     } catch (err) {
       setSubmitError(err.message || (lang === 'en' ? 'Something went wrong. Please try again.' : 'कुछ गलत हो गया। कृपया पुनः प्रयास करें।'));

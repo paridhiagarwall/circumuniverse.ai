@@ -72,7 +72,7 @@ test.describe('Requirement attachment upload — client-side (SNE-TC-ATT-001 to 
 
     await expect(page.getByText(/Submitted successfully!/i)).toBeVisible();
     // Lands directly on My Submitted Requirements — no extra click needed.
-    await expect(page).toHaveURL('http://localhost:5173/account', { timeout: 5000 });
+    await expect(page).toHaveURL('http://localhost:5173/account?section=requirements', { timeout: 5000 });
     await expect(page.getByRole('heading', { name: /My Submitted Requirements/i })).toBeVisible();
 
     const row = page.locator('tr', { hasText: 'No attachment needed here.' });
@@ -158,6 +158,32 @@ test.describe('Requirement attachment upload — server-side / security (SNE-TC-
     const guessedRes = await request.get('/api/uploads/requirements/00000000-0000-0000-0000-000000000000.jpg');
     expect(guessedRes.status()).toBe(404);
   });
+});
+
+test.describe('Profile sub-sections survive a page refresh (bug fix regression)', () => {
+  // activeSection used to live only in component state (or, briefly, in
+  // router location.state for the AddRequirement redirect) — a hard refresh
+  // loses both, silently dropping the page back to the main settings list
+  // instead of staying on whichever sub-section was open. Moved into the URL
+  // (?section=...) so the URL itself is the source of truth.
+  for (const [rowLabel, heading, param] of [
+    ['Edit Profile', 'Edit Profile', 'profile'],
+    ['Change Password', 'Change Password', 'password'],
+    ['My Submitted Requirements', 'My Submitted Requirements', 'requirements'],
+  ]) {
+    test(`${rowLabel} stays open after a refresh`, async ({ page }) => {
+      await registerAndLoginViaUI(page, `att_refresh_${param}`);
+      await page.goto('/account');
+      await page.getByRole('button', { name: new RegExp(rowLabel, 'i') }).click();
+      await expect(page.getByRole('heading', { name: new RegExp(heading, 'i') })).toBeVisible();
+      await expect(page).toHaveURL(new RegExp(`/account\\?section=${param}$`));
+
+      await page.reload();
+
+      await expect(page).toHaveURL(new RegExp(`/account\\?section=${param}$`));
+      await expect(page.getByRole('heading', { name: new RegExp(heading, 'i') })).toBeVisible();
+    });
+  }
 });
 
 test.describe('My Submitted Requirements: date filter + Excel export (SNE-TC-ATT-013 to 016)', () => {
