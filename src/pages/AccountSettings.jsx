@@ -5,7 +5,8 @@ import { useLang } from '../contexts/LangContext';
 import { useAuth } from '../contexts/AuthContext';
 import { apiFetch } from '../lib/api';
 import { isStrongPassword, PASSWORD_POLICY_MESSAGE } from '../lib/passwordRules';
-import { User, Lock, Bell, Globe, ChevronRight, Eye, EyeOff, CheckCircle2 } from 'lucide-react';
+import { User, Lock, Bell, Globe, ChevronRight, Eye, EyeOff, CheckCircle2, ClipboardList, Paperclip, Download, X as XIcon } from 'lucide-react';
+import * as XLSX from 'xlsx';
 import Input from '../components/ui/Input';
 import Button from '../components/ui/Button';
 
@@ -139,6 +140,147 @@ function Toggle({ checked, onChange }) {
   );
 }
 
+const thStyle = {
+  textAlign: 'left', padding: '10px 16px', fontSize: '0.75rem', fontWeight: '700',
+  textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--text-muted)', whiteSpace: 'nowrap'
+};
+const tdStyle = { padding: '12px 16px', fontSize: '0.85rem', color: 'var(--text-main)', verticalAlign: 'top' };
+
+// CRM-style read-only history of submitted custom requirements: a filterable,
+// exportable table. `items` is already flattened + sorted newest-first by the
+// caller (one row per custom OrderItem, across every order the user has placed).
+function RequirementsSection({ lang, items, loading }) {
+  const [fromDate, setFromDate] = useState('');
+  const [toDate, setToDate] = useState('');
+  const todayStr = new Date().toISOString().slice(0, 10);
+  // The native `max` attribute stops the calendar picker offering future dates,
+  // but some browsers still let a future date through if typed directly —
+  // clamp on change too so the filter itself never ends up in the future.
+  const clampToToday = (v) => (v && v > todayStr ? todayStr : v);
+
+  const filtered = items.filter(item => {
+    const d = new Date(item.orderDate);
+    if (fromDate && d < new Date(fromDate)) return false;
+    if (toDate && d > new Date(`${toDate}T23:59:59`)) return false;
+    return true;
+  });
+
+  const hasFilter = Boolean(fromDate || toDate);
+
+  // Excel can't fetch a remote image into a cell on its own, and embedding the
+  // binary would mean downloading every attachment just to build the file — a
+  // clickable hyperlink (absolute, so it still resolves outside this session)
+  // is the simple, reliable way to make the attachment "viewable" from the sheet.
+  const handleExport = () => {
+    const rows = filtered.map(item => ({
+      Date: new Date(item.orderDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }),
+      Requirement: item.nameEn || item.name || '',
+      Quantity: item.qty,
+      Attachment: item.attachmentUrl ? 'View attachment' : ''
+    }));
+
+    const ws = XLSX.utils.json_to_sheet(rows);
+    filtered.forEach((item, idx) => {
+      if (!item.attachmentUrl) return;
+      const cellRef = XLSX.utils.encode_cell({ r: idx + 1, c: 3 });
+      const absoluteUrl = new URL(item.attachmentUrl, window.location.origin).href;
+      if (ws[cellRef]) {
+        ws[cellRef].l = { Target: absoluteUrl, Tooltip: lang === 'en' ? 'Open attachment' : 'अटैचमेंट खोलें' };
+      }
+    });
+    ws['!cols'] = [{ wch: 14 }, { wch: 34 }, { wch: 10 }, { wch: 18 }];
+
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Requirements');
+    XLSX.writeFile(wb, `submitted-requirements-${new Date().toISOString().slice(0, 10)}.xlsx`);
+  };
+
+  return (
+    <>
+      <div style={{ display: 'flex', alignItems: 'flex-end', flexWrap: 'wrap', gap: '12px', marginBottom: '4px' }}>
+        <div style={{ minWidth: '160px' }}>
+          <Input type="date" label={lang === 'en' ? 'From' : 'से'} value={fromDate} max={todayStr} onChange={e => setFromDate(clampToToday(e.target.value))} />
+        </div>
+        <div style={{ minWidth: '160px' }}>
+          <Input type="date" label={lang === 'en' ? 'To' : 'तक'} value={toDate} max={todayStr} onChange={e => setToDate(clampToToday(e.target.value))} />
+        </div>
+        {hasFilter && (
+          <button
+            onClick={() => { setFromDate(''); setToDate(''); }}
+            style={{ display: 'flex', alignItems: 'center', gap: '4px', marginBottom: '16px', fontSize: '0.85rem', fontWeight: '600', color: 'var(--text-muted)' }}
+          >
+            <XIcon size={14} /> {lang === 'en' ? 'Clear' : 'साफ़ करें'}
+          </button>
+        )}
+        <button
+          onClick={handleExport}
+          disabled={filtered.length === 0}
+          style={{
+            marginLeft: 'auto', marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '6px',
+            padding: '10px 16px', borderRadius: 'var(--radius-md)', fontWeight: '700', fontSize: '0.85rem',
+            backgroundColor: filtered.length === 0 ? 'var(--border-subtle, #f3f4f6)' : 'var(--primary-color)',
+            color: filtered.length === 0 ? 'var(--text-muted)' : 'white',
+            cursor: filtered.length === 0 ? 'not-allowed' : 'pointer'
+          }}
+        >
+          <Download size={16} /> {lang === 'en' ? 'Export to Excel' : 'एक्सेल में निर्यात करें'}
+        </button>
+      </div>
+
+      {loading ? (
+        <p style={{ textAlign: 'center', color: 'var(--text-muted)', padding: '32px 0' }}>
+          {lang === 'en' ? 'Loading...' : 'लोड हो रहा है...'}
+        </p>
+      ) : filtered.length === 0 ? (
+        <div style={{ textAlign: 'center', padding: '48px 20px', backgroundColor: 'white', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-md)' }}>
+          <ClipboardList size={40} color="var(--text-light)" style={{ marginBottom: '12px' }} />
+          <p style={{ margin: 0, color: 'var(--text-muted)', fontWeight: '500' }}>
+            {items.length === 0
+              ? (lang === 'en' ? "You haven't submitted any custom requirements yet." : 'आपने अभी तक कोई कस्टम ज़रूरत सबमिट नहीं की है।')
+              : (lang === 'en' ? 'No requirements in this date range.' : 'इस तारीख सीमा में कोई ज़रूरत नहीं है।')}
+          </p>
+        </div>
+      ) : (
+        <div style={{ overflowX: 'auto', backgroundColor: 'white', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-md)' }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+            <thead>
+              <tr style={{ backgroundColor: '#f9fafb', borderBottom: '1px solid var(--border-color)' }}>
+                <th style={thStyle}>{lang === 'en' ? 'Date' : 'तारीख'}</th>
+                <th style={thStyle}>{lang === 'en' ? 'Requirement' : 'ज़रूरत'}</th>
+                <th style={thStyle}>{lang === 'en' ? 'Qty' : 'मात्रा'}</th>
+                <th style={thStyle}>{lang === 'en' ? 'Attachment' : 'अटैचमेंट'}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filtered.map((item, idx) => (
+                <tr key={item.id || idx} style={{ borderBottom: idx !== filtered.length - 1 ? '1px solid var(--border-color)' : 'none' }}>
+                  <td style={{ ...tdStyle, whiteSpace: 'nowrap', color: 'var(--text-muted)' }}>
+                    {new Date(item.orderDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
+                  </td>
+                  <td style={{ ...tdStyle, fontWeight: '700' }}>{item.nameEn || item.name}</td>
+                  <td style={tdStyle}>{item.qty}</td>
+                  <td style={tdStyle}>
+                    {item.attachmentUrl ? (
+                      <a
+                        href={item.attachmentUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontWeight: '700', color: 'var(--primary-color)', whiteSpace: 'nowrap' }}
+                      >
+                        <Paperclip size={12} /> {lang === 'en' ? 'View' : 'देखें'}
+                      </a>
+                    ) : '—'}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </>
+  );
+}
+
 export default function AccountSettings() {
   const { lang, t } = useLang();
   const { user, logout, updateUser } = useAuth();
@@ -243,6 +385,33 @@ export default function AccountSettings() {
 
   const [passwords, setPasswords] = useState({ current: '', newPw: '', confirm: '' });
   const [notifications, setNotifications] = useState({ orderUpdates: true, paymentAlerts: true, promotions: false, smsAlerts: true });
+
+  // Read-only history of every custom requirement ever submitted (i.e. actually part
+  // of a placed order — not whatever's still sitting unsubmitted in the cart),
+  // flattened out of every order's items. Fetched lazily, only once this section
+  // is opened.
+  const [reqItems, setReqItems] = useState([]);
+  const [reqLoading, setReqLoading] = useState(true);
+
+  useEffect(() => {
+    if (activeSection !== 'requirements') return;
+    let cancelled = false;
+    setReqLoading(true);
+    apiFetch('/orders')
+      .then(orders => {
+        if (cancelled) return;
+        const flattened = orders
+          .flatMap(order => (order.items || [])
+            .filter(i => i.type === 'custom')
+            .map(i => ({ ...i, orderDate: order.createdAt, orderStatus: order.paymentStatus, orderStatusHi: order.paymentStatusHi }))
+          )
+          .sort((a, b) => new Date(b.orderDate) - new Date(a.orderDate));
+        setReqItems(flattened);
+      })
+      .catch(() => { if (!cancelled) setReqItems([]); })
+      .finally(() => { if (!cancelled) setReqLoading(false); });
+    return () => { cancelled = true; };
+  }, [activeSection]);
 
   const handleSaveProfile = async () => {
     const fields = ['name', 'email', 'country', 'stateCode', 'city', 'pincode'];
@@ -460,6 +629,18 @@ export default function AccountSettings() {
     );
   }
 
+  if (activeSection === 'requirements') {
+    return (
+      <div className="animate-fade-in" style={{ maxWidth: '900px', margin: '0 auto', paddingBottom: '48px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '24px' }}>
+          <button onClick={() => setActiveSection(null)} style={{ fontWeight: '600', color: 'var(--text-muted)' }}>← {lang === 'en' ? 'Back' : 'वापस'}</button>
+          <h2>{lang === 'en' ? 'My Submitted Requirements' : 'मेरी सबमिट की गई ज़रूरतें'}</h2>
+        </div>
+        <RequirementsSection lang={lang} items={reqItems} loading={reqLoading} />
+      </div>
+    );
+  }
+
   // Main Settings View
   return (
     <div className="animate-fade-in" style={{ maxWidth: '700px', margin: '0 auto', paddingBottom: '64px' }}>
@@ -499,6 +680,7 @@ export default function AccountSettings() {
         <RowItem icon={User} label={lang === 'en' ? 'Edit Profile' : 'प्रोफाइल संपादित करें'} value={profile.name} onClick={() => setActiveSection('profile')} />
         <RowItem icon={Lock} label={lang === 'en' ? 'Change Password' : 'पासवर्ड बदलें'} onClick={() => setActiveSection('password')} />
         <RowItem icon={Lock} label={lang === 'en' ? 'Reset Password (via OTP)' : 'पासवर्ड रीसेट (OTP से)'} onClick={() => {}} />
+        <RowItem icon={ClipboardList} label={lang === 'en' ? 'My Submitted Requirements' : 'मेरी सबमिट की गई ज़रूरतें'} onClick={() => setActiveSection('requirements')} />
       </Section>
 
       {/* Notifications */}

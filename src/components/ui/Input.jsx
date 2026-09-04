@@ -1,4 +1,4 @@
-export default function Input({ label, type = 'text', value, onChange, onBlur, placeholder, required = false, multiline = false, disabled = false, endAdornment, maxLength, error, touched, note }) {
+export default function Input({ label, type = 'text', value, onChange, onBlur, placeholder, required = false, multiline = false, disabled = false, endAdornment, maxLength, min, max, error, touched, note }) {
   const isError = touched && error;
   const baseStyle = {
     width: '100%',
@@ -52,6 +52,8 @@ export default function Input({ label, type = 'text', value, onChange, onBlur, p
             required={required}
             disabled={disabled}
             maxLength={maxLength}
+            min={min}
+            max={max}
             style={baseStyle}
           />
           {endAdornment && (
