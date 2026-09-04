@@ -5,7 +5,8 @@ import {
   createProduct,
   updateProduct,
   deleteProduct,
-  getPopularProduct
+  getPopularProduct,
+  getPopularProducts
 } from '../controllers/productController.js';
 import { protect, admin } from '../middleware/authMiddleware.js';
 
@@ -15,8 +16,9 @@ router.route('/')
   .get(protect, getProducts)
   .post(protect, admin, createProduct);
 
-// Must come before /:id — otherwise Express would match "popular" as an :id param.
+// Must come before /:id — otherwise Express would match "popular"/"popular-list" as an :id param.
 router.get('/popular', protect, getPopularProduct);
+router.get('/popular-list', protect, getPopularProducts);
 
 router.route('/:id')
   .get(protect, getProductById)

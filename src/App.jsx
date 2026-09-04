@@ -12,6 +12,7 @@ import BottomNav from './components/layout/BottomNav';
 import Auth from './pages/Auth';
 import Home from './pages/Home';
 import ProductCatalogue from './pages/ProductCatalogue';
+import PopularProducts from './pages/PopularProducts';
 import ProductDetails from './pages/ProductDetails';
 import RequirementCart from './pages/RequirementCart';
 import AddRequirement from './pages/AddRequirement';
@@ -75,6 +76,7 @@ function App() {
                 <Route path="/" element={P(<Home />)} />
                 <Route path="/catalogue" element={P(<ProductCatalogue />)} />
                 <Route path="/catalogue/:categoryId" element={P(<ProductCatalogue />)} />
+                <Route path="/popular-products" element={P(<PopularProducts />)} />
                 <Route path="/product/:id" element={P(<ProductDetails />)} />
                 <Route path="/cart" element={P(<RequirementCart />)} />
                 <Route path="/add-requirement" element={P(<AddRequirement />)} />
