@@ -102,4 +102,26 @@ test.describe('Product Catalogue', () => {
     // Either it shows products or empty state
     await expect(products.first().or(emptyState)).toBeVisible();
   });
+
+  test('Product card shows a +/- quantity stepper after adding, not just an Add button (bug fix regression)', async ({ page }) => {
+    // ProductCard's "already in cart?" check compared the CartItem row's own
+    // id against the product's id — for a logged-in user's real (server-
+    // persisted) cart, those are always different values (the product
+    // reference lives on `.productId`, not `.id`), so the stepper never
+    // showed: every click just re-hit "Add to Cart" instead of letting you
+    // adjust or remove the quantity from the card itself.
+    const card = page.getByTestId('product-card').first();
+    await card.getByRole('button', { name: /add to cart/i }).click();
+
+    const stepper = card.locator('span.font-bold');
+    await expect(stepper).toHaveText('1');
+
+    const plusButton = card.getByRole('button').last();
+    await plusButton.click();
+    await expect(stepper).toHaveText('2');
+
+    const minusButton = card.getByRole('button').first();
+    await minusButton.click();
+    await expect(stepper).toHaveText('1');
+  });
 });
