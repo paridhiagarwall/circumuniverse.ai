@@ -71,7 +71,11 @@ export default function ProductCatalogue() {
       try {
         const [catsData, prodsData] = await Promise.all([
           apiFetch('/categories'),
-          apiFetch('/products')
+          // GET /products defaults to a 10-item page. This page has no
+          // pagination UI — it loads once and filters/sorts/searches
+          // client-side over the full list, so it was silently only ever
+          // showing the first 10 of however many products actually exist.
+          apiFetch('/products?pageSize=1000')
         ]);
         setCategories(catsData);
         setProducts(prodsData.products || []);

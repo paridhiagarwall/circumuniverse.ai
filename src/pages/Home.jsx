@@ -41,7 +41,9 @@ export default function Home() {
       // from rendering — each section degrades to its own empty state on its own.
       const [catsResult, prodsResult, popularResult] = await Promise.allSettled([
         apiFetch('/categories'),
-        apiFetch('/products'),
+        // GET /products defaults to a 10-item page — this page needs the full
+        // catalogue in memory for its own search box (filters client-side).
+        apiFetch('/products?pageSize=1000'),
         apiFetch('/products/popular')
       ]);
 
