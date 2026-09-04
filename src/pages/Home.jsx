@@ -4,7 +4,7 @@ import { useLang } from '../contexts/LangContext';
 import { useCart } from '../contexts/CartContext';
 import { apiFetch } from '../lib/api';
 import {
-  Search, ChevronRight, ChevronLeft, PlusCircle, Package, ArrowRight, HelpCircle, Box,
+  Search, ChevronRight, ChevronLeft, PlusCircle, Package, ArrowRight,
   Zap, Clock3, ClipboardList, MessageSquareText, FileCheck2, Truck,
   Star, BookOpen, ShieldCheck
 } from 'lucide-react';
@@ -210,28 +210,6 @@ export default function Home() {
             </div>
           </div>
         </div>
-      </div>
-
-      {/* ── Quick Access Cards ────────────────────────────────── */}
-      <div className="grid grid-cols-2 gap-2 md:gap-4 mb-8 overflow-x-auto pb-2 scrollbar-none">
-        {[
-          { icon: Box, labelEn: 'My Orders', labelHi: 'मेरे ऑर्डर', path: '/orders' },
-          { icon: HelpCircle, labelEn: 'Help', labelHi: 'सहायता', path: '/help' },
-        ].map(a => {
-          const Icon = a.icon;
-          return (
-            <button key={a.path} onClick={() => navigate(a.path)}
-              className="bg-white border border-slate-200 rounded-xl p-3 md:p-4 flex flex-col items-center gap-2 cursor-pointer transition-all hover:border-[#0B5ED7] hover:shadow-sm min-w-[70px]"
-            >
-              <div className="w-10 h-10 rounded-full bg-slate-50 flex items-center justify-center text-[#0B5ED7] mb-1">
-                <Icon size={20} strokeWidth={2.5} />
-              </div>
-              <span className="text-[11px] md:text-sm font-semibold text-slate-700 text-center leading-tight">
-                {lang === 'en' ? a.labelEn : a.labelHi}
-              </span>
-            </button>
-          )
-        })}
       </div>
 
       {/* ── How It Works ──────────────────────────────────────── */}
