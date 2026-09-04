@@ -173,11 +173,11 @@ export default function UserGuide() {
         </button>
       </Section>
 
-      <Section icon={MessageSquareText} titleEn="Custom Requirements & Quotations" titleHi="कस्टम ज़रूरतें और कोटेशन" lang={lang}>
+      <Section icon={MessageSquareText} titleEn="Submit Your Suggestion & Quotations" titleHi="अपना सुझाव भेजें और कोटेशन" lang={lang}>
         <p className="text-sm text-slate-500 mb-3">
           {lang === 'en'
-            ? "Can't find something in the catalogue? Use \"Custom Requirement\" to describe what you need and enter an estimated quantity."
-            : 'कैटलॉग में कुछ नहीं मिला? "अपनी ज़रूरत बताएं" का उपयोग करें — विवरण लिखें और अनुमानित मात्रा दर्ज करें।'}
+            ? "Can't find something in the catalogue? Use \"Submit Your Suggestion\" to describe what you need and enter an estimated quantity."
+            : 'कैटलॉग में कुछ नहीं मिला? "अपना सुझाव भेजें" का उपयोग करें — विवरण लिखें और अनुमानित मात्रा दर्ज करें।'}
         </p>
         <p className="text-sm text-slate-500 mb-4">
           {lang === 'en'
@@ -188,7 +188,7 @@ export default function UserGuide() {
           onClick={() => navigate('/add-requirement')}
           className="text-sm font-bold text-[#0B5ED7] hover:underline"
         >
-          {lang === 'en' ? 'Go to Custom Requirement →' : 'कस्टम ज़रूरत पर जाएं →'}
+          {lang === 'en' ? 'Go to Submit Your Suggestion →' : 'अपना सुझाव भेजें पर जाएं →'}
         </button>
       </Section>
 

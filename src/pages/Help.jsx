@@ -4,7 +4,7 @@ import { PhoneCall, MessageCircle, Clock, HelpCircle, FileText, Truck } from 'lu
 const faqs = {
   en: [
     { q: 'How long does delivery take?', a: 'Standard delivery takes 3–7 business days depending on your location. For remote areas it may take up to 10 days.' },
-    { q: 'Can I order products not in the catalogue?', a: 'Yes! Use "Custom Requirement" to tell us what you need and we will source it for you.' },
+    { q: 'Can I order products not in the catalogue?', a: 'Yes! Use "Submit Your Suggestion" to tell us what you need and we will source it for you.' },
     { q: 'What payment options are available?', a: 'We offer Pay Now (UPI/bank transfer), Advance Payment (20%), and Pay Later (on delivery).' },
     { q: 'How do I track my order?', a: 'Go to "My Orders" from the menu. Each order shows a real-time tracking timeline.' },
     { q: 'What is SNE GET?', a: 'SNE GET is your unique sourcing ID assigned by our field agent to link your order to a specific outlet or business.' }

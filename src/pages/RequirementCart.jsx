@@ -81,7 +81,7 @@ function CartTabContent({ items, cartType, lang, t, updateQty, removeFromCart, n
                   {item.type === 'custom' ? (
                     <div className="flex items-center flex-wrap gap-2 mb-2">
                       <span className="inline-block text-[10px] font-bold uppercase tracking-wider bg-amber-100 text-amber-800 px-2 py-0.5 rounded">
-                        {lang === 'en' ? 'Custom Requirement' : 'कस्टम ज़रूरत'}
+                        {lang === 'en' ? 'Submit Your Suggestion' : 'अपना सुझाव भेजें'}
                       </span>
                       {item.attachmentUrl && (
                         <a
@@ -149,7 +149,7 @@ function CartTabContent({ items, cartType, lang, t, updateQty, removeFromCart, n
             </div>
           </div>
           <Button className="w-full h-14 text-base font-bold bg-[#0B5ED7] hover:bg-[#083B8A] text-white rounded-xl shadow-md" onClick={() => navigate('/checkout')}>
-            {lang === 'en' ? 'Submit Requirement' : 'ज़रूरत भेजें'} <ArrowRight className="w-5 h-5 ml-2" />
+            {lang === 'en' ? 'Submit Your Suggestion' : 'अपना सुझाव भेजें'} <ArrowRight className="w-5 h-5 ml-2" />
           </Button>
         </div>
       ) : (

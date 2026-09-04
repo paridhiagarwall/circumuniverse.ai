@@ -296,7 +296,7 @@ export default function Analytics() {
               <Package size={15} /> {lang === 'en' ? 'Start New Order' : 'नया ऑर्डर दें'}
             </button>
             <button onClick={() => navigate('/add-requirement')} style={{ width: '100%', padding: '10px', backgroundColor: 'var(--accent-light)', color: 'var(--accent-color)', border: '1.5px solid var(--accent-color)', borderRadius: 'var(--radius-sm)', fontWeight: '700', fontSize: '0.875rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', cursor: 'pointer' }}>
-              <RefreshCw size={15} /> {lang === 'en' ? 'Custom Requirement' : 'अपनी ज़रूरत बताएं'}
+              <RefreshCw size={15} /> {lang === 'en' ? 'Submit Your Suggestion' : 'अपना सुझाव भेजें'}
             </button>
           </div>
         </div>

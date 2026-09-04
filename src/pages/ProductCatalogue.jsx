@@ -303,7 +303,7 @@ export default function ProductCatalogue() {
               onClick={() => navigate('/add-requirement')} 
               className="px-5 py-2.5 rounded-lg font-bold text-sm bg-[#0B5ED7] hover:bg-[#083B8A] text-white shadow-sm transition-colors"
             >
-              + {lang === 'en' ? 'Custom Requirement' : 'कस्टम आवश्यकता'}
+              + {lang === 'en' ? 'Submit Your Suggestion' : 'अपना सुझाव भेजें'}
             </button>
           </div>
         </div>
