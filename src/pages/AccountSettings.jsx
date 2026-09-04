@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { Country, State, City } from 'country-state-city';
 import { useLang } from '../contexts/LangContext';
 import { useAuth } from '../contexts/AuthContext';
@@ -7,6 +7,7 @@ import { apiFetch } from '../lib/api';
 import { isStrongPassword, PASSWORD_POLICY_MESSAGE } from '../lib/passwordRules';
 import { User, Lock, Bell, Globe, ChevronRight, Eye, EyeOff, CheckCircle2, ClipboardList, Paperclip, Download, X as XIcon } from 'lucide-react';
 import * as XLSX from 'xlsx';
+import { formatIST, getISTDateString } from '../lib/dateFormat';
 import Input from '../components/ui/Input';
 import Button from '../components/ui/Button';
 
@@ -152,16 +153,26 @@ const tdStyle = { padding: '12px 16px', fontSize: '0.85rem', color: 'var(--text-
 function RequirementsSection({ lang, items, loading }) {
   const [fromDate, setFromDate] = useState('');
   const [toDate, setToDate] = useState('');
-  const todayStr = new Date().toISOString().slice(0, 10);
+  // IST calendar date, not the browser's local/UTC date — this app is
+  // India-only, so "today" always means today in IST regardless of the
+  // viewer's own system timezone. Using the browser's local date (or UTC)
+  // here would be off by a full day during the ~5.5hr window right after
+  // IST midnight, since IST is UTC+5:30 with no daylight-saving shift.
+  const todayStr = getISTDateString();
   // The native `max` attribute stops the calendar picker offering future dates,
   // but some browsers still let a future date through if typed directly —
   // clamp on change too so the filter itself never ends up in the future.
   const clampToToday = (v) => (v && v > todayStr ? todayStr : v);
 
   const filtered = items.filter(item => {
-    const d = new Date(item.orderDate);
-    if (fromDate && d < new Date(fromDate)) return false;
-    if (toDate && d > new Date(`${toDate}T23:59:59`)) return false;
+    // Comparing IST calendar-date strings directly (yyyy-mm-dd sorts
+    // correctly as a string) rather than Date objects, so the filter
+    // boundaries are unambiguously "that day in IST" for every item,
+    // regardless of what timezone produced item.orderDate or what timezone
+    // the viewer's browser is in.
+    const itemDateStr = getISTDateString(item.orderDate);
+    if (fromDate && itemDateStr < fromDate) return false;
+    if (toDate && itemDateStr > toDate) return false;
     return true;
   });
 
@@ -173,7 +184,7 @@ function RequirementsSection({ lang, items, loading }) {
   // is the simple, reliable way to make the attachment "viewable" from the sheet.
   const handleExport = () => {
     const rows = filtered.map(item => ({
-      Date: new Date(item.orderDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }),
+      Date: formatIST(item.orderDate),
       Requirement: item.nameEn || item.name || '',
       Quantity: item.qty,
       Attachment: item.attachmentUrl ? 'View attachment' : ''
@@ -192,7 +203,7 @@ function RequirementsSection({ lang, items, loading }) {
 
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'Requirements');
-    XLSX.writeFile(wb, `submitted-requirements-${new Date().toISOString().slice(0, 10)}.xlsx`);
+    XLSX.writeFile(wb, `submitted-requirements-${getISTDateString()}.xlsx`);
   };
 
   return (
@@ -255,7 +266,7 @@ function RequirementsSection({ lang, items, loading }) {
               {filtered.map((item, idx) => (
                 <tr key={item.id || idx} style={{ borderBottom: idx !== filtered.length - 1 ? '1px solid var(--border-color)' : 'none' }}>
                   <td style={{ ...tdStyle, whiteSpace: 'nowrap', color: 'var(--text-muted)' }}>
-                    {new Date(item.orderDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
+                    {formatIST(item.orderDate)}
                   </td>
                   <td style={{ ...tdStyle, fontWeight: '700' }}>{item.nameEn || item.name}</td>
                   <td style={tdStyle}>{item.qty}</td>
@@ -285,8 +296,11 @@ export default function AccountSettings() {
   const { lang } = useLang();
   const { user, logout, updateUser } = useAuth();
   const navigate = useNavigate();
-  
-  const [activeSection, setActiveSection] = useState(null);
+  const location = useLocation();
+
+  // Lets a caller (e.g. AddRequirement, right after a successful submission)
+  // land directly on a specific section instead of the main settings list.
+  const [activeSection, setActiveSection] = useState(location.state?.openSection || null);
   const [showPw, setShowPw] = useState({ current: false, newPw: false, confirm: false });
   const [saved, setSaved] = useState(false);
 
@@ -679,7 +693,6 @@ export default function AccountSettings() {
       <Section title={lang === 'en' ? 'Account' : 'खाता'}>
         <RowItem icon={User} label={lang === 'en' ? 'Edit Profile' : 'प्रोफाइल संपादित करें'} value={profile.name} onClick={() => setActiveSection('profile')} />
         <RowItem icon={Lock} label={lang === 'en' ? 'Change Password' : 'पासवर्ड बदलें'} onClick={() => setActiveSection('password')} />
-        <RowItem icon={Lock} label={lang === 'en' ? 'Reset Password (via OTP)' : 'पासवर्ड रीसेट (OTP से)'} onClick={() => {}} />
         <RowItem icon={ClipboardList} label={lang === 'en' ? 'My Submitted Requirements' : 'मेरी सबमिट की गई ज़रूरतें'} onClick={() => setActiveSection('requirements')} />
       </Section>
 

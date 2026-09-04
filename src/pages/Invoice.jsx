@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react';
 import { useLang } from '../contexts/LangContext';
 import { useAuth } from '../contexts/AuthContext';
 import { apiFetch } from '../lib/api';
+import { formatIST } from '../lib/dateFormat';
 import { ArrowLeft, Download, Printer } from 'lucide-react';
 
 const STATUS_COLORS = {
@@ -110,7 +111,7 @@ export default function Invoice() {
           </div>
           <div>
             <p className="text-xs uppercase font-bold text-slate-400 tracking-wider mb-3">Order Info</p>
-            <p className="text-sm mb-1.5"><span className="text-slate-500">Date:</span> <strong className="text-slate-900">{new Date(order.createdAt).toLocaleDateString()}</strong></p>
+            <p className="text-sm mb-1.5"><span className="text-slate-500">Date:</span> <strong className="text-slate-900">{formatIST(order.createdAt)}</strong></p>
             <p className="text-sm mb-1.5"><span className="text-slate-500">Delivery:</span> <strong className="text-slate-900">{order.deliveryDate || (lang === 'en' ? 'Not specified' : 'निर्दिष्ट नहीं')}</strong></p>
             <p className="text-sm m-0"><span className="text-slate-500">Method:</span> <strong className="text-slate-900">{PAYMENT_METHOD_LABELS[order.paymentMethod] || order.paymentMethod}</strong></p>
           </div>

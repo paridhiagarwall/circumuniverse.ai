@@ -99,9 +99,10 @@ test.describe('Cart and Custom Requirements', () => {
     await expect(page).toHaveURL('http://localhost:5173/account', { timeout: 5000 });
 
     // SNE-TC-0366/0368: the submission actually reached the backend, not just
-    // a client-side success screen — confirm it via Profile > My Submitted
-    // Requirements, the one place a customer can see it.
-    await page.getByRole('button', { name: /My Submitted Requirements/i }).click();
+    // a client-side success screen — and lands directly on Profile > My
+    // Submitted Requirements (no extra click needed), the one place a
+    // customer can see it.
+    await expect(page.getByRole('heading', { name: /My Submitted Requirements/i })).toBeVisible();
     await expect(page.getByText('I need 50kg of urea fertilizer by next week.')).toBeVisible();
   });
 });

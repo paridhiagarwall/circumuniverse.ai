@@ -8,15 +8,17 @@ import { Button } from '../components/ui/Button';
 import { Country, State, City } from 'country-state-city';
 import { normalizeNationalNumber, isValidMobileNumber, mobilePlaceholder, mobileErrorMessage } from '../lib/phoneValidation';
 import { GST_RATE } from '../data/demo';
+import { getISTTomorrowDateString } from '../lib/dateFormat';
 import {
   CheckCircle2, AlertCircle, Zap, Clock, Banknote, Landmark, HelpCircle,
   ChevronLeft, ChevronRight, ArrowLeft
 } from 'lucide-react';
 
+// "Tomorrow" in IST, not the browser's local zone — this app only delivers
+// within India, so the earliest delivery floor must follow the IST calendar
+// day regardless of where the customer's device thinks "today" is.
 function getTomorrowStr() {
-  const d = new Date();
-  d.setDate(d.getDate() + 1);
-  return d.toISOString().split('T')[0];
+  return getISTTomorrowDateString();
 }
 
 // ── Validators ──────────────────────────────────────────────────────────────

@@ -96,8 +96,9 @@ export default function AddRequirement() {
         // Not /orders: a pure-suggestion order is intentionally filtered out of
         // My Orders for the submitting customer (see MyOrders.jsx) — landing
         // there would show "No Orders Yet" right after a success message.
-        // Profile > My Submitted Requirements is where it's actually visible.
-        navigate('/account');
+        // Go straight into Profile > My Submitted Requirements, where it's
+        // actually visible, instead of the main settings list.
+        navigate('/account', { state: { openSection: 'requirements' } });
       }, 1500);
     } catch (err) {
       setSubmitError(err.message || (lang === 'en' ? 'Something went wrong. Please try again.' : 'कुछ गलत हो गया। कृपया पुनः प्रयास करें।'));
@@ -115,7 +116,7 @@ export default function AddRequirement() {
           {lang === 'en' ? 'Submitted successfully!' : 'सफलतापूर्वक जमा हो गया!'}
         </h2>
         <p className="text-slate-500">
-          {lang === 'en' ? 'Taking you to your profile...' : 'आपको आपकी प्रोफाइल पर ले जा रहे हैं...'}
+          {lang === 'en' ? 'Taking you to your submitted requirements...' : 'आपको आपकी सबमिट की गई ज़रूरतों पर ले जा रहे हैं...'}
         </p>
       </div>
     );

@@ -6,6 +6,7 @@ import XLSX from 'xlsx';
 import {
   registerAndGetToken, registerAndLoginViaUI, loginViaUI, backdateOrderCreatedAt, testFiles
 } from './helpers.js';
+import { getISTDateString } from '../src/lib/dateFormat.js';
 
 test.describe('Requirement attachment upload — client-side (SNE-TC-ATT-001 to 006)', () => {
   test('Rejects an unsupported file type with a clear inline error (SNE-TC-ATT-001)', async ({ page }) => {
@@ -70,9 +71,10 @@ test.describe('Requirement attachment upload — client-side (SNE-TC-ATT-001 to 
     await page.getByRole('button', { name: /Submit Your Suggestion/i }).click();
 
     await expect(page.getByText(/Submitted successfully!/i)).toBeVisible();
+    // Lands directly on My Submitted Requirements — no extra click needed.
     await expect(page).toHaveURL('http://localhost:5173/account', { timeout: 5000 });
+    await expect(page.getByRole('heading', { name: /My Submitted Requirements/i })).toBeVisible();
 
-    await page.getByRole('button', { name: /My Submitted Requirements/i }).click();
     const row = page.locator('tr', { hasText: 'No attachment needed here.' });
     await expect(row).toBeVisible();
     await expect(row.getByRole('link', { name: /View/i })).not.toBeVisible();
@@ -197,7 +199,11 @@ test.describe('My Submitted Requirements: date filter + Excel export (SNE-TC-ATT
     await page.goto('/account');
     await page.getByRole('button', { name: /My Submitted Requirements/i }).click();
 
-    const todayStr = new Date().toISOString().slice(0, 10);
+    // The app computes "today" in IST, not UTC/local — same utility here so
+    // this test doesn't itself become the thing that's wrong near IST
+    // midnight (IST is UTC+5:30, so UTC's calendar date lags IST's for the
+    // ~5.5hr window right after midnight IST).
+    const todayStr = getISTDateString();
     await expect(page.getByLabel('From')).toHaveAttribute('max', todayStr);
     await expect(page.getByLabel('To')).toHaveAttribute('max', todayStr);
   });
