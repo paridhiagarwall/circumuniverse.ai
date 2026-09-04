@@ -13,6 +13,10 @@ import Button from '../components/ui/Button';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+// Hidden, not removed, on explicit instruction — see the usage site for the
+// full note. Flip to true to bring the Language section back.
+const SHOW_LANGUAGE_SECTION = false;
+
 // Mirrors the shape of Checkout.jsx's makeValidators — same rules, same
 // country-aware PIN code check, kept separate because this form has no
 // mobile/address-line/gst fields to validate.
@@ -405,7 +409,7 @@ export default function AccountSettings() {
   };
 
   const [passwords, setPasswords] = useState({ current: '', newPw: '', confirm: '' });
-  const [notifications, setNotifications] = useState({ orderUpdates: true, paymentAlerts: true, promotions: false, smsAlerts: true });
+  const [notifications, setNotifications] = useState({ orderUpdates: true, paymentAlerts: true, smsAlerts: true });
 
   // Read-only history of every custom requirement ever submitted (i.e. actually part
   // of a placed order — not whatever's still sitting unsubmitted in the cart),
@@ -677,24 +681,30 @@ export default function AccountSettings() {
         </div>
       </div>
 
-      {/* Language */}
-      <Section title={lang === 'en' ? 'Language / भाषा' : 'Language / भाषा'}>
-        <div style={{ padding: '16px 20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <Globe size={18} color="var(--text-muted)" />
-            <span style={{ fontWeight: '500' }}>{lang === 'en' ? 'App Language' : 'ऐप भाषा'}</span>
+      {/* Language — HIDDEN, not removed, on explicit instruction (2026-09-05):
+          "HIDE THIS BUT STRICTLY NEVER REMOVE WITHOUT DOUBLE TRIPLE
+          CONFIRMATION". Flip SHOW_LANGUAGE_SECTION to bring it back; do not
+          delete this block outright without re-confirming with the user
+          first, no matter how unused it looks. */}
+      {SHOW_LANGUAGE_SECTION && (
+        <Section title={lang === 'en' ? 'Language / भाषा' : 'Language / भाषा'}>
+          <div style={{ padding: '16px 20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+              <Globe size={18} color="var(--text-muted)" />
+              <span style={{ fontWeight: '500' }}>{lang === 'en' ? 'App Language' : 'ऐप भाषा'}</span>
+            </div>
+            <div style={{ display: 'flex', gap: '8px' }}>
+              {/* Hindi temporarily disabled — see LangContext.jsx */}
+              <span style={{
+                padding: '6px 16px', borderRadius: '999px', fontWeight: '700', fontSize: '0.875rem',
+                backgroundColor: 'var(--primary-color)', color: 'white', border: '1.5px solid var(--primary-color)'
+              }}>
+                English
+              </span>
+            </div>
           </div>
-          <div style={{ display: 'flex', gap: '8px' }}>
-            {/* Hindi temporarily disabled — see LangContext.jsx */}
-            <span style={{
-              padding: '6px 16px', borderRadius: '999px', fontWeight: '700', fontSize: '0.875rem',
-              backgroundColor: 'var(--primary-color)', color: 'white', border: '1.5px solid var(--primary-color)'
-            }}>
-              English
-            </span>
-          </div>
-        </div>
-      </Section>
+        </Section>
+      )}
 
       {/* Account */}
       <Section title={lang === 'en' ? 'Account' : 'खाता'}>
@@ -709,7 +719,6 @@ export default function AccountSettings() {
           { key: 'orderUpdates', labelEn: 'Order Updates', labelHi: 'ऑर्डर अपडेट' },
           { key: 'paymentAlerts', labelEn: 'Payment Alerts', labelHi: 'भुगतान अलर्ट' },
           { key: 'smsAlerts', labelEn: 'SMS Notifications', labelHi: 'SMS सूचनाएं' },
-          { key: 'promotions', labelEn: 'Offers & Promotions', labelHi: 'ऑफर और प्रमोशन' },
         ].map(item => (
           <div key={item.key} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '14px 20px', borderBottom: '1px solid var(--border-color)' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
