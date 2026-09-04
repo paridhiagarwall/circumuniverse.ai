@@ -37,7 +37,10 @@ export default function ProductDetails() {
   const name = lang === 'en' ? product.nameEn : product.nameHi;
   const desc = lang === 'en' ? product.detailsEn : product.detailsHi; // Map DB fields properly
   const unit = lang === 'en' ? product.unitEn : product.unitHi;
-  const inCart = cart.find(i => i.id === product.id);
+  // See ProductCard.jsx for why this can't just be `i.id === product.id` —
+  // the persisted (logged-in) cart shape keys the product on `.productId`,
+  // not `.id`.
+  const inCart = cart.find(i => i.productId === product.id || i.id === product.id);
 
   const handleAdd = async () => {
     try {
