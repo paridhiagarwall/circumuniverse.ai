@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router-dom';
-import { Home, Package, LayoutGrid, ShoppingCart, HelpCircle } from 'lucide-react';
+import { Home, Package, LayoutGrid, ShoppingCart, HelpCircle, User } from 'lucide-react';
 import { useLang } from '../../contexts/LangContext';
 import { useAuth } from '../../contexts/AuthContext';
 
@@ -37,6 +37,12 @@ export default function BottomNav() {
       icon: <HelpCircle size={22} strokeWidth={2} />,
       labelEn: 'Help',
       labelHi: 'मदद'
+    },
+    {
+      to: '/account',
+      icon: <User size={22} strokeWidth={2} />,
+      labelEn: 'Account',
+      labelHi: 'खाता'
     }
   ];
 
