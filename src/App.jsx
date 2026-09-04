@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Outlet, useLocation } from 'react-router-dom';
 import { LangProvider } from './contexts/LangContext';
 import { AuthProvider } from './contexts/AuthContext';
@@ -31,6 +32,13 @@ function AppLayout() {
   // content, which read as redundant clutter on a login screen.
   const { pathname } = useLocation();
   const isAuthPage = pathname === '/auth';
+
+  // React Router doesn't reset scroll on navigation (unlike a full page load) —
+  // without this, clicking a link from partway down a long page lands on the
+  // new page at that same scroll offset instead of its top.
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+  }, [pathname]);
 
   return (
     <>

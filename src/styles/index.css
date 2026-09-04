@@ -59,6 +59,16 @@
   --max-width: 1280px;
   --topbar-height: 64px;
   --bottomnav-height: 64px;
+}
+
+/* Beyond tablet/laptop widths the fixed 1280px cap left large dead margins
+   on both sides of the page on wide desktop monitors. Widen the cap in
+   step with the viewport instead of staying fixed once screens grow past it. */
+@media (min-width: 1440px) {
+  :root { --max-width: 1440px; }
+}
+@media (min-width: 1920px) {
+  :root { --max-width: 1680px; }
 
   /* ─── Radius ─── */
   --radius-xs: 4px;
@@ -114,7 +124,7 @@ p  { font-size: 0.95rem; color: var(--text-muted); line-height: 1.6; }
   width: 100%;
   max-width: var(--max-width);
   margin: 0 auto;
-  padding: 16px 16px calc(var(--bottomnav-height) + 24px);
+  padding: 16px 16px calc(var(--bottomnav-height) + env(safe-area-inset-bottom) + 24px);
   padding-top: calc(var(--topbar-height) + 16px);
 }
 @media (min-width: 768px) {

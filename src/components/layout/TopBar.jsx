@@ -24,7 +24,7 @@ export default function TopBar() {
 
   return (
     <header className="fixed top-0 left-0 right-0 h-[64px] bg-white border-b border-border z-50 flex items-center shadow-sm">
-      <div className="w-full max-w-7xl mx-auto px-4 flex items-center justify-between gap-4">
+      <div className="w-full max-w-[var(--max-width)] mx-auto px-4 flex items-center justify-between gap-4">
 
         {/* Logo */}
         <div className="flex items-center gap-3">
