@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import request from 'supertest';
 import { createUser, seedProduct, seedCategory } from './helpers.js';
-import { User, Quotation, Order, OrderItem, Product, Subcategory } from '../models/index.js';
+import { User, Quotation, Order, OrderItem, Product } from '../models/index.js';
 import { app } from './helpers.js';
 
 describe('SNE-TC-0658: User.phone UNIQUE constraint enforced at DB level', () => {

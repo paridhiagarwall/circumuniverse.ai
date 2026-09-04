@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import request from 'supertest';
 import { app, createUser, seedProduct } from './helpers.js';
-import { Order, OrderItem, Timeline } from '../models/index.js';
+import { Order } from '../models/index.js';
 
 describe('SNE-TC-0545: Create order with zero items', () => {
   it('rejects an empty items array', async () => {

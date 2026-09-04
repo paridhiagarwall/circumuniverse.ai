@@ -4,7 +4,7 @@ import { Plus, Minus } from 'lucide-react';
 import { Button } from './Button';
 
 export default function ProductCard({ product, onClick }) {
-  const { lang, t } = useLang();
+  const { lang } = useLang();
   const { addToCart, updateQty, nowCart, laterCart, orderType } = useCart();
 
   const name = lang === 'en' ? product.nameEn : product.nameHi;

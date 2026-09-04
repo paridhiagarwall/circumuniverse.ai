@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import request from 'supertest';
 import { app, createUser, seedProduct } from './helpers.js';
-import { Quotation, Timeline } from '../models/index.js';
+import { Quotation } from '../models/index.js';
 
 const quotationsUrl = (orderId, orderItemId) => `/api/orders/${orderId}/items/${orderItemId}/quotations`;
 

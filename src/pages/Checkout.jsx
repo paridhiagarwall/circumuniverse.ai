@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLang } from '../contexts/LangContext';
 import { useCart } from '../contexts/CartContext';
@@ -9,7 +9,7 @@ import { Country, State, City } from 'country-state-city';
 import { normalizeNationalNumber, isValidMobileNumber, mobilePlaceholder, mobileErrorMessage } from '../lib/phoneValidation';
 import { GST_RATE } from '../data/demo';
 import {
-  CheckCircle2, AlertCircle, Zap, Banknote, Landmark, HelpCircle,
+  CheckCircle2, AlertCircle, Zap, Clock, Banknote, Landmark, HelpCircle,
   ChevronLeft, ChevronRight, ArrowLeft
 } from 'lucide-react';
 
@@ -533,6 +533,14 @@ export default function Checkout() {
             </>
           )}
         </div>
+
+        {/* errorMsg was being set on a failed order but never rendered anywhere —
+            silently swallowing checkout failures. */}
+        {errorMsg && (
+          <div className="flex items-center gap-2 mb-3 p-3 bg-red-50 border border-red-200 rounded-xl text-sm font-semibold text-red-700">
+            <AlertCircle className="h-4 w-4 shrink-0" /> {errorMsg}
+          </div>
+        )}
 
         {/* Navigation */}
         <div className="flex gap-3 sticky bottom-4 z-10 bg-white p-3 rounded-2xl border border-slate-200 shadow-[0_8px_30px_rgba(0,0,0,0.12)]">

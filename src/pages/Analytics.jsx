@@ -5,7 +5,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { apiFetch } from '../lib/api';
 import {
   TrendingUp, Package, CheckCircle2, XCircle, Clock,
-  AlertCircle, RefreshCw, Truck, ArrowRight, IndianRupee
+  AlertCircle, RefreshCw, ArrowRight, IndianRupee
 } from 'lucide-react';
 
 const EMPTY_ANALYTICS = {

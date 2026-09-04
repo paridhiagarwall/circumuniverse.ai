@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import { useLang } from '../contexts/LangContext';
 import { isStrongPassword, PASSWORD_POLICY_MESSAGE } from '../lib/passwordRules';
 import { normalizeNationalNumber, isValidMobileNumber, mobilePlaceholder, mobileErrorMessage } from '../lib/phoneValidation';
 import { Country } from 'country-state-city';
@@ -28,7 +27,6 @@ export default function Auth() {
   const [success, setSuccess] = useState('');
   
   const { login, register, verifyEmail, forgotPassword, resetPassword, user } = useAuth();
-  const { t } = useLang();
   const navigate = useNavigate();
 
   // If user is logged in but not verified, force verify view

@@ -22,7 +22,7 @@ const PAYMENT_METHOD_LABELS = {
 export default function Invoice() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { lang, t } = useLang();
+  const { lang } = useLang();
   const { user } = useAuth();
 
   const [order, setOrder] = useState(null);

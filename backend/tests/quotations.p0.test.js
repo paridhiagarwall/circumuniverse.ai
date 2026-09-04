@@ -248,13 +248,13 @@ describe('SNE-TC-0593: DB unique constraint blocks duplicate (orderItemId, versi
     const user = await createUser();
     const admin = await createUser({ role: 'admin' });
     const { order, orderItemId } = await createCustomOrder(user.token);
-    const q1 = await request(app).post(quotationsUrl(order.id, orderItemId))
+    await request(app).post(quotationsUrl(order.id, orderItemId))
       .set('Authorization', `Bearer ${admin.token}`).send({ quotedAmount: 200 });
 
     await expect(Quotation.create({
       orderId: order.id,
       orderItemId,
-      version: 1, // duplicate of q1's version
+      version: 1, // duplicate of the quotation just created above
       quotedAmount: 999,
       quotedByUserId: admin.id,
       expiresAt: new Date(Date.now() + 86400000)

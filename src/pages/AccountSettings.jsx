@@ -282,7 +282,7 @@ function RequirementsSection({ lang, items, loading }) {
 }
 
 export default function AccountSettings() {
-  const { lang, t } = useLang();
+  const { lang } = useLang();
   const { user, logout, updateUser } = useAuth();
   const navigate = useNavigate();
   
