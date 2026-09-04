@@ -1,5 +1,11 @@
-export default function Input({ label, type = 'text', value, onChange, onBlur, placeholder, required = false, multiline = false, disabled = false, endAdornment, maxLength, min, max, error, touched, note }) {
+export default function Input({ id, label, type = 'text', value, onChange, onBlur, placeholder, required = false, multiline = false, disabled = false, endAdornment, maxLength, min, max, error, touched, note }) {
   const isError = touched && error;
+  // The <label> had no htmlFor/id pairing at all — a screen reader (or a test's
+  // getByLabel) had no way to associate it with its field. Every current caller
+  // renders each label at most once within whatever section is mounted, so a
+  // slug of the label text is a safe default id; pass `id` explicitly if that
+  // ever stops being true for a given usage.
+  const inputId = id || (label ? String(label).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') : undefined);
   const baseStyle = {
     width: '100%',
     padding: '12px 16px',
@@ -17,7 +23,7 @@ export default function Input({ label, type = 'text', value, onChange, onBlur, p
   return (
     <div style={{ marginBottom: '16px' }}>
       {label && (
-        <label style={{
+        <label htmlFor={inputId} style={{
           display: 'block',
           marginBottom: '8px',
           fontWeight: '600',
@@ -31,6 +37,7 @@ export default function Input({ label, type = 'text', value, onChange, onBlur, p
 
       {multiline ? (
         <textarea
+          id={inputId}
           value={value}
           onChange={onChange}
           onBlur={onBlur}
@@ -44,6 +51,7 @@ export default function Input({ label, type = 'text', value, onChange, onBlur, p
       ) : (
         <div style={{ position: 'relative' }}>
           <input
+            id={inputId}
             type={type}
             value={value}
             onChange={onChange}
