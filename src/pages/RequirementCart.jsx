@@ -46,7 +46,7 @@ function CartTabContent({ items, cartType, lang, t, updateQty, removeFromCart, n
           </Button>
           <Button variant="outline" onClick={() => navigate('/add-requirement')} className="flex-1 h-12 rounded-xl border-slate-300 font-bold text-slate-700 hover:bg-slate-50">
             <PlusCircle className="w-4 h-4 mr-2" />
-            {lang === 'en' ? 'Custom Request' : 'कस्टम ज़रूरत'}
+            {lang === 'en' ? 'Submit Your Suggestion' : 'अपना सुझाव भेजें'}
           </Button>
         </div>
       </div>
@@ -223,7 +223,7 @@ export default function RequirementCart() {
           </Button>
           <Button variant="outline" className="flex-1 h-12 rounded-xl border-slate-300 font-bold text-slate-700 bg-white hover:bg-slate-50 shadow-sm" onClick={() => navigate('/add-requirement')}>
             <PlusCircle className="w-4 h-4 mr-2" />
-            {lang === 'en' ? 'Custom Request' : 'कस्टम ज़रूरत'}
+            {lang === 'en' ? 'Submit Your Suggestion' : 'अपना सुझाव भेजें'}
           </Button>
         </div>
       </div>
