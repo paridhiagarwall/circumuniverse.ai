@@ -213,7 +213,7 @@ function PaymentCard({ value, selected, onSelect, icon: Icon, labelEn, labelHi, 
 export default function Checkout() {
   const { user } = useAuth();
   const { lang, t } = useLang();
-  const { getEstimatedTotal, nowCart, laterCart, clearCart, orderType } = useCart();
+  const { getEstimatedTotal, nowCart, laterCart, clearCart, orderType, cartLoading } = useCart();
   const navigate = useNavigate();
 
   const activeCart = orderType === 'now' ? nowCart : laterCart;
@@ -252,10 +252,14 @@ export default function Checkout() {
   }, [user]);
 
   useEffect(() => {
-    if (activeCart.length === 0) {
+    // Wait for the cart's own initial fetch before treating "empty" as real —
+    // right after a refresh, nowCart/laterCart start as [] before that fetch
+    // resolves, and this would otherwise bounce a refreshed Checkout page
+    // (with real items) back to /cart before they'd even loaded.
+    if (!cartLoading && activeCart.length === 0) {
       navigate('/cart');
     }
-  }, [activeCart.length, navigate]);
+  }, [cartLoading, activeCart.length, navigate]);
 
   const [errors,  setErrors]  = useState({});
   const [touched, setTouched] = useState({});

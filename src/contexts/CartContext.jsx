@@ -9,19 +9,28 @@ export function CartProvider({ children }) {
   const [nowCart, setNowCart] = useState([]);
   const [laterCart, setLaterCart] = useState([]);
   const [orderType, setOrderType] = useState('now');
+  // Starts true: on a hard refresh, nowCart/laterCart are empty arrays until
+  // this resolves — a consumer that redirects on an "empty" cart (e.g.
+  // Checkout's own effect) needs to know that's a real empty cart, not just
+  // "hasn't loaded yet", or it'll bounce a refreshed page with real items
+  // away before the fetch below even completes.
+  const [cartLoading, setCartLoading] = useState(true);
 
   // Load cart from API when user logs in
   useEffect(() => {
     if (user) {
+      setCartLoading(true);
       apiFetch('/cart')
         .then(data => {
           setNowCart(data.filter(i => i.orderType === 'now'));
           setLaterCart(data.filter(i => i.orderType === 'later'));
         })
-        .catch(err => console.error('Failed to load cart:', err));
+        .catch(err => console.error('Failed to load cart:', err))
+        .finally(() => setCartLoading(false));
     } else {
       setNowCart([]);
       setLaterCart([]);
+      setCartLoading(false);
     }
   }, [user]);
 
@@ -147,6 +156,7 @@ export function CartProvider({ children }) {
       cart: activeCart,
       nowCart,
       laterCart,
+      cartLoading,
       addToCart,
       updateQty,
       removeFromCart,

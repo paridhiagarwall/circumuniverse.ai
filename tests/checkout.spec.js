@@ -43,6 +43,22 @@ test.describe('Checkout Flow', () => {
     await expect(mobileInput).toHaveValue(testPhone);
   });
 
+  test('Refreshing Checkout with items in the cart keeps you on Checkout (bug fix regression)', async ({ page }) => {
+    // Checkout's "redirect to /cart if the cart is empty" effect used to run
+    // before CartContext's own initial GET /cart had resolved — right after a
+    // hard refresh, nowCart/laterCart are briefly [] regardless of what's
+    // really in the cart, so the effect saw "empty" and bounced a refreshed
+    // Checkout page (with real items) back to /cart.
+    await page.locator('header').getByRole('button', { name: /Requirement/i }).click();
+    await page.getByRole('button', { name: /checkout|proceed/i }).click();
+    await expect(page).toHaveURL(/.*\/checkout/);
+
+    await page.reload();
+
+    await expect(page).toHaveURL(/.*\/checkout/);
+    await expect(page.locator('input[name="name"]').first()).toBeVisible();
+  });
+
   test('Checkout Process and Advance Payment (SNE-TC-0386, SNE-TC-0395, SNE-TC-0402)', async ({ page }) => {
     // Go to cart
     await page.locator('header').getByRole('button', { name: /Requirement/i }).click();
