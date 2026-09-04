@@ -1,3 +1,4 @@
+import { Op } from 'sequelize';
 import { Order, OrderItem, Timeline, Product, User, Category, Quotation, sequelize } from '../models/index.js';
 import { isValidMobileForCountry, mobileValidationMessage, normalizeNationalNumber } from '../utils/phoneValidation.js';
 
@@ -439,13 +440,25 @@ export const updateOrder = async (req, res) => {
   }
 };
 
-// @desc    Get aggregated analytics for the authenticated user's own orders
-// @route   GET /api/orders/analytics/summary
+// @desc    Get aggregated analytics for the authenticated user's own orders,
+//          optionally scoped to a date range
+// @route   GET /api/orders/analytics/summary?from=yyyy-mm-dd&to=yyyy-mm-dd
 // @access  Private
 export const getAnalytics = async (req, res) => {
   try {
+    const { from, to } = req.query;
+    const where = { userId: req.user.id };
+    if (from || to) {
+      // Both are IST calendar dates (this app's one-and-only timezone rule) —
+      // the explicit +05:30 offset anchors each boundary to IST midnight
+      // regardless of the server's own local timezone.
+      where.createdAt = {};
+      if (from) where.createdAt[Op.gte] = new Date(`${from}T00:00:00.000+05:30`);
+      if (to) where.createdAt[Op.lte] = new Date(`${to}T23:59:59.999+05:30`);
+    }
+
     const orders = await Order.findAll({
-      where: { userId: req.user.id },
+      where,
       include: [{ model: OrderItem, as: 'items' }],
       order: [['createdAt', 'DESC']]
     });

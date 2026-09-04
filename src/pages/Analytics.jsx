@@ -3,10 +3,34 @@ import { useNavigate } from 'react-router-dom';
 import { useLang } from '../contexts/LangContext';
 import { useAuth } from '../contexts/AuthContext';
 import { apiFetch } from '../lib/api';
+import { getISTDateString } from '../lib/dateFormat';
 import {
   TrendingUp, Package, CheckCircle2, XCircle, Clock,
   AlertCircle, RefreshCw, ArrowRight, IndianRupee
 } from 'lucide-react';
+
+// IST calendar-date arithmetic, same UTC-based approach as
+// getISTTomorrowDateString in lib/dateFormat.js — avoids local-timezone
+// month/day rollover bugs near a boundary, computed off IST's own calendar
+// date rather than the viewing device's zone.
+function istDateNMonthsAgo(monthsBack) {
+  const [y, m, d] = getISTDateString().split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1 - monthsBack, d)).toISOString().slice(0, 10);
+}
+function istFirstOfThisMonth() {
+  const [y, m] = getISTDateString().split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, 1)).toISOString().slice(0, 10);
+}
+
+// Maps a period key to a { from, to } IST date-string range for the
+// analytics API — 'all' sends neither bound, 'custom' is resolved by the
+// caller from the user's own From/To inputs.
+function periodToRange(period) {
+  const today = getISTDateString();
+  if (period === '3m') return { from: istDateNMonthsAgo(3), to: today };
+  if (period === '1m') return { from: istFirstOfThisMonth(), to: today };
+  return { from: null, to: null };
+}
 
 const EMPTY_ANALYTICS = {
   totalOrders: 0, activeOrders: 0, delivered: 0, cancelled: 0, failed: 0,
@@ -67,21 +91,41 @@ export default function Analytics() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const [period, setPeriod] = useState('all');
+  // Only meaningful while period === 'custom' — the user's own From/To picks.
+  const [customFrom, setCustomFrom] = useState('');
+  const [customTo, setCustomTo] = useState('');
   const [d, setD] = useState(EMPTY_ANALYTICS);
   const [loading, setLoading] = useState(true);
+  // Distinct from `loading`: only the very first fetch should blank the
+  // whole page (including the period picker itself) — a period switch
+  // afterwards should refetch in place, not hide the picker the user just
+  // clicked.
+  const [hasLoadedOnce, setHasLoadedOnce] = useState(false);
+  const todayIST = getISTDateString();
 
   useEffect(() => {
     if (!user) return;
-    apiFetch('/orders/analytics/summary')
+    // Custom range: wait for both ends before refetching, so a half-picked
+    // range doesn't fire a request scoped to just one open-ended bound.
+    if (period === 'custom' && (!customFrom || !customTo)) return;
+
+    const { from, to } = period === 'custom' ? { from: customFrom, to: customTo } : periodToRange(period);
+    const params = new URLSearchParams();
+    if (from) params.set('from', from);
+    if (to) params.set('to', to);
+    const qs = params.toString();
+
+    setLoading(true);
+    apiFetch(`/orders/analytics/summary${qs ? `?${qs}` : ''}`)
       .then(setD)
       .catch(err => console.error('Failed to load analytics:', err))
-      .finally(() => setLoading(false));
-  }, [user]);
+      .finally(() => { setLoading(false); setHasLoadedOnce(true); });
+  }, [user, period, customFrom, customTo]);
 
   const maxSpent = Math.max(...d.monthlyOrders.map(m => m.spent), 1);
   const totalCatSpend = d.categorySpend.reduce((s, c) => s + c.spent, 0);
 
-  if (loading) {
+  if (loading && !hasLoadedOnce) {
     return (
       <div style={{ padding: '48px', textAlign: 'center', color: 'var(--text-muted)' }}>
         {lang === 'en' ? 'Loading your dashboard...' : 'डैशबोर्ड लोड हो रहा है...'}
@@ -100,13 +144,38 @@ export default function Analytics() {
             {[user?.name, user?.companyName].filter(Boolean).join(' · ')}
           </p>
         </div>
-        <div style={{ display: 'flex', gap: '6px', backgroundColor: '#f3f4f6', padding: '4px', borderRadius: 'var(--radius-full)' }}>
-          {['all', '3m', '1m'].map(p => (
-            <button key={p} onClick={() => setPeriod(p)}
-              style={{ padding: '5px 14px', borderRadius: 'var(--radius-full)', fontWeight: '600', fontSize: '0.8rem', backgroundColor: period === p ? 'white' : 'transparent', color: period === p ? 'var(--text-main)' : 'var(--text-muted)', boxShadow: period === p ? 'var(--shadow-sm)' : 'none', transition: 'all 0.15s' }}>
-              {p === 'all' ? (lang === 'en' ? 'All Time' : 'सभी') : p === '3m' ? (lang === 'en' ? '3 Months' : '3 माह') : (lang === 'en' ? 'This Month' : 'इस माह')}
-            </button>
-          ))}
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '8px' }}>
+          <div style={{ display: 'flex', gap: '6px', backgroundColor: '#f3f4f6', padding: '4px', borderRadius: 'var(--radius-full)', flexWrap: 'wrap' }}>
+            {['all', '3m', '1m', 'custom'].map(p => (
+              <button key={p} onClick={() => setPeriod(p)}
+                style={{ padding: '5px 14px', borderRadius: 'var(--radius-full)', fontWeight: '600', fontSize: '0.8rem', backgroundColor: period === p ? 'white' : 'transparent', color: period === p ? 'var(--text-main)' : 'var(--text-muted)', boxShadow: period === p ? 'var(--shadow-sm)' : 'none', transition: 'all 0.15s' }}>
+                {p === 'all' ? (lang === 'en' ? 'All Time' : 'सभी')
+                  : p === '3m' ? (lang === 'en' ? '3 Months' : '3 माह')
+                  : p === '1m' ? (lang === 'en' ? 'This Month' : 'इस माह')
+                  : (lang === 'en' ? 'Custom' : 'कस्टम')}
+              </button>
+            ))}
+          </div>
+          {period === 'custom' && (
+            <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
+              <label style={{ display: 'flex', flexDirection: 'column', fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: '600' }}>
+                {lang === 'en' ? 'From' : 'से'}
+                <input
+                  type="date" value={customFrom} max={customTo || todayIST}
+                  onChange={e => setCustomFrom(e.target.value)}
+                  style={{ padding: '5px 8px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-color)', fontSize: '0.8rem' }}
+                />
+              </label>
+              <label style={{ display: 'flex', flexDirection: 'column', fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: '600' }}>
+                {lang === 'en' ? 'To' : 'तक'}
+                <input
+                  type="date" value={customTo} min={customFrom || undefined} max={todayIST}
+                  onChange={e => setCustomTo(e.target.value)}
+                  style={{ padding: '5px 8px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-color)', fontSize: '0.8rem' }}
+                />
+              </label>
+            </div>
+          )}
         </div>
       </div>
 
