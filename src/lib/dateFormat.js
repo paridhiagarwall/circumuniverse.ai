@@ -9,20 +9,35 @@ const IST_TIME_ZONE = 'Asia/Kolkata';
 const istParts = (dateInput, opts) => {
   const date = dateInput instanceof Date ? dateInput : new Date(dateInput);
   if (isNaN(date.getTime())) return null;
-  const parts = new Intl.DateTimeFormat('en-GB', { timeZone: IST_TIME_ZONE, ...opts }).formatToParts(date);
+  // en-US, not en-GB: en-GB renders a short month as "Sept" (4 letters)
+  // instead of the 3-letter "Sep" this format uses.
+  const parts = new Intl.DateTimeFormat('en-US', { timeZone: IST_TIME_ZONE, ...opts }).formatToParts(date);
   const get = (type) => parts.find(p => p.type === type)?.value || '';
   return { date, get };
 };
 
-// "dd:mm:yyyy hh:mm:ss IST" — full timestamp, per this app's date/time format.
+const ORDINAL_SUFFIX = (day) => {
+  if (day % 100 >= 11 && day % 100 <= 13) return 'th';
+  switch (day % 10) {
+    case 1: return 'st';
+    case 2: return 'nd';
+    case 3: return 'rd';
+    default: return 'th';
+  }
+};
+
+// "3rd Sep, 2026 01:48 AM IST" — full timestamp, per this app's date/time
+// format. The IST tag is mandatory system-wide regardless of display style,
+// so a viewer in any timezone never has to guess which zone this is in.
 export function formatIST(dateInput) {
   const p = istParts(dateInput, {
-    day: '2-digit', month: '2-digit', year: 'numeric',
-    hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false,
+    day: 'numeric', month: 'short', year: 'numeric',
+    hour: '2-digit', minute: '2-digit', hour12: true,
   });
   if (!p) return '';
   const { get } = p;
-  return `${get('day')}:${get('month')}:${get('year')} ${get('hour')}:${get('minute')}:${get('second')} IST`;
+  const day = Number(get('day'));
+  return `${day}${ORDINAL_SUFFIX(day)} ${get('month')}, ${get('year')} ${get('hour')}:${get('minute')} ${get('dayPeriod')} IST`;
 }
 
 // "yyyy-mm-dd" in IST — for <input type="date"> value/min/max attributes,

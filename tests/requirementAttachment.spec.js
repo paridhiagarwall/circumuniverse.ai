@@ -230,8 +230,10 @@ test.describe('My Submitted Requirements: date filter + Excel export (SNE-TC-ATT
     // midnight (IST is UTC+5:30, so UTC's calendar date lags IST's for the
     // ~5.5hr window right after midnight IST).
     const todayStr = getISTDateString();
-    await expect(page.getByLabel('From')).toHaveAttribute('max', todayStr);
-    await expect(page.getByLabel('To')).toHaveAttribute('max', todayStr);
+    await expect(page.getByLabel('From', { exact: true })).toHaveAttribute('max', todayStr);
+    // Non-exact 'To' also substring-matches BottomNav's aria-label="Bottom
+    // navigation" ("Bo[tto]m" contains "to") — exact avoids that collision.
+    await expect(page.getByLabel('To', { exact: true })).toHaveAttribute('max', todayStr);
   });
 
   test('Export to Excel is disabled with nothing to export (SNE-TC-ATT-015)', async ({ page }) => {
@@ -274,5 +276,35 @@ test.describe('My Submitted Requirements: date filter + Excel export (SNE-TC-ATT
 
     const cellAddr = Object.keys(ws).find(addr => ws[addr]?.v === 'View attachment');
     expect(ws[cellAddr]?.l?.Target).toContain(attachmentUrl);
+  });
+
+  test('Date column uses the readable "3rd Sep, 2026 07:30 AM IST" format, in both the table and the Excel export (SNE-TC-ATT-017)', async ({ page, request }) => {
+    // Matches formatIST's output shape exactly: ordinal day, short month,
+    // full year, 12-hour time, uppercase AM/PM, mandatory IST tag.
+    const DATE_FORMAT_RE = /^\d{1,2}(st|nd|rd|th) [A-Z][a-z]{2}, \d{4} \d{2}:\d{2} (AM|PM) IST$/;
+
+    const { token, email, password } = await registerAndGetToken(request, 'att_dateformat');
+    await request.post('/api/orders', {
+      headers: { Authorization: `Bearer ${token}` },
+      data: { orderType: 'now', items: [{ type: 'custom', nameEn: 'Date Format Item', qty: 1 }] }
+    });
+
+    await loginViaUI(page, email, password);
+    await page.goto('/account');
+    await page.getByRole('button', { name: /My Submitted Requirements/i }).click();
+
+    const row = page.getByRole('row').filter({ hasText: 'Date Format Item' });
+    const dateCellText = await row.locator('td').nth(0).textContent();
+    expect(dateCellText.trim()).toMatch(DATE_FORMAT_RE);
+
+    const downloadPromise = page.waitForEvent('download');
+    await page.getByRole('button', { name: /Export to Excel/i }).click();
+    const download = await downloadPromise;
+    const filePath = await download.path();
+    const wb = XLSX.readFile(filePath, { cellDates: false });
+    const ws = wb.Sheets['Requirements'];
+    const rows = XLSX.utils.sheet_to_json(ws);
+    const exportedRow = rows.find(r => r.Requirement === 'Date Format Item');
+    expect(exportedRow.Date).toMatch(DATE_FORMAT_RE);
   });
 });
