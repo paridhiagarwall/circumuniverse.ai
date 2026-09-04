@@ -108,15 +108,20 @@ test.describe('Navigation and Localization', () => {
     await expect(page.getByText('Requirement', { exact: true })).toHaveCount(0);
   });
 
-  test('Account is reachable on mobile widths (bug fix regression)', async ({ page }) => {
-    // TopBar's Account icon is `hidden md:flex` (desktop-only) and, until now,
-    // BottomNav had no Account entry at all — below the md breakpoint there
-    // was genuinely no way to reach /account through any visible nav element.
+  test('Account and Dashboard are reachable on mobile widths (bug fix regression)', async ({ page }) => {
+    // Both TopBar's Account icon and its Dashboard link are hidden md:flex
+    // (desktop-only) and, until now, BottomNav had neither — below the md
+    // breakpoint there was genuinely no way to reach /account or /analytics
+    // through any visible nav element.
     await page.setViewportSize({ width: 390, height: 844 });
     await page.reload();
 
-    await page.getByRole('link', { name: /account/i }).click();
+    const bottomNav = page.getByRole('navigation', { name: /bottom navigation/i });
+    await bottomNav.getByRole('link', { name: /account/i }).click();
     await expect(page).toHaveURL(/.*\/account$/);
+
+    await bottomNav.getByRole('link', { name: /dashboard/i }).click();
+    await expect(page).toHaveURL(/.*\/analytics$/);
   });
 
   test('A failing Popular Product API does not prevent Categories/Products from rendering (resilience regression)', async ({ page }) => {
