@@ -124,17 +124,18 @@ test.describe('Navigation and Localization', () => {
     await expect(page).toHaveURL(/.*\/analytics$/);
   });
 
-  test('A failing Popular Product API does not prevent Categories/Products from rendering (resilience regression)', async ({ page }) => {
-    // Force /api/products/popular to fail while categories/products succeed normally —
-    // Home.jsx must use Promise.allSettled, not Promise.all, so one unrelated failure
-    // can't take down the other two independent data sources.
-    await page.route('**/api/products/popular', route => route.fulfill({ status: 500, body: JSON.stringify({ message: 'Server Error' }) }));
+  test('A failing Popular Products API does not prevent Categories/Products from rendering (resilience regression)', async ({ page }) => {
+    // Force /api/products/popular-list (what Home.jsx actually calls) to fail while
+    // categories/products succeed normally — Home.jsx must use Promise.allSettled,
+    // not Promise.all, so one unrelated failure can't take down the other two
+    // independent data sources.
+    await page.route('**/api/products/popular-list*', route => route.fulfill({ status: 500, body: JSON.stringify({ message: 'Server Error' }) }));
 
     await page.goto('/');
 
     // Categories (an entirely unrelated data source) must still render.
     await expect(page.getByRole('heading', { name: /categories/i })).toBeVisible();
-    // Popular Product must gracefully show nothing rather than crash the page.
-    await expect(page.getByText(/popular product/i)).toHaveCount(0);
+    // Popular Products must gracefully show nothing rather than crash the page.
+    await expect(page.getByText(/popular products/i)).toHaveCount(0);
   });
 });

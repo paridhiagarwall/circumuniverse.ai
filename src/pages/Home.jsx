@@ -11,6 +11,8 @@ import {
 import ProductCard from '../components/ui/ProductCard';
 import { Button } from '../components/ui/Button';
 
+const HOME_POPULAR_LIMIT = 4;
+
 export default function Home() {
   const { lang, t } = useLang();
   const navigate = useNavigate();
@@ -18,7 +20,8 @@ export default function Home() {
 
   const [categories, setCategories] = useState([]);
   const [products, setProducts] = useState([]);
-  const [popularProduct, setPopularProduct] = useState(null);
+  const [popularProducts, setPopularProducts] = useState([]);
+  const [morePopularAvailable, setMorePopularAvailable] = useState(false);
   const [expandedCategory, setExpandedCategory] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState([]);
@@ -44,7 +47,11 @@ export default function Home() {
         // GET /products defaults to a 10-item page — this page needs the full
         // catalogue in memory for its own search box (filters client-side).
         apiFetch('/products?pageSize=1000'),
-        apiFetch('/products/popular')
+        // Fetch one past the Home cap (4) so we can tell whether there's a
+        // 5th+ ranked product without a separate count call — that's what
+        // decides whether "View all" goes to the popular-products page or
+        // straight to the catalogue.
+        apiFetch(`/products/popular-list?limit=${HOME_POPULAR_LIMIT + 1}`)
       ]);
 
       if (catsResult.status === 'fulfilled') {
@@ -59,12 +66,14 @@ export default function Home() {
         console.error('Failed to load products:', prodsResult.reason);
       }
 
-      // Backend computes this (COUNT DISTINCT userId across eligible orders,
-      // system-wide) — never derived from the products list on the client.
+      // Backend computes this ranking (COUNT DISTINCT userId across eligible
+      // orders, system-wide) — never derived from the products list on the client.
       if (popularResult.status === 'fulfilled') {
-        setPopularProduct(popularResult.value.product || null);
+        const list = popularResult.value.products || [];
+        setMorePopularAvailable(list.length > HOME_POPULAR_LIMIT);
+        setPopularProducts(list.slice(0, HOME_POPULAR_LIMIT));
       } else {
-        console.error('Failed to load popular product:', popularResult.reason);
+        console.error('Failed to load popular products:', popularResult.reason);
       }
 
       setLoading(false);
@@ -322,12 +331,15 @@ export default function Home() {
         </div>
       </div>
 
-      {/* ── Popular Product (presentation only — ranking untouched) ───────
-          Backend query in getPopularProduct (backend/controllers/productController.js)
-          is the sole source of truth: exactly one product, ranked by
-          COUNT DISTINCT userId system-wide. Nothing here changes that logic
-          or falls back to a client-side list. */}
-      {popularProduct && (
+      {/* ── Popular Products (presentation only — ranking untouched) ──────
+          Backend query in getPopularProducts (backend/controllers/productController.js)
+          is the sole source of truth: up to HOME_POPULAR_LIMIT products,
+          ranked by COUNT DISTINCT userId system-wide, most-popular first.
+          Nothing here changes that ranking or falls back to a client-side
+          list. Layout: 1-2 items stack as a vertical list (a grid with a
+          single item used to leave a large empty gap beside it — this
+          avoids that instead of just hiding it); 3-4 items form a grid. */}
+      {popularProducts.length > 0 && (
         <div className="mb-8">
           <div className="flex justify-between items-center mb-4">
             <div className="flex items-center gap-2">
@@ -336,21 +348,44 @@ export default function Home() {
               </div>
               <h2 className="text-lg md:text-xl font-bold text-slate-900">{t('popularProducts')}</h2>
             </div>
-            <Button variant="link" onClick={() => navigate('/catalogue')} className="font-semibold text-[#0B5ED7] p-0 h-auto">
+            <Button
+              variant="link"
+              onClick={() => navigate(morePopularAvailable ? '/popular-products' : '/catalogue')}
+              className="font-semibold text-[#0B5ED7] p-0 h-auto"
+            >
               {lang === 'en' ? 'View all' : 'सभी देखें'} <ArrowRight className="h-4 w-4 ml-1" />
             </Button>
           </div>
-          <div className="w-full md:w-fit bg-gradient-to-br from-[#FFFBEB] to-white border border-amber-200 rounded-2xl p-4 md:p-6">
-            <div className="flex flex-col sm:flex-row sm:items-end gap-3">
-              <div className="w-full max-w-[220px] sm:max-w-[240px]">
-                <ProductCard product={popularProduct} onClick={() => navigate(`/product/${popularProduct.id}`)} />
+          <div className="w-full bg-gradient-to-br from-[#FFFBEB] to-white border border-amber-200 rounded-2xl p-4 md:p-6">
+            {popularProducts.length <= 2 ? (
+              <div className="flex flex-col gap-4">
+                {popularProducts.map(p => (
+                  <div key={p.id} className="flex flex-col sm:flex-row sm:items-end gap-3">
+                    <div className="w-full max-w-[220px] sm:max-w-[240px]">
+                      <ProductCard product={p} onClick={() => navigate(`/product/${p.id}`)} />
+                    </div>
+                    <p className="text-xs text-slate-500 font-medium">
+                      {lang === 'en'
+                        ? `Ordered by ${p.uniqueUserCount} customer${p.uniqueUserCount === 1 ? '' : 's'}`
+                        : `${p.uniqueUserCount} ग्राहकों द्वारा ऑर्डर किया गया`}
+                    </p>
+                  </div>
+                ))}
               </div>
-              <p className="text-xs text-slate-500 font-medium">
-                {lang === 'en'
-                  ? `Ordered by ${popularProduct.uniqueUserCount} customer${popularProduct.uniqueUserCount === 1 ? '' : 's'}`
-                  : `${popularProduct.uniqueUserCount} ग्राहकों द्वारा ऑर्डर किया गया`}
-              </p>
-            </div>
+            ) : (
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
+                {popularProducts.map(p => (
+                  <div key={p.id} className="flex flex-col gap-2">
+                    <ProductCard product={p} onClick={() => navigate(`/product/${p.id}`)} />
+                    <p className="text-xs text-slate-500 font-medium text-center">
+                      {lang === 'en'
+                        ? `${p.uniqueUserCount} customer${p.uniqueUserCount === 1 ? '' : 's'}`
+                        : `${p.uniqueUserCount} ग्राहक`}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       )}

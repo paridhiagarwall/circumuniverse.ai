@@ -102,6 +102,73 @@ export const getPopularProduct = async (req, res) => {
   }
 };
 
+// @desc    Ranked list of the top N popular products, by the same metric as
+//          getPopularProduct above (COUNT DISTINCT userId across eligible
+//          orders, system-wide — never order count, quantity, or revenue).
+//          getPopularProduct itself is untouched by this: it's a separate,
+//          deliberately single-item endpoint with its own dedicated test
+//          coverage, kept exactly as-is rather than reshaped into a special
+//          case of this one.
+// @route   GET /api/products/popular-list?limit=4
+// @access  Private (any authenticated user)
+const MAX_POPULAR_LIST_LIMIT = 50;
+export const getPopularProducts = async (req, res) => {
+  try {
+    const requestedLimit = Number(req.query.limit);
+    const limit = Number.isInteger(requestedLimit) && requestedLimit > 0
+      ? Math.min(requestedLimit, MAX_POPULAR_LIST_LIMIT)
+      : 4;
+
+    const ranked = await sequelize.query(`
+      SELECT
+        oi."productId" AS "productId",
+        COUNT(DISTINCT o."userId") AS "uniqueUserCount",
+        COUNT(DISTINCT o.id) AS "orderCount",
+        MAX(o."createdAt") AS "lastOrderedAt"
+      FROM "OrderItem" oi
+      JOIN "Order" o ON o.id = oi."orderId"
+      WHERE oi.type = 'product'
+        AND oi."productId" IS NOT NULL
+        AND o.status NOT IN ('Cancelled', 'Failed')
+      GROUP BY oi."productId"
+      ORDER BY "uniqueUserCount" DESC, "orderCount" DESC, "lastOrderedAt" DESC
+      LIMIT :limit
+    `, { replacements: { limit }, type: QueryTypes.SELECT });
+
+    if (!ranked || ranked.length === 0) {
+      return res.json({ products: [] });
+    }
+
+    const productIds = ranked.map(r => r.productId);
+    const products = await Product.findAll({
+      where: { id: { [Op.in]: productIds } },
+      include: [{ model: ProductSpec, as: 'specs' }]
+    });
+    const byId = new Map(products.map(p => [p.id, p]));
+
+    // Preserve the ranked order — findAll's [Op.in] doesn't guarantee it —
+    // and drop any product deleted after being ordered, same as the
+    // single-item endpoint does.
+    const result = ranked
+      .map(r => {
+        const product = byId.get(r.productId);
+        if (!product) return null;
+        return {
+          ...product.toJSON(),
+          uniqueUserCount: Number(r.uniqueUserCount),
+          orderCount: Number(r.orderCount),
+          lastOrderedAt: r.lastOrderedAt
+        };
+      })
+      .filter(Boolean);
+
+    res.json({ products: result });
+  } catch (error) {
+    console.error('Error computing popular products list:', error);
+    res.status(500).json({ message: 'Server Error' });
+  }
+};
+
 // @desc    Fetch single product
 // @route   GET /api/products/:id
 // @access  Private (any authenticated user)
