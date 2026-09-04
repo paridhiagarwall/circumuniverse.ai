@@ -60,6 +60,8 @@ CREATE TABLE "Product" (
   "brand" TEXT,
   "detailsEn" TEXT,
   "detailsHi" TEXT,
+  "mrp" DOUBLE PRECISION,
+  "sku" TEXT,
   "ordersCount" INTEGER NOT NULL DEFAULT 0,
   "createdAt" TIMESTAMP NOT NULL DEFAULT NOW(),
   "updatedAt" TIMESTAMP NOT NULL DEFAULT NOW()

@@ -16,6 +16,11 @@ const Product = sequelize.define('Product', {
   brand: { type: DataTypes.TEXT },
   detailsEn: { type: DataTypes.TEXT },
   detailsHi: { type: DataTypes.TEXT },
+  // Both columns already existed in Postgres (mrp double precision, sku text)
+  // but were never declared here — invisible to Sequelize, so no API
+  // response, controller, or frontend page could ever read or write them.
+  mrp: { type: DataTypes.DOUBLE },
+  sku: { type: DataTypes.TEXT },
   ordersCount: { type: DataTypes.INTEGER, defaultValue: 0 },
   createdAt: { type: DataTypes.DATE, defaultValue: DataTypes.NOW },
   updatedAt: { type: DataTypes.DATE, defaultValue: DataTypes.NOW }
