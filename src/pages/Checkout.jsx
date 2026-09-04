@@ -146,7 +146,7 @@ function StyledSelect({ label, value, onChange, onBlur, options, placeholder, er
 }
 
 // ── Inline Input ─────────────────────────────────────────────────────────────
-function Field({ label, value, onChange, onBlur, placeholder, error, touched, required, type = 'text', maxLength, note, extraClassName, id, name }) {
+function Field({ label, value, onChange, onBlur, placeholder, error, touched, required, type = 'text', maxLength, note, extraClassName, id, name, min }) {
   const isValid = touched && value && !error;
   const isError = touched && error;
   const inputId = id || label.replace(/\s+/g, '-').toLowerCase();
@@ -169,7 +169,7 @@ function Field({ label, value, onChange, onBlur, placeholder, error, touched, re
         <input
           id={inputId}
           name={name}
-          type={type} value={value} onChange={onChange} onBlur={onBlur} placeholder={placeholder} maxLength={maxLength}
+          type={type} value={value} onChange={onChange} onBlur={onBlur} placeholder={placeholder} maxLength={maxLength} min={min}
           className={`w-full px-4 py-3 rounded-xl text-sm font-medium border bg-white outline-none transition-all ${
             isError ? 'border-red-500 focus:ring-4 focus:ring-red-500/20' : isValid ? 'border-green-500 focus:ring-4 focus:ring-green-500/20' : 'border-slate-300 focus:border-[#0B5ED7] focus:ring-4 focus:ring-[#0B5ED7]/20'
           } ${extraClassName || ''}`}
@@ -624,6 +624,7 @@ export default function Checkout() {
               onBlur={() => {}}
               error="" touched={false}
               extraClassName="cursor-pointer"
+              min={getTomorrowStr()}
             />
             <p className="text-xs -mt-3 mb-5 text-amber-600 font-semibold bg-amber-50 p-2 rounded-lg border border-amber-100">
               ⚠ {lang === 'en' ? 'Earliest available delivery date is tomorrow.' : 'उपलब्ध सबसे जल्दी डिलीवरी कल है।'}
