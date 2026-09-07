@@ -549,7 +549,7 @@ export default function Checkout() {
         )}
 
         {/* Navigation */}
-        <div className="flex gap-3 sticky bottom-4 z-10 bg-white p-3 rounded-2xl border border-slate-200 shadow-[0_8px_30px_rgba(0,0,0,0.12)]">
+        <div className="flex gap-3 sticky bottom-[calc(var(--bottomnav-height)_+_env(safe-area-inset-bottom)_+_16px)] md:bottom-4 z-10 bg-white p-3 rounded-2xl border border-slate-200 shadow-[0_8px_30px_rgba(0,0,0,0.12)]">
           <Button variant="outline" size="lg" onClick={() => goToStep(1)} className="font-bold shrink-0 h-14 rounded-xl border-slate-300 text-slate-700 hover:bg-slate-50">
             <ChevronLeft className="mr-1 h-5 w-5" /> {lang === 'en' ? 'Edit' : 'बदलें'}
           </Button>
@@ -794,7 +794,7 @@ export default function Checkout() {
         )}
 
         {/* Nav buttons */}
-        <div className="flex gap-3 mt-8 sticky bottom-4 z-10 bg-white p-3 rounded-2xl border border-slate-200 shadow-[0_8px_30px_rgba(0,0,0,0.12)]">
+        <div className="flex gap-3 mt-8 sticky bottom-[calc(var(--bottomnav-height)_+_env(safe-area-inset-bottom)_+_16px)] md:bottom-4 z-10 bg-white p-3 rounded-2xl border border-slate-200 shadow-[0_8px_30px_rgba(0,0,0,0.12)]">
           <Button type="button" variant="outline" size="lg" onClick={() => navigate(-1)} className="font-bold shrink-0 h-14 rounded-xl border-slate-300 text-slate-700 hover:bg-slate-50">
             <ChevronLeft className="mr-1 h-5 w-5" /> {lang === 'en' ? 'Back' : 'वापस'}
           </Button>
