@@ -91,7 +91,11 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-html { scroll-behavior: smooth; overflow-x: hidden; }
+/* clip, not hidden — overflow-x: hidden on html/body establishes a
+   scrolling context that breaks position: sticky for every descendant
+   (Checkout.jsx's nav bars, ProductCatalogue.jsx's filter bar). clip
+   prevents the same horizontal overscroll bounce without that side effect. */
+html { scroll-behavior: smooth; overflow-x: clip; }
 
 body {
   font-family: var(--font-family);
@@ -101,7 +105,7 @@ body {
   font-size: 16px;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 #root {
