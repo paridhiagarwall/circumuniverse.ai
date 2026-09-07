@@ -145,10 +145,10 @@ export default function Analytics() {
           </p>
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '8px' }}>
-          <div style={{ display: 'flex', gap: '6px', backgroundColor: '#f3f4f6', padding: '4px', borderRadius: 'var(--radius-full)', flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', gap: '6px', backgroundColor: '#f3f4f6', padding: '4px', borderRadius: 'var(--radius-full)', overflowX: 'auto', maxWidth: '100%' }}>
             {['all', '3m', '1m', 'custom'].map(p => (
               <button key={p} onClick={() => setPeriod(p)}
-                style={{ padding: '5px 14px', borderRadius: 'var(--radius-full)', fontWeight: '600', fontSize: '0.8rem', backgroundColor: period === p ? 'white' : 'transparent', color: period === p ? 'var(--text-main)' : 'var(--text-muted)', boxShadow: period === p ? 'var(--shadow-sm)' : 'none', transition: 'all 0.15s' }}>
+                style={{ padding: '5px 14px', borderRadius: 'var(--radius-full)', fontWeight: '600', fontSize: '0.8rem', backgroundColor: period === p ? 'white' : 'transparent', color: period === p ? 'var(--text-main)' : 'var(--text-muted)', boxShadow: period === p ? 'var(--shadow-sm)' : 'none', transition: 'all 0.15s', whiteSpace: 'nowrap', flexShrink: 0 }}>
                 {p === 'all' ? (lang === 'en' ? 'All Time' : 'सभी')
                   : p === '3m' ? (lang === 'en' ? '3 Months' : '3 माह')
                   : p === '1m' ? (lang === 'en' ? 'This Month' : 'इस माह')
@@ -192,7 +192,7 @@ export default function Analytics() {
       {/* ── 2. Order Status — Quick-Glance ──────────────── */}
       <div style={{ marginBottom: '28px' }}>
         <SectionHeader lang={lang} titleEn="Order Status" titleHi="ऑर्डर स्थिति" action={lang === 'en' ? 'View all' : 'सभी देखें'} onAction={() => navigate('/orders')} />
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '10px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '10px' }}>
           {[
             { icon: Package, labelEn: 'Total Orders', labelHi: 'कुल ऑर्डर', value: d.totalOrders, color: '#1a1a2e', bg: '#f8fafc' },
             { icon: Clock, labelEn: 'Active Now', labelHi: 'अभी सक्रिय', value: d.activeOrders, color: '#f97316', bg: '#fff7ed' },
