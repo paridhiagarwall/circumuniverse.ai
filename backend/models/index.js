@@ -46,6 +46,7 @@ CartItem.belongsTo(User, { foreignKey: 'userId', as: 'user' });
 // OrderItem -> Quotations (version history for custom-item pricing)
 OrderItem.hasMany(Quotation, { foreignKey: 'orderItemId', as: 'quotations', onDelete: 'CASCADE' });
 Quotation.belongsTo(OrderItem, { foreignKey: 'orderItemId', as: 'orderItem' });
+Order.hasMany(Quotation, { foreignKey: 'orderId', as: 'quotations', onDelete: 'CASCADE' });
 Quotation.belongsTo(Order, { foreignKey: 'orderId', as: 'order' });
 Quotation.belongsTo(User, { foreignKey: 'quotedByUserId', as: 'quotedBy' });
 
