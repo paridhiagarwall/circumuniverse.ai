@@ -21,13 +21,19 @@ const ALLOWED_MIME_TYPES = new Set([
 ]);
 export const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024; // 10 MB
 
-const storage = multer.diskStorage({
-  destination: path.join(process.cwd(), 'uploads', 'requirements'),
-  filename: (req, file, cb) => {
-    const ext = path.extname(file.originalname).toLowerCase();
-    cb(null, `${crypto.randomUUID()}${ext}`);
-  },
-});
+// Render's free tier has no persistent disk — it's wiped on every redeploy
+// and on restart after idle spin-down. Production buffers the file in memory
+// and hands it off to Supabase Storage (uploadController.js); dev/test keep
+// writing straight to local disk — faster, no network dependency for tests.
+const storage = process.env.NODE_ENV === 'production'
+  ? multer.memoryStorage()
+  : multer.diskStorage({
+      destination: path.join(process.cwd(), 'uploads', 'requirements'),
+      filename: (req, file, cb) => {
+        const ext = path.extname(file.originalname).toLowerCase();
+        cb(null, `${crypto.randomUUID()}${ext}`);
+      },
+    });
 
 const fileFilter = (req, file, cb) => {
   const ext = path.extname(file.originalname).toLowerCase();
