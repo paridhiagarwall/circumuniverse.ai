@@ -154,7 +154,7 @@ export default function Auth() {
     // App.jsx's .auth-backdrop fills the space around it so the gap reads as an
     // intentional backdrop rather than empty page.
     <div className="flex items-center justify-center md:min-h-[70vh]">
-    <div className="grid md:grid-cols-2 rounded-2xl overflow-hidden shadow-sm border border-gray-100 my-6 md:my-10 w-full">
+    <div className="grid grid-cols-1 md:grid-cols-2 rounded-2xl overflow-hidden shadow-sm border border-gray-100 my-6 md:my-10 w-full">
 
       {/* Branding panel — hidden on mobile, where there's no spare width to fill.
           Content is top-anchored (not vertically centered) so it always renders
