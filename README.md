@@ -61,3 +61,23 @@ npm test
 ```
 
 Both require the backend, frontend, and database to be running.
+
+## Deployment
+
+Free-tier stack — no paid plan on any service:
+
+- **Frontend:** [Vercel](https://vercel.com) — static hosting for the Vite build. `vercel.json` handles the SPA rewrite (React Router routes all resolve to `index.html`).
+- **Backend:** [Render](https://render.com) free web service — `render.yaml` defines it (Render → New → Blueprint, point at this repo).
+- **Database:** [Supabase](https://supabase.com) free Postgres project.
+- **File uploads:** Supabase Storage (same project) — production has no persistent disk on Render's free tier, so requirement attachments upload to a Supabase Storage bucket instead of local disk (dev/test still use local disk, unchanged).
+
+### One-time setup
+
+1. **Supabase** — create a project. Then:
+   - Project Settings → Database → Connection string (URI) → this is `DATABASE_URL`.
+   - Project Settings → API → Project URL is `SUPABASE_URL`, `service_role` secret key is `SUPABASE_SERVICE_ROLE_KEY`.
+   - Storage → New bucket → name it `requirement-attachments`, make it **public** (attachments are already gated only by their unguessable UUID filename, same as the local-disk behavior).
+2. **Render** — New → Blueprint → this repo (uses `render.yaml`). Fill in the `sync: false` env vars (`JWT_SECRET`, `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`) in the dashboard. Note the deployed URL (`https://sne-platform-api.onrender.com` or similar).
+3. **Vercel** — New Project → this repo. Set env var `VITE_API_URL` to `https://<your-render-url>/api`. Deploy.
+
+Free-tier tradeoff: Render's free web service spins down after ~15 min idle, so the first request after a gap takes ~30-50s to wake up.
