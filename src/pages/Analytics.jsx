@@ -144,7 +144,7 @@ export default function Analytics() {
             {[user?.name, user?.companyName].filter(Boolean).join(' · ')}
           </p>
         </div>
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '8px' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '8px', minWidth: 0, maxWidth: '100%' }}>
           <div style={{ display: 'flex', gap: '6px', backgroundColor: '#f3f4f6', padding: '4px', borderRadius: 'var(--radius-full)', overflowX: 'auto', maxWidth: '100%' }}>
             {['all', '3m', '1m', 'custom'].map(p => (
               <button key={p} onClick={() => setPeriod(p)}
