@@ -125,7 +125,7 @@ CREATE TABLE "Timeline" (
 
 CREATE TABLE "Quotation" (
   "id" TEXT PRIMARY KEY DEFAULT uuid_generate_v4()::text,
-  "orderId" TEXT NOT NULL REFERENCES "Order"("id"),
+  "orderId" TEXT NOT NULL REFERENCES "Order"("id") ON DELETE CASCADE,
   "orderItemId" TEXT NOT NULL REFERENCES "OrderItem"("id") ON DELETE CASCADE,
   "version" INTEGER NOT NULL,
   "quotedAmount" DOUBLE PRECISION NOT NULL, -- per-unit price; must be > 0
