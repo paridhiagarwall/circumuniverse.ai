@@ -1,6 +1,7 @@
 import { Op } from 'sequelize';
 import { Order, OrderItem, Timeline, Product, User, Category, Quotation, sequelize } from '../models/index.js';
 import { isValidMobileForCountry, mobileValidationMessage, normalizeNationalNumber } from '../utils/phoneValidation.js';
+import { isOwnUploadUrl } from '../config/supabaseStorage.js';
 
 const CATEGORY_COLORS = ['#2563eb', '#f97316', '#7c3aed', '#0891b2', '#16a34a', '#dc2626'];
 
@@ -175,7 +176,7 @@ export const addOrderItems = async (req, res) => {
           qty: item.qty,
           catName: item.catName,
           subcatName: item.subcatName,
-          attachmentUrl: (item.attachmentUrl && item.attachmentUrl.startsWith('/api/uploads/requirements/')) ? item.attachmentUrl : null
+          attachmentUrl: isOwnUploadUrl(item.attachmentUrl) ? item.attachmentUrl : null
         });
       }
     }

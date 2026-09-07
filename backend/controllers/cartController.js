@@ -1,4 +1,5 @@
 import { CartItem, Product } from '../models/index.js';
+import { isOwnUploadUrl } from '../config/supabaseStorage.js';
 
 const isValidQty = (qty) => Number.isInteger(qty) && qty > 0 && qty <= 100000;
 
@@ -30,7 +31,7 @@ export const addToCart = async (req, res) => {
 
     // Only ever set by our own upload endpoint (POST /api/uploads/requirement),
     // never a client-supplied arbitrary URL — and only meaningful on custom items.
-    if (attachmentUrl && (type !== 'custom' || !attachmentUrl.startsWith('/api/uploads/requirements/'))) {
+    if (attachmentUrl && (type !== 'custom' || !isOwnUploadUrl(attachmentUrl))) {
       return res.status(400).json({ message: 'Invalid attachment' });
     }
 
