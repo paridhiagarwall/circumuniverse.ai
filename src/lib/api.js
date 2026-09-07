@@ -6,10 +6,6 @@ export const apiFetch = async (endpoint, options = {}) => {
   
   const headers = {
     'Content-Type': 'application/json',
-    // Skips the Pinggy free-tier browser interstitial, which otherwise intercepts
-    // this fetch (real browser User-Agent) and returns its HTML splash page instead
-    // of proxying to the API.
-    'x-pinggy-no-screen': 'true',
     ...options.headers,
   };
 
@@ -46,7 +42,6 @@ export const uploadRequirementFile = async (file) => {
   const response = await fetch(`${BASE_URL}/uploads/requirement`, {
     method: 'POST',
     headers: {
-      'x-pinggy-no-screen': 'true',
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
     body: formData,
