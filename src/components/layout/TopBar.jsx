@@ -103,8 +103,11 @@ export default function TopBar() {
                 variant="ghost"
                 size="icon"
                 onClick={() => {
-                  logout();
-                  navigate('/auth');
+                  const confirmMsg = lang === 'en' ? 'Are you sure you want to log out?' : 'क्या आप वाकई लॉग आउट करना चाहते हैं?';
+                  if (window.confirm(confirmMsg)) {
+                    logout();
+                    navigate('/auth');
+                  }
                 }}
                 className="h-9 w-9 rounded-full text-red-500 hover:text-red-700 hover:bg-red-50"
                 title={lang === 'en' ? 'Logout' : 'लॉग आउट'}
