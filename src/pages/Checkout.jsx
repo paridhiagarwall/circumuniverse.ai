@@ -428,7 +428,7 @@ export default function Checkout() {
   // ── STEP 2: REVIEW ─────────────────────────────────────────────────────────
   if (step === 2) {
     return (
-      <div className="animate-in fade-in duration-300 max-w-xl mx-auto pb-12">
+      <div className="animate-in fade-in duration-300 max-w-xl mx-auto pb-[180px] md:pb-[120px]">
         <StepBar step={2} lang={lang} onBack={() => goToStep(1)} />
         <h1 className="text-2xl font-bold mb-2 text-slate-900">{lang === 'en' ? 'Review & Confirm' : 'समीक्षा और पुष्टि'}</h1>
         <p className="text-slate-500 mb-6">{lang === 'en' ? 'Check all details before placing your order.' : 'ऑर्डर देने से पहले सभी विवरण जाँचें।'}</p>
@@ -549,7 +549,7 @@ export default function Checkout() {
         )}
 
         {/* Navigation */}
-        <div className="flex gap-3 sticky bottom-[calc(var(--bottomnav-height)_+_env(safe-area-inset-bottom)_+_16px)] md:bottom-4 z-10 bg-white p-3 rounded-2xl border border-slate-200 shadow-[0_8px_30px_rgba(0,0,0,0.12)]">
+        <div className="flex gap-3 fixed left-4 right-4 md:left-8 md:right-8 mx-auto max-w-xl bottom-[calc(var(--bottomnav-height)_+_env(safe-area-inset-bottom)_+_16px)] md:bottom-4 z-10 bg-white p-3 rounded-2xl border border-slate-200 shadow-[0_8px_30px_rgba(0,0,0,0.12)]">
           <Button variant="outline" size="lg" onClick={() => goToStep(1)} className="font-bold shrink-0 h-14 rounded-xl border-slate-300 text-slate-700 hover:bg-slate-50">
             <ChevronLeft className="mr-1 h-5 w-5" /> {lang === 'en' ? 'Edit' : 'बदलें'}
           </Button>
@@ -563,7 +563,7 @@ export default function Checkout() {
 
   // ── STEP 1: DETAILS ────────────────────────────────────────────────────────
   return (
-    <div className="animate-in fade-in duration-300 max-w-xl mx-auto pb-12">
+    <div className="animate-in fade-in duration-300 max-w-xl mx-auto pb-[180px] md:pb-[120px]">
       <StepBar step={1} lang={lang} onBack={() => navigate(-1)} />
       <h1 className="text-2xl font-bold mb-2 text-slate-900">{t('checkout')}</h1>
       <p className="mb-6 text-slate-500 font-medium">
@@ -794,7 +794,7 @@ export default function Checkout() {
         )}
 
         {/* Nav buttons */}
-        <div className="flex gap-3 mt-8 sticky bottom-[calc(var(--bottomnav-height)_+_env(safe-area-inset-bottom)_+_16px)] md:bottom-4 z-10 bg-white p-3 rounded-2xl border border-slate-200 shadow-[0_8px_30px_rgba(0,0,0,0.12)]">
+        <div className="flex gap-3 fixed left-4 right-4 md:left-8 md:right-8 mx-auto max-w-xl bottom-[calc(var(--bottomnav-height)_+_env(safe-area-inset-bottom)_+_16px)] md:bottom-4 z-10 bg-white p-3 rounded-2xl border border-slate-200 shadow-[0_8px_30px_rgba(0,0,0,0.12)]">
           <Button type="button" variant="outline" size="lg" onClick={() => navigate(-1)} className="font-bold shrink-0 h-14 rounded-xl border-slate-300 text-slate-700 hover:bg-slate-50">
             <ChevronLeft className="mr-1 h-5 w-5" /> {lang === 'en' ? 'Back' : 'वापस'}
           </Button>
