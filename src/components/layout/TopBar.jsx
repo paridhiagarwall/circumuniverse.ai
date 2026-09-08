@@ -75,30 +75,48 @@ export default function TopBar() {
           {/* Account or Auth */}
           {user ? (
             <div className="flex items-center gap-1 md:gap-2">
-              <Button
-                variant="outline"
-                size="icon"
-                onClick={() => navigate('/cart')}
-                className="h-9 w-9 rounded-full hidden md:flex relative"
-                title={cartCount > 0 ? `${t('cart')} (${cartCount})` : t('cart')}
-                aria-label={cartCount > 0 ? `${t('cart')} (${cartCount})` : t('cart')}
-              >
-                <ShoppingCart className="h-4 w-4" />
-                {cartCount > 0 && (
-                  <span className="absolute -top-1.5 -right-1.5 min-w-5 h-5 px-1 bg-primary text-primary-foreground text-[10px] font-bold rounded-full flex items-center justify-center border-2 border-white shadow-sm">
-                    {cartCount}
-                  </span>
-                )}
-              </Button>
-              <Button
-                variant="outline"
-                size="icon"
-                onClick={() => navigate('/account')}
-                className="h-9 w-9 rounded-full hidden md:flex"
-                title={lang === 'en' ? 'Account' : 'खाता'}
-              >
-                <User className="h-4 w-4" />
-              </Button>
+              <div className="relative hidden md:block group">
+                <Button
+                  variant="outline"
+                  size="icon"
+                  className="h-9 w-9 rounded-full relative"
+                  title={lang === 'en' ? 'Profile' : 'प्रोफ़ाइल'}
+                  aria-label={lang === 'en' ? 'Profile menu' : 'प्रोफ़ाइल मेनू'}
+                >
+                  <User className="h-4 w-4" />
+                  {cartCount > 0 && (
+                    <span className="absolute -top-1.5 -right-1.5 min-w-5 h-5 px-1 bg-primary text-primary-foreground text-[10px] font-bold rounded-full flex items-center justify-center border-2 border-white shadow-sm">
+                      {cartCount}
+                    </span>
+                  )}
+                </Button>
+                {/* pt-2 bridges the gap between button and panel so hover doesn't drop when the cursor crosses it */}
+                <div className="absolute right-0 top-full pt-2 hidden group-hover:block z-50">
+                  <div className="w-48 bg-white border border-slate-200 rounded-xl shadow-lg py-1.5">
+                    {[
+                      { path: '/account', label: lang === 'en' ? 'Account' : 'खाता', icon: User },
+                      { path: '/orders', label: lang === 'en' ? 'Orders' : 'ऑर्डर', icon: Package },
+                      { path: '/cart', label: lang === 'en' ? 'Requirement' : 'ज़रूरत', icon: ShoppingCart, badge: cartCount },
+                      { path: '/help', label: t('help'), icon: HelpCircle },
+                    ].map(item => {
+                      const ItemIcon = item.icon;
+                      return (
+                        <button
+                          key={item.path}
+                          onClick={() => navigate(item.path)}
+                          className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 hover:text-[#0B5ED7] transition-colors text-left"
+                        >
+                          <ItemIcon className="h-4 w-4 shrink-0" />
+                          <span className="flex-1">{item.label}</span>
+                          {item.badge > 0 && (
+                            <span className="text-[10px] font-bold bg-[#EFF6FF] text-[#0B5ED7] rounded-full px-1.5 py-0.5">{item.badge}</span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
               <Button
                 variant="ghost"
                 size="icon"
