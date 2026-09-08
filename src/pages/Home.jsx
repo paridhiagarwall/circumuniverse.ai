@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLang } from '../contexts/LangContext';
 import { useCart } from '../contexts/CartContext';
@@ -26,6 +26,15 @@ export default function Home() {
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState([]);
   const [loading, setLoading] = useState(true);
+  const howItWorksRef = useRef(null);
+
+  // Below md the 5 steps scroll horizontally — this single arrow just hints
+  // there's more to the right and nudges the scroll by roughly one card.
+  const scrollHowItWorksRight = () => {
+    const el = howItWorksRef.current;
+    if (!el) return;
+    el.scrollBy({ left: el.clientWidth * 0.7, behavior: 'smooth' });
+  };
 
   useEffect(() => {
     async function loadData() {
@@ -213,10 +222,22 @@ export default function Home() {
 
       {/* ── How It Works ──────────────────────────────────────── */}
       <div className="mb-8">
-        <h2 className="text-lg md:text-xl font-bold text-slate-900 mb-4">
-          {lang === 'en' ? 'How It Works' : 'यह कैसे काम करता है'}
-        </h2>
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="text-lg md:text-xl font-bold text-slate-900">
+            {lang === 'en' ? 'How It Works' : 'यह कैसे काम करता है'}
+          </h2>
+          {/* Single forward hint — swipe works either way once scrolled, no need for a matching left arrow */}
+          <button
+            type="button"
+            onClick={scrollHowItWorksRight}
+            aria-label={lang === 'en' ? 'Scroll right' : 'दाएं स्क्रॉल करें'}
+            className="w-8 h-8 rounded-full border border-slate-200 bg-white flex items-center justify-center text-slate-500 transition-colors hover:border-[#0B5ED7] hover:text-[#0B5ED7] md:hidden shrink-0"
+          >
+            <ChevronRight className="h-4 w-4" />
+          </button>
+        </div>
         <div
+          ref={howItWorksRef}
           className="flex items-start overflow-x-auto md:overflow-visible [&::-webkit-scrollbar]:hidden -mx-4 px-4 md:mx-0 md:px-0"
           style={{ scrollbarWidth: 'none' }}
         >
