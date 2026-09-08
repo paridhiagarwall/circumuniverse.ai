@@ -255,7 +255,7 @@ export default function Home() {
           {howItWorks.map((step, i) => {
             const Icon = step.icon;
             return (
-              <div key={i} className="shrink-0 w-[150px] sm:w-[190px] md:w-auto snap-start bg-white border border-slate-200 rounded-xl p-4 flex flex-col items-center text-center gap-2 relative">
+              <div key={i} className="shrink-0 w-[150px] sm:w-[190px] md:w-auto snap-start p-4 flex flex-col items-center text-center gap-2 relative">
                 <span className="absolute top-2 right-2 text-[10px] font-bold text-slate-300">{i + 1}</span>
                 <div className="w-11 h-11 rounded-full bg-[#EFF6FF] flex items-center justify-center text-[#0B5ED7]">
                   <Icon size={20} strokeWidth={2.25} />
