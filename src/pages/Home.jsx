@@ -249,26 +249,27 @@ export default function Home() {
         </div>
         <div
           ref={howItWorksRef}
-          className="flex md:grid md:grid-cols-5 gap-3 overflow-x-auto md:overflow-visible snap-x snap-mandatory [&::-webkit-scrollbar]:hidden -mx-4 px-4 md:mx-0 md:px-0"
+          className="flex items-start overflow-x-auto md:overflow-visible [&::-webkit-scrollbar]:hidden -mx-4 px-4 md:mx-0 md:px-0"
           style={{ scrollbarWidth: 'none' }}
         >
-          {howItWorks.map((step, i) => {
-            const Icon = step.icon;
-            return (
-              <div key={i} className="shrink-0 w-[150px] sm:w-[190px] md:w-auto snap-start p-4 flex flex-col items-center text-center gap-2 relative">
-                <span className="absolute top-2 right-2 text-[10px] font-bold text-slate-300">{i + 1}</span>
-                <div className="w-11 h-11 rounded-full bg-[#EFF6FF] flex items-center justify-center text-[#0B5ED7]">
-                  <Icon size={20} strokeWidth={2.25} />
+          {howItWorks.map((step, i) => (
+            <div key={i} className="flex items-start shrink-0 md:flex-1">
+              <div className="flex flex-col items-center text-center gap-1 w-[100px] sm:w-[120px] md:w-auto shrink-0">
+                <div className="w-6 h-6 rounded-full bg-slate-100 text-slate-500 text-[11px] font-bold flex items-center justify-center">
+                  {i + 1}
                 </div>
-                <div className="font-bold text-slate-900 text-sm">
+                <div className="font-bold text-slate-900 text-xs sm:text-sm leading-tight mt-1">
                   {lang === 'en' ? step.labelEn : step.labelHi}
                 </div>
-                <div className="text-xs text-slate-500 leading-snug">
+                <div className="text-[10px] sm:text-xs text-slate-400 leading-snug">
                   {lang === 'en' ? step.descEn : step.descHi}
                 </div>
               </div>
-            );
-          })}
+              {i < howItWorks.length - 1 && (
+                <div className="w-6 md:flex-1 h-px bg-slate-200 mt-3 shrink-0" />
+              )}
+            </div>
+          ))}
         </div>
       </div>
 
