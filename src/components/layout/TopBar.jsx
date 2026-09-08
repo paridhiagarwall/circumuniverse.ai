@@ -63,7 +63,7 @@ export default function TopBar() {
             <div className="w-8 h-8 bg-primary rounded-md flex items-center justify-center font-black text-sm text-primary-foreground tracking-tighter shadow-sm">
               SNE
             </div>
-            <span className="text-foreground font-extrabold text-lg tracking-tight leading-tight hidden sm:block">
+            <span className="text-foreground font-extrabold text-base sm:text-lg tracking-tight leading-tight whitespace-nowrap">
               Platform
             </span>
           </div>
