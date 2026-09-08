@@ -44,7 +44,7 @@ export default function Help() {
             <PhoneCall size={28} color="var(--text-main)" style={{ marginBottom: '10px' }} />
             <h3 style={{ fontSize: '0.95rem', lineHeight: '1.2', minHeight: '2.3rem', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '4px' }}>{t('callUs')}</h3>
             <p style={{ fontSize: '0.8rem' }}>+91 88751 37569</p>
-            <p style={{ fontSize: '0.75rem', marginTop: '4px' }}>
+            <p style={{ fontSize: '0.75rem', lineHeight: '1.3', minHeight: '2rem', marginTop: '4px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               {lang === 'en' ? 'Mon–Sat, 9am–6pm' : 'सोम–शनि, 9am–6pm'}
             </p>
           </div>
@@ -62,7 +62,7 @@ export default function Help() {
             <MessageCircle size={28} color="#16a34a" style={{ marginBottom: '10px' }} />
             <h3 style={{ fontSize: '0.95rem', lineHeight: '1.2', minHeight: '2.3rem', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '4px' }}>{t('whatsappUs')}</h3>
             <p style={{ fontSize: '0.8rem' }}>+91 88751 37569</p>
-            <p style={{ fontSize: '0.75rem', marginTop: '4px' }}>
+            <p style={{ fontSize: '0.75rem', lineHeight: '1.3', minHeight: '2rem', marginTop: '4px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               {lang === 'en' ? 'Usually replies in 1 hr' : 'आमतौर पर 1 घंटे में जवाब'}
             </p>
           </div>
