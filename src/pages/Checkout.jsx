@@ -429,7 +429,7 @@ export default function Checkout() {
   if (step === 2) {
     return (
       <div
-        className="animate-in fade-in duration-300 fixed inset-x-0 flex flex-col md:static md:block md:max-w-xl md:mx-auto md:pb-8"
+        className="animate-in fade-in duration-300 fixed inset-x-0 z-20 bg-[var(--bg-color)] flex flex-col md:static md:z-auto md:bg-transparent md:block md:max-w-xl md:mx-auto md:pb-8"
         style={{ top: 'var(--topbar-height)', bottom: 'calc(var(--bottomnav-height) + env(safe-area-inset-bottom))' }}
       >
         <div className="flex-1 overflow-y-auto md:overflow-visible md:flex-none px-4 pt-4 md:px-0 md:pt-0 max-w-xl mx-auto w-full">
@@ -569,7 +569,7 @@ export default function Checkout() {
   // ── STEP 1: DETAILS ────────────────────────────────────────────────────────
   return (
     <div
-      className="animate-in fade-in duration-300 fixed inset-x-0 flex flex-col md:static md:block md:max-w-xl md:mx-auto md:pb-8"
+      className="animate-in fade-in duration-300 fixed inset-x-0 z-20 bg-[var(--bg-color)] flex flex-col md:static md:z-auto md:bg-transparent md:block md:max-w-xl md:mx-auto md:pb-8"
       style={{ top: 'var(--topbar-height)', bottom: 'calc(var(--bottomnav-height) + env(safe-area-inset-bottom))' }}
     >
       <div className="shrink-0 px-4 pt-4 md:px-0 md:pt-0 max-w-xl mx-auto w-full">

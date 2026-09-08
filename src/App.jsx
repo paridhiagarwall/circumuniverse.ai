@@ -33,6 +33,12 @@ function AppLayout() {
   // content, which read as redundant clutter on a login screen.
   const { pathname } = useLocation();
   const isAuthPage = pathname === '/auth';
+  // Checkout renders its mobile steps as a fixed-position shell pinned between
+  // TopBar and BottomNav (so its button bar can never detach mid-scroll) —
+  // that removes it from document flow, collapsing <main> to zero height and
+  // pulling Footer up to sit behind/through the fixed shell. Hide it here,
+  // same as the auth page.
+  const isCheckoutPage = pathname === '/checkout';
 
   // React Router doesn't reset scroll on navigation (unlike a full page load) —
   // without this, clicking a link from partway down a long page lands on the
@@ -52,7 +58,7 @@ function AppLayout() {
       <main className="page-container">
         <Outlet />
       </main>
-      {!isAuthPage && <Footer />}
+      {!isAuthPage && !isCheckoutPage && <Footer />}
       <BottomNav />
     </>
   );
