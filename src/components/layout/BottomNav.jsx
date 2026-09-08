@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router-dom';
-import { Home, Package, LayoutGrid, ShoppingCart, HelpCircle, User, BarChart2 } from 'lucide-react';
+import { Home, LayoutGrid, BarChart2 } from 'lucide-react';
 import { useLang } from '../../contexts/LangContext';
 import { useAuth } from '../../contexts/AuthContext';
 
@@ -21,34 +21,10 @@ export default function BottomNav() {
       labelHi: 'डैशबोर्ड'
     },
     {
-      to: '/orders',
-      icon: <Package size={20} strokeWidth={2} />,
-      labelEn: 'Orders',
-      labelHi: 'ऑर्डर'
-    },
-    {
-      to: '/cart',
-      icon: <ShoppingCart size={20} strokeWidth={2} />,
-      labelEn: 'Requirements',
-      labelHi: 'ज़रूरतें'
-    },
-    {
       to: '/catalogue',
       icon: <LayoutGrid size={20} strokeWidth={2} />,
       labelEn: 'Catalogue',
       labelHi: 'कैटलॉग'
-    },
-    {
-      to: '/help',
-      icon: <HelpCircle size={20} strokeWidth={2} />,
-      labelEn: 'Help',
-      labelHi: 'मदद'
-    },
-    {
-      to: '/account',
-      icon: <User size={20} strokeWidth={2} />,
-      labelEn: 'Account',
-      labelHi: 'खाता'
     }
   ];
 
@@ -75,9 +51,8 @@ export default function BottomNav() {
           }
         >
           {item.icon}
-          {/* 7 items now share this bar (was 5) — nowrap + ellipsis so a
-              longer label (Dashboard, Requirement) truncates gracefully on
-              a narrow phone instead of wrapping to a second line and
+          {/* nowrap + ellipsis so "Dashboard" truncates gracefully on a
+              narrow phone instead of wrapping to a second line and
               throwing off the row's vertical alignment. */}
           <span className="text-[10px] font-medium leading-none max-w-full truncate">
             {lang === 'hi' ? item.labelHi : item.labelEn}
