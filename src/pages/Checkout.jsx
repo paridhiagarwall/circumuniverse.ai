@@ -428,7 +428,11 @@ export default function Checkout() {
   // ── STEP 2: REVIEW ─────────────────────────────────────────────────────────
   if (step === 2) {
     return (
-      <div className="animate-in fade-in duration-300 max-w-xl mx-auto pb-[180px] md:pb-[120px]">
+      <div
+        className="animate-in fade-in duration-300 fixed inset-x-0 flex flex-col md:static md:block md:max-w-xl md:mx-auto md:pb-8"
+        style={{ top: 'var(--topbar-height)', bottom: 'calc(var(--bottomnav-height) + env(safe-area-inset-bottom))' }}
+      >
+        <div className="flex-1 overflow-y-auto md:overflow-visible md:flex-none px-4 pt-4 md:px-0 md:pt-0 max-w-xl mx-auto w-full">
         <StepBar step={2} lang={lang} onBack={() => goToStep(1)} />
         <h1 className="text-2xl font-bold mb-2 text-slate-900">{lang === 'en' ? 'Review & Confirm' : 'समीक्षा और पुष्टि'}</h1>
         <p className="text-slate-500 mb-6">{lang === 'en' ? 'Check all details before placing your order.' : 'ऑर्डर देने से पहले सभी विवरण जाँचें।'}</p>
@@ -547,9 +551,10 @@ export default function Checkout() {
             <AlertCircle className="h-4 w-4 shrink-0" /> {errorMsg}
           </div>
         )}
+        </div>
 
         {/* Navigation */}
-        <div className="flex gap-3 fixed left-4 right-4 md:left-8 md:right-8 mx-auto max-w-xl bottom-[calc(var(--bottomnav-height)_+_env(safe-area-inset-bottom)_+_16px)] md:bottom-4 z-10 bg-white p-3 rounded-2xl border border-slate-200 shadow-[0_8px_30px_rgba(0,0,0,0.12)]">
+        <div className="flex gap-3 shrink-0 md:sticky md:bottom-4 mx-auto max-w-xl w-full z-10 bg-white p-3 rounded-2xl border border-slate-200 shadow-[0_8px_30px_rgba(0,0,0,0.12)]">
           <Button variant="outline" size="lg" onClick={() => goToStep(1)} className="font-bold shrink-0 h-14 rounded-xl border-slate-300 text-slate-700 hover:bg-slate-50">
             <ChevronLeft className="mr-1 h-5 w-5" /> {lang === 'en' ? 'Edit' : 'बदलें'}
           </Button>
@@ -563,25 +568,31 @@ export default function Checkout() {
 
   // ── STEP 1: DETAILS ────────────────────────────────────────────────────────
   return (
-    <div className="animate-in fade-in duration-300 max-w-xl mx-auto pb-[180px] md:pb-[120px]">
-      <StepBar step={1} lang={lang} onBack={() => navigate(-1)} />
-      <h1 className="text-2xl font-bold mb-2 text-slate-900">{t('checkout')}</h1>
-      <p className="mb-6 text-slate-500 font-medium">
-        {activeCart.length} {lang === 'en' ? 'item(s)' : 'आइटम'} • {lang === 'en' ? 'Subtotal' : 'उप-कुल'}: <strong className="text-slate-900 font-bold">₹{subtotal.toLocaleString('en-IN')}</strong>
-      </p>
-      
-      <div className={`flex items-start gap-3 p-4 rounded-xl mb-8 border shadow-sm ${orderType === 'now' ? 'bg-[#FFFBEB] border-[#FDE68A]' : 'bg-[#EFF6FF] border-[#BFDBFE]'}`}>
-        <div className="mt-0.5">
-          {orderType === 'now' ? <Zap className="w-5 h-5 text-amber-600" /> : <Clock className="w-5 h-5 text-blue-600" />}
-        </div>
-        <div>
-          <div className={`font-bold ${orderType === 'now' ? 'text-amber-800' : 'text-[#1E40AF]'}`}>
-            {orderType === 'now' ? (lang === 'en' ? 'Order Now — Immediate' : 'अभी ऑर्डर') : (lang === 'en' ? 'Order for Later — Scheduled' : 'बाद के लिए')}
+    <div
+      className="animate-in fade-in duration-300 fixed inset-x-0 flex flex-col md:static md:block md:max-w-xl md:mx-auto md:pb-8"
+      style={{ top: 'var(--topbar-height)', bottom: 'calc(var(--bottomnav-height) + env(safe-area-inset-bottom))' }}
+    >
+      <div className="shrink-0 px-4 pt-4 md:px-0 md:pt-0 max-w-xl mx-auto w-full">
+        <StepBar step={1} lang={lang} onBack={() => navigate(-1)} />
+        <h1 className="text-2xl font-bold mb-2 text-slate-900">{t('checkout')}</h1>
+        <p className="mb-6 text-slate-500 font-medium">
+          {activeCart.length} {lang === 'en' ? 'item(s)' : 'आइटम'} • {lang === 'en' ? 'Subtotal' : 'उप-कुल'}: <strong className="text-slate-900 font-bold">₹{subtotal.toLocaleString('en-IN')}</strong>
+        </p>
+
+        <div className={`flex items-start gap-3 p-4 rounded-xl mb-8 border shadow-sm ${orderType === 'now' ? 'bg-[#FFFBEB] border-[#FDE68A]' : 'bg-[#EFF6FF] border-[#BFDBFE]'}`}>
+          <div className="mt-0.5">
+            {orderType === 'now' ? <Zap className="w-5 h-5 text-amber-600" /> : <Clock className="w-5 h-5 text-blue-600" />}
+          </div>
+          <div>
+            <div className={`font-bold ${orderType === 'now' ? 'text-amber-800' : 'text-[#1E40AF]'}`}>
+              {orderType === 'now' ? (lang === 'en' ? 'Order Now — Immediate' : 'अभी ऑर्डर') : (lang === 'en' ? 'Order for Later — Scheduled' : 'बाद के लिए')}
+            </div>
           </div>
         </div>
       </div>
 
-      <form onSubmit={handleNext} noValidate>
+      <form onSubmit={handleNext} noValidate className="flex-1 flex flex-col min-h-0 md:block md:flex-none">
+        <div className="flex-1 overflow-y-auto md:overflow-visible md:flex-none px-4 md:px-0 max-w-xl mx-auto w-full">
 
         {/* ── GST ─────────────────────────────────────────────── */}
         <SectionTitle>🧾 GST {lang === 'en' ? 'Details (Optional)' : 'विवरण (वैकल्पिक)'}</SectionTitle>
@@ -792,9 +803,10 @@ export default function Checkout() {
             </div>
           </div>
         )}
+        </div>
 
         {/* Nav buttons */}
-        <div className="flex gap-3 fixed left-4 right-4 md:left-8 md:right-8 mx-auto max-w-xl bottom-[calc(var(--bottomnav-height)_+_env(safe-area-inset-bottom)_+_16px)] md:bottom-4 z-10 bg-white p-3 rounded-2xl border border-slate-200 shadow-[0_8px_30px_rgba(0,0,0,0.12)]">
+        <div className="flex gap-3 shrink-0 md:sticky md:bottom-4 mx-auto max-w-xl w-full z-10 bg-white p-3 rounded-2xl border border-slate-200 shadow-[0_8px_30px_rgba(0,0,0,0.12)]">
           <Button type="button" variant="outline" size="lg" onClick={() => navigate(-1)} className="font-bold shrink-0 h-14 rounded-xl border-slate-300 text-slate-700 hover:bg-slate-50">
             <ChevronLeft className="mr-1 h-5 w-5" /> {lang === 'en' ? 'Back' : 'वापस'}
           </Button>
