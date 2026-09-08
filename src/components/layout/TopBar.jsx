@@ -32,12 +32,12 @@ export default function TopBar() {
     };
   }, [mobileMenuOpen]);
 
+  // Orders and Help now live in the profile dropdown (top-right) — kept here
+  // only as the destinations still specific to top-level browsing.
   const navLinks = [
     { path: '/', label: t('home'), icon: Home },
     { path: '/analytics', label: lang === 'en' ? 'Dashboard' : 'डैशबोर्ड', icon: BarChart2 },
     { path: '/catalogue', label: t('catalogue'), icon: Package },
-    { path: '/orders', label: lang === 'en' ? 'My Order' : 'मेरे ऑर्डर', icon: Package },
-    { path: '/help', label: t('help'), icon: HelpCircle },
   ];
 
   const isActive = (path) => location.pathname === path;
@@ -116,7 +116,7 @@ export default function TopBar() {
                     {[
                       { path: '/account', label: lang === 'en' ? 'Account' : 'खाता', icon: User },
                       { path: '/orders', label: lang === 'en' ? 'Orders' : 'ऑर्डर', icon: Package },
-                      { path: '/cart', label: lang === 'en' ? 'Requirements' : 'ज़रूरतें', icon: ShoppingCart, badge: cartCount },
+                      { path: '/add-requirement', label: lang === 'en' ? 'Requirements' : 'ज़रूरतें', icon: ShoppingCart, badge: cartCount },
                       { path: '/help', label: t('help'), icon: HelpCircle },
                     ].map(item => {
                       const ItemIcon = item.icon;
@@ -159,7 +159,7 @@ export default function TopBar() {
                     {[
                       { path: '/account', label: lang === 'en' ? 'Account' : 'खाता', icon: User },
                       { path: '/orders', label: lang === 'en' ? 'Orders' : 'ऑर्डर', icon: Package },
-                      { path: '/cart', label: lang === 'en' ? 'Requirements' : 'ज़रूरतें', icon: ShoppingCart, badge: cartCount },
+                      { path: '/add-requirement', label: lang === 'en' ? 'Requirements' : 'ज़रूरतें', icon: ShoppingCart, badge: cartCount },
                       { path: '/help', label: t('help'), icon: HelpCircle },
                     ].map(item => {
                       const ItemIcon = item.icon;
