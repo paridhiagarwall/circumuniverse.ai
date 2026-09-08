@@ -1,3 +1,4 @@
+import { useState, useRef, useEffect } from 'react';
 import { useLang } from '../../contexts/LangContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { useCart } from '../../contexts/CartContext';
@@ -11,6 +12,25 @@ export default function TopBar() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+
+  // Mobile profile menu opens on tap, not hover — there's no hover state on
+  // a touchscreen. Closes on outside tap/touch, or after picking an item.
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const mobileMenuRef = useRef(null);
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const handleClickOutside = (e) => {
+      if (mobileMenuRef.current && !mobileMenuRef.current.contains(e.target)) {
+        setMobileMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('touchstart', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('touchstart', handleClickOutside);
+    };
+  }, [mobileMenuOpen]);
 
   const navLinks = [
     { path: '/', label: t('home'), icon: Home },
@@ -96,7 +116,7 @@ export default function TopBar() {
                     {[
                       { path: '/account', label: lang === 'en' ? 'Account' : 'खाता', icon: User },
                       { path: '/orders', label: lang === 'en' ? 'Orders' : 'ऑर्डर', icon: Package },
-                      { path: '/cart', label: lang === 'en' ? 'Requirement' : 'ज़रूरत', icon: ShoppingCart, badge: cartCount },
+                      { path: '/cart', label: lang === 'en' ? 'Requirements' : 'ज़रूरतें', icon: ShoppingCart, badge: cartCount },
                       { path: '/help', label: t('help'), icon: HelpCircle },
                     ].map(item => {
                       const ItemIcon = item.icon;
@@ -116,6 +136,49 @@ export default function TopBar() {
                     })}
                   </div>
                 </div>
+              </div>
+              <div className="relative md:hidden" ref={mobileMenuRef}>
+                <Button
+                  variant="outline"
+                  size="icon"
+                  onClick={() => setMobileMenuOpen(o => !o)}
+                  className="h-9 w-9 rounded-full relative"
+                  title={lang === 'en' ? 'Profile' : 'प्रोफ़ाइल'}
+                  aria-label={lang === 'en' ? 'Profile menu' : 'प्रोफ़ाइल मेनू'}
+                  aria-expanded={mobileMenuOpen}
+                >
+                  <User className="h-4 w-4" />
+                  {cartCount > 0 && (
+                    <span className="absolute -top-1.5 -right-1.5 min-w-5 h-5 px-1 bg-primary text-primary-foreground text-[10px] font-bold rounded-full flex items-center justify-center border-2 border-white shadow-sm">
+                      {cartCount}
+                    </span>
+                  )}
+                </Button>
+                {mobileMenuOpen && (
+                  <div className="absolute right-0 top-full mt-2 z-50 w-48 bg-white border border-slate-200 rounded-xl shadow-lg py-1.5">
+                    {[
+                      { path: '/account', label: lang === 'en' ? 'Account' : 'खाता', icon: User },
+                      { path: '/orders', label: lang === 'en' ? 'Orders' : 'ऑर्डर', icon: Package },
+                      { path: '/cart', label: lang === 'en' ? 'Requirements' : 'ज़रूरतें', icon: ShoppingCart, badge: cartCount },
+                      { path: '/help', label: t('help'), icon: HelpCircle },
+                    ].map(item => {
+                      const ItemIcon = item.icon;
+                      return (
+                        <button
+                          key={item.path}
+                          onClick={() => { navigate(item.path); setMobileMenuOpen(false); }}
+                          className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 hover:text-[#0B5ED7] transition-colors text-left"
+                        >
+                          <ItemIcon className="h-4 w-4 shrink-0" />
+                          <span className="flex-1">{item.label}</span>
+                          {item.badge > 0 && (
+                            <span className="text-[10px] font-bold bg-[#EFF6FF] text-[#0B5ED7] rounded-full px-1.5 py-0.5">{item.badge}</span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
               <Button
                 variant="ghost"

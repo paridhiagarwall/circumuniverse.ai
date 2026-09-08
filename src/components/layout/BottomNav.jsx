@@ -29,8 +29,8 @@ export default function BottomNav() {
     {
       to: '/cart',
       icon: <ShoppingCart size={20} strokeWidth={2} />,
-      labelEn: 'Requirement',
-      labelHi: 'जरूरत'
+      labelEn: 'Requirements',
+      labelHi: 'ज़रूरतें'
     },
     {
       to: '/catalogue',
