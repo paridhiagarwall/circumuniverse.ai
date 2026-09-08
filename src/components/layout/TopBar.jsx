@@ -32,6 +32,21 @@ export default function TopBar() {
     };
   }, [mobileMenuOpen]);
 
+  // Cart badge clears once the user actually visits /cart — not tied to
+  // cartCount directly, so it doesn't reappear until *new* items are added
+  // after that visit. Persisted so it survives a refresh/relogin.
+  const [seenCartCount, setSeenCartCount] = useState(() => {
+    const stored = Number(localStorage.getItem('sne_cart_seen_count'));
+    return Number.isFinite(stored) ? stored : 0;
+  });
+  useEffect(() => {
+    if (location.pathname === '/cart') {
+      setSeenCartCount(cartCount);
+      localStorage.setItem('sne_cart_seen_count', String(cartCount));
+    }
+  }, [location.pathname, cartCount]);
+  const unseenCartCount = Math.max(0, cartCount - seenCartCount);
+
   // Orders and Help now live in the profile dropdown (top-right) — kept here
   // only as the destinations still specific to top-level browsing.
   const navLinks = [
@@ -95,6 +110,21 @@ export default function TopBar() {
           {/* Account or Auth */}
           {user ? (
             <div className="flex items-center gap-1 md:gap-2">
+              <Button
+                variant="outline"
+                size="icon"
+                onClick={() => navigate('/cart')}
+                className="h-9 w-9 rounded-full hidden md:flex relative"
+                title={lang === 'en' ? 'Cart' : 'कार्ट'}
+                aria-label={lang === 'en' ? 'Cart' : 'कार्ट'}
+              >
+                <ShoppingCart className="h-4 w-4" />
+                {unseenCartCount > 0 && (
+                  <span className="absolute -top-1.5 -right-1.5 min-w-5 h-5 px-1 bg-primary text-primary-foreground text-[10px] font-bold rounded-full flex items-center justify-center border-2 border-white shadow-sm">
+                    {unseenCartCount}
+                  </span>
+                )}
+              </Button>
               <div className="relative hidden md:block group">
                 <Button
                   variant="outline"
@@ -104,11 +134,6 @@ export default function TopBar() {
                   aria-label={lang === 'en' ? 'Profile menu' : 'प्रोफ़ाइल मेनू'}
                 >
                   <User className="h-4 w-4" />
-                  {cartCount > 0 && (
-                    <span className="absolute -top-1.5 -right-1.5 min-w-5 h-5 px-1 bg-primary text-primary-foreground text-[10px] font-bold rounded-full flex items-center justify-center border-2 border-white shadow-sm">
-                      {cartCount}
-                    </span>
-                  )}
                 </Button>
                 {/* pt-2 bridges the gap between button and panel so hover doesn't drop when the cursor crosses it */}
                 <div className="absolute right-0 top-full pt-2 hidden group-hover:block z-50">
@@ -116,7 +141,7 @@ export default function TopBar() {
                     {[
                       { path: '/account', label: lang === 'en' ? 'Account' : 'खाता', icon: User },
                       { path: '/orders', label: lang === 'en' ? 'Orders' : 'ऑर्डर', icon: Package },
-                      { path: '/add-requirement', label: lang === 'en' ? 'Requirements' : 'ज़रूरतें', icon: ShoppingCart, badge: cartCount },
+                      { path: '/add-requirement', label: lang === 'en' ? 'Requirements' : 'ज़रूरतें', icon: ShoppingCart },
                       { path: '/help', label: t('help'), icon: HelpCircle },
                     ].map(item => {
                       const ItemIcon = item.icon;
@@ -137,6 +162,21 @@ export default function TopBar() {
                   </div>
                 </div>
               </div>
+              <Button
+                variant="outline"
+                size="icon"
+                onClick={() => navigate('/cart')}
+                className="h-9 w-9 rounded-full md:hidden relative"
+                title={lang === 'en' ? 'Cart' : 'कार्ट'}
+                aria-label={lang === 'en' ? 'Cart' : 'कार्ट'}
+              >
+                <ShoppingCart className="h-4 w-4" />
+                {unseenCartCount > 0 && (
+                  <span className="absolute -top-1.5 -right-1.5 min-w-5 h-5 px-1 bg-primary text-primary-foreground text-[10px] font-bold rounded-full flex items-center justify-center border-2 border-white shadow-sm">
+                    {unseenCartCount}
+                  </span>
+                )}
+              </Button>
               <div className="relative md:hidden" ref={mobileMenuRef}>
                 <Button
                   variant="outline"
@@ -148,18 +188,13 @@ export default function TopBar() {
                   aria-expanded={mobileMenuOpen}
                 >
                   <User className="h-4 w-4" />
-                  {cartCount > 0 && (
-                    <span className="absolute -top-1.5 -right-1.5 min-w-5 h-5 px-1 bg-primary text-primary-foreground text-[10px] font-bold rounded-full flex items-center justify-center border-2 border-white shadow-sm">
-                      {cartCount}
-                    </span>
-                  )}
                 </Button>
                 {mobileMenuOpen && (
                   <div className="absolute right-0 top-full mt-2 z-50 w-48 bg-white border border-slate-200 rounded-xl shadow-lg py-1.5">
                     {[
                       { path: '/account', label: lang === 'en' ? 'Account' : 'खाता', icon: User },
                       { path: '/orders', label: lang === 'en' ? 'Orders' : 'ऑर्डर', icon: Package },
-                      { path: '/add-requirement', label: lang === 'en' ? 'Requirements' : 'ज़रूरतें', icon: ShoppingCart, badge: cartCount },
+                      { path: '/add-requirement', label: lang === 'en' ? 'Requirements' : 'ज़रूरतें', icon: ShoppingCart },
                       { path: '/help', label: t('help'), icon: HelpCircle },
                     ].map(item => {
                       const ItemIcon = item.icon;
