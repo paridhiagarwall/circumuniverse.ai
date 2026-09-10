@@ -20,6 +20,7 @@ CREATE TABLE "User" (
   "companyName" TEXT,
   "gstNumber" TEXT,
   "address" JSONB,
+  "notificationPrefs" JSONB,
   "isVerified" BOOLEAN NOT NULL DEFAULT false,
   -- Bumped on password change/reset to invalidate any JWTs issued before that point.
   "tokenVersion" INTEGER NOT NULL DEFAULT 0,

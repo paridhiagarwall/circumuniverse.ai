@@ -15,6 +15,7 @@ const User = sequelize.define('User', {
   companyName: { type: DataTypes.TEXT },
   gstNumber: { type: DataTypes.TEXT },
   address: { type: DataTypes.JSONB },
+  notificationPrefs: { type: DataTypes.JSONB },
   isVerified: { type: DataTypes.BOOLEAN, defaultValue: false },
   tokenVersion: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },
   createdAt: { type: DataTypes.DATE, defaultValue: DataTypes.NOW },
