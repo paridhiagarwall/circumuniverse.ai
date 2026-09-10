@@ -62,6 +62,7 @@ CREATE TABLE "Product" (
   "detailsHi" TEXT,
   "mrp" DOUBLE PRECISION,
   "sku" TEXT,
+  "minOrder" INTEGER DEFAULT 1,
   "ordersCount" INTEGER NOT NULL DEFAULT 0,
   "createdAt" TIMESTAMP NOT NULL DEFAULT NOW(),
   "updatedAt" TIMESTAMP NOT NULL DEFAULT NOW()
