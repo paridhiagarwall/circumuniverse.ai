@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLang } from '../contexts/LangContext';
 import { apiFetch } from '../lib/api';
-import { Star, Search } from 'lucide-react';
+import { Star, Search, ChevronRight } from 'lucide-react';
 import ProductCard from '../components/ui/ProductCard';
 
 // How many ranked products to show here. Same ranking metric and endpoint as
@@ -75,17 +75,37 @@ export default function PopularProducts() {
             {lang === 'en' ? 'No popular products yet.' : 'अभी कोई लोकप्रिय उत्पाद नहीं।'}
           </p>
         ) : (
-          <div className="bg-gradient-to-br from-[#FFFBEB] to-white border border-amber-200 rounded-2xl p-4 md:p-6">
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
+          <div className="bg-gradient-to-br from-[#FFFBEB] to-white border border-amber-200 rounded-2xl p-2 md:p-3">
+            <div className="flex flex-col divide-y divide-amber-100">
               {popularProducts.map(p => (
-                <div key={p.id} className="flex flex-col gap-2">
-                  <ProductCard product={p} onClick={() => navigate(`/product/${p.id}`)} />
-                  <p className="text-xs text-slate-500 font-medium text-center">
-                    {lang === 'en'
-                      ? `${p.uniqueUserCount} customer${p.uniqueUserCount === 1 ? '' : 's'}`
-                      : `${p.uniqueUserCount} ग्राहक`}
-                  </p>
-                </div>
+                <button
+                  key={p.id}
+                  onClick={() => navigate(`/product/${p.id}`)}
+                  className="w-full flex items-center gap-3 md:gap-4 p-3 text-left hover:bg-white/60 rounded-xl transition-colors"
+                >
+                  <img
+                    src={p.image}
+                    alt=""
+                    className="w-14 h-14 md:w-16 md:h-16 rounded-lg object-cover border border-amber-100 bg-white mix-blend-multiply shrink-0"
+                  />
+                  <div className="flex-1 min-w-0">
+                    <p className="m-0 font-bold text-slate-900 text-sm md:text-base line-clamp-1">
+                      {lang === 'en' ? p.nameEn : p.nameHi}
+                    </p>
+                    <p className="m-0 text-sm text-slate-600">
+                      ₹{p.price.toLocaleString('en-IN')} <span className="text-slate-400">/ {lang === 'en' ? p.unitEn : p.unitHi}</span>
+                    </p>
+                    <p className="m-0 text-xs text-slate-500 font-medium mt-0.5">
+                      {lang === 'en'
+                        ? `Ordered by ${p.uniqueUserCount} customer${p.uniqueUserCount === 1 ? '' : 's'}`
+                        : `${p.uniqueUserCount} ग्राहकों द्वारा ऑर्डर किया गया`}
+                    </p>
+                  </div>
+                  <span className="hidden sm:flex items-center gap-1 shrink-0 font-semibold text-sm text-[#0B5ED7]">
+                    {lang === 'en' ? 'View Product' : 'उत्पाद देखें'} <ChevronRight className="h-4 w-4" />
+                  </span>
+                  <ChevronRight className="h-5 w-5 text-slate-400 shrink-0 sm:hidden" />
+                </button>
               ))}
             </div>
           </div>
