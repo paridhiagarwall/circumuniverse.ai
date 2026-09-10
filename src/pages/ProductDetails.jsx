@@ -139,7 +139,7 @@ export default function ProductDetails() {
             </span>
           </div>
           <Button variant="link" onClick={() => navigate('/cart')} className="text-[#15803D] font-bold text-sm p-0 h-auto flex items-center gap-1">
-            {lang === 'en' ? 'View List' : 'लिस्ट देखें'} <ArrowRight className="h-4 w-4" />
+            {lang === 'en' ? 'View Cart' : 'कार्ट देखें'} <ArrowRight className="h-4 w-4" />
           </Button>
         </div>
       )}
