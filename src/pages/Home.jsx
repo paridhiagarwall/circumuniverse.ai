@@ -8,7 +8,6 @@ import {
   Zap, Clock3, ClipboardList, MessageSquareText, FileCheck2, Truck,
   Star, BookOpen, ShieldCheck
 } from 'lucide-react';
-import ProductCard from '../components/ui/ProductCard';
 import { Button } from '../components/ui/Button';
 
 const HOME_POPULAR_LIMIT = 4;
@@ -138,7 +137,7 @@ export default function Home() {
               </div>
               {/* Search Results Dropdown */}
               {searchResults.length > 0 && (
-                <div className="absolute top-full mt-2 left-0 right-0 bg-white rounded-lg shadow-xl z-50 border border-slate-100 overflow-hidden text-left">
+                <div className="absolute top-full mt-2 left-0 right-0 bg-white rounded-lg shadow-xl z-50 border border-slate-100 max-h-80 overflow-y-auto text-left">
                   {searchResults.slice(0, 5).map(p => (
                     <button key={p.id} onClick={() => { setSearchQuery(''); setSearchResults([]); navigate(`/product/${p.id}`); }}
                       className="w-full flex items-center gap-3 p-3 border-b border-slate-100 hover:bg-slate-50 transition-colors last:border-0"
@@ -305,9 +304,12 @@ export default function Home() {
           is the sole source of truth: up to HOME_POPULAR_LIMIT products,
           ranked by COUNT DISTINCT userId system-wide, most-popular first.
           Nothing here changes that ranking or falls back to a client-side
-          list. Layout: 1-2 items stack as a vertical list (a grid with a
-          single item used to leave a large empty gap beside it — this
-          avoids that instead of just hiding it); 3-4 items form a grid. */}
+          list. Layout: a single clickable list, one row per product — no
+          Add to Cart/quantity-stepper interaction here (that's what the
+          catalogue and product page are for); each row is a "View Product"
+          link into ProductDetails. A prior grid/card layout here broke at
+          1-2 items (fixed-width ProductCard beside a variable-height
+          "Ordered by" caption, misaligned whenever the card grew a stepper). */}
       {popularProducts.length > 0 && (
         <div className="mb-8">
           <div className="flex justify-between items-center mb-4">
@@ -325,36 +327,39 @@ export default function Home() {
               {lang === 'en' ? 'View all' : 'सभी देखें'} <ArrowRight className="h-4 w-4 ml-1" />
             </Button>
           </div>
-          <div className="w-full bg-gradient-to-br from-[#FFFBEB] to-white border border-amber-200 rounded-2xl p-4 md:p-6">
-            {popularProducts.length <= 2 ? (
-              <div className="flex flex-col gap-4">
-                {popularProducts.map(p => (
-                  <div key={p.id} className="flex flex-col sm:flex-row sm:items-end gap-3">
-                    <div className="w-full max-w-[220px] sm:max-w-[240px]">
-                      <ProductCard product={p} onClick={() => navigate(`/product/${p.id}`)} />
-                    </div>
-                    <p className="text-xs text-slate-500 font-medium">
+          <div className="w-full bg-gradient-to-br from-[#FFFBEB] to-white border border-amber-200 rounded-2xl p-2 md:p-3">
+            <div className="flex flex-col divide-y divide-amber-100">
+              {popularProducts.map(p => (
+                <button
+                  key={p.id}
+                  onClick={() => navigate(`/product/${p.id}`)}
+                  className="w-full flex items-center gap-3 md:gap-4 p-3 text-left hover:bg-white/60 rounded-xl transition-colors"
+                >
+                  <img
+                    src={p.image}
+                    alt=""
+                    className="w-14 h-14 md:w-16 md:h-16 rounded-lg object-cover border border-amber-100 bg-white mix-blend-multiply shrink-0"
+                  />
+                  <div className="flex-1 min-w-0">
+                    <p className="m-0 font-bold text-slate-900 text-sm md:text-base line-clamp-1">
+                      {lang === 'en' ? p.nameEn : p.nameHi}
+                    </p>
+                    <p className="m-0 text-sm text-slate-600">
+                      ₹{p.price.toLocaleString('en-IN')} <span className="text-slate-400">/ {lang === 'en' ? p.unitEn : p.unitHi}</span>
+                    </p>
+                    <p className="m-0 text-xs text-slate-500 font-medium mt-0.5">
                       {lang === 'en'
                         ? `Ordered by ${p.uniqueUserCount} customer${p.uniqueUserCount === 1 ? '' : 's'}`
                         : `${p.uniqueUserCount} ग्राहकों द्वारा ऑर्डर किया गया`}
                     </p>
                   </div>
-                ))}
-              </div>
-            ) : (
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
-                {popularProducts.map(p => (
-                  <div key={p.id} className="flex flex-col gap-2">
-                    <ProductCard product={p} onClick={() => navigate(`/product/${p.id}`)} />
-                    <p className="text-xs text-slate-500 font-medium text-center">
-                      {lang === 'en'
-                        ? `${p.uniqueUserCount} customer${p.uniqueUserCount === 1 ? '' : 's'}`
-                        : `${p.uniqueUserCount} ग्राहक`}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            )}
+                  <span className="hidden sm:flex items-center gap-1 shrink-0 font-semibold text-sm text-[#0B5ED7]">
+                    {lang === 'en' ? 'View Product' : 'उत्पाद देखें'} <ChevronRight className="h-4 w-4" />
+                  </span>
+                  <ChevronRight className="h-5 w-5 text-slate-400 shrink-0 sm:hidden" />
+                </button>
+              ))}
+            </div>
           </div>
         </div>
       )}
