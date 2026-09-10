@@ -5,6 +5,7 @@ import { isStrongPassword, PASSWORD_POLICY_MESSAGE } from '../lib/passwordRules'
 import { normalizeNationalNumber, isValidMobileNumber, mobilePlaceholder, mobileErrorMessage } from '../lib/phoneValidation';
 import { Country } from 'country-state-city';
 import { Eye, EyeOff } from 'lucide-react';
+import Card from '../components/ui/Card';
 
 // Same list Checkout.jsx already uses for the shipping mobile field.
 const allCountries = Country.getAllCountries();
@@ -198,7 +199,7 @@ export default function Auth() {
             <span className="text-gray-900 font-extrabold text-lg tracking-tight">Platform</span>
           </div>
 
-        <div className="bg-white p-8 rounded-xl shadow-sm border border-gray-100">
+        <Card className="p-8 border-gray-100">
 
           <div className="text-center mb-6">
             <h2 className="text-2xl font-bold text-gray-900">
@@ -444,7 +445,7 @@ export default function Auth() {
             </p>
           ) : null}
         </div>
-        </div>
+        </Card>
         </div>
       </div>
     </div>

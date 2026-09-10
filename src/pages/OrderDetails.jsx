@@ -4,6 +4,7 @@ import { apiFetch } from '../lib/api';
 import { formatIST, formatDateDMY } from '../lib/dateFormat';
 import { useAuth } from '../contexts/AuthContext';
 import { Button } from '../components/ui/Button';
+import Card from '../components/ui/Card';
 import { Receipt, PhoneCall, Calendar, CheckCircle2, Circle, Send, ThumbsUp, ThumbsDown, Zap, Landmark, Clock3, AlertCircle, Paperclip } from 'lucide-react';
 import { useState, useEffect } from 'react';
 
@@ -252,7 +253,7 @@ export default function OrderDetails() {
       </div>
 
       {/* Tracking Timeline */}
-      <div className="bg-white border border-slate-200 rounded-xl p-5 md:p-6 mb-4 shadow-sm">
+      <Card className="p-5 md:p-6 mb-4">
         <h3 className="text-lg font-bold text-slate-900 mb-5 pb-3 border-b border-slate-100">{lang === 'en' ? 'Order Tracking' : 'ऑर्डर ट्रैकिंग'}</h3>
         <div className="flex flex-col">
           {order.timeline?.map((step, idx) => (
@@ -274,10 +275,10 @@ export default function OrderDetails() {
             </div>
           ))}
         </div>
-      </div>
+      </Card>
 
       {/* Delivery Info */}
-      <div className="bg-white border border-slate-200 rounded-xl p-5 mb-4 shadow-sm">
+      <Card className="p-5 mb-4">
         <h3 className="text-lg font-bold text-slate-900 mb-4 pb-3 border-b border-slate-100">{lang === 'en' ? 'Delivery Details' : 'डिलीवरी विवरण'}</h3>
         <div className="flex flex-col gap-4">
           <div className="flex gap-3 items-start">
@@ -305,10 +306,10 @@ export default function OrderDetails() {
             </div>
           )}
         </div>
-      </div>
+      </Card>
 
       {/* Items */}
-      <div className="bg-white border border-slate-200 rounded-xl p-5 mb-4 shadow-sm">
+      <Card className="p-5 mb-4">
         <h3 className="text-lg font-bold text-slate-900 mb-4 pb-3 border-b border-slate-100">{t('productDetails')}</h3>
         <div className="flex flex-col gap-3">
           {order.items.map((item, idx) => (
@@ -338,10 +339,10 @@ export default function OrderDetails() {
             </div>
           ))}
         </div>
-      </div>
+      </Card>
 
       {/* Payment Summary */}
-      <div className="bg-white border border-slate-200 rounded-xl p-5 mb-6 shadow-sm">
+      <Card className="p-5 mb-6">
         <h3 className="text-lg font-bold text-slate-900 mb-4 pb-3 border-b border-slate-100">{lang === 'en' ? 'Payment Summary' : 'भुगतान सारांश'}</h3>
         {order.paymentStatus === 'Pending Quotation' ? (
           <div className="flex items-start gap-2 bg-amber-50 border border-amber-200 rounded-lg p-3">
@@ -381,13 +382,13 @@ export default function OrderDetails() {
             )}
           </div>
         )}
-      </div>
+      </Card>
 
       {/* Complete Payment — only once the backend confirms every quotation is resolved
           and the order hasn't already been paid. The button is a convenience only;
           /pay independently re-validates all of this server-side regardless. */}
       {isOwner && order.paymentEligible && (
-        <div className="bg-white border border-[#BFDBFE] rounded-xl p-5 mb-6 shadow-sm">
+        <Card variant="elevated" className="border-[#BFDBFE] p-5 mb-6">
           <h3 className="text-lg font-bold text-slate-900 mb-4 pb-3 border-b border-slate-100">{lang === 'en' ? 'Complete Payment' : 'भुगतान पूरा करें'}</h3>
           <div className="flex gap-3 mb-4">
             <button type="button" onClick={() => setPayMethod('pay_now')}
@@ -407,7 +408,7 @@ export default function OrderDetails() {
           <Button onClick={handlePay} disabled={paying} className="w-full h-12 bg-[#16A34A] hover:bg-[#15803D] text-white font-bold rounded-xl">
             {paying ? (lang === 'en' ? 'Processing…' : 'प्रोसेस हो रहा है…') : (lang === 'en' ? `Pay ₹${(payMethod === 'pay_now' ? order.total : Math.round(order.total * 0.2)).toLocaleString('en-IN')} Now` : `अभी ₹${(payMethod === 'pay_now' ? order.total : Math.round(order.total * 0.2)).toLocaleString('en-IN')} भुगतान करें`)}
           </Button>
-        </div>
+        </Card>
       )}
 
       <div className="flex flex-col md:flex-row gap-3">

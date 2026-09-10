@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useLang } from '../contexts/LangContext';
 import { apiFetch, uploadRequirementFile } from '../lib/api';
 import { Button } from '../components/ui/Button';
+import Card from '../components/ui/Card';
 import { CheckCircle2, Image as ImageIcon, FileText, X, AlertCircle, Loader2 } from 'lucide-react';
 
 const ALLOWED_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.heic', '.heif', '.mpo', '.pdf'];
@@ -167,7 +168,7 @@ export default function AddRequirement() {
               </p>
             </div>
           ) : (
-            <div className="bg-white border border-slate-200 rounded-2xl p-4 flex items-center gap-4">
+            <Card variant="subtle" className="rounded-2xl p-4 flex items-center gap-4">
               {filePreview ? (
                 <img src={filePreview} alt="" className="w-16 h-16 rounded-xl object-cover border border-slate-100 shrink-0" />
               ) : (
@@ -187,7 +188,7 @@ export default function AddRequirement() {
               >
                 <X className="w-5 h-5" />
               </button>
-            </div>
+            </Card>
           )}
 
           {fileError && (
@@ -198,7 +199,7 @@ export default function AddRequirement() {
         </div>
 
         {/* Input Details */}
-        <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm space-y-5">
+        <Card className="p-5 space-y-5">
           <div className="flex items-center gap-2 border-b border-slate-100 pb-3 mb-2">
             <FileText className="w-5 h-5 text-slate-400" />
             <h3 className="font-bold text-slate-800 text-lg">
@@ -233,7 +234,7 @@ export default function AddRequirement() {
               className="w-full px-4 py-3 bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0B5ED7]/20 focus:border-[#0B5ED7] transition-all text-slate-900"
             />
           </div>
-        </div>
+        </Card>
 
         {submitError && (
           <p className="flex items-center gap-1.5 text-sm text-red-600 font-medium px-1">

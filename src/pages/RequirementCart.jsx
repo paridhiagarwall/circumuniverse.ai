@@ -4,6 +4,7 @@ import { useLang } from '../contexts/LangContext';
 import { useCart } from '../contexts/CartContext';
 import { Button } from '../components/ui/Button';
 import EmptyState from '../components/ui/EmptyState';
+import Card from '../components/ui/Card';
 import { Minus, Plus, Trash2, ArrowRight, ShoppingCart, PlusCircle, Zap, Clock, Package, Paperclip, MessageSquareText } from 'lucide-react';
 
 function CartTabContent({ items, cartType, lang, t, updateQty, removeFromCart, navigate, getEstimatedTotal }) {
@@ -57,7 +58,7 @@ function CartTabContent({ items, cartType, lang, t, updateQty, removeFromCart, n
           const name = item.type === 'custom' ? (item.name || item.nameEn) : (lang === 'en' ? item.nameEn : item.nameHi);
           const itemTotal = (item.price || 0) * item.qty;
           return (
-            <div key={`${item.id}-${idx}`} className="bg-white border border-slate-200 p-3 md:p-4 rounded-xl flex gap-3 md:gap-4 items-start shadow-sm hover:border-[#0B5ED7] transition-colors">
+            <Card variant="subtle" key={`${item.id}-${idx}`} className="p-3 md:p-4 flex gap-3 md:gap-4 items-start hover:border-[#0B5ED7] transition-colors">
               {item.image ? (
                 <img src={item.image} alt={name} className="w-16 h-16 md:w-20 md:h-20 rounded-lg object-cover bg-slate-50 border border-slate-100 flex-shrink-0 mix-blend-multiply" />
               ) : (
@@ -116,7 +117,7 @@ function CartTabContent({ items, cartType, lang, t, updateQty, removeFromCart, n
                   )}
                 </div>
               </div>
-            </div>
+            </Card>
           );
         })}
       </div>
@@ -129,7 +130,7 @@ function CartTabContent({ items, cartType, lang, t, updateQty, removeFromCart, n
       {/* Order Summary — or, for an all-custom tab, a plain-language note that this
           is a request our team reviews, not a priced order. */}
       {isOnlyCustom ? (
-        <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
+        <Card className="p-5">
           <div className="flex items-start gap-3 mb-5">
             <div className="w-10 h-10 rounded-full bg-[#EFF6FF] flex items-center justify-center text-[#0B5ED7] shrink-0">
               <MessageSquareText className="w-5 h-5" />
@@ -148,9 +149,9 @@ function CartTabContent({ items, cartType, lang, t, updateQty, removeFromCart, n
           <Button className="w-full h-14 text-base font-bold bg-[#0B5ED7] hover:bg-[#083B8A] text-white rounded-xl shadow-md" onClick={() => navigate('/checkout')}>
             {lang === 'en' ? 'Submit Your Suggestion' : 'अपना सुझाव भेजें'} <ArrowRight className="w-5 h-5 ml-2" />
           </Button>
-        </div>
+        </Card>
       ) : (
-        <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
+        <Card className="p-5">
           <h3 className="font-bold text-lg text-slate-900 mb-4 pb-3 border-b border-slate-100">
             {lang === 'en' ? 'Order Summary' : 'ऑर्डर सारांश'}
           </h3>
@@ -179,7 +180,7 @@ function CartTabContent({ items, cartType, lang, t, updateQty, removeFromCart, n
           <Button className="w-full h-14 text-base font-bold bg-[#0B5ED7] hover:bg-[#083B8A] text-white rounded-xl shadow-md" onClick={() => navigate('/checkout')}>
             {lang === 'en' ? 'Continue to Checkout' : 'चेकआउट करें'} <ArrowRight className="w-5 h-5 ml-2" />
           </Button>
-        </div>
+        </Card>
       )}
     </>
   );

@@ -5,6 +5,7 @@ import { useCart } from '../contexts/CartContext';
 import { useAuth } from '../contexts/AuthContext';
 import { apiFetch } from '../lib/api';
 import { Button } from '../components/ui/Button';
+import Card from '../components/ui/Card';
 import { Country, State, City } from 'country-state-city';
 import { normalizeNationalNumber, isValidMobileNumber, mobilePlaceholder, mobileErrorMessage } from '../lib/phoneValidation';
 import { GST_RATE } from '../data/demo';
@@ -496,7 +497,7 @@ export default function Checkout() {
         </div>
 
         {/* Delivery Details Card */}
-        <div className="bg-white border border-slate-200 rounded-xl p-5 mb-6 shadow-sm">
+        <Card className="p-5 mb-6">
           <div className="flex justify-between items-center mb-4 pb-3 border-b border-slate-100">
             <h3 className="m-0 font-bold text-slate-900 text-lg">{t('deliveryDetails')}</h3>
             <Button variant="link" onClick={() => goToStep(1)} className="text-sm font-bold text-[#0B5ED7] p-0 h-auto">✎ {lang === 'en' ? 'Edit' : 'बदलें'}</Button>
@@ -516,10 +517,10 @@ export default function Checkout() {
               <span className="font-semibold text-slate-900 text-right">{v}</span>
             </div>
           ))}
-        </div>
+        </Card>
 
         {/* Items Card */}
-        <div className="bg-white border border-slate-200 rounded-xl p-5 mb-6 shadow-sm">
+        <Card className="p-5 mb-6">
           <h3 className="mb-4 font-bold text-slate-900 text-lg pb-3 border-b border-slate-100">{lang === 'en' ? 'Items' : 'आइटम'}</h3>
           {activeCart.map((item, idx) => {
             const name = item.type === 'custom' ? item.name : (lang === 'en' ? item.nameEn : item.nameHi);
@@ -543,10 +544,10 @@ export default function Checkout() {
               <span>{lang === 'en' ? 'Grand Total' : 'कुल योग'}</span><span>₹{total.toLocaleString('en-IN')}</span>
             </div>
           </div>
-        </div>
+        </Card>
 
         {/* Payment Card Summary */}
-        <div className="bg-white border border-slate-200 rounded-xl p-5 mb-8 shadow-sm">
+        <Card className="p-5 mb-8">
           <div className="flex items-center gap-3 mb-4 pb-3 border-b border-slate-100">
             {!isPendingQuotationOnly && selectedPayment && (() => { const PIcon = selectedPayment.icon; return <div className="bg-[#EFF6FF] p-2 rounded-lg"><PIcon className="h-5 w-5 text-[#0B5ED7]" /></div>; })()}
             <h3 className="m-0 text-slate-900 font-bold text-lg">{lang === 'en' ? 'Payment' : 'भुगतान'}</h3>
@@ -587,7 +588,7 @@ export default function Checkout() {
               )}
             </>
           )}
-        </div>
+        </Card>
 
         {/* errorMsg was being set on a failed order but never rendered anywhere —
             silently swallowing checkout failures. */}
@@ -641,7 +642,7 @@ export default function Checkout() {
 
         {/* ── GST ─────────────────────────────────────────────── */}
         <SectionTitle>🧾 GST {lang === 'en' ? 'Details (Optional)' : 'विवरण (वैकल्पिक)'}</SectionTitle>
-        <div className="flex items-center justify-between bg-white border border-slate-200 p-4 rounded-xl mb-4 shadow-sm">
+        <Card className="flex items-center justify-between p-4 mb-4">
           <div>
             <span className="font-bold block text-sm text-slate-900">{lang === 'en' ? 'I have a GST Number' : 'मेरे पास GST नंबर है'}</span>
             <span className="text-xs text-slate-500 font-medium">{lang === 'en' ? '18% GST will be added to subtotal' : 'उप-कुल पर 18% GST जुड़ेगा'}</span>
@@ -649,7 +650,7 @@ export default function Checkout() {
           <div onClick={() => setFormData(p => ({ ...p, applyGst: !p.applyGst }))} className={`w-14 h-8 rounded-full relative cursor-pointer transition-colors shrink-0 ${formData.applyGst ? 'bg-[#16A34A]' : 'bg-slate-200'}`}>
             <div className={`absolute top-1 w-6 h-6 rounded-full bg-white shadow transition-all ${formData.applyGst ? 'left-7' : 'left-1'}`} />
           </div>
-        </div>
+        </Card>
         {formData.applyGst && (
           <div className="animate-in slide-in-from-top-2">
             <Field
