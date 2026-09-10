@@ -341,6 +341,15 @@ export default function AccountSettings() {
         city: user.address?.city || '',
         pincode: user.address?.pincode || ''
       }));
+      // Was frontend-only local state with no backend persistence at all —
+      // every toggle silently reset to these defaults on next login/reload.
+      // Fall back to the same defaults for a user who never saved a
+      // preference yet (existing accounts, notificationPrefs still null).
+      setNotifications(n => ({
+        orderUpdates: user.notificationPrefs?.orderUpdates ?? true,
+        paymentAlerts: user.notificationPrefs?.paymentAlerts ?? true,
+        smsAlerts: user.notificationPrefs?.smsAlerts ?? true
+      }));
     }
   }, [user]);
 
@@ -479,7 +488,27 @@ export default function AccountSettings() {
       alert('Failed to save profile');
     }
   };
-  
+
+  // Auto-saves on toggle, no separate "Save" button — same immediate-persist
+  // UX as any other settings toggle. Updates local state right away
+  // (optimistic) and reverts it if the save fails, so the switch never shows
+  // "on" when it silently didn't persist.
+  const handleToggleNotification = async (key, value) => {
+    const next = { ...notifications, [key]: value };
+    setNotifications(next);
+    try {
+      const res = await apiFetch('/auth/profile', {
+        method: 'PUT',
+        body: JSON.stringify({ notificationPrefs: next })
+      });
+      if (updateUser) updateUser(res);
+    } catch (err) {
+      console.error(err);
+      setNotifications(notifications);
+      alert(lang === 'en' ? 'Failed to save notification setting.' : 'सूचना सेटिंग सहेजने में विफल।');
+    }
+  };
+
   const handleChangePw = async (e) => {
     e.preventDefault();
     if (passwords.newPw !== passwords.confirm) {
@@ -723,7 +752,7 @@ export default function AccountSettings() {
               <Bell size={18} color="var(--text-muted)" />
               <span style={{ fontWeight: '500', fontSize: '0.95rem' }}>{lang === 'en' ? item.labelEn : item.labelHi}</span>
             </div>
-            <Toggle checked={notifications[item.key]} onChange={v => setNotifications(n => ({...n, [item.key]: v}))} />
+            <Toggle checked={notifications[item.key]} onChange={v => handleToggleNotification(item.key, v)} />
           </div>
         ))}
       </Section>

@@ -225,8 +225,8 @@ export const resetPassword = async (req, res) => {
 export const getMe = async (req, res) => {
   // Whitelist explicitly rather than dumping req.user — it may carry internal fields
   // (e.g. tokenVersion) that authMiddleware needs but clients shouldn't see.
-  const { id, name, phone, phoneCountry, email, role, companyName, gstNumber, address, isVerified } = req.user;
-  res.status(200).json({ id, name, phone, phoneCountry, email, role, companyName, gstNumber, address, isVerified });
+  const { id, name, phone, phoneCountry, email, role, companyName, gstNumber, address, notificationPrefs, isVerified } = req.user;
+  res.status(200).json({ id, name, phone, phoneCountry, email, role, companyName, gstNumber, address, notificationPrefs, isVerified });
 };
 
 // @desc    Update user profile
@@ -234,7 +234,7 @@ export const getMe = async (req, res) => {
 // @access  Private
 export const updateProfile = async (req, res) => {
   try {
-    const { name, companyName, gstNumber, email, address } = req.body;
+    const { name, companyName, gstNumber, email, address, notificationPrefs } = req.body;
 
     const user = await User.findByPk(req.user.id);
 
@@ -243,6 +243,7 @@ export const updateProfile = async (req, res) => {
       if (companyName !== undefined) user.companyName = companyName;
       if (gstNumber !== undefined) user.gstNumber = gstNumber;
       if (address !== undefined) user.address = address;
+      if (notificationPrefs !== undefined) user.notificationPrefs = notificationPrefs;
       if (email !== undefined) {
         const cleanEmail = email.trim().toLowerCase();
         if (!cleanEmail) {
@@ -267,6 +268,7 @@ export const updateProfile = async (req, res) => {
         companyName: user.companyName,
         gstNumber: user.gstNumber,
         address: user.address,
+        notificationPrefs: user.notificationPrefs,
         role: user.role,
         isVerified: user.isVerified
       });
