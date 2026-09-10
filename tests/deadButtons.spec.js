@@ -52,6 +52,9 @@ test.describe('Dead-button audit fixes', () => {
     await page.goto(`/product/${productId}`);
     await expect(page.getByRole('button', { name: /request a sample/i })).toHaveCount(0);
     await page.getByRole('button', { name: /add to cart/i }).click();
-    await expect(page.getByText(/added to cart/i)).toBeVisible();
+    // The transient "Added to Cart" button label is gone — feedback is now
+    // the persistent in-cart banner ("N unit added to your cart") plus the
+    // qty stepper that replaces the Add to Cart button itself.
+    await expect(page.getByText(/added to your cart/i)).toBeVisible();
   });
 });
