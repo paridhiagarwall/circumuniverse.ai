@@ -233,7 +233,7 @@ export default function RequirementCart() {
   return (
     <div className="animate-in fade-in max-w-3xl mx-auto pb-16">
       <h1 className="text-2xl md:text-3xl font-bold text-slate-900 mb-6">
-        {lang === 'en' ? 'Your Requirements' : 'आपकी ज़रूरतें'}
+        {lang === 'en' ? 'Cart' : 'कार्ट'}
       </h1>
 
       {/* Tab Switcher */}

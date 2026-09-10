@@ -6,7 +6,7 @@ const dictionary = {
   en: {
     home: 'Home',
     catalogue: 'Catalogue',
-    cart: 'Requirements',
+    cart: 'Cart',
     orders: 'My Orders',
     help: 'Help',
     search: 'Search products...',
@@ -51,7 +51,7 @@ const dictionary = {
   hi: {
     home: 'होम',
     catalogue: 'कैटलॉग',
-    cart: 'ज़रूरतें',
+    cart: 'कार्ट',
     orders: 'मेरे ऑर्डर',
     help: 'मदद',
     search: 'उत्पाद खोजें...',
