@@ -9,6 +9,7 @@ import {
   Star, BookOpen, ShieldCheck
 } from 'lucide-react';
 import { Button } from '../components/ui/Button';
+import SectionHeader from '../components/ui/SectionHeader';
 
 const HOME_POPULAR_LIMIT = 4;
 
@@ -262,12 +263,7 @@ export default function Home() {
 
       {/* ── Browse Categories ────────────────────────────────── */}
       <div className="mb-8">
-        <div className="flex justify-between items-center mb-4">
-          <h2 className="text-lg md:text-xl font-bold text-slate-900">{t('categories')}</h2>
-          <Button variant="link" onClick={() => navigate('/catalogue')} className="font-semibold text-[#0B5ED7] p-0 h-auto">
-            {lang === 'en' ? 'View all' : 'सभी देखें'} <ArrowRight className="h-4 w-4 ml-1" />
-          </Button>
-        </div>
+        <SectionHeader title={t('categories')} action={lang === 'en' ? 'View all' : 'सभी देखें'} onAction={() => navigate('/catalogue')} />
 
         {/* Single-column list, not a 2-col grid — a CSS grid forces every
             cell in a row to share the same height, so expanding one
@@ -336,21 +332,12 @@ export default function Home() {
           "Ordered by" caption, misaligned whenever the card grew a stepper). */}
       {popularProducts.length > 0 && (
         <div className="mb-8">
-          <div className="flex justify-between items-center mb-4">
-            <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-full bg-amber-100 flex items-center justify-center text-amber-600">
-                <Star size={16} strokeWidth={2.5} fill="currentColor" />
-              </div>
-              <h2 className="text-lg md:text-xl font-bold text-slate-900">{t('popularProducts')}</h2>
-            </div>
-            <Button
-              variant="link"
-              onClick={() => navigate(morePopularAvailable ? '/popular-products' : '/catalogue')}
-              className="font-semibold text-[#0B5ED7] p-0 h-auto"
-            >
-              {lang === 'en' ? 'View all' : 'सभी देखें'} <ArrowRight className="h-4 w-4 ml-1" />
-            </Button>
-          </div>
+          <SectionHeader
+            title={t('popularProducts')}
+            icon={Star} iconFill
+            action={lang === 'en' ? 'View all' : 'सभी देखें'}
+            onAction={() => navigate(morePopularAvailable ? '/popular-products' : '/catalogue')}
+          />
           <div className="w-full bg-gradient-to-br from-[#FFFBEB] to-white border border-amber-200 rounded-2xl p-2 md:p-3">
             <div className="flex flex-col divide-y divide-amber-100">
               {popularProducts.map(p => (
