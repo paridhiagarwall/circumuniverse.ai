@@ -43,6 +43,11 @@ Timeline.belongsTo(Order, { foreignKey: 'orderId', as: 'order' });
 User.hasMany(CartItem, { foreignKey: 'userId', as: 'cartItems' });
 CartItem.belongsTo(User, { foreignKey: 'userId', as: 'user' });
 
+// CartItem -> Product (catalog display fields like image/unit come from here at
+// read time instead of being duplicated onto CartItem)
+Product.hasMany(CartItem, { foreignKey: 'productId', as: 'cartItems' });
+CartItem.belongsTo(Product, { foreignKey: 'productId', as: 'product' });
+
 // OrderItem -> Quotations (version history for custom-item pricing)
 OrderItem.hasMany(Quotation, { foreignKey: 'orderItemId', as: 'quotations', onDelete: 'CASCADE' });
 Quotation.belongsTo(OrderItem, { foreignKey: 'orderItemId', as: 'orderItem' });

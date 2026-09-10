@@ -10,9 +10,19 @@ export const getCart = async (req, res) => {
   try {
     const cartItems = await CartItem.findAll({
       where: { userId: req.user.id },
+      include: [{ model: Product, as: 'product', attributes: ['image', 'unitEn', 'unitHi'] }],
       order: [['createdAt', 'DESC']]
     });
-    res.json(cartItems);
+
+    // Catalog display fields (image, unit) live on Product, not CartItem — merge
+    // them in at read time so they're never stale and never need duplicating.
+    const withProductFields = cartItems.map(item => {
+      const json = item.toJSON();
+      const { product, ...rest } = json;
+      return { ...rest, image: product?.image, unitEn: product?.unitEn, unitHi: product?.unitHi };
+    });
+
+    res.json(withProductFields);
   } catch (error) {
     res.status(500).json({ message: 'Server Error' });
   }

@@ -21,6 +21,7 @@ const Product = sequelize.define('Product', {
   // response, controller, or frontend page could ever read or write them.
   mrp: { type: DataTypes.DOUBLE },
   sku: { type: DataTypes.TEXT },
+  minOrder: { type: DataTypes.INTEGER, defaultValue: 1 },
   ordersCount: { type: DataTypes.INTEGER, defaultValue: 0 },
   createdAt: { type: DataTypes.DATE, defaultValue: DataTypes.NOW },
   updatedAt: { type: DataTypes.DATE, defaultValue: DataTypes.NOW }

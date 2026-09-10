@@ -316,7 +316,7 @@ export default function OrderDetails() {
               <div className="flex justify-between">
                 <div>
                   <p className="font-bold text-slate-900 text-sm mb-1">{lang === 'en' ? item.nameEn : item.nameHi}</p>
-                  <p className="text-xs font-semibold text-slate-500 m-0">{item.catName} &bull; {item.subcatName} &bull; Qty: {item.qty}</p>
+                  <p className="text-xs font-semibold text-slate-500 m-0">{item.catName && `${item.catName} • ${item.subcatName} • `}Qty: {item.qty}</p>
                   {item.type === 'custom' && item.attachmentUrl && (
                     <a
                       href={item.attachmentUrl}

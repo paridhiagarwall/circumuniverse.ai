@@ -1,5 +1,5 @@
 import { Op } from 'sequelize';
-import { Order, OrderItem, Timeline, Product, User, Category, Quotation, sequelize } from '../models/index.js';
+import { Order, OrderItem, Timeline, Product, User, Category, Subcategory, Quotation, sequelize } from '../models/index.js';
 import { isValidMobileForCountry, mobileValidationMessage, normalizeNationalNumber } from '../utils/phoneValidation.js';
 import { isOwnUploadUrl } from '../config/supabaseStorage.js';
 
@@ -144,7 +144,12 @@ export const addOrderItems = async (req, res) => {
       }
 
       if (item.type === 'product' && item.productId) {
-        const product = await Product.findByPk(item.productId);
+        const product = await Product.findByPk(item.productId, {
+          include: [
+            { model: Category, as: 'category' },
+            { model: Subcategory, as: 'subcategory' }
+          ]
+        });
 
         if (!product) {
           return res.status(404).json({ message: `Product not found: ${item.productId}` });
@@ -163,8 +168,11 @@ export const addOrderItems = async (req, res) => {
           nameHi: product.nameHi,
           price: product.price,
           qty: item.qty,
-          catName: item.catName,
-          subcatName: item.subcatName
+          // Derived from the product's own category link, not trusted from the
+          // client — the cart never carries this (CartItem has no such column),
+          // so client-supplied catName/subcatName would always be undefined.
+          catName: product.category?.nameEn,
+          subcatName: product.subcategory?.nameEn
         });
       } else {
         validatedItems.push({
@@ -227,6 +235,9 @@ export const addOrderItems = async (req, res) => {
     for (const vItem of validatedItems) {
       vItem.orderId = order.id;
       await OrderItem.create(vItem, { transaction });
+      if (vItem.productId) {
+        await Product.increment('ordersCount', { by: 1, where: { id: vItem.productId }, transaction });
+      }
     }
 
     await Timeline.create({
