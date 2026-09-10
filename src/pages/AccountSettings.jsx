@@ -10,6 +10,7 @@ import * as XLSX from 'xlsx';
 import { formatIST, getISTDateString } from '../lib/dateFormat';
 import Input from '../components/ui/Input';
 import Button from '../components/ui/Button';
+import ConfirmDialog from '../components/ui/ConfirmDialog';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -410,6 +411,7 @@ export default function AccountSettings() {
 
   const [passwords, setPasswords] = useState({ current: '', newPw: '', confirm: '' });
   const [notifications, setNotifications] = useState({ orderUpdates: true, paymentAlerts: true, smsAlerts: true });
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
 
   // Read-only history of every custom requirement ever submitted (i.e. actually part
   // of a placed order — not whatever's still sitting unsubmitted in the cart),
@@ -728,12 +730,20 @@ export default function AccountSettings() {
       {/* Danger Zone */}
       <Section title={lang === 'en' ? 'Account Actions' : 'खाता क्रियाएं'}>
         <RowItem label={lang === 'en' ? 'Log Out' : 'लॉग आउट'} onClick={() => { logout(); navigate('/auth'); }} />
-        <RowItem label={lang === 'en' ? 'Delete Account' : 'खाता हटाएं'} onClick={() => {
-          if (window.confirm(lang === 'en' ? 'Are you sure you want to delete your account? This cannot be undone.' : 'क्या आप वाकई अपना खाता हटाना चाहते हैं? यह पूर्ववत नहीं किया जा सकता।')) {
-            alert(lang === 'en' ? 'Please contact support to delete your account.' : 'अपना खाता हटाने के लिए कृपया सहायता से संपर्क करें।');
-          }
-        }} danger />
+        <RowItem label={lang === 'en' ? 'Delete Account' : 'खाता हटाएं'} onClick={() => setDeleteConfirmOpen(true)} danger />
       </Section>
+
+      <ConfirmDialog
+        open={deleteConfirmOpen}
+        message={lang === 'en' ? 'Are you sure you want to delete your account? This cannot be undone.' : 'क्या आप वाकई अपना खाता हटाना चाहते हैं? यह पूर्ववत नहीं किया जा सकता।'}
+        confirmLabel={lang === 'en' ? 'Delete Account' : 'खाता हटाएं'}
+        cancelLabel={lang === 'en' ? 'Cancel' : 'रद्द करें'}
+        onCancel={() => setDeleteConfirmOpen(false)}
+        onConfirm={() => {
+          setDeleteConfirmOpen(false);
+          alert(lang === 'en' ? 'Please contact support to delete your account.' : 'अपना खाता हटाने के लिए कृपया सहायता से संपर्क करें।');
+        }}
+      />
 
       {/* App version */}
       <p style={{ textAlign: 'center', fontSize: '0.75rem', marginTop: '24px' }}>
