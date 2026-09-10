@@ -75,7 +75,10 @@ test.describe('Authentication Flow', () => {
     await expect(page).toHaveURL('http://localhost:5173/');
 
     // Logout
+    // Logout opens an app-styled ConfirmDialog (not a native window.confirm())
+    // — click the icon to open it, then its own confirm button to proceed.
     await page.locator('header').getByRole('button', { name: /logout|लॉग आउट/i }).first().click();
+    await page.getByRole('alertdialog').getByRole('button', { name: /log out|लॉग आउट/i }).click();
     await expect(page).toHaveURL(/.*\/auth.*/);
 
     // Attempt login with wrong password first (SNE-TC-0097)
@@ -95,7 +98,10 @@ test.describe('Authentication Flow', () => {
     // Test Logout session cleanup
     // We assume the logout button has a specific class or role. In TopBar it's a LogOut icon.
     // Try clicking the button inside the top bar
+    // Logout opens an app-styled ConfirmDialog (not a native window.confirm())
+    // — click the icon to open it, then its own confirm button to proceed.
     await page.locator('header').getByRole('button', { name: /logout|लॉग आउट/i }).first().click();
+    await page.getByRole('alertdialog').getByRole('button', { name: /log out|लॉग आउट/i }).click();
     
     // Should be back at auth (or auth overlay triggered, assume redirected for now)
     await expect(page).toHaveURL(/.*\/auth.*/);

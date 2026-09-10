@@ -278,10 +278,10 @@ test.describe('My Submitted Requirements: date filter + Excel export (SNE-TC-ATT
     expect(ws[cellAddr]?.l?.Target).toContain(attachmentUrl);
   });
 
-  test('Date column uses the readable "3rd Sep, 2026 07:30 AM IST" format, in both the table and the Excel export (SNE-TC-ATT-017)', async ({ page, request }) => {
-    // Matches formatIST's output shape exactly: ordinal day, short month,
-    // full year, 12-hour time, uppercase AM/PM, mandatory IST tag.
-    const DATE_FORMAT_RE = /^\d{1,2}(st|nd|rd|th) [A-Z][a-z]{2}, \d{4} \d{2}:\d{2} (AM|PM) IST$/;
+  test('Date column uses the readable "10-09-2026 07:30 AM IST" format, in both the table and the Excel export (SNE-TC-ATT-017)', async ({ page, request }) => {
+    // Matches formatIST's output shape exactly: dd-mm-yyyy, 12-hour time,
+    // uppercase AM/PM, mandatory IST tag.
+    const DATE_FORMAT_RE = /^\d{2}-\d{2}-\d{4} \d{2}:\d{2} (AM|PM) IST$/;
 
     const { token, email, password } = await registerAndGetToken(request, 'att_dateformat');
     await request.post('/api/orders', {
