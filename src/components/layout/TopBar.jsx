@@ -139,7 +139,7 @@ export default function TopBar() {
                 </Button>
                 {/* pt-2 bridges the gap between button and panel so hover doesn't drop when the cursor crosses it */}
                 <div className="absolute right-0 top-full pt-2 hidden group-hover:block z-50">
-                  <div className="w-48 max-h-80 overflow-y-auto bg-white border border-slate-200 rounded-xl shadow-lg py-1.5">
+                  <div className="w-48 max-h-24 overflow-y-auto bg-white border border-slate-200 rounded-xl shadow-lg py-1.5">
                     {[
                       { path: '/account', label: lang === 'en' ? 'Account' : 'खाता', icon: User },
                       { path: '/orders', label: lang === 'en' ? 'Orders' : 'ऑर्डर', icon: Package },
@@ -192,7 +192,7 @@ export default function TopBar() {
                   <User className="h-4 w-4" />
                 </Button>
                 {mobileMenuOpen && (
-                  <div className="absolute right-0 top-full mt-2 z-50 w-48 max-h-80 overflow-y-auto bg-white border border-slate-200 rounded-xl shadow-lg py-1.5">
+                  <div className="absolute right-0 top-full mt-2 z-50 w-48 max-h-24 overflow-y-auto bg-white border border-slate-200 rounded-xl shadow-lg py-1.5">
                     {[
                       { path: '/account', label: lang === 'en' ? 'Account' : 'खाता', icon: User },
                       { path: '/orders', label: lang === 'en' ? 'Orders' : 'ऑर्डर', icon: Package },
