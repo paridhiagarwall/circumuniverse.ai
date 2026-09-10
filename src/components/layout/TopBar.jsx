@@ -5,6 +5,7 @@ import { useCart } from '../../contexts/CartContext';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { User, BarChart2, Package, HelpCircle, Home, ArrowLeft, LogIn, LogOut, ShoppingCart } from 'lucide-react';
 import { Button } from '../ui/Button';
+import ConfirmDialog from '../ui/ConfirmDialog';
 
 export default function TopBar() {
   const { lang, t } = useLang();
@@ -16,6 +17,7 @@ export default function TopBar() {
   // Mobile profile menu opens on tap, not hover — there's no hover state on
   // a touchscreen. Closes on outside tap/touch, or after picking an item.
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
   const mobileMenuRef = useRef(null);
   useEffect(() => {
     if (!mobileMenuOpen) return;
@@ -137,7 +139,7 @@ export default function TopBar() {
                 </Button>
                 {/* pt-2 bridges the gap between button and panel so hover doesn't drop when the cursor crosses it */}
                 <div className="absolute right-0 top-full pt-2 hidden group-hover:block z-50">
-                  <div className="w-48 bg-white border border-slate-200 rounded-xl shadow-lg py-1.5">
+                  <div className="w-48 max-h-80 overflow-y-auto bg-white border border-slate-200 rounded-xl shadow-lg py-1.5">
                     {[
                       { path: '/account', label: lang === 'en' ? 'Account' : 'खाता', icon: User },
                       { path: '/orders', label: lang === 'en' ? 'Orders' : 'ऑर्डर', icon: Package },
@@ -190,7 +192,7 @@ export default function TopBar() {
                   <User className="h-4 w-4" />
                 </Button>
                 {mobileMenuOpen && (
-                  <div className="absolute right-0 top-full mt-2 z-50 w-48 bg-white border border-slate-200 rounded-xl shadow-lg py-1.5">
+                  <div className="absolute right-0 top-full mt-2 z-50 w-48 max-h-80 overflow-y-auto bg-white border border-slate-200 rounded-xl shadow-lg py-1.5">
                     {[
                       { path: '/account', label: lang === 'en' ? 'Account' : 'खाता', icon: User },
                       { path: '/orders', label: lang === 'en' ? 'Orders' : 'ऑर्डर', icon: Package },
@@ -218,18 +220,24 @@ export default function TopBar() {
               <Button
                 variant="ghost"
                 size="icon"
-                onClick={() => {
-                  const confirmMsg = lang === 'en' ? 'Are you sure you want to log out?' : 'क्या आप वाकई लॉग आउट करना चाहते हैं?';
-                  if (window.confirm(confirmMsg)) {
-                    logout();
-                    navigate('/auth');
-                  }
-                }}
+                onClick={() => setLogoutConfirmOpen(true)}
                 className="h-9 w-9 rounded-full text-red-500 hover:text-red-700 hover:bg-red-50"
                 title={lang === 'en' ? 'Logout' : 'लॉग आउट'}
               >
                 <LogOut className="h-4 w-4" />
               </Button>
+              <ConfirmDialog
+                open={logoutConfirmOpen}
+                message={lang === 'en' ? 'Are you sure you want to log out?' : 'क्या आप वाकई लॉग आउट करना चाहते हैं?'}
+                confirmLabel={lang === 'en' ? 'Log Out' : 'लॉग आउट'}
+                cancelLabel={lang === 'en' ? 'Cancel' : 'रद्द करें'}
+                onCancel={() => setLogoutConfirmOpen(false)}
+                onConfirm={() => {
+                  setLogoutConfirmOpen(false);
+                  logout();
+                  navigate('/auth');
+                }}
+              />
             </div>
           ) : location.pathname !== '/auth' && (
             // Redundant on the auth page itself — you're already there.

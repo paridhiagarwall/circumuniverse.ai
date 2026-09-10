@@ -78,7 +78,7 @@ test.describe('Navigation and Localization', () => {
     const topbar = page.getByRole('banner');
 
     // Open cart
-    await topbar.getByRole('button', { name: /requirement/i }).click();
+    await topbar.getByRole('button', { name: /cart/i }).click();
     await expect(page).toHaveURL(/.*\/cart/);
 
     await topbar.getByRole('button', { name: /^home$/i }).click();
@@ -101,25 +101,34 @@ test.describe('Navigation and Localization', () => {
     // ProtectedRoute, so it showed a fully clickable dead-end nav bar on /auth.
     await page.setViewportSize({ width: 390, height: 844 });
     await page.reload();
-    await expect(page.getByText('Requirement', { exact: true })).toBeVisible();
+    // BottomNav (Home/Dashboard/Catalogue) unmounts entirely (returns null)
+    // rather than hiding via CSS while logged out — matched on its own
+    // landmark rather than a specific item label, which has moved between
+    // BottomNav and TopBar's profile dropdown across several since-merged PRs.
+    const bottomNav = page.getByRole('navigation', { name: /bottom navigation/i });
+    await expect(bottomNav).toBeVisible();
 
+    // Logout opens an app-styled ConfirmDialog (not a native window.confirm())
+    // — click the icon to open it, then its own confirm button to proceed.
     await page.locator('header').getByRole('button', { name: /logout|लॉग आउट/i }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: /log out|लॉग आउट/i }).click();
     await expect(page).toHaveURL(/.*\/auth.*/);
-    await expect(page.getByText('Requirement', { exact: true })).toHaveCount(0);
+    await expect(bottomNav).toHaveCount(0);
   });
 
   test('Account and Dashboard are reachable on mobile widths (bug fix regression)', async ({ page }) => {
-    // Both TopBar's Account icon and its Dashboard link are hidden md:flex
-    // (desktop-only) and, until now, BottomNav had neither — below the md
-    // breakpoint there was genuinely no way to reach /account or /analytics
-    // through any visible nav element.
+    // Dashboard is directly in BottomNav (md:hidden). Account was moved out of
+    // BottomNav into TopBar's mobile profile dropdown once that dropdown shipped
+    // (fix: remove BottomNav items duplicated in new profile dropdown) — it's
+    // reached by opening the "Profile menu" button first, not a bottom-nav link.
     await page.setViewportSize({ width: 390, height: 844 });
     await page.reload();
 
-    const bottomNav = page.getByRole('navigation', { name: /bottom navigation/i });
-    await bottomNav.getByRole('link', { name: /account/i }).click();
+    await page.locator('header').getByRole('button', { name: /profile menu/i }).click();
+    await page.locator('header').getByRole('button', { name: /^account$/i }).click();
     await expect(page).toHaveURL(/.*\/account$/);
 
+    const bottomNav = page.getByRole('navigation', { name: /bottom navigation/i });
     await bottomNav.getByRole('link', { name: /dashboard/i }).click();
     await expect(page).toHaveURL(/.*\/analytics$/);
   });

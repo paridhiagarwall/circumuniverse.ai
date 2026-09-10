@@ -1,7 +1,7 @@
 import { useParams, useNavigate } from 'react-router-dom';
 import { useLang } from '../contexts/LangContext';
 import { apiFetch } from '../lib/api';
-import { formatIST } from '../lib/dateFormat';
+import { formatIST, formatDateDMY } from '../lib/dateFormat';
 import { useAuth } from '../contexts/AuthContext';
 import { Button } from '../components/ui/Button';
 import { Receipt, PhoneCall, Calendar, CheckCircle2, Circle, Send, ThumbsUp, ThumbsDown, Zap, Landmark, Clock3, AlertCircle, Paperclip } from 'lucide-react';
@@ -286,7 +286,7 @@ export default function OrderDetails() {
             </div>
             <div>
               <p className="text-xs font-semibold text-slate-500 mb-1">{lang === 'en' ? 'Delivery Date' : 'डिलीवरी तारीख'}</p>
-              <p className="font-bold text-slate-900 text-sm m-0">{order.deliveryDate || 'Not specified'}</p>
+              <p className="font-bold text-slate-900 text-sm m-0">{order.deliveryDate ? formatDateDMY(order.deliveryDate) : 'Not specified'}</p>
             </div>
           </div>
           {order.shippingAddress && (
@@ -316,7 +316,7 @@ export default function OrderDetails() {
               <div className="flex justify-between">
                 <div>
                   <p className="font-bold text-slate-900 text-sm mb-1">{lang === 'en' ? item.nameEn : item.nameHi}</p>
-                  <p className="text-xs font-semibold text-slate-500 m-0">{item.catName} &bull; {item.subcatName} &bull; Qty: {item.qty}</p>
+                  <p className="text-xs font-semibold text-slate-500 m-0">{item.catName && `${item.catName} • ${item.subcatName} • `}Qty: {item.qty}</p>
                   {item.type === 'custom' && item.attachmentUrl && (
                     <a
                       href={item.attachmentUrl}

@@ -50,9 +50,12 @@ test.describe('Multi-User Data Isolation (SNE-TC-0721 to SNE-TC-0733)', () => {
     await expect(addBtn).toBeVisible({ timeout: 10000 });
     await addBtn.click();
 
-    // Go to cart and verify item exists
+    // Go to cart and verify item exists. Scoped to <main> and matching the
+    // page's own "Cart" heading, not TopBar's hidden "Requirements" dropdown
+    // item (a different feature — submitting a custom requirement — that
+    // would otherwise win an unscoped/broader text match).
     await page.goto('/cart');
-    await expect(page.getByText(/requirement/i).first()).toBeVisible();
+    await expect(page.locator('main').getByRole('heading', { name: /^cart$/i })).toBeVisible();
 
     // Navigate to My Orders (should be empty for new user)
     await page.goto('/orders');

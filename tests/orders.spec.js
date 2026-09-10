@@ -31,7 +31,7 @@ test.describe('Orders Flow', () => {
     await expect(page.locator('header').getByText('1').first()).toBeVisible({ timeout: 5000 });
     
     // Go to cart
-    await page.locator('header').getByRole('button', { name: /Requirement/i }).click();
+    await page.locator('header').getByRole('button', { name: /cart/i }).click();
       const checkoutButton = page.getByRole('button', { name: /checkout|proceed/i });
       await expect(checkoutButton).toBeVisible();
       if (true) {
@@ -106,7 +106,10 @@ test.describe('Orders Flow', () => {
   test('View Orders List (SNE-TC-0476, SNE-TC-0477)', async ({ page }) => {
     // Navigate to Orders (might be in TopBar or Account menu)
     // If there is an Orders link, click it. Otherwise go directly.
-    await page.getByRole('navigation').getByRole('button', { name: /my order|मेरे ऑर्डर/i }).first().click();
+    // Orders is only in TopBar's profile dropdown now (Desktop Chrome default
+    // viewport here, so the desktop group-hover variant, not the mobile tap one).
+    await page.locator('header').getByRole('button', { name: /profile menu/i }).hover();
+    await page.locator('header').getByRole('button', { name: /^orders$/i }).click();
     
     // Ensure "Orders" heading is visible
     await expect(page.getByRole('heading', { name: /orders|ऑर्डर/i })).toBeVisible();
@@ -118,11 +121,16 @@ test.describe('Orders Flow', () => {
   });
 
   test('Order Details and Navigation (SNE-TC-0491, SNE-TC-0492)', async ({ page }) => {
-    await page.getByRole('navigation').getByRole('button', { name: /my order|मेरे ऑर्डर/i }).first().click();
+    // Orders is only in TopBar's profile dropdown now (Desktop Chrome default
+    // viewport here, so the desktop group-hover variant, not the mobile tap one).
+    await page.locator('header').getByRole('button', { name: /profile menu/i }).hover();
+    await page.locator('header').getByRole('button', { name: /^orders$/i }).click();
     
-    // Click on the first order card to view details
-    // We expect the text "Orders" or "Order" inside the card if it's a real order card
-    const orderCard = page.locator('div.bg-white.rounded-xl').filter({ hasText: /order|ऑर्डर/i }).first();
+    // Click on the first order card to view details. Filtered on a status word
+    // (real order cards only) rather than /order/i — that generic match also
+    // hits the "Submit Your Suggestion" promo card, which shares the same
+    // bg-white rounded-xl styling and contains the word "order" too.
+    const orderCard = page.locator('div.bg-white.rounded-xl').filter({ hasText: /pending|processing|confirmed/i }).first();
     if (await orderCard.isVisible()) {
       await orderCard.click();
       

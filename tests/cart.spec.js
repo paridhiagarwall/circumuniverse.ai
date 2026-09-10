@@ -59,7 +59,7 @@ test.describe('Cart and Custom Requirements', () => {
     await addToCartButton.click({ force: true });
     
     // Go to cart
-    await page.locator('header').getByRole('button', { name: /Requirement/i }).click();
+    await page.locator('header').getByRole('button', { name: /cart/i }).click();
     
     // Verify product is in cart (not empty)
     await expect(page.getByText(/your requirement list is empty/i)).not.toBeVisible();
@@ -76,7 +76,7 @@ test.describe('Cart and Custom Requirements', () => {
 
   test('Custom Requirements / Suggestions (SNE-TC-0366, SNE-TC-0368)', async ({ page }) => {
     // Go to cart
-    await page.locator('header').getByRole('button', { name: /Requirement/i }).click();
+    await page.locator('header').getByRole('button', { name: /cart/i }).click();
 
     // Navigate to the suggestion form
     await page.getByRole('button', { name: /Submit Your Suggestion|अपना सुझाव भेजें/i }).first().click();

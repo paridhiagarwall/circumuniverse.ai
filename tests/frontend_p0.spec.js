@@ -52,7 +52,7 @@ test.describe('SNE-TC-0705: Rapid double-click on Place Order', () => {
     await expect(addToCartButton).toBeVisible({ timeout: 10000 });
     await addToCartButton.click({ force: true });
 
-    await page.locator('header').getByRole('button', { name: /Requirement/i }).click();
+    await page.locator('header').getByRole('button', { name: /cart/i }).click();
     await page.getByRole('button', { name: /checkout|proceed/i }).click();
     await expect(page).toHaveURL(/.*\/checkout/);
 

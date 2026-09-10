@@ -1,15 +1,30 @@
 import { Op } from 'sequelize';
-import { Order, OrderItem, Timeline, Product, User, Category, Quotation, sequelize } from '../models/index.js';
+import { Order, OrderItem, Timeline, Product, User, Category, Subcategory, Quotation, sequelize } from '../models/index.js';
 import { isValidMobileForCountry, mobileValidationMessage, normalizeNationalNumber } from '../utils/phoneValidation.js';
 import { isOwnUploadUrl } from '../config/supabaseStorage.js';
 
 const CATEGORY_COLORS = ['#2563eb', '#f97316', '#7c3aed', '#0891b2', '#16a34a', '#dc2626'];
 
+// "03-09-2026" — this app's date format everywhere, dd-mm-yyyy. Used instead
+// of toLocaleDateString('en-IN'), which renders dd/mm/yyyy (slashes).
+const formatDMY = (date) => {
+  const d = String(date.getDate()).padStart(2, '0');
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  return `${d}-${m}-${date.getFullYear()}`;
+};
+
 const MONTH_LABELS_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 export const QUOTATION_VALIDITY_DAYS = 7;
 
-const isValidQty = (qty) => Number.isInteger(qty) && qty > 0 && qty <= 100000;
+const MAX_QTY = 100000;
+const isValidQty = (qty) => Number.isInteger(qty) && qty > 0 && qty <= MAX_QTY;
+// See cartController.js's identical helper — an out-of-range qty needs a
+// different message than a malformed one (not the same generic text).
+const qtyErrorMessage = (qty) =>
+  !Number.isInteger(qty) || qty <= 0
+    ? 'Quantity must be a whole number greater than 0'
+    : `Quantity cannot exceed ${MAX_QTY.toLocaleString('en-IN')}`;
 
 // Single source of truth for GST + final total from a known priced subtotal. Used at
 // order creation AND whenever a custom item's price is later confirmed via an accepted
@@ -140,11 +155,16 @@ export const addOrderItems = async (req, res) => {
 
     for (const item of items) {
       if (!isValidQty(item.qty)) {
-        return res.status(400).json({ message: 'Quantity must be a whole number greater than 0' });
+        return res.status(400).json({ message: qtyErrorMessage(item.qty) });
       }
 
       if (item.type === 'product' && item.productId) {
-        const product = await Product.findByPk(item.productId);
+        const product = await Product.findByPk(item.productId, {
+          include: [
+            { model: Category, as: 'category' },
+            { model: Subcategory, as: 'subcategory' }
+          ]
+        });
 
         if (!product) {
           return res.status(404).json({ message: `Product not found: ${item.productId}` });
@@ -163,8 +183,11 @@ export const addOrderItems = async (req, res) => {
           nameHi: product.nameHi,
           price: product.price,
           qty: item.qty,
-          catName: item.catName,
-          subcatName: item.subcatName
+          // Derived from the product's own category link, not trusted from the
+          // client — the cart never carries this (CartItem has no such column),
+          // so client-supplied catName/subcatName would always be undefined.
+          catName: product.category?.nameEn,
+          subcatName: product.subcategory?.nameEn
         });
       } else {
         validatedItems.push({
@@ -227,6 +250,9 @@ export const addOrderItems = async (req, res) => {
     for (const vItem of validatedItems) {
       vItem.orderId = order.id;
       await OrderItem.create(vItem, { transaction });
+      if (vItem.productId) {
+        await Product.increment('ordersCount', { by: 1, where: { id: vItem.productId }, transaction });
+      }
     }
 
     await Timeline.create({
@@ -553,7 +579,7 @@ export const getAnalytics = async (req, res) => {
     const topProducts = Array.from(productAgg.values())
       .sort((a, b) => b.timesOrdered - a.timesOrdered || b.totalQty - a.totalQty)
       .slice(0, 3)
-      .map(p => ({ ...p, lastOrdered: new Date(p.lastOrdered).toLocaleDateString('en-IN') }));
+      .map(p => ({ ...p, lastOrdered: formatDMY(new Date(p.lastOrdered)) }));
 
     // Recent activity, sourced from real Timeline entries across this user's orders
     const timelineEntries = totalOrders === 0 ? [] : await Timeline.findAll({
@@ -570,7 +596,7 @@ export const getAnalytics = async (req, res) => {
         return {
           messageEn: `${t.label} — Order #${shortId}`,
           messageHi: `${t.labelHi} — ऑर्डर #${shortId}`,
-          date: t.date ? new Date(t.date).toLocaleDateString('en-IN') : '',
+          date: t.date ? formatDMY(new Date(t.date)) : '',
           color: order.status === 'Cancelled' ? '#6b7280' : order.status === 'Delivered' ? '#16a34a' : '#2563eb',
           icon: order.status === 'Cancelled' ? '❌' : order.status === 'Delivered' ? '✅' : '📦'
         };

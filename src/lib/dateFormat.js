@@ -16,28 +16,28 @@ const istParts = (dateInput, opts) => {
   return { date, get };
 };
 
-const ORDINAL_SUFFIX = (day) => {
-  if (day % 100 >= 11 && day % 100 <= 13) return 'th';
-  switch (day % 10) {
-    case 1: return 'st';
-    case 2: return 'nd';
-    case 3: return 'rd';
-    default: return 'th';
-  }
-};
-
-// "3rd Sep, 2026 01:48 AM IST" — full timestamp, per this app's date/time
-// format. The IST tag is mandatory system-wide regardless of display style,
-// so a viewer in any timezone never has to guess which zone this is in.
+// "03-09-2026 01:48 AM IST" — full timestamp, per this app's date/time
+// format (dd-mm-yyyy). The IST tag is mandatory system-wide regardless of
+// display style, so a viewer in any timezone never has to guess which zone
+// this is in.
 export function formatIST(dateInput) {
   const p = istParts(dateInput, {
-    day: 'numeric', month: 'short', year: 'numeric',
+    day: '2-digit', month: '2-digit', year: 'numeric',
     hour: '2-digit', minute: '2-digit', hour12: true,
   });
   if (!p) return '';
   const { get } = p;
-  const day = Number(get('day'));
-  return `${day}${ORDINAL_SUFFIX(day)} ${get('month')}, ${get('year')} ${get('hour')}:${get('minute')} ${get('dayPeriod')} IST`;
+  return `${get('day')}-${get('month')}-${get('year')} ${get('hour')}:${get('minute')} ${get('dayPeriod')} IST`;
+}
+
+// "03-09-2026" — for displaying a plain calendar-date string (e.g.
+// deliveryDate) that already has no time component and no timezone
+// ambiguity to resolve, so it doesn't go through istParts/formatIST.
+export function formatDateDMY(dateStr) {
+  if (!dateStr) return '';
+  const [y, m, d] = dateStr.split('-');
+  if (!y || !m || !d) return dateStr;
+  return `${d}-${m}-${y}`;
 }
 
 // "yyyy-mm-dd" in IST — for <input type="date"> value/min/max attributes,

@@ -60,6 +60,9 @@ export const getProducts = async (req, res) => {
 // @access  Private (any authenticated user)
 export const getPopularProduct = async (req, res) => {
   try {
+    // INNER JOIN Product so a deleted product's orphaned OrderItem rows can
+    // never occupy the LIMIT 1 slot ahead of a real, still-existing product
+    // ranked just below it (see getPopularProducts' identical fix below).
     const ranked = await sequelize.query(`
       SELECT
         oi."productId" AS "productId",
@@ -68,6 +71,7 @@ export const getPopularProduct = async (req, res) => {
         MAX(o."createdAt") AS "lastOrderedAt"
       FROM "OrderItem" oi
       JOIN "Order" o ON o.id = oi."orderId"
+      JOIN "Product" p ON p.id = oi."productId"
       WHERE oi.type = 'product'
         AND oi."productId" IS NOT NULL
         AND o.status NOT IN ('Cancelled', 'Failed')
@@ -119,6 +123,13 @@ export const getPopularProducts = async (req, res) => {
       ? Math.min(requestedLimit, MAX_POPULAR_LIST_LIMIT)
       : 4;
 
+    // INNER JOIN Product (not just a later existence check on the ranked
+    // productIds) so LIMIT only ever counts rows with a real product. A
+    // deleted product can still have historical OrderItem rows referencing
+    // it — without this join, one of those orphaned rows can occupy a slot
+    // inside LIMIT, and the later "drop it, product's gone" filter then
+    // returns fewer than `limit` products even though enough real ones exist
+    // just past that slot.
     const ranked = await sequelize.query(`
       SELECT
         oi."productId" AS "productId",
@@ -127,6 +138,7 @@ export const getPopularProducts = async (req, res) => {
         MAX(o."createdAt") AS "lastOrderedAt"
       FROM "OrderItem" oi
       JOIN "Order" o ON o.id = oi."orderId"
+      JOIN "Product" p ON p.id = oi."productId"
       WHERE oi.type = 'product'
         AND oi."productId" IS NOT NULL
         AND o.status NOT IN ('Cancelled', 'Failed')

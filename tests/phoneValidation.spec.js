@@ -221,7 +221,10 @@ test.describe('Phone validation — Registration UI (country-aware, real-time)',
     const meAfterReload = await page.request.get('/api/auth/me', { headers: { Authorization: `Bearer ${tokenAfterReload}` } });
     expect((await meAfterReload.json()).phone).toBe('4155552672');
 
+    // Logout opens an app-styled ConfirmDialog (not a native window.confirm())
+    // — click the icon to open it, then its own confirm button to proceed.
     await page.locator('header').getByRole('button', { name: /logout|लॉग आउट/i }).first().click();
+    await page.getByRole('alertdialog').getByRole('button', { name: /log out|लॉग आउट/i }).click();
     await expect(page).toHaveURL(/.*\/auth.*/);
     await page.getByLabel('Email').fill(email);
     await page.getByLabel(/^password$/i).fill(password);

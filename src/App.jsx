@@ -40,6 +40,15 @@ function AppLayout() {
   // same as the auth page.
   const isCheckoutPage = pathname === '/checkout';
 
+  // ProductDetails renders its own fixed Add to Cart bar on mobile (pinned
+  // above BottomNav) with a spacer sized to clear its OWN page content —
+  // but that spacer sits before Footer in the DOM, so it can't push Footer
+  // itself clear. Once scrolled to the true page bottom, the fixed bar (and
+  // BottomNav) permanently overlay Footer's last ~96px on every product page.
+  // A spacer placed after Footer here, at the layout level, is the only place
+  // that can actually clear it.
+  const hasStickyMobileBar = pathname.startsWith('/product/');
+
   // React Router doesn't reset scroll on navigation (unlike a full page load) —
   // without this, clicking a link from partway down a long page lands on the
   // new page at that same scroll offset instead of its top.
@@ -59,6 +68,7 @@ function AppLayout() {
         <Outlet />
       </main>
       {!isAuthPage && !isCheckoutPage && <Footer />}
+      {hasStickyMobileBar && <div className="h-24 md:hidden" aria-hidden="true" />}
       <BottomNav />
     </>
   );

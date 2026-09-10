@@ -33,7 +33,7 @@ test.describe('Checkout Flow', () => {
     // formData previously read user?.mobile, a field that never existed on the user
     // object (the real field is user.phone) — the checkout mobile field always loaded
     // blank regardless of the account's registered number.
-    await page.locator('header').getByRole('button', { name: /Requirement/i }).click();
+    await page.locator('header').getByRole('button', { name: /cart/i }).click();
     await page.getByRole('button', { name: /checkout|proceed/i }).click();
     await expect(page).toHaveURL(/.*\/checkout/);
 
@@ -49,7 +49,7 @@ test.describe('Checkout Flow', () => {
     // hard refresh, nowCart/laterCart are briefly [] regardless of what's
     // really in the cart, so the effect saw "empty" and bounced a refreshed
     // Checkout page (with real items) back to /cart.
-    await page.locator('header').getByRole('button', { name: /Requirement/i }).click();
+    await page.locator('header').getByRole('button', { name: /cart/i }).click();
     await page.getByRole('button', { name: /checkout|proceed/i }).click();
     await expect(page).toHaveURL(/.*\/checkout/);
 
@@ -61,7 +61,7 @@ test.describe('Checkout Flow', () => {
 
   test('Checkout Process and Advance Payment (SNE-TC-0386, SNE-TC-0395, SNE-TC-0402)', async ({ page }) => {
     // Go to cart
-    await page.locator('header').getByRole('button', { name: /Requirement/i }).click();
+    await page.locator('header').getByRole('button', { name: /cart/i }).click();
     
     // Proceed to checkout
     const checkoutButton = page.getByRole('button', { name: /checkout|proceed/i });
@@ -123,7 +123,7 @@ test.describe('Checkout Flow', () => {
     await expect(page.getByText(/submitted/i)).toBeVisible({ timeout: 15000 });
     
     // Verify cart is empty after order (SNE-TC-0475)
-    await page.locator('header').getByRole('button', { name: /Requirement/i }).click();
+    await page.locator('header').getByRole('button', { name: /cart/i }).click();
     await expect(page.getByText(/your requirement list is empty/i)).toBeVisible();
   });
 });
