@@ -108,8 +108,14 @@ export default function Home() {
     <div className="animate-in pb-16">
 
       {/* ── Hero Section ─────────────────────────────────────── */}
-      <div className="bg-gradient-to-br from-[#0B5ED7] to-[#083B8A] rounded-2xl p-6 md:p-12 mb-8 shadow-lg relative overflow-hidden">
-        <div className="absolute top-0 right-0 w-64 h-64 bg-white opacity-5 rounded-full blur-3xl -translate-y-1/2 translate-x-1/3 pointer-events-none" />
+      <div className="bg-gradient-to-br from-[#0B5ED7] to-[#083B8A] rounded-2xl p-6 md:p-12 mb-8 shadow-lg relative">
+        {/* Clipped to the hero's own rounded corners in its own layer — the
+            hero itself must NOT be overflow-hidden, or it also clips the
+            search results dropdown below (a sibling descendant), cutting it
+            off instead of letting it float over whatever's beneath. */}
+        <div className="absolute inset-0 rounded-2xl overflow-hidden pointer-events-none">
+          <div className="absolute top-0 right-0 w-64 h-64 bg-white opacity-5 rounded-full blur-3xl -translate-y-1/2 translate-x-1/3" />
+        </div>
 
         <div className="relative z-10 grid grid-cols-1 md:grid-cols-[1.2fr_0.8fr] gap-8 items-center">
           {/* Left: value proposition + search + CTAs */}
