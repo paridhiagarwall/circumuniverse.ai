@@ -269,7 +269,11 @@ export default function Home() {
           </Button>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+        {/* Single-column list, not a 2-col grid — a CSS grid forces every
+            cell in a row to share the same height, so expanding one
+            category's subcategories distorted its row sibling too. A list
+            makes each category's own row fully independent. */}
+        <div className="flex flex-col gap-3">
           {categories.map((cat) => {
             const isExpanded = expandedCategory === cat.id;
             return (

@@ -131,7 +131,15 @@ p  { font-size: 0.95rem; color: var(--text-muted); line-height: 1.6; }
   width: 100%;
   max-width: var(--max-width);
   margin: 0 auto;
-  padding: 16px 16px calc(var(--bottomnav-height) + env(safe-area-inset-bottom) + 24px);
+  /* No --bottomnav-height reservation here — every page that reaches this
+     far down renders Footer right after <main>, which already provides
+     that clearance itself (BottomNav overlaying Footer's own tail is fine,
+     same as it already is on every page). Auth/Checkout, the two pages
+     without a Footer, don't need it either: Auth shows no BottomNav at all
+     (logged out), and Checkout's mobile view is its own self-contained
+     fixed shell, independent of this padding. Adding it here on top of
+     Footer's real height was pure dead space at the bottom of every page. */
+  padding: 16px 16px calc(env(safe-area-inset-bottom) + 24px);
   padding-top: calc(var(--topbar-height) + 16px);
 }
 @media (min-width: 768px) {
