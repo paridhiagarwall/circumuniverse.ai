@@ -22,7 +22,10 @@ test.describe('Multi-User Data Isolation (SNE-TC-0721 to SNE-TC-0733)', () => {
 
   async function logout(page) {
     await page.goto('/account');
+    // AccountSettings' own Log Out now opens the same app-styled ConfirmDialog
+    // as TopBar's — click the row, then its confirm button.
     await page.getByText(/log out/i).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: /log out|लॉग आउट/i }).click();
     await expect(page).toHaveURL(/\/auth/);
   }
 

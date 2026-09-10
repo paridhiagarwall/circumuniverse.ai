@@ -412,6 +412,7 @@ export default function AccountSettings() {
   const [passwords, setPasswords] = useState({ current: '', newPw: '', confirm: '' });
   const [notifications, setNotifications] = useState({ orderUpdates: true, paymentAlerts: true, smsAlerts: true });
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
+  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
 
   // Read-only history of every custom requirement ever submitted (i.e. actually part
   // of a placed order — not whatever's still sitting unsubmitted in the cart),
@@ -729,9 +730,22 @@ export default function AccountSettings() {
 
       {/* Danger Zone */}
       <Section title={lang === 'en' ? 'Account Actions' : 'खाता क्रियाएं'}>
-        <RowItem label={lang === 'en' ? 'Log Out' : 'लॉग आउट'} onClick={() => { logout(); navigate('/auth'); }} />
+        <RowItem label={lang === 'en' ? 'Log Out' : 'लॉग आउट'} onClick={() => setLogoutConfirmOpen(true)} />
         <RowItem label={lang === 'en' ? 'Delete Account' : 'खाता हटाएं'} onClick={() => setDeleteConfirmOpen(true)} danger />
       </Section>
+
+      <ConfirmDialog
+        open={logoutConfirmOpen}
+        message={lang === 'en' ? 'Are you sure you want to log out?' : 'क्या आप वाकई लॉग आउट करना चाहते हैं?'}
+        confirmLabel={lang === 'en' ? 'Log Out' : 'लॉग आउट'}
+        cancelLabel={lang === 'en' ? 'Cancel' : 'रद्द करें'}
+        onCancel={() => setLogoutConfirmOpen(false)}
+        onConfirm={() => {
+          setLogoutConfirmOpen(false);
+          logout();
+          navigate('/auth');
+        }}
+      />
 
       <ConfirmDialog
         open={deleteConfirmOpen}

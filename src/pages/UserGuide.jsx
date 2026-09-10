@@ -16,7 +16,7 @@ import {
 const steps = [
   { icon: Search, titleEn: 'Browse', titleHi: 'खोजें', bodyEn: 'Search from Home, or open a category from Home or the Catalogue page.', bodyHi: 'होम से खोजें, या होम/कैटलॉग से कोई श्रेणी खोलें।' },
   { icon: PlusCircle, titleEn: 'Add to Requirement', titleHi: 'ज़रूरत में जोड़ें', bodyEn: 'Add products to your requirement cart from their card or product page.', bodyHi: 'उत्पाद कार्ड या पेज से अपनी ज़रूरत सूची में जोड़ें।' },
-  { icon: ClipboardList, titleEn: 'Review', titleHi: 'समीक्षा करें', bodyEn: 'Check items and quantities in your requirement cart — tap "Requirements" at the bottom of the screen, or use "View Cart" after adding a product.', bodyHi: 'अपनी ज़रूरत सूची में आइटम और मात्रा जांचें — स्क्रीन के नीचे "ज़रूरतें" पर टैप करें, या उत्पाद जोड़ने के बाद "कार्ट देखें" का उपयोग करें।' },
+  { icon: ClipboardList, titleEn: 'Review', titleHi: 'समीक्षा करें', bodyEn: 'Check items and quantities in your cart — tap the Cart icon in the header, or use "View List" after adding a product.', bodyHi: 'अपनी कार्ट में आइटम और मात्रा जांचें — हेडर में कार्ट आइकन पर टैप करें, या उत्पाद जोड़ने के बाद "लिस्ट देखें" का उपयोग करें।' },
   { icon: FileCheck2, titleEn: 'Confirm', titleHi: 'पक्का करें', bodyEn: 'At Checkout, fill delivery details, choose a payment method, and place the order.', bodyHi: 'चेकआउट पर डिलीवरी विवरण भरें, भुगतान तरीका चुनें और ऑर्डर करें।' },
   { icon: Truck, titleEn: 'Track', titleHi: 'ट्रैक करें', bodyEn: 'Follow your order in My Orders — each order has a real-time tracking timeline.', bodyHi: 'मेरे ऑर्डर में अपना ऑर्डर देखें — हर ऑर्डर में रियल-टाइम ट्रैकिंग है।' },
 ];
