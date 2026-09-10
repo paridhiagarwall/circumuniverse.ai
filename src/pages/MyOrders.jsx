@@ -5,6 +5,7 @@ import { apiFetch } from '../lib/api';
 import { useAuth } from '../contexts/AuthContext';
 import { Package, ChevronRight, CheckCircle2 } from 'lucide-react';
 import EmptyState from '../components/ui/EmptyState';
+import Card from '../components/ui/Card';
 
 const statusConfig = {
   'Processing': { bg: 'bg-[#EFF6FF]', text: 'text-[#0B5ED7]' },
@@ -93,10 +94,11 @@ export default function MyOrders() {
             const allDone = order.timeline.every(t => t.done);
 
             return (
-              <div
+              <Card
+                variant="subtle"
                 key={order.id}
                 onClick={() => navigate(`/order/${order.id}`)}
-                className="bg-white border border-slate-200 rounded-xl overflow-hidden cursor-pointer transition-all hover:shadow-md hover:border-[#0B5ED7] group"
+                className="overflow-hidden cursor-pointer transition-all hover:shadow-md hover:border-[#0B5ED7] group"
               >
                 <div className="p-4 md:p-5 flex justify-between items-start">
                   <div className="flex gap-4 items-start">
@@ -154,7 +156,7 @@ export default function MyOrders() {
                     ))}
                   </div>
                 </div>
-              </div>
+              </Card>
             );
           })}
         </div>

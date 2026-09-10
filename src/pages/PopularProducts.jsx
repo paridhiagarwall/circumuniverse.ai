@@ -4,6 +4,7 @@ import { useLang } from '../contexts/LangContext';
 import { apiFetch } from '../lib/api';
 import { Star, Search, ChevronRight } from 'lucide-react';
 import ProductCard from '../components/ui/ProductCard';
+import Card from '../components/ui/Card';
 
 // How many ranked products to show here. Same ranking metric and endpoint as
 // Home's own Popular Products section (getPopularProducts, COUNT DISTINCT
@@ -130,9 +131,9 @@ export default function PopularProducts() {
         </div>
 
         {catalogueProducts.length === 0 ? (
-          <div className="text-center py-12 text-slate-500 text-sm bg-white rounded-xl border border-slate-200">
+          <Card className="text-center py-12 text-slate-500 text-sm">
             {lang === 'en' ? 'No products match your search.' : 'आपकी खोज से कोई उत्पाद मेल नहीं खाता।'}
-          </div>
+          </Card>
         ) : (
           <div className="grid-cols-responsive">
             {catalogueProducts.map(product => (

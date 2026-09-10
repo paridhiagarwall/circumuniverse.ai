@@ -3,6 +3,7 @@ import { useLang } from '../contexts/LangContext';
 import { useCart } from '../contexts/CartContext';
 import { apiFetch } from '../lib/api';
 import { Button } from '../components/ui/Button';
+import Card from '../components/ui/Card';
 import { Plus, Minus, CheckCircle2, AlertCircle, ArrowRight, Package } from 'lucide-react';
 import { useState, useEffect } from 'react';
 
@@ -145,7 +146,7 @@ export default function ProductDetails() {
       )}
 
       {/* Description */}
-      <div className="bg-white border border-slate-200 rounded-xl p-5 mb-8 shadow-sm">
+      <Card className="p-5 mb-8">
         <h3 className="text-base font-bold text-slate-900 mb-3 flex items-center gap-2">
           <Package className="h-5 w-5 text-slate-400" />
           {t('productDetails')}
@@ -153,7 +154,7 @@ export default function ProductDetails() {
         <p className="text-slate-600 leading-relaxed text-sm m-0">
           {desc || (lang === 'en' ? 'No detailed description available for this product.' : 'इस उत्पाद के लिए कोई विस्तृत विवरण उपलब्ध नहीं है।')}
         </p>
-      </div>
+      </Card>
 
       </div>
 
