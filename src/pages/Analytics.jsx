@@ -4,6 +4,7 @@ import { useLang } from '../contexts/LangContext';
 import { useAuth } from '../contexts/AuthContext';
 import { apiFetch } from '../lib/api';
 import { getISTDateString } from '../lib/dateFormat';
+import SectionHeader from '../components/ui/SectionHeader';
 import {
   TrendingUp, Package, CheckCircle2, XCircle, Clock,
   AlertCircle, RefreshCw, ArrowRight, IndianRupee
@@ -73,15 +74,6 @@ function StatCard({ icon, labelEn, labelHi, value, sub, color, bg, onClick, lang
         {lang === 'en' ? labelEn : labelHi}
       </div>
       {sub && <div style={{ fontSize: '0.72rem', color: highlight ? 'rgba(255,255,255,0.6)' : 'var(--text-light)' }}>{sub}</div>}
-    </div>
-  );
-}
-
-function SectionHeader({ titleEn, titleHi, lang, action, onAction }) {
-  return (
-    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
-      <h2 style={{ fontSize: '1.05rem', margin: 0 }}>{lang === 'en' ? titleEn : titleHi}</h2>
-      {action && <button onClick={onAction} style={{ fontSize: '0.8rem', fontWeight: '700', color: 'var(--accent-color)', display: 'flex', alignItems: 'center', gap: '4px' }}>{action} <ArrowRight size={13} /></button>}
     </div>
   );
 }
