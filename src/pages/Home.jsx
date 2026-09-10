@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLang } from '../contexts/LangContext';
 import { useCart } from '../contexts/CartContext';
@@ -25,6 +25,23 @@ export default function Home() {
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState([]);
   const [loading, setLoading] = useState(true);
+  const searchRef = useRef(null);
+
+  // Close the results dropdown on an outside click/tap — it otherwise stays
+  // open until the next keystroke or a result is picked.
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (searchRef.current && !searchRef.current.contains(e.target)) {
+        setSearchResults([]);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('touchstart', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('touchstart', handleClickOutside);
+    };
+  }, []);
 
   useEffect(() => {
     async function loadData() {
@@ -130,7 +147,7 @@ export default function Home() {
             </p>
 
             {/* Search Bar */}
-            <div className="relative mb-6">
+            <div className="relative mb-6" ref={searchRef}>
               <div className="flex items-center bg-white rounded-lg px-4 py-3 shadow-md focus-within:ring-4 focus-within:ring-white/20 transition-all">
                 <Search className="h-5 w-5 text-slate-400 shrink-0" />
                 <input
@@ -141,19 +158,16 @@ export default function Home() {
                   className="border-none outline-none w-full text-base bg-transparent text-slate-900 ml-3 placeholder:text-slate-400"
                 />
               </div>
-              {/* Search Results Dropdown */}
+              {/* Search Results Dropdown — just names, no image/price/arrow,
+                  capped to ~3 rows so it stays inside the hero box, scrolls
+                  for more instead of growing past it. */}
               {searchResults.length > 0 && (
-                <div className="absolute top-full mt-2 left-0 right-0 bg-white rounded-lg shadow-xl z-50 border border-slate-100 max-h-80 overflow-y-auto text-left">
+                <div className="absolute top-full mt-2 left-0 right-0 bg-white rounded-lg shadow-xl z-50 border border-slate-100 max-h-36 overflow-y-auto text-left">
                   {searchResults.slice(0, 5).map(p => (
                     <button key={p.id} onClick={() => { setSearchQuery(''); setSearchResults([]); navigate(`/product/${p.id}`); }}
-                      className="w-full flex items-center gap-3 p-3 border-b border-slate-100 hover:bg-slate-50 transition-colors last:border-0"
+                      className="w-full text-left px-4 py-3 border-b border-slate-100 hover:bg-slate-50 transition-colors last:border-0"
                     >
-                      <img src={p.image} alt="" className="w-10 h-10 rounded object-cover border border-slate-100" />
-                      <div className="flex-1">
-                        <p className="m-0 font-semibold text-slate-900 text-sm">{lang === 'en' ? p.nameEn : p.nameHi}</p>
-                        <p className="m-0 text-xs text-slate-500">₹{p.price.toLocaleString('en-IN')} / {lang === 'en' ? p.unitEn : p.unitHi}</p>
-                      </div>
-                      <ChevronRight className="h-4 w-4 text-slate-400 shrink-0 ml-auto" />
+                      <p className="m-0 font-semibold text-slate-900 text-sm">{lang === 'en' ? p.nameEn : p.nameHi}</p>
                     </button>
                   ))}
                 </div>
