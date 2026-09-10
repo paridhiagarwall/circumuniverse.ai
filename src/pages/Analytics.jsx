@@ -48,32 +48,33 @@ function StatCard({ icon, labelEn, labelHi, value, sub, color, bg, onClick, lang
   return (
     <div
       onClick={onClick}
+      // backgroundColor/borderColor stay dynamic — `color`/`bg` are
+      // per-stat data props (arbitrary hex), not a fixed design token, so
+      // there's no static Tailwind class that could express them. Hover
+      // (translateY + shadow) moved from onMouseOver/Out DOM mutation to
+      // plain CSS hover: variants — same effect, no JS needed for it.
       style={{
         backgroundColor: highlight ? color : (bg || 'white'),
-        border: `1.5px solid ${highlight ? color : 'var(--border-color)'}`,
-        borderRadius: 'var(--radius-md)',
-        padding: '18px 16px',
-        cursor: onClick ? 'pointer' : 'default',
-        transition: 'transform 0.15s, box-shadow 0.15s',
-        position: 'relative', overflow: 'hidden',
+        borderColor: highlight ? color : 'var(--border-color)',
       }}
-      onMouseOver={e => { if (onClick) { e.currentTarget.style.transform = 'translateY(-2px)'; e.currentTarget.style.boxShadow = 'var(--shadow-md)'; } }}
-      onMouseOut={e => { if (onClick) { e.currentTarget.style.transform = 'none'; e.currentTarget.style.boxShadow = 'none'; } }}
+      className={`relative overflow-hidden rounded-[var(--radius-md)] py-[18px] px-4 border-[1.5px] transition-all duration-150 ${
+        onClick ? 'cursor-pointer hover:-translate-y-0.5 hover:shadow-md' : 'cursor-default'
+      }`}
     >
-      {highlight && <div style={{ position: 'absolute', top: '-20px', right: '-20px', width: '80px', height: '80px', borderRadius: '50%', background: 'rgba(255,255,255,0.12)', pointerEvents: 'none' }} />}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '10px' }}>
-        <div style={{ padding: '7px', backgroundColor: highlight ? 'rgba(255,255,255,0.2)' : (bg || '#f3f4f6'), borderRadius: '8px' }}>
+      {highlight && <div className="absolute -top-5 -right-5 w-20 h-20 rounded-full bg-white/[0.12] pointer-events-none" />}
+      <div className="flex justify-between items-start mb-2.5">
+        <div style={{ backgroundColor: highlight ? 'rgba(255,255,255,0.2)' : (bg || '#f3f4f6') }} className="p-[7px] rounded-lg">
           <Icon size={18} color={highlight ? 'white' : color} />
         </div>
         {onClick && <ArrowRight size={14} color={highlight ? 'rgba(255,255,255,0.6)' : 'var(--text-muted)'} />}
       </div>
-      <div style={{ fontSize: '1.6rem', fontWeight: '800', color: highlight ? 'white' : color, lineHeight: 1, marginBottom: '4px' }}>
+      <div style={{ color: highlight ? 'white' : color }} className="text-[1.6rem] font-extrabold leading-none mb-1">
         {value}
       </div>
-      <div style={{ fontSize: '0.78rem', fontWeight: '600', color: highlight ? 'rgba(255,255,255,0.85)' : 'var(--text-muted)', marginBottom: sub ? '4px' : '0' }}>
+      <div className={`text-[0.78rem] font-semibold ${sub ? 'mb-1' : 'mb-0'} ${highlight ? 'text-white/85' : 'text-[color:var(--text-muted)]'}`}>
         {lang === 'en' ? labelEn : labelHi}
       </div>
-      {sub && <div style={{ fontSize: '0.72rem', color: highlight ? 'rgba(255,255,255,0.6)' : 'var(--text-light)' }}>{sub}</div>}
+      {sub && <div className={`text-[0.72rem] ${highlight ? 'text-white/60' : 'text-[color:var(--text-light)]'}`}>{sub}</div>}
     </div>
   );
 }
@@ -119,28 +120,30 @@ export default function Analytics() {
 
   if (loading && !hasLoadedOnce) {
     return (
-      <div style={{ padding: '48px', textAlign: 'center', color: 'var(--text-muted)' }}>
+      <div className="p-12 text-center text-[color:var(--text-muted)]">
         {lang === 'en' ? 'Loading your dashboard...' : 'डैशबोर्ड लोड हो रहा है...'}
       </div>
     );
   }
 
   return (
-    <div className="animate-fade-in" style={{ paddingBottom: '64px', maxWidth: '1100px', margin: '0 auto' }}>
+    <div className="animate-fade-in pb-16 max-w-[1100px] mx-auto">
 
       {/* ── Header ─────────────────────────────────────── */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '12px', marginBottom: '28px' }}>
+      <div className="flex justify-between items-start flex-wrap gap-3 mb-7">
         <div>
-          <h1 style={{ marginBottom: '4px' }}>{lang === 'en' ? 'My Business Dashboard' : 'मेरा बिज़नेस डैशबोर्ड'}</h1>
-          <p style={{ margin: 0, fontSize: '0.875rem' }}>
+          <h1 className="mb-1">{lang === 'en' ? 'My Business Dashboard' : 'मेरा बिज़नेस डैशबोर्ड'}</h1>
+          <p className="m-0 text-sm">
             {[user?.name, user?.companyName].filter(Boolean).join(' · ')}
           </p>
         </div>
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '8px', minWidth: 0, maxWidth: '100%' }}>
-          <div style={{ display: 'flex', gap: '6px', backgroundColor: '#f3f4f6', padding: '4px', borderRadius: 'var(--radius-full)', overflowX: 'auto', maxWidth: '100%' }}>
+        <div className="flex flex-col items-end gap-2 min-w-0 max-w-full">
+          <div className="flex gap-1.5 bg-gray-100 p-1 rounded-[var(--radius-full)] overflow-x-auto max-w-full">
             {['all', '3m', '1m', 'custom'].map(p => (
               <button key={p} onClick={() => setPeriod(p)}
-                style={{ padding: '5px 14px', borderRadius: 'var(--radius-full)', fontWeight: '600', fontSize: '0.8rem', backgroundColor: period === p ? 'white' : 'transparent', color: period === p ? 'var(--text-main)' : 'var(--text-muted)', boxShadow: period === p ? 'var(--shadow-sm)' : 'none', transition: 'all 0.15s', whiteSpace: 'nowrap', flexShrink: 0 }}>
+                className={`py-[5px] px-3.5 rounded-[var(--radius-full)] font-semibold text-[0.8rem] transition-all duration-150 whitespace-nowrap shrink-0 ${
+                  period === p ? 'bg-white text-[color:var(--text-main)] shadow-[var(--shadow-sm)]' : 'bg-transparent text-[color:var(--text-muted)] shadow-none'
+                }`}>
                 {p === 'all' ? (lang === 'en' ? 'All Time' : 'सभी')
                   : p === '3m' ? (lang === 'en' ? '3 Months' : '3 माह')
                   : p === '1m' ? (lang === 'en' ? 'This Month' : 'इस माह')
@@ -149,21 +152,21 @@ export default function Analytics() {
             ))}
           </div>
           {period === 'custom' && (
-            <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
-              <label style={{ display: 'flex', flexDirection: 'column', fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: '600' }}>
+            <div className="flex gap-2 items-center flex-wrap">
+              <label className="flex flex-col text-[0.7rem] text-[color:var(--text-muted)] font-semibold">
                 {lang === 'en' ? 'From' : 'से'}
                 <input
                   type="date" value={customFrom} max={customTo || todayIST}
                   onChange={e => setCustomFrom(e.target.value)}
-                  style={{ padding: '5px 8px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-color)', fontSize: '0.8rem' }}
+                  className="py-[5px] px-2 rounded-[var(--radius-sm)] border border-[color:var(--border-color)] text-[0.8rem]"
                 />
               </label>
-              <label style={{ display: 'flex', flexDirection: 'column', fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: '600' }}>
+              <label className="flex flex-col text-[0.7rem] text-[color:var(--text-muted)] font-semibold">
                 {lang === 'en' ? 'To' : 'तक'}
                 <input
                   type="date" value={customTo} min={customFrom || undefined} max={todayIST}
                   onChange={e => setCustomTo(e.target.value)}
-                  style={{ padding: '5px 8px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-color)', fontSize: '0.8rem' }}
+                  className="py-[5px] px-2 rounded-[var(--radius-sm)] border border-[color:var(--border-color)] text-[0.8rem]"
                 />
               </label>
             </div>
@@ -172,7 +175,7 @@ export default function Analytics() {
       </div>
 
       {/* ── 1. Money Cards (most important for a retailer) ── */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(160px, 1fr))', gap: '12px', marginBottom: '28px' }}>
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-3 mb-7">
         <StatCard lang={lang} icon={IndianRupee} labelEn="Total Spent" labelHi="कुल खर्च" value={`₹${(d.totalSpent / 1000).toFixed(1)}k`} sub={lang === 'en' ? 'All orders combined' : 'सभी ऑर्डर मिलाकर'} color="#1a1a2e" bg="#f8fafc" onClick={() => navigate('/orders')} highlight />
         <StatCard lang={lang} icon={AlertCircle} labelEn="Dues Pending" labelHi="बकाया राशि" value={`₹${(d.pendingDues / 1000).toFixed(1)}k`} sub={lang === 'en' ? 'Pay before delivery' : 'डिलीवरी से पहले चुकाएं'} color="#dc2626" bg="#fef2f2" onClick={() => navigate('/orders')} />
         <StatCard lang={lang} icon={CheckCircle2} labelEn="Amount Paid" labelHi="भुगतान हुआ" value={`₹${(d.paidAmount / 1000).toFixed(1)}k`} sub={lang === 'en' ? 'Fully cleared' : 'पूरी तरह चुका दिया'} color="#16a34a" bg="#f0fdf4" />
@@ -182,9 +185,9 @@ export default function Analytics() {
       </div>
 
       {/* ── 2. Order Status — Quick-Glance ──────────────── */}
-      <div style={{ marginBottom: '28px' }}>
+      <div className="mb-7">
         <SectionHeader lang={lang} titleEn="Order Status" titleHi="ऑर्डर स्थिति" action={lang === 'en' ? 'View all' : 'सभी देखें'} onAction={() => navigate('/orders')} />
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '10px' }}>
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(140px,1fr))] gap-2.5">
           {[
             { icon: Package, labelEn: 'Total Orders', labelHi: 'कुल ऑर्डर', value: d.totalOrders, color: '#1a1a2e', bg: '#f8fafc' },
             { icon: Clock, labelEn: 'Active Now', labelHi: 'अभी सक्रिय', value: d.activeOrders, color: '#f97316', bg: '#fff7ed' },
@@ -197,166 +200,173 @@ export default function Analytics() {
       </div>
 
       {/* ── 3. Charts Row ────────────────────────────────── */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '16px', marginBottom: '28px' }}>
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(300px,1fr))] gap-4 mb-7">
 
         {/* Monthly Spending Trend */}
-        <div style={{ backgroundColor: 'white', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-md)', padding: '22px' }}>
+        <div className="bg-white border border-[color:var(--border-color)] rounded-[var(--radius-md)] p-[22px]">
           <SectionHeader lang={lang} titleEn="Monthly Spending (₹)" titleHi="मासिक खर्च (₹)" />
-          <div style={{ display: 'flex', alignItems: 'flex-end', gap: '8px', height: `${BAR_H}px` }}>
+          {/* Bar heights are computed per-datapoint from live spend data —
+              genuinely dynamic, kept as inline style; everything else in
+              this chart (layout/spacing/type) converted. */}
+          <div style={{ height: `${BAR_H}px` }} className="flex items-end gap-2">
             {d.monthlyOrders.map((m, i) => {
               const barH = m.spent > 0 ? Math.max((m.spent / maxSpent) * BAR_H, 10) : 0;
               const isLatest = i === d.monthlyOrders.length - 1;
               return (
-                <div key={i} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px', height: '100%', justifyContent: 'flex-end' }}>
-                  {m.spent > 0 && <span style={{ fontSize: '0.6rem', fontWeight: '700', color: isLatest ? 'var(--accent-color)' : 'var(--text-muted)' }}>₹{(m.spent/1000).toFixed(0)}k</span>}
+                <div key={i} className="flex-1 flex flex-col items-center gap-1 h-full justify-end">
+                  {m.spent > 0 && <span className={`text-[0.6rem] font-bold ${isLatest ? 'text-[color:var(--accent-color)]' : 'text-[color:var(--text-muted)]'}`}>₹{(m.spent/1000).toFixed(0)}k</span>}
                   <div style={{
-                    width: '100%',
                     height: `${barH}px`,
                     background: m.spent > 0
                       ? (isLatest ? 'linear-gradient(to top, var(--accent-color), #fb923c)' : 'linear-gradient(to top, #1a1a2e, #334155)')
                       : '#f3f4f6',
-                    borderRadius: '5px 5px 0 0',
-                    transition: 'height 0.5s ease',
-                  }} />
-                  <span style={{ fontSize: '0.68rem', color: isLatest ? 'var(--accent-color)' : 'var(--text-muted)', fontWeight: isLatest ? '700' : '500' }}>{m.month}</span>
+                  }} className="w-full rounded-t-[5px] transition-[height] duration-500 ease-out" />
+                  <span className={`text-[0.68rem] ${isLatest ? 'text-[color:var(--accent-color)] font-bold' : 'text-[color:var(--text-muted)] font-medium'}`}>{m.month}</span>
                 </div>
               );
             })}
           </div>
-          <div style={{ borderTop: '1px solid var(--border-color)', paddingTop: '12px', marginTop: '12px', display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem' }}>
-            <span style={{ color: 'var(--text-muted)' }}>{lang === 'en' ? 'Total this year' : 'इस साल कुल'}</span>
-            <span style={{ fontWeight: '700', color: 'var(--text-main)' }}>₹{d.totalSpent.toLocaleString('en-IN')}</span>
+          <div className="border-t border-[color:var(--border-color)] pt-3 mt-3 flex justify-between text-[0.8rem]">
+            <span className="text-[color:var(--text-muted)]">{lang === 'en' ? 'Total this year' : 'इस साल कुल'}</span>
+            <span className="font-bold text-[color:var(--text-main)]">₹{d.totalSpent.toLocaleString('en-IN')}</span>
           </div>
         </div>
 
         {/* Category Spend Breakdown */}
-        <div style={{ backgroundColor: 'white', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-md)', padding: '22px' }}>
+        <div className="bg-white border border-[color:var(--border-color)] rounded-[var(--radius-md)] p-[22px]">
           <SectionHeader lang={lang} titleEn="Spending by Category" titleHi="श्रेणी अनुसार खर्च" />
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+          <div className="flex flex-col gap-3.5">
             {d.categorySpend.map((c, i) => {
               const pct = totalCatSpend > 0 ? (c.spent / totalCatSpend) * 100 : 0;
               return (
                 <div key={i}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <span style={{ fontSize: '1.1rem' }}>{c.icon}</span>
+                  <div className="flex justify-between items-center mb-1.5">
+                    <div className="flex items-center gap-2">
+                      <span className="text-[1.1rem]">{c.icon}</span>
                       <div>
-                        <div style={{ fontWeight: '600', fontSize: '0.875rem' }}>{lang === 'en' ? c.nameEn : c.nameHi}</div>
-                        <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>{c.orders} {lang === 'en' ? 'orders' : 'ऑर्डर'}</div>
+                        <div className="font-semibold text-sm">{lang === 'en' ? c.nameEn : c.nameHi}</div>
+                        <div className="text-[0.72rem] text-[color:var(--text-muted)]">{c.orders} {lang === 'en' ? 'orders' : 'ऑर्डर'}</div>
                       </div>
                     </div>
-                    <div style={{ textAlign: 'right' }}>
-                      <div style={{ fontWeight: '700', fontSize: '0.9rem' }}>₹{c.spent.toLocaleString('en-IN')}</div>
-                      <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>{pct.toFixed(0)}%</div>
+                    <div className="text-right">
+                      <div className="font-bold text-[0.9rem]">₹{c.spent.toLocaleString('en-IN')}</div>
+                      <div className="text-[0.72rem] text-[color:var(--text-muted)]">{pct.toFixed(0)}%</div>
                     </div>
                   </div>
-                  <div style={{ height: '7px', backgroundColor: '#f3f4f6', borderRadius: '999px', overflow: 'hidden' }}>
-                    <div style={{ height: '100%', width: `${pct}%`, backgroundColor: c.color, borderRadius: '999px', transition: 'width 0.7s ease' }} />
+                  {/* Category color and computed percentage width are live
+                      data — kept dynamic; track background/shape are static. */}
+                  <div className="h-[7px] bg-gray-100 rounded-full overflow-hidden">
+                    <div style={{ width: `${pct}%`, backgroundColor: c.color }} className="h-full rounded-full transition-[width] duration-700 ease-out" />
                   </div>
                 </div>
               );
             })}
           </div>
-          <div style={{ borderTop: '1px solid var(--border-color)', paddingTop: '12px', marginTop: '12px', display: 'flex', gap: '12px', fontSize: '0.8rem' }}>
-            <div style={{ flex: 1, textAlign: 'center' }}>
-              <div style={{ fontWeight: '700', color: 'var(--text-main)' }}>{d.immediateOrders}</div>
-              <div style={{ color: 'var(--text-muted)' }}>{lang === 'en' ? '⚡ Immediate' : '⚡ तत्काल'}</div>
+          <div className="border-t border-[color:var(--border-color)] pt-3 mt-3 flex gap-3 text-[0.8rem]">
+            <div className="flex-1 text-center">
+              <div className="font-bold text-[color:var(--text-main)]">{d.immediateOrders}</div>
+              <div className="text-[color:var(--text-muted)]">{lang === 'en' ? '⚡ Immediate' : '⚡ तत्काल'}</div>
             </div>
-            <div style={{ width: '1px', background: 'var(--border-color)' }} />
-            <div style={{ flex: 1, textAlign: 'center' }}>
-              <div style={{ fontWeight: '700', color: 'var(--text-main)' }}>{d.scheduledOrders}</div>
-              <div style={{ color: 'var(--text-muted)' }}>{lang === 'en' ? '🕐 Scheduled' : '🕐 शेड्यूल'}</div>
+            <div className="w-px bg-[color:var(--border-color)]" />
+            <div className="flex-1 text-center">
+              <div className="font-bold text-[color:var(--text-main)]">{d.scheduledOrders}</div>
+              <div className="text-[color:var(--text-muted)]">{lang === 'en' ? '🕐 Scheduled' : '🕐 शेड्यूल'}</div>
             </div>
           </div>
         </div>
       </div>
 
       {/* ── 4. Bottom Row: Top Products + Delivery + Activity ── */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '16px' }}>
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(280px,1fr))] gap-4">
 
         {/* Top Products */}
-        <div style={{ backgroundColor: 'white', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-md)', padding: '22px' }}>
+        <div className="bg-white border border-[color:var(--border-color)] rounded-[var(--radius-md)] p-[22px]">
           <SectionHeader lang={lang} titleEn="Most Ordered Products" titleHi="सबसे ज़्यादा ऑर्डर" action={lang === 'en' ? 'Reorder' : 'फिर ऑर्डर करें'} onAction={() => navigate('/catalogue')} />
           {d.topProducts.map((p, i) => (
-            <div key={i} style={{ display: 'flex', alignItems: 'center', gap: '12px', paddingBottom: '12px', marginBottom: '12px', borderBottom: i < d.topProducts.length - 1 ? '1px solid var(--border-subtle)' : 'none' }}>
-              <div style={{ width: '36px', height: '36px', borderRadius: 'var(--radius-sm)', backgroundColor: '#f3f4f6', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.1rem', flexShrink: 0 }}>
+            <div key={i} className={`flex items-center gap-3 pb-3 mb-3 ${i < d.topProducts.length - 1 ? 'border-b border-[color:var(--border-subtle)]' : ''}`}>
+              <div className="w-9 h-9 rounded-[var(--radius-sm)] bg-gray-100 flex items-center justify-center text-[1.1rem] shrink-0">
                 {i === 0 ? '🥇' : i === 1 ? '🥈' : '🥉'}
               </div>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontWeight: '600', fontSize: '0.85rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+              <div className="flex-1 min-w-0">
+                <div className="font-semibold text-[0.85rem] whitespace-nowrap overflow-hidden text-ellipsis">
                   {lang === 'en' ? p.nameEn : p.nameHi}
                 </div>
-                <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
+                <div className="text-[0.72rem] text-[color:var(--text-muted)]">
                   {lang === 'en' ? `Last: ${p.lastOrdered}` : `आखिरी: ${p.lastOrdered}`}
                 </div>
               </div>
-              <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                <div style={{ fontWeight: '700', fontSize: '0.9rem' }}>{p.timesOrdered}×</div>
-                <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>Qty {p.totalQty}</div>
+              <div className="text-right shrink-0">
+                <div className="font-bold text-[0.9rem]">{p.timesOrdered}×</div>
+                <div className="text-[0.72rem] text-[color:var(--text-muted)]">Qty {p.totalQty}</div>
               </div>
             </div>
           ))}
-          <button onClick={() => navigate('/catalogue')} style={{ width: '100%', padding: '9px', border: '1.5px dashed var(--border-color)', borderRadius: 'var(--radius-sm)', fontSize: '0.82rem', fontWeight: '600', color: 'var(--accent-color)', backgroundColor: 'transparent', marginTop: '4px', cursor: 'pointer' }}>
+          <button onClick={() => navigate('/catalogue')} className="w-full py-[9px] border-[1.5px] border-dashed border-[color:var(--border-color)] rounded-[var(--radius-sm)] text-[0.82rem] font-semibold text-[color:var(--accent-color)] bg-transparent mt-1 cursor-pointer">
             + {lang === 'en' ? 'Place Reorder' : 'फिर से ऑर्डर करें'}
           </button>
         </div>
 
         {/* Delivery Performance */}
-        <div style={{ backgroundColor: 'white', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-md)', padding: '22px' }}>
+        <div className="bg-white border border-[color:var(--border-color)] rounded-[var(--radius-md)] p-[22px]">
           <SectionHeader lang={lang} titleEn="Delivery Performance" titleHi="डिलीवरी प्रदर्शन" />
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '20px' }}>
+          <div className="grid grid-cols-2 gap-3 mb-5">
             {[
-              { icon: '✅', labelEn: 'On-Time Deliveries', labelHi: 'समय पर डिलीवरी', value: d.onTimeDeliveries, color: '#16a34a', bg: '#f0fdf4' },
-              { icon: '⏰', labelEn: 'Late Deliveries', labelHi: 'देर से डिलीवरी', value: d.lateDeliveries, color: '#f97316', bg: '#fff7ed' },
-              { icon: '📅', labelEn: 'Avg. Delivery Days', labelHi: 'औसत डिलीवरी दिन', value: `${d.avgDeliveryDays}d`, color: '#2563eb', bg: '#eff6ff' },
-              { icon: '🚚', labelEn: 'Completed Orders', labelHi: 'पूर्ण ऑर्डर', value: d.delivered, color: '#7c3aed', bg: '#f5f3ff' },
+              { icon: '✅', labelEn: 'On-Time Deliveries', labelHi: 'समय पर डिलीवरी', value: d.onTimeDeliveries, textClass: 'text-green-600', bgClass: 'bg-green-50' },
+              { icon: '⏰', labelEn: 'Late Deliveries', labelHi: 'देर से डिलीवरी', value: d.lateDeliveries, textClass: 'text-orange-500', bgClass: 'bg-orange-50' },
+              { icon: '📅', labelEn: 'Avg. Delivery Days', labelHi: 'औसत डिलीवरी दिन', value: `${d.avgDeliveryDays}d`, textClass: 'text-blue-600', bgClass: 'bg-blue-50' },
+              { icon: '🚚', labelEn: 'Completed Orders', labelHi: 'पूर्ण ऑर्डर', value: d.delivered, textClass: 'text-violet-600', bgClass: 'bg-violet-50' },
             ].map((item, i) => (
-              <div key={i} style={{ backgroundColor: item.bg, borderRadius: 'var(--radius-sm)', padding: '12px', textAlign: 'center' }}>
-                <div style={{ fontSize: '1.3rem', marginBottom: '4px' }}>{item.icon}</div>
-                <div style={{ fontWeight: '800', fontSize: '1.2rem', color: item.color }}>{item.value}</div>
-                <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: '600', lineHeight: 1.3, marginTop: '2px' }}>
+              <div key={i} className={`${item.bgClass} rounded-[var(--radius-sm)] p-3 text-center`}>
+                <div className="text-[1.3rem] mb-1">{item.icon}</div>
+                <div className={`font-extrabold text-[1.2rem] ${item.textClass}`}>{item.value}</div>
+                <div className="text-[0.7rem] text-[color:var(--text-muted)] font-semibold leading-[1.3] mt-0.5">
                   {lang === 'en' ? item.labelEn : item.labelHi}
                 </div>
               </div>
             ))}
           </div>
 
-          {/* Savings highlight */}
-          <div style={{ background: 'linear-gradient(135deg, #f0fdf4, #dcfce7)', border: '1.5px solid #bbf7d0', borderRadius: 'var(--radius-sm)', padding: '14px', display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <span style={{ fontSize: '1.5rem' }}>💰</span>
+          {/* Savings highlight — every color here (#f0fdf4/#dcfce7/#bbf7d0/
+              #15803d/#16a34a) is an exact Tailwind green-50/100/200/700/600
+              match, and 135deg is exactly bg-gradient-to-br. */}
+          <div className="bg-gradient-to-br from-green-50 to-green-100 border-[1.5px] border-green-200 rounded-[var(--radius-sm)] p-3.5 flex items-center gap-3">
+            <span className="text-2xl">💰</span>
             <div>
-              <div style={{ fontWeight: '700', color: '#15803d', fontSize: '1rem' }}>₹{d.savedAmount.toLocaleString('en-IN')} {lang === 'en' ? 'Saved' : 'बचाए'}</div>
-              <div style={{ fontSize: '0.75rem', color: '#16a34a' }}>{lang === 'en' ? 'vs. local market rates' : 'स्थानीय बाज़ार दरों की तुलना में'}</div>
+              <div className="font-bold text-green-700 text-base">₹{d.savedAmount.toLocaleString('en-IN')} {lang === 'en' ? 'Saved' : 'बचाए'}</div>
+              <div className="text-[0.75rem] text-green-600">{lang === 'en' ? 'vs. local market rates' : 'स्थानीय बाज़ार दरों की तुलना में'}</div>
             </div>
           </div>
         </div>
 
         {/* Recent Activity Feed */}
-        <div style={{ backgroundColor: 'white', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-md)', padding: '22px' }}>
+        <div className="bg-white border border-[color:var(--border-color)] rounded-[var(--radius-md)] p-[22px]">
           <SectionHeader lang={lang} titleEn="Recent Activity" titleHi="हाल की गतिविधि" action={lang === 'en' ? 'My Orders' : 'मेरे ऑर्डर'} onAction={() => navigate('/orders')} />
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0' }}>
+          <div className="flex flex-col">
             {d.recentActivity.map((a, i) => (
-              <div key={i} style={{ display: 'flex', gap: '12px', paddingBottom: '14px', marginBottom: '14px', borderBottom: i < d.recentActivity.length - 1 ? '1px solid var(--border-subtle)' : 'none', position: 'relative' }}>
-                {i < d.recentActivity.length - 1 && <div style={{ position: 'absolute', left: '17px', top: '32px', bottom: '-14px', width: '2px', backgroundColor: 'var(--border-subtle)' }} />}
-                <div style={{ width: '34px', height: '34px', borderRadius: '50%', backgroundColor: `${a.color}18`, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, fontSize: '0.9rem', zIndex: 1 }}>
+              <div key={i} className={`relative flex gap-3 pb-3.5 mb-3.5 ${i < d.recentActivity.length - 1 ? 'border-b border-[color:var(--border-subtle)]' : ''}`}>
+                {i < d.recentActivity.length - 1 && <div className="absolute left-[17px] top-8 -bottom-3.5 w-0.5 bg-[color:var(--border-subtle)]" />}
+                {/* a.color is per-activity-type data (arbitrary hex) with an
+                    alpha-hex suffix for a translucent icon background — no
+                    static class can express that, kept dynamic. */}
+                <div style={{ backgroundColor: `${a.color}18` }} className="w-[34px] h-[34px] rounded-full flex items-center justify-center shrink-0 text-[0.9rem] z-[1]">
                   {a.icon}
                 </div>
-                <div style={{ flex: 1 }}>
-                  <div style={{ fontWeight: '600', fontSize: '0.85rem', color: 'var(--text-main)', marginBottom: '2px' }}>
+                <div className="flex-1">
+                  <div className="font-semibold text-[0.85rem] text-[color:var(--text-main)] mb-0.5">
                     {lang === 'en' ? a.messageEn : a.messageHi}
                   </div>
-                  <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>{a.date}</div>
+                  <div className="text-[0.72rem] text-[color:var(--text-muted)]">{a.date}</div>
                 </div>
               </div>
             ))}
           </div>
 
           {/* Quick action buttons */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '8px' }}>
-            <button onClick={() => navigate('/cart')} style={{ width: '100%', padding: '10px', backgroundColor: 'var(--primary-color)', color: 'white', borderRadius: 'var(--radius-sm)', fontWeight: '700', fontSize: '0.875rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', cursor: 'pointer' }}>
+          <div className="flex flex-col gap-2 mt-2">
+            <button onClick={() => navigate('/cart')} className="w-full py-2.5 bg-[color:var(--primary-color)] text-white rounded-[var(--radius-sm)] font-bold text-sm flex items-center justify-center gap-1.5 cursor-pointer">
               <Package size={15} /> {lang === 'en' ? 'Start New Order' : 'नया ऑर्डर दें'}
             </button>
-            <button onClick={() => navigate('/add-requirement')} style={{ width: '100%', padding: '10px', backgroundColor: 'var(--accent-light)', color: 'var(--accent-color)', border: '1.5px solid var(--accent-color)', borderRadius: 'var(--radius-sm)', fontWeight: '700', fontSize: '0.875rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', cursor: 'pointer' }}>
+            <button onClick={() => navigate('/add-requirement')} className="w-full py-2.5 bg-[color:var(--accent-light)] text-[color:var(--accent-color)] border-[1.5px] border-[color:var(--accent-color)] rounded-[var(--radius-sm)] font-bold text-sm flex items-center justify-center gap-1.5 cursor-pointer">
               <RefreshCw size={15} /> {lang === 'en' ? 'Submit Your Suggestion' : 'अपना सुझाव भेजें'}
             </button>
           </div>
