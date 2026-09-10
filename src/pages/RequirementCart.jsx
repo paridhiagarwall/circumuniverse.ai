@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useLang } from '../contexts/LangContext';
 import { useCart } from '../contexts/CartContext';
 import { Button } from '../components/ui/Button';
+import EmptyState from '../components/ui/EmptyState';
 import { Minus, Plus, Trash2, ArrowRight, ShoppingCart, PlusCircle, Zap, Clock, Package, Paperclip, MessageSquareText } from 'lucide-react';
 
 function CartTabContent({ items, cartType, lang, t, updateQty, removeFromCart, navigate, getEstimatedTotal }) {
@@ -30,17 +31,13 @@ function CartTabContent({ items, cartType, lang, t, updateQty, removeFromCart, n
 
   if (items.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center py-16 px-4 text-center bg-white rounded-xl border border-slate-200 shadow-sm mt-4">
-        <div className="w-20 h-20 bg-slate-50 rounded-full flex items-center justify-center mb-4">
-          <ShoppingCart className="w-10 h-10 text-slate-300" />
-        </div>
-        <h3 className="text-xl font-bold text-slate-900 mb-2">
-          {lang === 'en' ? 'Your requirement list is empty' : 'आपकी ज़रूरत सूची खाली है'}
-        </h3>
-        <p className="text-slate-500 mb-6 max-w-sm">
-          {lang === 'en' ? 'Browse the catalogue to add products or submit a custom requirement.' : 'उत्पाद जोड़ने के लिए कैटलॉग देखें या कस्टम ज़रूरत सबमिट करें।'}
-        </p>
-        <div className="flex flex-col sm:flex-row gap-3 w-full max-w-sm">
+      <EmptyState
+        className="py-16 bg-white rounded-xl border border-slate-200 shadow-sm mt-4"
+        icon={ShoppingCart}
+        title={lang === 'en' ? 'Your requirement list is empty' : 'आपकी ज़रूरत सूची खाली है'}
+        subtitle={lang === 'en' ? 'Browse the catalogue to add products or submit a custom requirement.' : 'उत्पाद जोड़ने के लिए कैटलॉग देखें या कस्टम ज़रूरत सबमिट करें।'}
+      >
+        <div className="flex flex-col sm:flex-row gap-3 w-full max-w-sm mt-4">
           <Button onClick={() => navigate('/catalogue')} className="flex-1 bg-[#0B5ED7] hover:bg-[#083B8A] text-white font-bold h-12 rounded-xl">
             {lang === 'en' ? 'Browse Products' : 'कैटलॉग देखें'}
           </Button>
@@ -49,7 +46,7 @@ function CartTabContent({ items, cartType, lang, t, updateQty, removeFromCart, n
             {lang === 'en' ? 'Submit Your Suggestion' : 'अपना सुझाव भेजें'}
           </Button>
         </div>
-      </div>
+      </EmptyState>
     );
   }
 
@@ -207,17 +204,13 @@ export default function RequirementCart() {
 
   if (totalItems === 0) {
     return (
-      <div className="animate-in fade-in max-w-3xl mx-auto flex flex-col items-center justify-center min-h-[60vh] text-center px-4">
-        <div className="w-24 h-24 bg-white shadow-sm border border-slate-100 rounded-full flex items-center justify-center mb-6">
-          <ShoppingCart className="w-12 h-12 text-slate-300" />
-        </div>
-        <h1 className="text-2xl font-bold text-slate-900 mb-2">
-          {lang === 'en' ? 'Your requirement list is empty' : 'आपकी ज़रूरत सूची खाली है'}
-        </h1>
-        <p className="text-slate-500 mb-8 max-w-md">
-          {lang === 'en' ? 'Add products from our catalogue or submit a custom requirement.' : 'कैटलॉग से उत्पाद जोड़ें या अपनी ज़रूरत बताएं।'}
-        </p>
-        <div className="flex flex-col sm:flex-row gap-3 w-full max-w-md">
+      <EmptyState
+        className="animate-in fade-in max-w-3xl mx-auto min-h-[60vh]"
+        icon={ShoppingCart} iconBgClass="bg-white shadow-sm border border-slate-100" size="lg" titleAs="h1"
+        title={lang === 'en' ? 'Your requirement list is empty' : 'आपकी ज़रूरत सूची खाली है'}
+        subtitle={lang === 'en' ? 'Add products from our catalogue or submit a custom requirement.' : 'कैटलॉग से उत्पाद जोड़ें या अपनी ज़रूरत बताएं।'}
+      >
+        <div className="flex flex-col sm:flex-row gap-3 w-full max-w-md mt-4">
           <Button className="flex-1 bg-[#0B5ED7] hover:bg-[#083B8A] text-white font-bold h-12 rounded-xl shadow-sm" onClick={() => navigate('/catalogue')}>
             {lang === 'en' ? 'Browse Products' : 'कैटलॉग देखें'}
           </Button>
@@ -226,7 +219,7 @@ export default function RequirementCart() {
             {lang === 'en' ? 'Submit Your Suggestion' : 'अपना सुझाव भेजें'}
           </Button>
         </div>
-      </div>
+      </EmptyState>
     );
   }
 
