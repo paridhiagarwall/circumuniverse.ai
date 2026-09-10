@@ -132,14 +132,19 @@ export function CartProvider({ children }) {
       return;
     }
 
-    // Backend doesn't have a clear cart endpoint, we can delete one by one
-    try {
-      const c = cartType === 'now' ? nowCart : laterCart;
-      await Promise.all(c.map(item => apiFetch(`/cart/${item.id}`, { method: 'DELETE' })));
-      if (cartType === 'now') setNowCart([]);
-      else setLaterCart([]);
-    } catch (err) {
-      console.error('Failed to clear cart:', err);
+    // Backend doesn't have a clear cart endpoint, we can delete one by one.
+    // allSettled (not all) so a single failed DELETE doesn't leave every other
+    // already-deleted item stuck in local state out of sync with the server.
+    const c = cartType === 'now' ? nowCart : laterCart;
+    const results = await Promise.allSettled(c.map(item => apiFetch(`/cart/${item.id}`, { method: 'DELETE' })));
+    const removedIds = new Set(c.filter((_, i) => results[i].status === 'fulfilled').map(item => item.id));
+    const setter = cartType === 'now' ? setNowCart : setLaterCart;
+    setter(prev => prev.filter(i => !removedIds.has(i.id)));
+
+    const failed = results.filter(r => r.status === 'rejected');
+    if (failed.length) {
+      console.error('Failed to clear cart:', failed.length, 'of', c.length, 'items');
+      throw new Error(`Failed to clear ${failed.length} cart item(s)`);
     }
   };
 
