@@ -388,8 +388,14 @@ export default function Checkout() {
         })
       });
 
-      // Clear the local cart
-      clearCart(orderType);
+      // Clear the local cart. Order is already placed, so a clear failure must not
+      // block navigation — but it must be awaited, or cart state can go stale
+      // (see CartContext.clearCart) with no chance to surface the failure at all.
+      try {
+        await clearCart(orderType);
+      } catch (err) {
+        console.error('Cart clear failed after order placed:', err);
+      }
       navigate('/order-confirmation', { state: { orderId: res.id } });
     } catch (err) {
       console.error(err);
