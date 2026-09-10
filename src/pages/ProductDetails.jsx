@@ -3,15 +3,14 @@ import { useLang } from '../contexts/LangContext';
 import { useCart } from '../contexts/CartContext';
 import { apiFetch } from '../lib/api';
 import { Button } from '../components/ui/Button';
-import { Plus, CheckCircle2, AlertCircle, ArrowRight, Package } from 'lucide-react';
+import { Plus, Minus, CheckCircle2, AlertCircle, ArrowRight, Package } from 'lucide-react';
 import { useState, useEffect } from 'react';
 
 export default function ProductDetails() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { lang, t } = useLang();
-  const { addToCart, orderType, cart } = useCart();
-  const [added, setAdded] = useState(false);
+  const { addToCart, updateQty, orderType, cart } = useCart();
   const [product, setProduct] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -50,10 +49,21 @@ export default function ProductDetails() {
         price: product.price, unitEn: product.unitEn, unitHi: product.unitHi,
         image: product.image
       });
-      setAdded(true);
-      setTimeout(() => setAdded(false), 2000);
     } catch (err) {
       alert(lang === 'en' ? 'Failed to add to cart. Please try again.' : 'कार्ट में जोड़ने में विफल। कृपया पुनः प्रयास करें।');
+    }
+  };
+
+  // Mirrors ProductCard's own quantity stepper (catalogue/home) — this page's
+  // Add to Cart button previously stayed a static "+ Add to Cart" forever,
+  // even once the product was already in cart, unlike every other entry
+  // point into the same action.
+  const handleMinus = async () => {
+    if (!inCart) return;
+    try {
+      await updateQty(inCart.id, inCart.type, inCart.qty - 1);
+    } catch (err) {
+      alert(lang === 'en' ? 'Failed to update quantity.' : 'मात्रा अपडेट करने में विफल।');
     }
   };
 
@@ -146,22 +156,27 @@ export default function ProductDetails() {
 
       {/* Sticky Bottom Actions on Mobile, Regular on Desktop */}
       <div className="fixed bottom-[64px] md:bottom-auto left-0 right-0 md:relative bg-white md:bg-transparent border-t border-slate-200 md:border-none p-4 md:p-0 z-40 flex flex-col md:flex-row gap-3 shadow-[0_-8px_16px_rgba(0,0,0,0.05)] md:shadow-none">
-        <Button
-          size="lg"
-          onClick={handleAdd}
-          disabled={!product.inStock}
-          className={`flex-1 font-bold h-12 md:h-14 rounded-xl shadow-md transition-all ${
-            added 
-              ? 'bg-[#16A34A] hover:bg-[#15803D] text-white border-transparent' 
-              : 'bg-[#0B5ED7] hover:bg-[#083B8A] text-white border-transparent'
-          }`}
-        >
-          {added ? <CheckCircle2 className="mr-2 h-5 w-5" /> : <Plus className="mr-2 h-5 w-5" />}
-          {added
-            ? (lang === 'en' ? 'Added to Cart' : 'कार्ट में जुड़ गया')
-            : (product.inStock ? (lang === 'en' ? 'Add to Cart' : 'कार्ट में जोड़ें') : (lang === 'en' ? 'Out of Stock' : 'स्टॉक में नहीं'))
-          }
-        </Button>
+        {inCart ? (
+          <div className="flex-1 flex items-center justify-between bg-slate-50 border border-slate-200 rounded-xl h-12 md:h-14 px-2">
+            <Button variant="ghost" size="icon" className="h-9 w-9 md:h-10 md:w-10 text-slate-600 hover:text-slate-900" onClick={handleMinus}>
+              <Minus className="h-5 w-5" />
+            </Button>
+            <span className="font-bold text-lg text-slate-900">{inCart.qty}</span>
+            <Button variant="ghost" size="icon" className="h-9 w-9 md:h-10 md:w-10 text-slate-600 hover:text-slate-900" onClick={handleAdd}>
+              <Plus className="h-5 w-5" />
+            </Button>
+          </div>
+        ) : (
+          <Button
+            size="lg"
+            onClick={handleAdd}
+            disabled={!product.inStock}
+            className="flex-1 font-bold h-12 md:h-14 rounded-xl shadow-md transition-all bg-[#0B5ED7] hover:bg-[#083B8A] text-white border-transparent"
+          >
+            <Plus className="mr-2 h-5 w-5" />
+            {product.inStock ? (lang === 'en' ? 'Add to Cart' : 'कार्ट में जोड़ें') : (lang === 'en' ? 'Out of Stock' : 'स्टॉक में नहीं')}
+          </Button>
+        )}
       </div>
       
       {/* Spacer for mobile bottom fixed button and nav */}

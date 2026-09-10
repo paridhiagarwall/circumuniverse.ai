@@ -55,9 +55,11 @@ export default function Footer() {
             </h4>
             <ul style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '10px' }}>
               {[
-                { href: '/', label: t('home') }, { href: '/catalogue', label: t('catalogue') },
-                { href: '/cart', label: t('cart') }, { href: '/orders', label: t('orders') },
-                { href: '/analytics', label: lang === 'en' ? 'Dashboard' : 'डैशबोर्ड' }
+                { href: '/', label: t('home') },
+                { href: '/analytics', label: lang === 'en' ? 'Dashboard' : 'डैशबोर्ड' },
+                { href: '/catalogue', label: t('catalogue') },
+                { href: '/cart', label: t('cart') },
+                { href: '/orders', label: t('orders') }
               ].map(link => (
                 <li key={link.href}>
                   <a href={link.href} style={{ color: 'rgba(255,255,255,0.6)', fontSize: '0.9rem', transition: 'color 0.15s' }}
