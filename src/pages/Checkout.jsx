@@ -862,11 +862,20 @@ export default function Checkout() {
 
         {/* Nav buttons */}
         <div className="flex gap-3 shrink-0 md:sticky md:bottom-4 mx-auto max-w-xl w-full z-10 bg-white p-3 rounded-2xl border border-slate-200 shadow-[0_8px_30px_rgba(0,0,0,0.12)]">
-          <Button type="button" variant="outline" size="lg" onClick={() => navigate(-1)} className="font-bold shrink-0 h-14 rounded-xl border-slate-300 text-slate-700 hover:bg-slate-50">
+          {/* Back's default size="lg" padding (px-8) left too little room for
+              Save & Review Order's own text on narrow phones (~375px and
+              below, common across budget/mid Android — Redmi, Poco, A-series,
+              etc.) — its flex-1 box ended up narrower than its own text,
+              visually clipping it. Doesn't show up in page-level horizontal-
+              overflow checks since it's a clip within existing layout
+              bounds, not extra scrollable width. Trimmed Back's own padding
+              (px-4) to free up real room, and let Save's text wrap to a
+              second line as a hard backstop on anything narrower still. */}
+          <Button type="button" variant="outline" size="lg" onClick={() => navigate(-1)} className="font-bold shrink-0 h-14 px-4 rounded-xl border-slate-300 text-slate-700 hover:bg-slate-50">
             <ChevronLeft className="mr-1 h-5 w-5" /> {lang === 'en' ? 'Back' : 'वापस'}
           </Button>
-          <Button type="submit" size="lg" className="flex-1 font-bold h-14 rounded-xl bg-[#0B5ED7] hover:bg-[#083B8A] text-white">
-            {lang === 'en' ? 'Save & Review Order' : 'सेव करें और देखें'} <ChevronRight className="ml-1 h-5 w-5" />
+          <Button type="submit" size="lg" className="flex-1 font-bold h-14 rounded-xl bg-[#0B5ED7] hover:bg-[#083B8A] text-white whitespace-normal leading-tight px-3">
+            {lang === 'en' ? 'Save & Review Order' : 'सेव करें और देखें'} <ChevronRight className="ml-1 h-5 w-5 inline shrink-0" />
           </Button>
         </div>
       </form>
