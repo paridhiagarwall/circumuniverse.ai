@@ -8,7 +8,7 @@ import { Button } from '../components/ui/Button';
 import { Country, State, City } from 'country-state-city';
 import { normalizeNationalNumber, isValidMobileNumber, mobilePlaceholder, mobileErrorMessage } from '../lib/phoneValidation';
 import { GST_RATE } from '../data/demo';
-import { getISTTomorrowDateString } from '../lib/dateFormat';
+import { getISTTomorrowDateString, formatDateDMY } from '../lib/dateFormat';
 import {
   CheckCircle2, AlertCircle, Zap, Clock, Banknote, Landmark, HelpCircle,
   ChevronLeft, ChevronRight, ArrowLeft
@@ -388,15 +388,15 @@ export default function Checkout() {
         })
       });
 
-      // Clear the local cart. Order is already placed, so a clear failure must not
-      // block navigation — but it must be awaited, or cart state can go stale
-      // (see CartContext.clearCart) with no chance to surface the failure at all.
-      try {
-        await clearCart(orderType);
-      } catch (err) {
-        console.error('Cart clear failed after order placed:', err);
-      }
+      // Navigate first, then clear the local cart — Checkout has its own
+      // empty-cart guard effect (redirects to /cart) that's still mounted
+      // and watching activeCart.length until this route change unmounts it.
+      // Clearing the cart before navigating fires that guard first, racing
+      // (and sometimes beating) this navigate call. clearCart isn't awaited
+      // for the same reason: an in-flight await would still resolve, and
+      // update cart state, while Checkout is the last-committed route.
       navigate('/order-confirmation', { state: { orderId: res.id } });
+      clearCart(orderType).catch(err => console.error('Cart clear failed after order placed:', err));
     } catch (err) {
       console.error(err);
       setErrorMsg(err.message || 'Failed to place order');
@@ -452,7 +452,7 @@ export default function Checkout() {
             <div className={`font-bold ${orderType === 'now' ? 'text-amber-800' : 'text-[#1E40AF]'}`}>
               {orderType === 'now' ? (lang === 'en' ? 'Order Now — Immediate Dispatch' : 'अभी ऑर्डर — तत्काल डिलीवरी') : (lang === 'en' ? 'Order for Later — Scheduled' : 'बाद के लिए ऑर्डर')}
             </div>
-            {orderType === 'later' && <div className="text-sm text-blue-700 font-semibold mt-1">{lang === 'en' ? 'Delivery Date:' : 'डिलीवरी:'} {formData.deliveryDate}</div>}
+            {orderType === 'later' && <div className="text-sm text-blue-700 font-semibold mt-1">{lang === 'en' ? 'Delivery Date:' : 'डिलीवरी:'} {formatDateDMY(formData.deliveryDate)}</div>}
           </div>
         </div>
 
