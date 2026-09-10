@@ -68,7 +68,8 @@ export default function ProductDetails() {
   };
 
   return (
-    <div className="animate-in fade-in duration-300 max-w-3xl mx-auto pb-8">
+    <>
+      <div className="animate-in fade-in duration-300 max-w-3xl mx-auto pb-8">
 
       {/* Image Gallery */}
       <div className="w-full h-[320px] md:h-[420px] bg-slate-50 rounded-2xl overflow-hidden mb-6 relative border border-slate-200 flex items-center justify-center">
@@ -154,8 +155,18 @@ export default function ProductDetails() {
         </p>
       </div>
 
-      {/* Sticky Bottom Actions on Mobile, Regular on Desktop */}
-      <div className="fixed bottom-[64px] md:bottom-auto left-0 right-0 md:relative bg-white md:bg-transparent border-t border-slate-200 md:border-none p-4 md:p-0 z-40 flex flex-col md:flex-row gap-3 shadow-[0_-8px_16px_rgba(0,0,0,0.05)] md:shadow-none">
+      </div>
+
+      {/* Sticky Bottom Actions on Mobile, Regular on Desktop — deliberately a
+          sibling of the animate-in wrapper above, not nested inside it. A
+          transform (which "animate-in" applies) on an ANCESTOR of a
+          position:fixed element creates a new containing block for it,
+          breaking true viewport-fixed positioning — the bar would drift
+          with the page instead of staying pinned above BottomNav on mobile.
+          md:max-w-3xl md:mx-auto replicates the same width constraint for
+          the md:relative desktop variant, now that it's no longer a
+          descendant of the wrapper that provided it. */}
+      <div className="fixed bottom-[64px] md:bottom-auto left-0 right-0 md:relative bg-white md:bg-transparent border-t border-slate-200 md:border-none p-4 md:p-0 z-40 flex flex-col md:flex-row gap-3 shadow-[0_-8px_16px_rgba(0,0,0,0.05)] md:shadow-none md:max-w-3xl md:mx-auto">
         {inCart ? (
           <div className="flex-1 flex items-center justify-between bg-slate-50 border border-slate-200 rounded-xl h-12 md:h-14 px-2">
             <Button variant="ghost" size="icon" className="h-9 w-9 md:h-10 md:w-10 text-slate-600 hover:text-slate-900" onClick={handleMinus}>
@@ -178,9 +189,9 @@ export default function ProductDetails() {
           </Button>
         )}
       </div>
-      
+
       {/* Spacer for mobile bottom fixed button and nav */}
       <div className="h-24 md:hidden" />
-    </div>
+    </>
   );
 }
