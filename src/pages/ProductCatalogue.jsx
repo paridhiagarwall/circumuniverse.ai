@@ -149,11 +149,11 @@ export default function ProductCatalogue() {
   };
 
   return (
-    <div className="animate-fade-in" style={{ paddingBottom: '48px' }}>
+    <div className="animate-fade-in pb-12">
       {/* Header */}
-      <div style={{ marginBottom: '20px' }}>
-        <h1 style={{ fontSize: '1.5rem', marginBottom: '4px' }}>{pageTitle}</h1>
-        <p style={{ margin: 0, fontSize: '0.875rem' }}>
+      <div className="mb-5">
+        <h1 className="text-2xl mb-1">{pageTitle}</h1>
+        <p className="m-0 text-sm">
           {filteredProducts.length} {lang === 'en' ? 'products' : 'उत्पाद'}
         </p>
       </div>
@@ -177,32 +177,27 @@ export default function ProductCatalogue() {
       </div>
 
       {/* Search + Filter Bar (Sticky) */}
-      <div style={{ position: 'sticky', top: 0, zIndex: 10, backgroundColor: '#f8fafc', paddingTop: '10px', paddingBottom: '16px', margin: '-10px -16px 0 -16px', paddingLeft: '16px', paddingRight: '16px' }}>
-        <div style={{ display: 'flex', gap: '10px' }}>
-          <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: '10px', backgroundColor: 'white', padding: '10px 14px', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-color)', boxShadow: '0 2px 4px rgba(0,0,0,0.02)' }}>
-            <Search size={18} color="var(--text-muted)" />
+      <div className="sticky top-0 z-10 bg-slate-50 pt-[10px] pb-4 -mx-4 -mt-[10px] px-4">
+        <div className="flex gap-2.5">
+          <div className="flex-1 flex items-center gap-2.5 bg-white py-2.5 px-3.5 rounded-[var(--radius-md)] border border-[color:var(--border-color)] shadow-[0_2px_4px_rgba(0,0,0,0.02)]">
+            <Search size={18} className="text-[color:var(--text-muted)]" />
             <input
               type="text" placeholder={t('search')} value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
-              style={{ border: 'none', outline: 'none', width: '100%', fontSize: '0.95rem', background: 'transparent' }}
+              className="border-none outline-none w-full text-[0.95rem] bg-transparent"
             />
-            {searchQuery && <button onClick={() => setSearchQuery('')}><X size={16} color="var(--text-muted)" /></button>}
+            {searchQuery && <button onClick={() => setSearchQuery('')}><X size={16} className="text-[color:var(--text-muted)]" /></button>}
           </div>
           <button
             onClick={() => setShowFilters(v => !v)}
-            style={{
-              display: 'flex', alignItems: 'center', gap: '6px', padding: '10px 16px',
-              borderRadius: 'var(--radius-md)', border: '1px solid var(--border-color)',
-              backgroundColor: activeFilterCount > 0 ? 'var(--primary-color)' : 'white',
-              color: activeFilterCount > 0 ? 'white' : 'var(--text-main)',
-              fontWeight: '600', cursor: 'pointer', whiteSpace: 'nowrap', fontSize: '0.9rem',
-              boxShadow: '0 2px 4px rgba(0,0,0,0.02)'
-            }}
+            className={`flex items-center gap-1.5 py-2.5 px-4 rounded-[var(--radius-md)] border border-[color:var(--border-color)] font-semibold cursor-pointer whitespace-nowrap text-[0.9rem] shadow-[0_2px_4px_rgba(0,0,0,0.02)] ${
+              activeFilterCount > 0 ? 'bg-[color:var(--primary-color)] text-white' : 'bg-white text-[color:var(--text-main)]'
+            }`}
           >
             <SlidersHorizontal size={18} />
             {lang === 'en' ? 'Filter' : 'फ़िल्टर'}
             {activeFilterCount > 0 && (
-              <span style={{ backgroundColor: 'white', color: 'var(--primary-color)', borderRadius: '50%', width: '18px', height: '18px', fontSize: '0.7rem', fontWeight: '700', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <span className="bg-white text-[color:var(--primary-color)] rounded-full w-[18px] h-[18px] text-[0.7rem] font-bold flex items-center justify-center">
                 {activeFilterCount}
               </span>
             )}
@@ -212,14 +207,14 @@ export default function ProductCatalogue() {
 
       {/* Filter Panel */}
       {showFilters && (
-        <div style={{ backgroundColor: 'white', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-md)', padding: '20px', marginBottom: '16px' }}>
+        <div className="bg-white border border-[color:var(--border-color)] rounded-[var(--radius-md)] p-5 mb-4">
 
           {/* Sort */}
-          <div style={{ marginBottom: '20px' }}>
-            <h3 style={{ fontSize: '0.9rem', fontWeight: '700', marginBottom: '10px', textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--text-muted)' }}>
+          <div className="mb-5">
+            <h3 className="text-[0.9rem] font-bold mb-2.5 uppercase tracking-wider text-[color:var(--text-muted)]">
               {lang === 'en' ? 'Sort By' : 'क्रमबद्ध करें'}
             </h3>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+            <div className="flex flex-wrap gap-2">
               {SORT_OPTIONS.map(opt => (
                 <FilterChip key={opt.value} label={lang === 'en' ? opt.labelEn : opt.labelHi} active={sortBy === opt.value} onClick={() => setSortBy(opt.value)} />
               ))}
@@ -227,11 +222,11 @@ export default function ProductCatalogue() {
           </div>
 
           {/* Stock Status */}
-          <div style={{ marginBottom: '20px' }}>
-            <h3 style={{ fontSize: '0.9rem', fontWeight: '700', marginBottom: '10px', textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--text-muted)' }}>
+          <div className="mb-5">
+            <h3 className="text-[0.9rem] font-bold mb-2.5 uppercase tracking-wider text-[color:var(--text-muted)]">
               {lang === 'en' ? 'Stock Status' : 'स्टॉक स्थिति'}
             </h3>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+            <div className="flex flex-wrap gap-2">
               {STOCK_OPTIONS.map(opt => (
                 <FilterChip key={opt.value} label={lang === 'en' ? opt.labelEn : opt.labelHi} active={stockFilter === opt.value} onClick={() => setStockFilter(opt.value)} />
               ))}
@@ -240,11 +235,11 @@ export default function ProductCatalogue() {
 
           {/* Brand */}
           {relevantBrands.length > 0 && (
-            <div style={{ marginBottom: '16px' }}>
-              <h3 style={{ fontSize: '0.9rem', fontWeight: '700', marginBottom: '10px', textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--text-muted)' }}>
+            <div className="mb-4">
+              <h3 className="text-[0.9rem] font-bold mb-2.5 uppercase tracking-wider text-[color:var(--text-muted)]">
                 {lang === 'en' ? 'Brand' : 'ब्रांड'}
               </h3>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+              <div className="flex flex-wrap gap-2">
                 {relevantBrands.map(b => (
                   <FilterChip key={b} label={b} active={selectedBrands.includes(b)} onClick={() => toggleBrand(b)} />
                 ))}
@@ -255,7 +250,7 @@ export default function ProductCatalogue() {
           {activeFilterCount > 0 && (
             <button
               onClick={clearFilters}
-              style={{ marginTop: '8px', color: 'var(--danger-color)', fontWeight: '600', fontSize: '0.875rem', display: 'flex', alignItems: 'center', gap: '4px' }}
+              className="mt-2 text-[color:var(--danger-color)] font-semibold text-sm flex items-center gap-1"
             >
               <X size={14} /> {lang === 'en' ? 'Clear all filters' : 'सभी फ़िल्टर हटाएं'}
             </button>
@@ -265,11 +260,11 @@ export default function ProductCatalogue() {
 
       {/* Active Filter Summary Row */}
       {activeFilterCount > 0 && !showFilters && (
-        <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginBottom: '12px' }}>
-          {sortBy !== 'default' && <span style={{ fontSize: '0.8rem', backgroundColor: '#f3f4f6', padding: '3px 10px', borderRadius: '999px', color: 'var(--text-main)' }}>{SORT_OPTIONS.find(o => o.value === sortBy)?.[lang === 'en' ? 'labelEn' : 'labelHi']}</span>}
-          {stockFilter !== 'all' && <span style={{ fontSize: '0.8rem', backgroundColor: '#f3f4f6', padding: '3px 10px', borderRadius: '999px', color: 'var(--text-main)' }}>{STOCK_OPTIONS.find(o => o.value === stockFilter)?.[lang === 'en' ? 'labelEn' : 'labelHi']}</span>}
-          {selectedBrands.map(b => <span key={b} style={{ fontSize: '0.8rem', backgroundColor: '#f3f4f6', padding: '3px 10px', borderRadius: '999px', color: 'var(--text-main)' }}>{b}</span>)}
-          <button onClick={clearFilters} style={{ fontSize: '0.8rem', color: 'var(--danger-color)', fontWeight: '600' }}>✕ {lang === 'en' ? 'Clear' : 'हटाएं'}</button>
+        <div className="flex gap-1.5 flex-wrap mb-3">
+          {sortBy !== 'default' && <span className="text-[0.8rem] bg-gray-100 py-[3px] px-2.5 rounded-full text-[color:var(--text-main)]">{SORT_OPTIONS.find(o => o.value === sortBy)?.[lang === 'en' ? 'labelEn' : 'labelHi']}</span>}
+          {stockFilter !== 'all' && <span className="text-[0.8rem] bg-gray-100 py-[3px] px-2.5 rounded-full text-[color:var(--text-main)]">{STOCK_OPTIONS.find(o => o.value === stockFilter)?.[lang === 'en' ? 'labelEn' : 'labelHi']}</span>}
+          {selectedBrands.map(b => <span key={b} className="text-[0.8rem] bg-gray-100 py-[3px] px-2.5 rounded-full text-[color:var(--text-main)]">{b}</span>)}
+          <button onClick={clearFilters} className="text-[0.8rem] text-[color:var(--danger-color)] font-semibold">✕ {lang === 'en' ? 'Clear' : 'हटाएं'}</button>
         </div>
       )}
 
