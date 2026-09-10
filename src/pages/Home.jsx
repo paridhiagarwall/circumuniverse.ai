@@ -162,7 +162,7 @@ export default function Home() {
                   capped to ~3 rows so it stays inside the hero box, scrolls
                   for more instead of growing past it. */}
               {searchResults.length > 0 && (
-                <div className="absolute top-full mt-2 left-0 right-0 bg-white rounded-lg shadow-xl z-50 border border-slate-100 max-h-36 overflow-y-auto text-left">
+                <div className="absolute top-full mt-2 left-0 right-0 bg-white rounded-lg shadow-xl z-50 border border-slate-100 max-h-24 overflow-y-auto text-left">
                   {searchResults.slice(0, 5).map(p => (
                     <button key={p.id} onClick={() => { setSearchQuery(''); setSearchResults([]); navigate(`/product/${p.id}`); }}
                       className="w-full text-left px-4 py-3 border-b border-slate-100 hover:bg-slate-50 transition-colors last:border-0"
