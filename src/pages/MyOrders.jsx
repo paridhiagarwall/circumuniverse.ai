@@ -4,6 +4,7 @@ import { useLang } from '../contexts/LangContext';
 import { apiFetch } from '../lib/api';
 import { useAuth } from '../contexts/AuthContext';
 import { Package, ChevronRight, CheckCircle2 } from 'lucide-react';
+import EmptyState from '../components/ui/EmptyState';
 
 const statusConfig = {
   'Processing': { bg: 'bg-[#EFF6FF]', text: 'text-[#0B5ED7]' },
@@ -79,15 +80,12 @@ export default function MyOrders() {
       )}
 
       {visibleOrders.length === 0 ? (
-        <div className="flex flex-col items-center justify-center min-h-[50vh] text-center px-4 bg-white border border-slate-200 rounded-xl shadow-sm">
-          <div className="w-20 h-20 bg-slate-50 rounded-full flex items-center justify-center mb-4">
-            <Package className="w-10 h-10 text-slate-300" />
-          </div>
-          <h2 className="text-xl font-bold text-slate-900 mb-2">{lang === 'en' ? 'No Orders Yet' : 'अभी कोई ऑर्डर नहीं'}</h2>
-          <p className="text-slate-500">
-            {lang === 'en' ? 'Your past orders will appear here.' : 'आपके पिछले ऑर्डर यहाँ दिखेंगे।'}
-          </p>
-        </div>
+        <EmptyState
+          className="min-h-[50vh] bg-white border border-slate-200 rounded-xl shadow-sm"
+          icon={Package} titleAs="h2"
+          title={lang === 'en' ? 'No Orders Yet' : 'अभी कोई ऑर्डर नहीं'}
+          subtitle={lang === 'en' ? 'Your past orders will appear here.' : 'आपके पिछले ऑर्डर यहाँ दिखेंगे।'}
+        />
       ) : (
         <div className="flex flex-col gap-4">
           {visibleOrders.map(order => {

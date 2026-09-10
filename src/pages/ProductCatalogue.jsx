@@ -4,6 +4,7 @@ import { useLang } from '../contexts/LangContext';
 import { useCart } from '../contexts/CartContext';
 import { apiFetch } from '../lib/api';
 import ProductCard from '../components/ui/ProductCard';
+import EmptyState from '../components/ui/EmptyState';
 import { Search, SlidersHorizontal, X, Zap, Clock } from 'lucide-react';
 
 const SORT_OPTIONS = [
@@ -278,35 +279,31 @@ export default function ProductCatalogue() {
           {lang === 'en' ? 'Searching products...' : 'उत्पाद खोजे जा रहे हैं...'}
         </div>
       ) : filteredProducts.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-16 px-4 bg-white rounded-xl border border-slate-200 shadow-sm mt-4 text-center">
-          <div className="w-16 h-16 bg-slate-50 rounded-full flex items-center justify-center mb-4">
-            <span style={{ fontSize: '1.5rem' }}>🔍</span>
-          </div>
-          <h3 className="text-lg font-bold text-slate-900 mb-2">
-            {lang === 'en' ? 'No products found' : 'कोई उत्पाद नहीं मिला'}
-          </h3>
-          <p className="text-slate-500 mb-6 text-sm">
-            {lang === 'en' 
-              ? 'Try adjusting your filters, or request a custom product.' 
-              : 'अपने फ़िल्टर समायोजित करने का प्रयास करें, या कस्टम उत्पाद का अनुरोध करें।'}
-          </p>
-          <div className="flex gap-3">
+        <EmptyState
+          className="py-16 bg-white rounded-xl border border-slate-200 shadow-sm mt-4"
+          emoji="🔍" size="sm"
+          title={lang === 'en' ? 'No products found' : 'कोई उत्पाद नहीं मिला'}
+          subtitle={lang === 'en'
+            ? 'Try adjusting your filters, or request a custom product.'
+            : 'अपने फ़िल्टर समायोजित करने का प्रयास करें, या कस्टम उत्पाद का अनुरोध करें।'}
+        >
+          <div className="flex gap-3 mt-4">
             {(activeFilterCount > 0 || debouncedSearchQuery) && (
-              <button 
-                onClick={() => { clearFilters(); setSearchQuery(''); }} 
+              <button
+                onClick={() => { clearFilters(); setSearchQuery(''); }}
                 className="px-5 py-2.5 rounded-lg font-bold text-sm bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors"
               >
                 {lang === 'en' ? 'Clear Filters' : 'फ़िल्टर हटाएं'}
               </button>
             )}
-            <button 
-              onClick={() => navigate('/add-requirement')} 
+            <button
+              onClick={() => navigate('/add-requirement')}
               className="px-5 py-2.5 rounded-lg font-bold text-sm bg-[#0B5ED7] hover:bg-[#083B8A] text-white shadow-sm transition-colors"
             >
               + {lang === 'en' ? 'Submit Your Suggestion' : 'अपना सुझाव भेजें'}
             </button>
           </div>
-        </div>
+        </EmptyState>
       ) : (
         <div className="grid-cols-responsive">
           {filteredProducts.map(product => (
