@@ -1,7 +1,16 @@
 import { CartItem, Product } from '../models/index.js';
 import { isOwnUploadUrl } from '../config/supabaseStorage.js';
 
-const isValidQty = (qty) => Number.isInteger(qty) && qty > 0 && qty <= 100000;
+const MAX_QTY = 100000;
+const isValidQty = (qty) => Number.isInteger(qty) && qty > 0 && qty <= MAX_QTY;
+// Distinct from isValidQty's single generic message — an out-of-range qty
+// (e.g. a mistyped extra digit) previously got the same "must be a whole
+// number greater than 0" text as a genuinely malformed qty, which is
+// confusing when the number IS whole and positive, just too large.
+const qtyErrorMessage = (qty) =>
+  !Number.isInteger(qty) || qty <= 0
+    ? 'Quantity must be a whole number greater than 0'
+    : `Quantity cannot exceed ${MAX_QTY.toLocaleString('en-IN')}`;
 
 // @desc    Get user cart
 // @route   GET /api/cart
@@ -36,7 +45,7 @@ export const addToCart = async (req, res) => {
     const { productId, type, nameEn, nameHi, price, qty, orderType, attachmentUrl } = req.body;
 
     if (!isValidQty(qty)) {
-      return res.status(400).json({ message: 'Quantity must be a whole number greater than 0' });
+      return res.status(400).json({ message: qtyErrorMessage(qty) });
     }
 
     // Only ever set by our own upload endpoint (POST /api/uploads/requirement),
@@ -91,7 +100,7 @@ export const updateCartItem = async (req, res) => {
     const { qty } = req.body;
 
     if (!isValidQty(qty)) {
-      return res.status(400).json({ message: 'Quantity must be a whole number greater than 0' });
+      return res.status(400).json({ message: qtyErrorMessage(qty) });
     }
 
     const cartItem = await CartItem.findOne({
