@@ -264,6 +264,7 @@ export default function Checkout() {
   const [errors,  setErrors]  = useState({});
   const [touched, setTouched] = useState({});
   const [submitAttempted, setSubmitAttempted] = useState(false);
+  const [pincodeStatus, setPincodeStatus] = useState({ loading: false, message: '' });
 
   // Derived lists
   const stateOptions = State.getStatesOfCountry(formData.country).map(s => ({
@@ -295,6 +296,44 @@ export default function Checkout() {
     setFormData(p => ({ ...p, [field]: val }));
     if (touched[field] && validators[field]) {
       setErrors(p => ({ ...p, [field]: validators[field](val) }));
+    }
+  };
+
+  // Same method as AccountSettings' profile address form: auto-fills state
+  // & city from a 6-digit Indian PIN via the free India Post lookup. Only
+  // fires for country 'IN' — postalpincode.in is India-only, and Checkout
+  // (unlike that form) genuinely supports international shipping addresses.
+  const lookupPincode = async (digits) => {
+    setPincodeStatus({ loading: true, message: '' });
+    try {
+      const res = await fetch(`https://api.postalpincode.in/pincode/${digits}`);
+      const data = await res.json();
+      const po = data?.[0]?.PostOffice?.[0];
+      if (data?.[0]?.Status !== 'Success' || !po) {
+        setPincodeStatus({ loading: false, message: lang === 'en' ? "Couldn't find this PIN code — fill state/city manually." : 'यह पिन कोड नहीं मिला — राज्य/शहर मैन्युअल रूप से भरें।' });
+        return;
+      }
+      const matchedState = State.getStatesOfCountry('IN').find(s => s.name.toLowerCase() === po.State.toLowerCase());
+      let matchedCity = '';
+      if (matchedState && po.District) {
+        const cities = City.getCitiesOfState('IN', matchedState.isoCode);
+        const found = cities.find(c => c.name.toLowerCase() === po.District.toLowerCase());
+        matchedCity = found ? found.name : '';
+      }
+      setFormData(p => ({
+        ...p,
+        stateCode: matchedState ? matchedState.isoCode : p.stateCode,
+        city: matchedCity || p.city
+      }));
+      setErrors(p => ({ ...p, stateCode: matchedState ? '' : p.stateCode, city: matchedCity ? '' : p.city }));
+      setPincodeStatus({
+        loading: false,
+        message: matchedCity
+          ? (lang === 'en' ? 'State & city auto-filled.' : 'राज्य और शहर अपने आप भर गए।')
+          : (lang === 'en' ? 'State auto-filled — please pick your city.' : 'राज्य अपने आप भर गया — कृपया अपना शहर चुनें।')
+      });
+    } catch {
+      setPincodeStatus({ loading: false, message: lang === 'en' ? 'Auto-fill failed — fill manually.' : 'ऑटो-फिल विफल — मैन्युअल रूप से भरें।' });
     }
   };
 
@@ -780,12 +819,22 @@ export default function Checkout() {
         <Field label={lang === 'en' ? 'PIN / ZIP Code' : 'पिन / ZIP कोड'} required name="pincode"
           type="tel" maxLength={10}
           value={formData.pincode}
-          onChange={e => set('pincode', e.target.value.replace(/\D/g, '').slice(0, 10))}
+          onChange={e => {
+            const digits = e.target.value.replace(/\D/g, '').slice(0, 10);
+            set('pincode', digits);
+            setPincodeStatus({ loading: false, message: '' });
+            if (formData.country === 'IN' && digits.length === 6) lookupPincode(digits);
+          }}
           onBlur={() => blur('pincode')}
           error={errors.pincode} touched={touched.pincode}
           placeholder={lang === 'en' ? 'e.g. 110001' : 'जैसे 110001'}
           note={lang === 'en' ? '(4–10 digits)' : '(4–10 अंक)'}
         />
+        {formData.country === 'IN' && (pincodeStatus.loading || pincodeStatus.message) && (
+          <p className="-mt-3 mb-4 text-xs font-medium" style={{ color: pincodeStatus.loading ? 'var(--text-muted)' : 'var(--primary-color)' }}>
+            {pincodeStatus.loading ? (lang === 'en' ? 'Looking up PIN code...' : 'पिन कोड खोजा जा रहा है...') : pincodeStatus.message}
+          </p>
+        )}
 
         {/* Full address */}
         <Field label={t('address')} required name="address" type="textarea"
