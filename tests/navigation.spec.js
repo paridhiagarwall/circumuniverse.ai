@@ -44,31 +44,6 @@ test.describe('Navigation and Localization', () => {
     }
   });
 
-  // Hindi is temporarily disabled (LangContext.jsx pinned to 'en', toggle removed from
-  // TopBar/AccountSettings) — skip rather than delete, so this comes back the moment
-  // the toggle is restored.
-  test.skip('Language Switch (EN to HI) and Persistence (SNE-TC-0186, SNE-TC-0187, SNE-TC-0189)', async ({ page }) => {
-    // Initially English
-    await expect(page.getByRole('heading', { name: /categories/i })).toBeVisible();
-
-    // Find language toggle
-    const langToggle = page.getByRole('button', { name: /हिन्दी|HI/i }).first();
-    await langToggle.click();
-
-    // Verify Hindi translation (e.g. 'श्रेणियां' for Categories)
-    // We will just verify that the english word 'Categories' is gone, or 'श्रेणियां' appears
-    await expect(page.getByRole('heading', { name: /श्रेणियां/ })).toBeVisible();
-
-    // Refresh page and check persistence (SNE-TC-0189)
-    await page.reload();
-    await expect(page.getByRole('heading', { name: /श्रेणियां/ })).toBeVisible();
-
-    // Switch back to English (SNE-TC-0188)
-    const engToggle = page.getByRole('button', { name: /English|EN/i }).or(page.getByText(/English|EN/i)).first();
-    await engToggle.click();
-    await expect(page.getByRole('heading', { name: /categories/i })).toBeVisible();
-  });
-
   test('Top Navigation Links (SNE-TC-0165, SNE-TC-0166, SNE-TC-0167)', async ({ page }) => {
     // Scoped to the TopBar (<header>, implicit role=banner) — TopBar's nav items
     // are <button onClick={navigate}>, not real <a href> links, so an unscoped

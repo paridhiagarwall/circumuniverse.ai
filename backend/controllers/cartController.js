@@ -47,6 +47,12 @@ export const addToCart = async (req, res) => {
     if (!isValidQty(qty)) {
       return res.status(400).json({ message: qtyErrorMessage(qty) });
     }
+    if (type !== 'product' && type !== 'custom') {
+      return res.status(400).json({ message: "Type must be 'product' or 'custom'" });
+    }
+    if (orderType !== 'now' && orderType !== 'later') {
+      return res.status(400).json({ message: "Order type must be 'now' or 'later'" });
+    }
 
     // Only ever set by our own upload endpoint (POST /api/uploads/requirement),
     // never a client-supplied arbitrary URL — and only meaningful on custom items.
