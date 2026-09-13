@@ -5,12 +5,11 @@ import { Button } from './Button';
 
 export default function ProductCard({ product, onClick }) {
   const { lang } = useLang();
-  const { addToCart, updateQty, nowCart, laterCart, orderType } = useCart();
+  const { addToCart, updateQty, cart } = useCart();
 
   const name = lang === 'en' ? product.nameEn : product.nameHi;
   const unit = lang === 'en' ? product.unitEn : product.unitHi;
 
-  const activeCart = orderType === 'now' ? nowCart : laterCart;
   // A cart item's shape differs by source: the persisted (logged-in) cart from
   // GET /cart has `.id` as the CartItem row's own id and the product
   // reference on `.productId`; the offline/local-only cart (CartContext's
@@ -18,7 +17,7 @@ export default function ProductCard({ product, onClick }) {
   // only `i.id === product.id` — as this used to — never matches the
   // logged-in shape, so the qty stepper below never showed for a real
   // (server-backed) cart, only ever the plain "Add to Cart" button.
-  const inCart = activeCart.find(i => i.productId === product.id || i.id === product.id);
+  const inCart = cart.find(i => i.productId === product.id || i.id === product.id);
 
   const handleAdd = async (e) => {
     e.stopPropagation();

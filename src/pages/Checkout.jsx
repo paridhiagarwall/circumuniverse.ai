@@ -12,12 +12,12 @@ import { normalizeNationalNumber, isValidMobileNumber, mobilePlaceholder, mobile
 import { GST_RATE } from '../data/demo';
 import { getISTTomorrowDateString, formatDateDMY } from '../lib/dateFormat';
 import {
-  CheckCircle2, AlertCircle, Zap, Clock, Banknote, Landmark, HelpCircle,
+  CheckCircle2, AlertCircle, Zap, Clock, HelpCircle,
   ChevronLeft, ChevronRight, ArrowLeft
 } from 'lucide-react';
 
 // "Tomorrow" in IST, not the browser's local zone — this app only delivers
-// within India, so the earliest delivery floor must follow the IST calendar
+// within India, so the earliest dispatch floor must follow the IST calendar
 // day regardless of where the customer's device thinks "today" is.
 function getTomorrowStr() {
   return getISTTomorrowDateString();
@@ -185,8 +185,11 @@ function Field({ label, value, onChange, onBlur, placeholder, error, touched, re
   );
 }
 
-// ── Payment Card ─────────────────────────────────────────────────────────────
-function PaymentCard({ value, selected, onSelect, icon: Icon, labelEn, labelHi, amountLine, subEn, subHi, accentColor, lang }) {
+// ── Order Type Card ──────────────────────────────────────────────────────────
+// This is the actual chooser now — the two order types were previously
+// decided before the cart even existed (Home/ProductCatalogue toggles).
+// With one combined cart, this is the only place the choice is made.
+function OrderTypeCard({ value, selected, onSelect, icon: Icon, labelEn, labelHi, subEn, subHi, lang }) {
   return (
     <button type="button" onClick={() => onSelect(value)} className={`
       w-full text-left cursor-pointer p-4 rounded-xl transition-all relative overflow-hidden border
@@ -200,7 +203,6 @@ function PaymentCard({ value, selected, onSelect, icon: Icon, labelEn, labelHi, 
           <div className={`font-bold text-sm mb-1 ${selected ? 'text-[#083B8A]' : 'text-slate-900'}`}>
             {lang === 'en' ? labelEn : labelHi}
           </div>
-          {amountLine && <div className={`font-extrabold text-base mb-1 ${selected ? 'text-slate-900' : 'text-slate-700'}`}>{amountLine}</div>}
           <div className="text-xs text-slate-500 font-medium">{lang === 'en' ? subEn : subHi}</div>
         </div>
         <div className={`w-5 h-5 rounded-full shrink-0 border-2 flex items-center justify-center transition-all ${selected ? 'bg-[#0B5ED7] border-[#0B5ED7]' : 'bg-transparent border-slate-300'}`}>
@@ -215,16 +217,20 @@ function PaymentCard({ value, selected, onSelect, icon: Icon, labelEn, labelHi, 
 export default function Checkout() {
   const { user } = useAuth();
   const { lang, t } = useLang();
-  const { getEstimatedTotal, nowCart, laterCart, clearCart, orderType, cartLoading } = useCart();
+  const { getEstimatedTotal, cart, clearCart, cartLoading } = useCart();
   const navigate = useNavigate();
 
-  const activeCart = orderType === 'now' ? nowCart : laterCart;
-  const subtotal   = getEstimatedTotal(orderType);
+  // Order type is now chosen here at checkout, not before the cart even
+  // existed — the cart is a single combined list (see CartContext).
+  const [orderType, setOrderType] = useState('now');
+
+  const activeCart = cart;
+  const subtotal   = getEstimatedTotal();
 
   // Custom/requirement items carry no price until a vendor/admin quotes them, so
   // getEstimatedTotal() (price * qty) already excludes them. subtotal === 0 here
   // means every item in the cart is still awaiting a quotation — there is nothing
-  // confirmed to charge, so no payment method should be offered yet (mirrors the
+  // confirmed to charge, so no payment should be collected yet (mirrors the
   // backend's isPendingQuotation check in addOrderItems). A mix of priced + custom
   // items keeps the normal payment flow for the priced portion.
   const pendingQuotationCount = activeCart.filter(item => !item.price).length;
@@ -238,7 +244,6 @@ export default function Checkout() {
   const [formData, setFormData] = useState({
     name: user?.name || '', mobile: user?.phone || '', country: user?.phoneCountry || 'IN', stateCode: '', city: '', pincode: '', address: '',
     deliveryDate: getTomorrowStr(),
-    paymentMethod: orderType === 'now' ? 'pay_now' : 'pay_later',
     gstNumber: '', applyGst: false,
   });
 
@@ -255,9 +260,9 @@ export default function Checkout() {
 
   useEffect(() => {
     // Wait for the cart's own initial fetch before treating "empty" as real —
-    // right after a refresh, nowCart/laterCart start as [] before that fetch
-    // resolves, and this would otherwise bounce a refreshed Checkout page
-    // (with real items) back to /cart before they'd even loaded.
+    // right after a refresh, cart starts as [] before that fetch resolves,
+    // and this would otherwise bounce a refreshed Checkout page (with real
+    // items) back to /cart before they'd even loaded.
     if (!cartLoading && activeCart.length === 0) {
       navigate('/cart');
     }
@@ -291,8 +296,10 @@ export default function Checkout() {
     ? Math.round(subtotal * GST_RATE) : 0;
   const total   = subtotal + gstAmount;
   const advance = Math.round(total * 0.2);
-  const payableNow = formData.paymentMethod === 'advance' ? advance
-    : formData.paymentMethod === 'pay_now' ? total : 0;
+  // Order Now is always 100% due immediately; Schedule for Later is always a
+  // mandatory 20% advance — payment amount is a direct consequence of the
+  // order-type choice now, not a separate pick (see task's two fixed layouts).
+  const payableNow = orderType === 'now' ? total : advance;
 
   const set = (field, val) => {
     setFormData(p => ({ ...p, [field]: val }));
@@ -405,12 +412,14 @@ export default function Checkout() {
         };
       });
 
-      // pay_now/advance are real (test-mode) Razorpay payments now, not instant
-      // simulated ones — the order is created as normally-unpaid ('Payment Due')
-      // first, then paid for separately below via the actual gateway. Bank
-      // Transfer (pay_later) stays exactly as before: it's a manual method by
-      // nature, there's no gateway to route it through.
-      const isOnlinePayment = !isPendingQuotationOnly && (formData.paymentMethod === 'pay_now' || formData.paymentMethod === 'advance');
+      // Every priced order now pays via real (test-mode) Razorpay payments —
+      // the order is created as normally-unpaid ('Payment Due') first, then
+      // paid for separately below via the actual gateway. 'pay_now' collects
+      // the full amount; 'scheduled' collects a 20% minimum first (see
+      // razorpay/create) with the remaining 80% payable later from Order
+      // Details, reusing the same Razorpay order (partial payments).
+      const razorpayPaymentMethod = orderType === 'now' ? 'pay_now' : 'scheduled';
+      const isOnlinePayment = !isPendingQuotationOnly;
 
       const res = await apiFetch('/orders', {
         method: 'POST',
@@ -433,7 +442,7 @@ export default function Checkout() {
           // Nothing is priced yet on a pending-quotation order — don't send a payment
           // method the backend would otherwise have to reject. Online methods are
           // paid for in a separate step right below, not at order-creation time.
-          paymentMethod: (isPendingQuotationOnly || isOnlinePayment) ? null : formData.paymentMethod
+          paymentMethod: null
         })
       });
 
@@ -441,7 +450,7 @@ export default function Checkout() {
         try {
           const createRes = await apiFetch(`/orders/${res.id}/razorpay/create`, {
             method: 'POST',
-            body: JSON.stringify({ paymentMethod: formData.paymentMethod })
+            body: JSON.stringify({ paymentMethod: razorpayPaymentMethod })
           });
           const paymentResponse = await openRazorpayCheckout({
             keyId: createRes.keyId,
@@ -453,13 +462,13 @@ export default function Checkout() {
           });
           await apiFetch(`/orders/${res.id}/razorpay/verify`, {
             method: 'POST',
-            body: JSON.stringify({ ...paymentResponse, paymentMethod: formData.paymentMethod })
+            body: JSON.stringify({ ...paymentResponse, paymentMethod: razorpayPaymentMethod })
           });
         } catch (payErr) {
-          // Order already exists, just unpaid — same state a Bank Transfer order
-          // sits in until settled. Let the customer retry from the order page
-          // (OrderDetails already offers Pay Now/Advance there) instead of
-          // losing the order or blocking navigation on a cancelled payment.
+          // Order already exists, just unpaid/partially paid. Let the customer
+          // retry from the order page (OrderDetails offers a "Pay Remaining"
+          // button) instead of losing the order or blocking navigation on a
+          // cancelled/failed payment attempt.
           console.error('Razorpay payment did not complete:', payErr);
           alert(lang === 'en'
             ? "Payment didn't go through. Your order was placed — you can pay from Order Details."
@@ -475,7 +484,7 @@ export default function Checkout() {
       // for the same reason: an in-flight await would still resolve, and
       // update cart state, while Checkout is the last-committed route.
       navigate('/order-confirmation', { state: { orderId: res.id } });
-      clearCart(orderType).catch(err => console.error('Cart clear failed after order placed:', err));
+      clearCart().catch(err => console.error('Cart clear failed after order placed:', err));
     } catch (err) {
       console.error(err);
       setErrorMsg(err.message || 'Failed to place order');
@@ -484,29 +493,6 @@ export default function Checkout() {
     }
   };
 
-  const paymentOptions = [
-    ...(orderType === 'now' ? [{
-      value: 'pay_now', icon: Zap, accentColor: '#f97316',
-      labelEn: 'Pay Now (Full)', labelHi: 'अभी पूरा भुगतान',
-      amountLine: `₹${total.toLocaleString('en-IN')}`,
-      subEn: 'UPI / Bank — Priority dispatch', subHi: 'UPI / बैंक — प्राथमिकता डिलीवरी',
-    }] : []),
-    {
-      value: 'advance', icon: Landmark, accentColor: '#7c3aed',
-      labelEn: 'Advance 20%', labelHi: 'अग्रिम 20%',
-      amountLine: `₹${advance.toLocaleString('en-IN')} now`,
-      subEn: `Remaining ₹${(total - advance).toLocaleString('en-IN')} on delivery`,
-      subHi: `शेष ₹${(total - advance).toLocaleString('en-IN')} डिलीवरी पर`,
-    },
-    ...(orderType === 'later' ? [{
-      value: 'pay_later', icon: Banknote, accentColor: '#16a34a',
-      labelEn: 'Pay on Delivery', labelHi: 'डिलीवरी पर भुगतान',
-      amountLine: `₹${total.toLocaleString('en-IN')} on delivery`,
-      subEn: 'Full payment when goods arrive', subHi: 'सामान मिलने पर पूरा भुगतान',
-    }] : []),
-  ];
-
-  const selectedPayment = paymentOptions.find(p => p.value === formData.paymentMethod);
   const selectedCountry = allCountries.find(c => c.isoCode === formData.country);
   const selectedState   = stateOptions.find(s => s.value === formData.stateCode);
 
@@ -529,9 +515,9 @@ export default function Checkout() {
           </div>
           <div>
             <div className={`font-bold ${orderType === 'now' ? 'text-amber-800' : 'text-[#1E40AF]'}`}>
-              {orderType === 'now' ? (lang === 'en' ? 'Order Now — Immediate Dispatch' : 'अभी ऑर्डर — तत्काल डिलीवरी') : (lang === 'en' ? 'Order for Later — Scheduled' : 'बाद के लिए ऑर्डर')}
+              {orderType === 'now' ? (lang === 'en' ? 'Order Now — Immediate Dispatch' : 'अभी ऑर्डर — तत्काल डिस्पैच') : (lang === 'en' ? 'Schedule for Later' : 'बाद के लिए शेड्यूल')}
             </div>
-            {orderType === 'later' && <div className="text-sm text-blue-700 font-semibold mt-1">{lang === 'en' ? 'Delivery Date:' : 'डिलीवरी:'} {formatDateDMY(formData.deliveryDate)}</div>}
+            {orderType === 'later' && <div className="text-sm text-blue-700 font-semibold mt-1">{lang === 'en' ? 'Dispatch Date:' : 'डिस्पैच तारीख:'} {formatDateDMY(formData.deliveryDate)}</div>}
           </div>
         </div>
 
@@ -585,10 +571,15 @@ export default function Checkout() {
           </div>
         </Card>
 
-        {/* Payment Card Summary */}
+        {/* Payment Card Summary — a direct consequence of orderType, not a
+            separate selection (see task's two fixed payment layouts). */}
         <Card className="p-5 mb-8">
           <div className="flex items-center gap-3 mb-4 pb-3 border-b border-slate-100">
-            {!isPendingQuotationOnly && selectedPayment && (() => { const PIcon = selectedPayment.icon; return <div className="bg-[#EFF6FF] p-2 rounded-lg"><PIcon className="h-5 w-5 text-[#0B5ED7]" /></div>; })()}
+            {!isPendingQuotationOnly && (
+              <div className="bg-[#EFF6FF] p-2 rounded-lg">
+                {orderType === 'now' ? <Zap className="h-5 w-5 text-[#0B5ED7]" /> : <Clock className="h-5 w-5 text-[#0B5ED7]" />}
+              </div>
+            )}
             <h3 className="m-0 text-slate-900 font-bold text-lg">{lang === 'en' ? 'Payment' : 'भुगतान'}</h3>
             {!isPendingQuotationOnly && (
               <Button variant="link" onClick={() => goToStep(1)} className="ml-auto text-sm font-bold text-[#0B5ED7] p-0 h-auto">✎ {lang === 'en' ? 'Change' : 'बदलें'}</Button>
@@ -606,16 +597,32 @@ export default function Checkout() {
           ) : (
             <>
               <div className="flex justify-between text-sm mb-2">
-                <span className="text-slate-500">{lang === 'en' ? 'Method' : 'विधि'}</span>
-                <span className="font-bold text-slate-900">{lang === 'en' ? selectedPayment?.labelEn : selectedPayment?.labelHi}</span>
+                <span className="text-slate-500">{lang === 'en' ? 'Payment Type' : 'भुगतान प्रकार'}</span>
+                <span className="font-bold text-slate-900">
+                  {orderType === 'now'
+                    ? (lang === 'en' ? 'Full Payment' : 'पूरा भुगतान')
+                    : (lang === 'en' ? 'Advance Payment' : 'अग्रिम भुगतान')}
+                </span>
               </div>
+              <div className="flex justify-between text-sm mb-2">
+                <span className="text-slate-500">{orderType === 'now' ? (lang === 'en' ? 'Amount Due' : 'देय राशि') : (lang === 'en' ? 'Mandatory Payment' : 'अनिवार्य भुगतान')}</span>
+                <span className="font-bold text-slate-900">{orderType === 'now' ? '100%' : '20%'}</span>
+              </div>
+              {orderType === 'later' && (
+                <div className="flex justify-between text-sm mb-2">
+                  <span className="text-slate-500">{lang === 'en' ? 'Remaining Amount' : 'शेष राशि'}</span>
+                  <span className="font-bold text-slate-900">80%</span>
+                </div>
+              )}
               <div className="flex justify-between font-black text-lg mt-3 border-t border-dashed border-slate-200 pt-3 text-slate-900">
                 <span>{lang === 'en' ? 'Pay Now' : 'अभी भुगतान'}</span>
                 <span>₹{payableNow.toLocaleString('en-IN')}</span>
               </div>
-              {formData.paymentMethod === 'advance' && (
-                <div className="text-xs text-slate-500 mt-2 font-medium bg-slate-50 p-2 rounded-md">
-                  {lang === 'en' ? `Remaining ₹${(total - advance).toLocaleString('en-IN')} on delivery` : `शेष ₹${(total - advance).toLocaleString('en-IN')} डिलीवरी पर`}
+              {orderType === 'later' && (
+                <div className="text-xs text-slate-500 mt-2 font-medium bg-slate-50 p-2 rounded-md leading-relaxed">
+                  {lang === 'en'
+                    ? `The dispatch date is when we ship your order — not necessarily your delivery date. Pay the remaining ₹${(total - advance).toLocaleString('en-IN')} any time before ${formatDateDMY(formData.deliveryDate)}; your order won't be dispatched until it's fully paid.`
+                    : `डिस्पैच तारीख वह तारीख है जब हम आपका ऑर्डर भेजते हैं — यह ज़रूरी नहीं कि आपकी डिलीवरी तारीख हो। ${formatDateDMY(formData.deliveryDate)} से पहले किसी भी समय शेष ₹${(total - advance).toLocaleString('en-IN')} का भुगतान करें; पूरा भुगतान होने तक आपका ऑर्डर डिस्पैच नहीं होगा।`}
                 </div>
               )}
               {pendingQuotationCount > 0 && (
@@ -663,21 +670,31 @@ export default function Checkout() {
         <p className="mb-6 text-slate-500 font-medium">
           {activeCart.length} {lang === 'en' ? 'item(s)' : 'आइटम'} • {lang === 'en' ? 'Subtotal' : 'उप-कुल'}: <strong className="text-slate-900 font-bold">₹{subtotal.toLocaleString('en-IN')}</strong>
         </p>
-
-        <div className={`flex items-start gap-3 p-4 rounded-xl mb-8 border shadow-sm ${orderType === 'now' ? 'bg-[#FFFBEB] border-[#FDE68A]' : 'bg-[#EFF6FF] border-[#BFDBFE]'}`}>
-          <div className="mt-0.5">
-            {orderType === 'now' ? <Zap className="w-5 h-5 text-amber-600" /> : <Clock className="w-5 h-5 text-blue-600" />}
-          </div>
-          <div>
-            <div className={`font-bold ${orderType === 'now' ? 'text-amber-800' : 'text-[#1E40AF]'}`}>
-              {orderType === 'now' ? (lang === 'en' ? 'Order Now — Immediate' : 'अभी ऑर्डर') : (lang === 'en' ? 'Order for Later — Scheduled' : 'बाद के लिए')}
-            </div>
-          </div>
-        </div>
       </div>
 
       <form onSubmit={handleNext} noValidate className="flex-1 flex flex-col min-h-0 md:block md:flex-none">
         <div className="flex-1 overflow-y-auto md:overflow-visible md:flex-none px-4 md:px-0 max-w-xl mx-auto w-full">
+
+        {/* ── ORDER TYPE ──────────────────────────────────────── */}
+        <SectionTitle>📦 {lang === 'en' ? 'When should we dispatch this order?' : 'हम यह ऑर्डर कब डिस्पैच करें?'}</SectionTitle>
+        <div className="flex flex-col gap-3 mb-2">
+          <OrderTypeCard value="now" lang={lang}
+            selected={orderType === 'now'}
+            onSelect={setOrderType}
+            icon={Zap}
+            labelEn="Order Now" labelHi="अभी ऑर्डर करें"
+            subEn="Immediate dispatch — pay 100% now"
+            subHi="तत्काल डिस्पैच — अभी 100% भुगतान करें"
+          />
+          <OrderTypeCard value="later" lang={lang}
+            selected={orderType === 'later'}
+            onSelect={setOrderType}
+            icon={Clock}
+            labelEn="Schedule for Later" labelHi="बाद के लिए शेड्यूल करें"
+            subEn="Pick a dispatch date — pay 20% now, 80% before dispatch"
+            subHi="डिस्पैच तारीख चुनें — अभी 20%, डिस्पैच से पहले शेष 80%"
+          />
+        </div>
 
         {/* ── GST ─────────────────────────────────────────────── */}
         <SectionTitle>🧾 GST {lang === 'en' ? 'Details (Optional)' : 'विवरण (वैकल्पिक)'}</SectionTitle>
@@ -710,11 +727,11 @@ export default function Checkout() {
           </div>
         )}
 
-        {/* ── DELIVERY DATE ────────────────────────────────────── */}
+        {/* ── DISPATCH DATE ─────────────────────────────────────── */}
         {orderType === 'later' && (
           <>
-            <SectionTitle>📅 {lang === 'en' ? 'Delivery Schedule' : 'डिलीवरी शेड्यूल'}</SectionTitle>
-            <Field type="date" label={lang === 'en' ? 'Requested Delivery Date' : 'अनुरोधित डिलीवरी तारीख'} required
+            <SectionTitle>📅 {lang === 'en' ? 'Dispatch Schedule' : 'डिस्पैच शेड्यूल'}</SectionTitle>
+            <Field type="date" label={lang === 'en' ? 'Requested Dispatch Date' : 'अनुरोधित डिस्पैच तारीख'} required
               value={formData.deliveryDate}
               onChange={e => set('deliveryDate', e.target.value)}
               onBlur={() => {}}
@@ -722,14 +739,19 @@ export default function Checkout() {
               extraClassName="cursor-pointer"
               min={getTomorrowStr()}
             />
-            <p className="text-xs -mt-3 mb-5 text-amber-600 font-semibold bg-amber-50 p-2 rounded-lg border border-amber-100">
-              ⚠ {lang === 'en' ? 'Earliest available delivery date is tomorrow.' : 'उपलब्ध सबसे जल्दी डिलीवरी कल है।'}
+            <p className="text-xs -mt-3 mb-2 text-slate-500 font-medium">
+              {lang === 'en'
+                ? "This is the date we dispatch your order, not necessarily your delivery date."
+                : 'यह वह तारीख है जब हम आपका ऑर्डर डिस्पैच करते हैं, ज़रूरी नहीं कि यह डिलीवरी तारीख हो।'}
+            </p>
+            <p className="text-xs mb-5 text-amber-600 font-semibold bg-amber-50 p-2 rounded-lg border border-amber-100">
+              ⚠ {lang === 'en' ? 'Earliest available dispatch date is tomorrow.' : 'उपलब्ध सबसे जल्दी डिस्पैच कल है।'}
             </p>
           </>
         )}
 
         {/* ── PAYMENT ──────────────────────────────────────────── */}
-        <SectionTitle>💳 {lang === 'en' ? 'Select Payment Option' : 'भुगतान विकल्प चुनें'}</SectionTitle>
+        <SectionTitle>💳 {lang === 'en' ? 'Payment' : 'भुगतान'}</SectionTitle>
         {isPendingQuotationOnly ? (
           <div className="flex items-start gap-3 px-4 py-4 bg-amber-50 border border-amber-200 rounded-xl mb-3 shadow-sm">
             <HelpCircle className="h-5 w-5 text-amber-600 shrink-0 mt-0.5" />
@@ -756,19 +778,37 @@ export default function Checkout() {
                 </span>
               </div>
             )}
-            <div className="flex flex-col gap-3 mb-3">
-              {paymentOptions.map(opt => (
-                <PaymentCard key={opt.value} lang={lang} {...opt}
-                  selected={formData.paymentMethod === opt.value}
-                  onSelect={v => setFormData(p => ({ ...p, paymentMethod: v }))}
-                />
-              ))}
-            </div>
+            <Card className="p-4 mb-3">
+              <div className="flex justify-between text-sm mb-2">
+                <span className="text-slate-500">{lang === 'en' ? 'Payment Type' : 'भुगतान प्रकार'}</span>
+                <span className="font-bold text-slate-900">
+                  {orderType === 'now'
+                    ? (lang === 'en' ? 'Full Payment' : 'पूरा भुगतान')
+                    : (lang === 'en' ? 'Advance Payment' : 'अग्रिम भुगतान')}
+                </span>
+              </div>
+              <div className="flex justify-between text-sm mb-2">
+                <span className="text-slate-500">{orderType === 'now' ? (lang === 'en' ? 'Amount Due' : 'देय राशि') : (lang === 'en' ? 'Mandatory Payment' : 'अनिवार्य भुगतान')}</span>
+                <span className="font-bold text-slate-900">{orderType === 'now' ? '100%' : '20%'} {lang === 'en' ? 'of Order Total' : 'कुल का'}</span>
+              </div>
+              {orderType === 'later' && (
+                <div className="flex justify-between text-sm mb-2">
+                  <span className="text-slate-500">{lang === 'en' ? 'Remaining Amount' : 'शेष राशि'}</span>
+                  <span className="font-bold text-slate-900">80% {lang === 'en' ? 'before dispatch' : 'डिस्पैच से पहले'}</span>
+                </div>
+              )}
+              {orderType === 'later' && (
+                <p className="text-xs text-slate-500 mt-2 mb-0 leading-relaxed bg-slate-50 p-2 rounded-md">
+                  {lang === 'en'
+                    ? "The dispatch date is when we ship your order, not necessarily your delivery date. Pay the remaining amount any time before then — your order won't be dispatched until it's fully paid."
+                    : 'डिस्पैच तारीख वह तारीख है जब हम आपका ऑर्डर भेजते हैं, ज़रूरी नहीं कि यह डिलीवरी तारीख हो। उससे पहले किसी भी समय शेष राशि का भुगतान करें — पूरा भुगतान होने तक आपका ऑर्डर डिस्पैच नहीं होगा।'}
+                </p>
+              )}
+            </Card>
             <div className="flex items-center gap-2 px-4 py-3 bg-[#F0FDF4] border border-[#BBF7D0] rounded-xl mb-2 text-sm shadow-sm">
               <CheckCircle2 className="h-4 w-4 text-[#16A34A] shrink-0" />
               <span className="text-[#15803D] font-bold">
-                {lang === 'en' ? `Selected: ${selectedPayment?.labelEn}` : `चुना गया: ${selectedPayment?.labelHi}`}
-                {' — '}{lang === 'en' ? 'Pay Now:' : 'अभी:'} ₹{payableNow.toLocaleString('en-IN')}
+                {lang === 'en' ? 'Pay Now:' : 'अभी भुगतान:'} ₹{payableNow.toLocaleString('en-IN')}
               </span>
             </div>
           </>

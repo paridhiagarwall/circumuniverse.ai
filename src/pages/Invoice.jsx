@@ -12,10 +12,15 @@ const STATUS_COLORS = {
   'Advance Paid': { bg: 'bg-[#FFFBEB]', text: 'text-[#D97706]' },
   'Payment Due': { bg: 'bg-red-50', text: 'text-red-600' },
   'Pending Quotation': { bg: 'bg-amber-50', text: 'text-amber-700' },
+  'Refunded': { bg: 'bg-slate-100', text: 'text-slate-600' },
 };
 
+// pay_later/advance are historical values only — orders placed before the
+// Order Now / Schedule for Later redesign may still carry them, so the
+// labels stay for those, they're just no longer reachable for new orders.
 const PAYMENT_METHOD_LABELS = {
-  pay_now: 'Pay Now',
+  pay_now: 'Order Now (Full Payment)',
+  scheduled: 'Schedule for Later (Advance Payment)',
   pay_later: 'Pay Later',
   advance: 'Advance Payment',
 };

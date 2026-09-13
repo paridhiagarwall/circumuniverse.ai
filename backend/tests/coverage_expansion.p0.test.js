@@ -100,12 +100,20 @@ describe('SNE-TC-0907: addToCart rejects a missing type', () => {
   });
 });
 
-describe('SNE-TC-0908: addToCart rejects an invalid orderType', () => {
-  it('returns 400 for orderType="someday"', async () => {
+describe('SNE-TC-0908: addToCart no longer enforces orderType as a strict now/later enum', () => {
+  it('accepts any non-empty orderType string — the cart is combined now, order type is chosen at checkout, not per item', async () => {
     const user = await createUser();
     const product = await seedProduct();
     const res = await request(app).post('/api/cart').set('Authorization', `Bearer ${user.token}`)
       .send({ productId: product.id, type: 'product', qty: 1, orderType: 'someday' });
+    expect(res.status).toBe(201);
+  });
+
+  it('still rejects an empty orderType (the NOT NULL column still requires something)', async () => {
+    const user = await createUser();
+    const product = await seedProduct();
+    const res = await request(app).post('/api/cart').set('Authorization', `Bearer ${user.token}`)
+      .send({ productId: product.id, type: 'product', qty: 1, orderType: '' });
     expect(res.status).toBe(400);
   });
 });

@@ -11,7 +11,7 @@ export default function ProductDetails() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { lang, t } = useLang();
-  const { addToCart, updateQty, orderType, cart } = useCart();
+  const { addToCart, updateQty, cart } = useCart();
   const [product, setProduct] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -94,11 +94,6 @@ export default function ProductDetails() {
           )}
         </div>
 
-        <div className="absolute top-4 right-4 flex flex-col items-end gap-2">
-          <span className={`px-3 py-1 rounded-md text-xs font-bold shadow-sm ${orderType === 'now' ? 'bg-[#0B5ED7] text-white' : 'bg-slate-800 text-white'}`}>
-            {orderType === 'now' ? '⚡ ' + (lang === 'en' ? 'Fast Dispatch' : 'जल्दी भेजें') : '🕐 ' + (lang === 'en' ? 'Scheduled' : 'शेड्यूल किया')}
-          </span>
-        </div>
       </div>
 
       {/* Title & Price */}

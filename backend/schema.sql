@@ -89,13 +89,14 @@ CREATE TABLE "Order" (
   "gstAmount" DOUBLE PRECISION NOT NULL DEFAULT 0,
   "paymentStatus" TEXT NOT NULL DEFAULT 'Payment Due',
   "paymentStatusHi" TEXT NOT NULL DEFAULT 'भुगतान बाकी',
-  "paymentMethod" TEXT NOT NULL DEFAULT 'Bank Transfer',
+  "paymentMethod" TEXT,
   "gstNumber" TEXT,
-  "deliveryDate" TEXT,
+  "deliveryDate" TEXT, -- dispatch date; see Order.js comment
   "shippingAddress" JSONB,
   "idempotencyKey" TEXT,
   "razorpayOrderId" TEXT,
   "razorpayPaymentId" TEXT,
+  "rescheduleCount" INTEGER NOT NULL DEFAULT 0,
   "createdAt" TIMESTAMP NOT NULL DEFAULT NOW(),
   "updatedAt" TIMESTAMP NOT NULL DEFAULT NOW(),
   -- Idempotency is per-user, not global: two different users independently generating

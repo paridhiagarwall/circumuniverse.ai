@@ -12,17 +12,27 @@ const Order = sequelize.define('Order', {
   gstAmount: { type: DataTypes.DOUBLE, defaultValue: 0 },
   paymentStatus: { type: DataTypes.TEXT, defaultValue: 'Payment Due' },
   paymentStatusHi: { type: DataTypes.TEXT, defaultValue: 'भुगतान बाकी' },
-  paymentMethod: { type: DataTypes.TEXT, defaultValue: 'Bank Transfer' },
+  // No default — 'Bank Transfer' was the old manual-payment concept, removed.
+  // Every priced order pays via Razorpay now ('pay_now' or 'scheduled'), set
+  // once payment actually completes; null until then.
+  paymentMethod: { type: DataTypes.TEXT },
   gstNumber: { type: DataTypes.TEXT },
+  // Despite the column name, this is the DISPATCH date (the day SNE ships
+  // the order), not a delivery-date promise — see Checkout.jsx/OrderDetails.jsx
+  // copy. Kept as-is to avoid a rename migration; only the UI label changed.
   deliveryDate: { type: DataTypes.TEXT },
   shippingAddress: { type: DataTypes.JSONB },
   idempotencyKey: { type: DataTypes.TEXT },
-  // Razorpay order id created when the customer picks an online payment
-  // option (pay_now/advance) — set as soon as checkout starts, before the
-  // payment itself is confirmed. razorpayPaymentId is only set once a
-  // payment signature has been verified (see verifyRazorpayPayment).
+  // Razorpay order id — one per SNE order, reused across every installment.
+  // For a scheduled order this same id is used for both the 20% advance and
+  // the remaining-balance payment (Razorpay's native partial_payment
+  // feature tracks amount_paid/amount_due on it). razorpayPaymentId holds
+  // the most recent verified payment id.
   razorpayOrderId: { type: DataTypes.TEXT },
   razorpayPaymentId: { type: DataTypes.TEXT },
+  // How many times the customer has moved the dispatch date after the
+  // order was scheduled. Capped at 2 (see reschedule endpoint).
+  rescheduleCount: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },
   createdAt: { type: DataTypes.DATE, defaultValue: DataTypes.NOW },
   updatedAt: { type: DataTypes.DATE, defaultValue: DataTypes.NOW }
 }, {

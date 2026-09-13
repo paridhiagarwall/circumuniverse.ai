@@ -1,11 +1,10 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLang } from '../contexts/LangContext';
-import { useCart } from '../contexts/CartContext';
 import { apiFetch } from '../lib/api';
 import {
   Search, ChevronRight, PlusCircle, Package, ArrowRight,
-  Zap, Clock3, ClipboardList, MessageSquareText, FileCheck2, Truck,
+  Zap, ClipboardList, MessageSquareText, FileCheck2, Truck,
   Star, BookOpen, ShieldCheck, Settings
 } from 'lucide-react';
 import { Button } from '../components/ui/Button';
@@ -16,7 +15,6 @@ const HOME_POPULAR_LIMIT = 4;
 export default function Home() {
   const { lang, t } = useLang();
   const navigate = useNavigate();
-  const { orderType, setOrderType } = useCart();
 
   const [categories, setCategories] = useState([]);
   const [products, setProducts] = useState([]);
@@ -137,16 +135,6 @@ export default function Home() {
     }
   };
 
-  // Order-type selection now lives inside the hero itself, as the "Browse" CTA —
-  // it used to be a full standalone section below whose only two actions were
-  // "set orderType, then navigate to /catalogue", identical to what the hero's
-  // Browse button already did. Folding it in removes a duplicated section
-  // without dropping the underlying orderType/navigate behavior.
-  const goBrowse = (type) => {
-    setOrderType(type);
-    navigate('/catalogue');
-  };
-
   const howItWorks = [
     { icon: Search, labelEn: 'Browse', labelHi: 'खोजें', descEn: 'Search or browse categories', descHi: 'श्रेणियों में खोजें' },
     { icon: PlusCircle, labelEn: 'Add to Cart', labelHi: 'कार्ट में जोड़ें', descEn: 'Add items to your requirement', descHi: 'अपनी ज़रूरत में जोड़ें' },
@@ -219,22 +207,15 @@ export default function Home() {
               )}
             </div>
 
-            {/* Browse (with order-timing choice folded in) */}
+            {/* Browse — order type (Order Now / Schedule for Later) is chosen
+                at checkout now, not before browsing, so this is a single CTA. */}
             <div className="flex flex-col sm:flex-row gap-3 mb-4">
-              <div className="flex rounded-lg overflow-hidden shadow-md border border-white/20 w-full sm:w-auto" role="group" aria-label={lang === 'en' ? 'Browse products' : 'उत्पाद देखें'}>
-                <button
-                  onClick={() => goBrowse('now')}
-                  className={`flex-1 sm:flex-none h-12 px-5 font-semibold text-sm transition-colors flex items-center justify-center gap-2 ${orderType === 'now' ? 'bg-white text-[#083B8A]' : 'bg-white/10 text-white hover:bg-white/20'}`}
-                >
-                  <Zap className="h-4 w-4" /> {lang === 'en' ? 'Order Now' : 'अभी ऑर्डर'}
-                </button>
-                <button
-                  onClick={() => goBrowse('later')}
-                  className={`flex-1 sm:flex-none h-12 px-5 font-semibold text-sm transition-colors flex items-center justify-center gap-2 border-l border-white/20 ${orderType === 'later' ? 'bg-white text-[#083B8A]' : 'bg-white/10 text-white hover:bg-white/20'}`}
-                >
-                  <Clock3 className="h-4 w-4" /> {lang === 'en' ? 'Order for Later' : 'बाद के लिए'}
-                </button>
-              </div>
+              <button
+                onClick={() => navigate('/catalogue')}
+                className="h-12 px-6 rounded-lg shadow-md border border-white/20 bg-white text-[#083B8A] font-semibold text-sm flex items-center justify-center gap-2 hover:bg-white/90 transition-colors w-full sm:w-auto"
+              >
+                <Zap className="h-4 w-4" /> {lang === 'en' ? 'Browse Catalogue' : 'कैटलॉग देखें'}
+              </button>
             </div>
           </div>
 

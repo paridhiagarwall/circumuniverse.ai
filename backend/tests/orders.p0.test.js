@@ -106,10 +106,10 @@ describe('SNE-TC-0559/0560: Pending-quotation order rejects payment at creation'
       .send({ orderType: 'now', items: [{ type: 'custom', nameEn: 'X', qty: 1 }], paymentMethod: 'pay_now' });
     expect(res.status).toBe(400);
   });
-  it('rejects advance', async () => {
+  it('rejects scheduled', async () => {
     const user = await createUser();
     const res = await request(app).post('/api/orders').set('Authorization', `Bearer ${user.token}`)
-      .send({ orderType: 'now', items: [{ type: 'custom', nameEn: 'X', qty: 1 }], paymentMethod: 'advance' });
+      .send({ orderType: 'now', items: [{ type: 'custom', nameEn: 'X', qty: 1 }], paymentMethod: 'scheduled' });
     expect(res.status).toBe(400);
   });
 });

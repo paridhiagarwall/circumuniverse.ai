@@ -10,6 +10,11 @@ const CartItem = sequelize.define('CartItem', {
   nameHi: { type: DataTypes.TEXT },
   price: { type: DataTypes.DOUBLE },
   qty: { type: DataTypes.INTEGER, allowNull: false },
+  // Vestigial: the cart is now one combined list, not split by order type —
+  // order type is chosen at checkout, not per cart item. Frontend always
+  // writes 'now' here; kept (not dropped) only because the column is
+  // NOT NULL and dropping it would need a prod migration this redesign
+  // doesn't otherwise require. Nothing reads this field's value anymore.
   orderType: { type: DataTypes.TEXT, allowNull: false },
   attachmentUrl: { type: DataTypes.TEXT },
   createdAt: { type: DataTypes.DATE, defaultValue: DataTypes.NOW },

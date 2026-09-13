@@ -13,7 +13,7 @@ A B2B sourcing and ordering platform for auto parts and automotive lubricants, b
 
 - User accounts with email verification and password recovery
 - Product catalogue with categories, search, and filtering
-- Cart supporting immediate and scheduled orders, GST-aware checkout with multiple payment options
+- One combined cart; order type (Order Now vs Schedule for Later) is chosen at checkout, with GST-aware totals and real Razorpay payment (see [Cart & Checkout / Payment Logic](#cart--checkout--payment-logic) below)
 - **Custom requirements** — request a product that isn't in the catalogue, with an optional photo/PDF attachment (up to 10MB). This is a lightweight request, not a priced order: it skips cart/checkout entirely and goes straight to the team for review.
 - Admin quotation workflow for custom requirements: the team prices a request, the customer accepts or rejects it, and it becomes a payable order once accepted
 - A read-only, filterable history of every custom requirement a user has submitted (Profile → My Submitted Requirements), with a date-range filter and Excel export (attachments included as clickable links)
@@ -21,6 +21,23 @@ A B2B sourcing and ordering platform for auto parts and automotive lubricants, b
 - Order tracking with real status/payment history
 - Analytics dashboard
 - Role-based access for admin operations
+
+## Cart & Checkout / Payment Logic
+
+The cart is a single combined list — there is no separate "now" cart and "later" cart. Order type is chosen once, at checkout, as exactly one of two options:
+
+| Order Type | Payment Type | Mandatory Payment | Remaining Amount | Dispatch |
+|---|---|---|---|---|
+| **Order Now** | Full Payment | 100% of order total, paid immediately | None | Immediate |
+| **Schedule for Later** | Advance Payment | 20% of order total, paid at scheduling time | 80%, payable any time before the dispatch date | Held until the order is fully paid |
+
+The **dispatch date** picked for a "Schedule for Later" order is the date SNE ships the order — not necessarily the date it's delivered; this distinction is shown to the customer at checkout and on the order's own page. A scheduled order's dispatch date can be moved by the customer up to **2 times** (`PUT /api/orders/:id/reschedule`); the backend re-validates the new date is in the future and rejects a 3rd attempt. If the remaining 80% isn't paid by the dispatch date, the order is **held, not auto-cancelled or auto-charged** — an admin marking an order `Dispatched`/`Delivered` is rejected server-side (`updateOrder`) unless `paymentStatus` is `Paid`. A cancelled order's advance is refunded case-by-case by an admin (`POST /api/orders/:id/refund`), never automatically.
+
+### Razorpay integration
+
+Every priced order pays through Razorpay's test-mode Checkout — create an order → open Razorpay Checkout.js → verify the payment signature server-side (`POST /api/orders/:id/razorpay/create` → Checkout.js → `POST /api/orders/:id/razorpay/verify`, HMAC-SHA256 signature check).
+
+"20% now, 80% later" is implemented with Razorpay's native **Orders API partial payments** (`partial_payment: true` + `first_payment_min_amount` on `orders.create`) — **not** a mandate, e-mandate, UPI Autopay, or any other recurring/auto-debit mechanism. One Razorpay order is created per scheduled SNE order and reused for both installments (`razorpay/create` fetches and reuses the existing Razorpay order while it still has `amount_due > 0`, instead of creating a duplicate); Razorpay itself tracks `amount_paid`/`amount_due` across the two payments. A mandate is unnecessary here because the customer is present and actively completing each payment themselves — mandates exist for charging a customer who isn't present, which doesn't apply to this flow.
 
 ## Project structure
 
