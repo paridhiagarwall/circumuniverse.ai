@@ -37,7 +37,7 @@ const EMPTY_ANALYTICS = {
   totalOrders: 0, activeOrders: 0, delivered: 0, cancelled: 0, failed: 0,
   totalSpent: 0, paidAmount: 0, pendingDues: 0, advancePaid: 0, savedAmount: 0, gstPaid: 0, avgOrderValue: 0,
   onTimeDeliveries: 0, lateDeliveries: 0, avgDeliveryDays: 0,
-  immediateOrders: 0, scheduledOrders: 0,
+  immediateOrders: 0, scheduledOrders: 0, businessOrders: 0,
   monthlyOrders: [], categorySpend: [], topProducts: [], recentActivity: []
 };
 
@@ -271,6 +271,11 @@ export default function Analytics() {
             <div className="flex-1 text-center">
               <div className="font-bold text-[color:var(--text-main)]">{d.scheduledOrders}</div>
               <div className="text-[color:var(--text-muted)]">{lang === 'en' ? '🕐 Scheduled' : '🕐 शेड्यूल'}</div>
+            </div>
+            <div className="w-px bg-[color:var(--border-color)]" />
+            <div className="flex-1 text-center">
+              <div className="font-bold text-[color:var(--text-main)]">{d.businessOrders}</div>
+              <div className="text-[color:var(--text-muted)]">{lang === 'en' ? '🏢 Business' : '🏢 बिज़नेस'}</div>
             </div>
           </div>
         </div>

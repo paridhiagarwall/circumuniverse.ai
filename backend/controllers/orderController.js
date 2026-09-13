@@ -927,6 +927,9 @@ export const getAnalytics = async (req, res) => {
 
     const immediateOrders = orders.filter(o => o.orderType === 'now').length;
     const scheduledOrders = orders.filter(o => o.orderType === 'later').length;
+    // A "business purchase" is simply an order GST was applied to — the
+    // customer supplied a GSTIN, same signal Invoice/MyOrders use to badge it.
+    const businessOrders = orders.filter(o => o.gstNumber).length;
 
     // Delivery timing has no dedicated "delivered at" timestamp in the schema yet,
     // so these stay real-but-zero until that data exists rather than being estimated.
@@ -1022,7 +1025,7 @@ export const getAnalytics = async (req, res) => {
       totalOrders, activeOrders, delivered, cancelled, failed,
       totalSpent, paidAmount, pendingDues, advancePaid, savedAmount: 0, gstPaid, avgOrderValue,
       onTimeDeliveries, lateDeliveries, avgDeliveryDays,
-      immediateOrders, scheduledOrders,
+      immediateOrders, scheduledOrders, businessOrders,
       monthlyOrders, categorySpend, topProducts, recentActivity
     });
   } catch (error) {

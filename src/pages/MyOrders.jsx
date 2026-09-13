@@ -22,6 +22,7 @@ export default function MyOrders() {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [needsQuotationOnly, setNeedsQuotationOnly] = useState(false);
+  const [businessOnly, setBusinessOnly] = useState(false);
   const isAdmin = user?.role === 'admin';
 
   useEffect(() => {
@@ -53,10 +54,11 @@ export default function MyOrders() {
   // showing it here too is redundant. Admins still need it here to find and
   // quote it, so this only hides it from the submitting customer's own view.
   const isPureSuggestionOrder = (order) => (order.items || []).length > 0 && order.items.every(i => i.type === 'custom');
+  const businessCount = orders.filter(o => o.gstNumber).length;
   const baseOrders = isAdmin ? orders : orders.filter(o => !isPureSuggestionOrder(o));
-  const visibleOrders = (isAdmin && needsQuotationOnly)
-    ? baseOrders.filter(o => o.hasPendingQuotationItems)
-    : baseOrders;
+  const visibleOrders = baseOrders
+    .filter(o => !(isAdmin && needsQuotationOnly) || o.hasPendingQuotationItems)
+    .filter(o => !(isAdmin && businessOnly) || o.gstNumber);
 
   return (
     <div className="animate-in fade-in max-w-3xl mx-auto pb-16">
@@ -69,13 +71,17 @@ export default function MyOrders() {
 
       {isAdmin && (
         <div className="flex gap-2 mb-6">
-          <button onClick={() => setNeedsQuotationOnly(false)}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors ${!needsQuotationOnly ? 'bg-[#0B5ED7] border-[#0B5ED7] text-white' : 'bg-white border-slate-200 text-slate-600'}`}>
+          <button onClick={() => { setNeedsQuotationOnly(false); setBusinessOnly(false); }}
+            className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors ${!needsQuotationOnly && !businessOnly ? 'bg-[#0B5ED7] border-[#0B5ED7] text-white' : 'bg-white border-slate-200 text-slate-600'}`}>
             {lang === 'en' ? 'All' : 'सभी'}
           </button>
           <button onClick={() => setNeedsQuotationOnly(true)}
             className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors flex items-center gap-1.5 ${needsQuotationOnly ? 'bg-amber-500 border-amber-500 text-white' : 'bg-white border-slate-200 text-amber-700'}`}>
             🟠 {lang === 'en' ? 'Needs Quotation' : 'कोटेशन चाहिए'} ({needsQuotationCount})
+          </button>
+          <button onClick={() => setBusinessOnly(o => !o)}
+            className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors flex items-center gap-1.5 ${businessOnly ? 'bg-[#7c3aed] border-[#7c3aed] text-white' : 'bg-white border-slate-200 text-[#7c3aed]'}`}>
+            🏢 {lang === 'en' ? 'Business' : 'बिज़नेस'} ({businessCount})
           </button>
         </div>
       )}
@@ -120,6 +126,11 @@ export default function MyOrders() {
                           {order.orderType === 'now' ? '⚡' : '🕐'}
                           {lang === 'en' ? (order.orderType === 'now' ? ' Immediate' : ' Scheduled') : (order.orderType === 'now' ? ' तत्काल' : ' शेड्यूल्ड')}
                         </span>
+                        {order.gstNumber && (
+                          <span className="text-[11px] font-bold px-2 py-0.5 rounded uppercase tracking-wider bg-[#F5F3FF] text-[#7c3aed]">
+                            🏢 {lang === 'en' ? 'Business' : 'बिज़नेस'}
+                          </span>
+                        )}
                         {order.paymentStatus === 'Pending Quotation' && (
                           <span className="text-[11px] font-bold px-2 py-0.5 rounded uppercase tracking-wider bg-amber-50 text-amber-700">
                             🟠 {lang === 'en' ? 'Pending Quotation' : 'कोटेशन लंबित'}
