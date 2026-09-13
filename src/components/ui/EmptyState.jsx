@@ -1,3 +1,5 @@
+import BrandMotif from './BrandMotif';
+
 // Shared "icon-in-circle / heading / subtext [/ actions]" block for empty
 // states — MyOrders, ProductCatalogue, and RequirementCart (both its
 // per-tab and whole-cart variants) each independently hand-rolled this same
@@ -11,7 +13,11 @@ export default function EmptyState({
   const titleSize = size === 'lg' ? 'text-2xl' : size === 'sm' ? 'text-lg' : 'text-xl';
 
   return (
-    <div className={`flex flex-col items-center justify-center text-center px-4 ${className}`}>
+    <div className={`relative flex flex-col items-center justify-center text-center px-4 overflow-hidden ${className}`}>
+      {/* An empty state is, by definition, otherwise-empty whitespace — a
+          faint brand watermark behind the icon fills it instead of leaving
+          plain background around a small centered circle. */}
+      <BrandMotif className="absolute -z-10 w-64 h-64 text-slate-900/[0.03] pointer-events-none" strokeWidth={2} />
       <div className={`${boxSize} ${iconBgClass} rounded-full flex items-center justify-center mb-4`}>
         {Icon && <Icon className={`${iconSize} ${iconColorClass}`} />}
         {emoji && <span className={size === 'sm' ? 'text-2xl' : 'text-3xl'}>{emoji}</span>}

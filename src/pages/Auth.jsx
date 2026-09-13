@@ -6,6 +6,7 @@ import { normalizeNationalNumber, isValidMobileNumber, mobilePlaceholder, mobile
 import { Country } from 'country-state-city';
 import { Eye, EyeOff } from 'lucide-react';
 import Card from '../components/ui/Card';
+import BrandMotif from '../components/ui/BrandMotif';
 
 // Same list Checkout.jsx already uses for the shipping mobile field.
 const allCountries = Country.getAllCountries();
@@ -163,6 +164,10 @@ export default function Auth() {
           100vh math that can leave a blank gap on short windows. */}
       <div className="hidden md:flex flex-col bg-gradient-to-br from-[#0B5ED7] to-[#083B8A] text-white px-12 lg:px-20 py-16 relative overflow-hidden">
         <div className="absolute top-0 right-0 w-96 h-96 bg-white opacity-5 rounded-full blur-3xl -translate-y-1/3 translate-x-1/4 pointer-events-none" />
+        {/* The panel's lower half is otherwise empty (content above is
+            top-anchored) — a low-opacity brand motif fills that whitespace
+            instead of leaving it as flat gradient. */}
+        <BrandMotif className="absolute -bottom-8 -right-8 w-72 h-72 text-white/10 pointer-events-none" strokeWidth={2.5} />
         <div className="relative z-10 max-w-md">
           <div className="flex items-center gap-2 mb-8">
             <div className="w-9 h-9 bg-white/15 border border-white/20 rounded-lg flex items-center justify-center font-black text-sm tracking-tighter">
