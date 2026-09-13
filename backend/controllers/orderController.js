@@ -78,7 +78,10 @@ export const getPaymentIneligibilityReason = (order) => {
   const subtotal = sumPricedItems(items);
   const { total } = calculateGstAndTotal(subtotal, order.gstNumber);
   if (total <= 0) return 'zero_payable_amount';
-  if (order.paymentStatus === 'Paid' || order.paymentStatus === 'Advance Paid') return 'already_paid';
+  // 'Advance Paid' means "still owes the remaining balance" for a scheduled
+  // order — it must NOT block further payment. Only a fully-settled order
+  // (paymentStatus 'Paid') is actually ineligible for more payment.
+  if (order.paymentStatus === 'Paid') return 'already_paid';
   return null;
 };
 
@@ -221,7 +224,7 @@ export const addOrderItems = async (req, res) => {
     let paymentStatusHi = 'भुगतान बाकी';
 
     if (isPendingQuotation) {
-      if (paymentMethod === 'pay_now' || paymentMethod === 'advance') {
+      if (paymentMethod === 'pay_now' || paymentMethod === 'scheduled') {
         return res.status(400).json({ message: 'Payment cannot be initiated until pricing is confirmed. This order is pending quotation.' });
       }
       paymentStatus = 'Pending Quotation';
@@ -238,7 +241,10 @@ export const addOrderItems = async (req, res) => {
       total: finalTotal,
       advance: calculatedAdvance,
       gstAmount: calculatedGst,
-      paymentMethod: paymentMethod || 'Bank Transfer',
+      // Every priced order pays via the Razorpay create->verify flow after
+      // creation now, never instantly at creation — paymentMethod stays
+      // null until that completes (see createRazorpayOrder).
+      paymentMethod: paymentMethod || null,
       paymentStatus,
       paymentStatusHi,
       gstNumber: applyGst ? gstNumber : null,
@@ -360,17 +366,24 @@ export const getOrderById = async (req, res) => {
 //          (addOrderItems) is the only other place payment gets set — both funnel
 //          through the same calculateGstAndTotal/applyPaymentMethod helpers.
 // Shared by payOrder (instant, simulated) and verifyRazorpayPayment (gated on a
-// verified signature) — both recompute total/gst/advance from persisted
-// OrderItem rows the same way, then write identical Timeline entries. Kept as
-// one function so the two paths can never quietly drift apart.
+// verified signature) — both write the same shape of order.update + Timeline
+// entries. Kept as one function so the two paths can never quietly drift apart.
+// Unlike the old version, this does NOT derive advance/paymentStatus itself —
+// callers compute and pass them, because they now come from two genuinely
+// different sources of truth: payOrder still hand-computes via
+// applyPaymentMethod (its own frozen, simulated behavior); verifyRazorpayPayment
+// reads them from Razorpay's own order state (real amount_paid/amount_due),
+// which is the only correct source once partial payments are involved — a
+// hand-computed 20%/100% split can't know what's actually been paid so far.
 // `extraFields` merges into the order.update (e.g. razorpayPaymentId).
 // `writeInitiatedEvent` is false for the Razorpay path, which already logged
 // its own "payment initiated" event when the Razorpay order was created —
 // writing it again at verify time would misrepresent when payment actually started.
-const finalizeOrderPayment = async (order, paymentMethod, { extraFields = {}, writeInitiatedEvent = true } = {}) => {
+// `fullyPaid` picks the Timeline wording: "Payment Paid" once nothing is left
+// owed, "Payment Received" for a partial installment that still leaves a balance.
+const finalizeOrderPayment = async (order, { paymentMethod, advance, paymentStatus, paymentStatusHi, fullyPaid = true, extraFields = {}, writeInitiatedEvent = true }) => {
   const subtotal = sumPricedItems(order.items);
   const { gstAmount, total } = calculateGstAndTotal(subtotal, order.gstNumber);
-  const { advance, paymentStatus, paymentStatusHi } = applyPaymentMethod(total, paymentMethod);
 
   const transaction = await sequelize.transaction();
   try {
@@ -383,10 +396,12 @@ const finalizeOrderPayment = async (order, paymentMethod, { extraFields = {}, wr
         done: true, date: now, orderId: order.id
       }, { transaction });
     }
-    await Timeline.create({
-      status: 'payment_paid', label: 'Payment Paid', labelHi: 'भुगतान हो गया',
-      done: true, date: now, orderId: order.id
-    }, { transaction });
+    await Timeline.create(
+      fullyPaid
+        ? { status: 'payment_paid', label: 'Payment Paid', labelHi: 'भुगतान हो गया', done: true, date: now, orderId: order.id }
+        : { status: 'payment_received', label: `Payment Received (₹${advance} of ${total})`, labelHi: `भुगतान प्राप्त हुआ (₹${advance} में से ${total})`, done: true, date: now, orderId: order.id },
+      { transaction }
+    );
 
     await transaction.commit();
   } catch (error) {
@@ -430,7 +445,11 @@ export const payOrder = async (req, res) => {
       return res.status(400).json({ message: PAYMENT_INELIGIBLE_MESSAGES[reason], reason });
     }
 
-    const updatedOrder = await finalizeOrderPayment(order, paymentMethod);
+    const subtotal = sumPricedItems(order.items);
+    const { total } = calculateGstAndTotal(subtotal, order.gstNumber);
+    const { advance, paymentStatus, paymentStatusHi } = applyPaymentMethod(total, paymentMethod);
+
+    const updatedOrder = await finalizeOrderPayment(order, { paymentMethod, advance, paymentStatus, paymentStatusHi, fullyPaid: true });
     res.json(attachQuotationInfo(updatedOrder));
   } catch (error) {
     console.error('Error paying for order:', error);
@@ -438,17 +457,34 @@ export const payOrder = async (req, res) => {
   }
 };
 
-// @desc    Start a real (test-mode) Razorpay payment for an order — creates a
-//          Razorpay order for whatever amount this paymentMethod implies, but
-//          does NOT mark the order paid. Only verifyRazorpayPayment does that,
-//          once it's confirmed a real signature, not just a client's say-so.
+// @desc    Start (or resume) a real (test-mode) Razorpay payment for an
+//          order. Does NOT mark the order paid — only verifyRazorpayPayment
+//          does that, once it's confirmed a real signature, not just a
+//          client's say-so.
+//
+//          Two paymentMethods, matching the two order-type choices made at
+//          checkout — not a free-standing payment-method picker:
+//            'pay_now'   — Order Now: single full-amount Razorpay order.
+//            'scheduled' — Schedule for Later: one Razorpay order created
+//                          ONCE with Razorpay's native partial_payment
+//                          feature (first_payment_min_amount = 20% of
+//                          total), which Razorpay itself tracks amount_paid/
+//                          amount_due on — NOT a mandate/recurring payment,
+//                          just an ordinary order the customer pays into
+//                          more than once. See plan doc for the validated
+//                          Razorpay-architecture reasoning.
+//
+//          If this order already has a Razorpay order that isn't fully
+//          paid yet (i.e. a scheduled order's first 20% already landed),
+//          REUSE it rather than creating a second one — the remaining
+//          balance must be collected against the same razorpay_order_id.
 // @route   POST /api/orders/:id/razorpay/create
 // @access  Private (order owner only)
 export const createRazorpayOrder = async (req, res) => {
   try {
     const { paymentMethod } = req.body;
-    if (paymentMethod !== 'pay_now' && paymentMethod !== 'advance') {
-      return res.status(400).json({ message: 'paymentMethod must be pay_now or advance' });
+    if (paymentMethod !== 'pay_now' && paymentMethod !== 'scheduled') {
+      return res.status(400).json({ message: 'paymentMethod must be pay_now or scheduled' });
     }
 
     const order = await Order.findByPk(req.params.id, {
@@ -467,20 +503,40 @@ export const createRazorpayOrder = async (req, res) => {
       return res.status(400).json({ message: PAYMENT_INELIGIBLE_MESSAGES[reason], reason });
     }
 
+    if (order.razorpayOrderId) {
+      const existing = await getRazorpayClient().orders.fetch(order.razorpayOrderId);
+      if (existing.amount_due > 0) {
+        return res.json({
+          razorpayOrderId: existing.id,
+          amount: existing.amount_due, // remaining balance only, not the full order amount
+          currency: existing.currency,
+          keyId: process.env.RAZORPAY_KEY_ID
+        });
+      }
+      // amount_due === 0 here would mean fully paid, but getPaymentIneligibilityReason
+      // above already blocks that case — falling through to create a fresh order
+      // is unreachable in practice, kept only as a defensive fallback.
+    }
+
     const subtotal = sumPricedItems(order.items);
     const { total } = calculateGstAndTotal(subtotal, order.gstNumber);
-    const { advance } = applyPaymentMethod(total, paymentMethod);
-    const payableAmount = paymentMethod === 'pay_now' ? total : advance;
 
-    // Razorpay amounts are integer paise, not rupees.
-    const razorpayOrder = await getRazorpayClient().orders.create({
-      amount: Math.round(payableAmount * 100),
+    const createParams = {
+      amount: Math.round(total * 100),
       currency: 'INR',
       receipt: order.id,
       notes: { orderId: order.id, paymentMethod }
-    });
+    };
+    let firstPaymentAmount = createParams.amount;
+    if (paymentMethod === 'scheduled') {
+      firstPaymentAmount = Math.round(total * 0.20 * 100);
+      createParams.partial_payment = true;
+      createParams.first_payment_min_amount = firstPaymentAmount;
+    }
 
-    await order.update({ razorpayOrderId: razorpayOrder.id });
+    const razorpayOrder = await getRazorpayClient().orders.create(createParams);
+
+    await order.update({ razorpayOrderId: razorpayOrder.id, paymentMethod });
     await Timeline.create({
       status: 'payment_initiated', label: 'Payment Initiated', labelHi: 'भुगतान शुरू हुआ',
       done: true, date: new Date().toISOString(), orderId: order.id
@@ -488,7 +544,7 @@ export const createRazorpayOrder = async (req, res) => {
 
     res.json({
       razorpayOrderId: razorpayOrder.id,
-      amount: razorpayOrder.amount,
+      amount: firstPaymentAmount,
       currency: razorpayOrder.currency,
       keyId: process.env.RAZORPAY_KEY_ID
     });
@@ -511,8 +567,8 @@ export const verifyRazorpayPayment = async (req, res) => {
     if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature) {
       return res.status(400).json({ message: 'Missing payment verification fields' });
     }
-    if (paymentMethod !== 'pay_now' && paymentMethod !== 'advance') {
-      return res.status(400).json({ message: 'paymentMethod must be pay_now or advance' });
+    if (paymentMethod !== 'pay_now' && paymentMethod !== 'scheduled') {
+      return res.status(400).json({ message: 'paymentMethod must be pay_now or scheduled' });
     }
 
     const order = await Order.findByPk(req.params.id, {
@@ -545,13 +601,134 @@ export const verifyRazorpayPayment = async (req, res) => {
       return res.status(400).json({ message: PAYMENT_INELIGIBLE_MESSAGES[reason], reason });
     }
 
-    const updatedOrder = await finalizeOrderPayment(order, paymentMethod, {
+    // Source of truth for how much has actually been paid is Razorpay's own
+    // order record, not a hand-computed 20%/100% split — this is what makes
+    // a second (remaining-balance) payment against the same razorpay_order_id
+    // land correctly instead of re-charging the full total.
+    const razorpayOrder = await getRazorpayClient().orders.fetch(razorpay_order_id);
+    const advance = razorpayOrder.amount_paid / 100;
+    const fullyPaid = razorpayOrder.amount_due === 0;
+    const paymentStatus = fullyPaid ? 'Paid' : 'Advance Paid';
+    const paymentStatusHi = fullyPaid ? 'भुगतान हो गया' : 'अग्रिम भुगतान हो गया';
+
+    const updatedOrder = await finalizeOrderPayment(order, {
+      paymentMethod, advance, paymentStatus, paymentStatusHi, fullyPaid,
       extraFields: { razorpayPaymentId: razorpay_payment_id },
       writeInitiatedEvent: false
     });
     res.json(attachQuotationInfo(updatedOrder));
   } catch (error) {
     console.error('Error verifying Razorpay payment:', error);
+    res.status(500).json({ message: 'Server Error' });
+  }
+};
+
+// @desc    Move a scheduled order's dispatch date. Capped at 2 uses per
+//          order (business rule) — after that, the customer needs to
+//          contact support rather than self-serve indefinitely.
+// @route   PUT /api/orders/:id/reschedule
+// @access  Private (order owner only)
+export const rescheduleOrder = async (req, res) => {
+  try {
+    const { deliveryDate } = req.body;
+    if (!deliveryDate) {
+      return res.status(400).json({ message: 'A new dispatch date is required' });
+    }
+
+    const order = await Order.findByPk(req.params.id);
+    if (!order) {
+      return res.status(404).json({ message: 'Order not found' });
+    }
+    if (order.userId !== req.user.id) {
+      return res.status(403).json({ message: 'Not authorized to reschedule this order' });
+    }
+    if (order.orderType !== 'later') {
+      return res.status(400).json({ message: 'Only scheduled orders have a dispatch date to reschedule' });
+    }
+    if (['Dispatched', 'Delivered', 'Cancelled'].includes(order.status)) {
+      return res.status(400).json({ message: `Cannot reschedule an order that is already ${order.status}` });
+    }
+    if (order.rescheduleCount >= 2) {
+      return res.status(400).json({ message: 'This order has already been rescheduled the maximum of 2 times' });
+    }
+
+    // Never trust the client's date floor alone — same reasoning as every
+    // other server-side re-validation in this file.
+    const todayIST = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Kolkata' }));
+    todayIST.setHours(0, 0, 0, 0);
+    const newDate = new Date(deliveryDate);
+    if (Number.isNaN(newDate.getTime()) || newDate <= todayIST) {
+      return res.status(400).json({ message: 'The new dispatch date must be in the future' });
+    }
+
+    await order.update({ deliveryDate, rescheduleCount: order.rescheduleCount + 1 });
+    await Timeline.create({
+      status: 'rescheduled',
+      label: `Dispatch Rescheduled to ${deliveryDate}`,
+      labelHi: `डिस्पैच की तारीख बदली गई: ${deliveryDate}`,
+      done: true, date: new Date().toISOString(), orderId: order.id
+    });
+
+    const updatedOrder = await Order.findByPk(order.id, {
+      include: [
+        { model: OrderItem, as: 'items' },
+        { model: Timeline, as: 'timeline' }
+      ]
+    });
+    res.json(attachQuotationInfo(updatedOrder));
+  } catch (error) {
+    console.error('Error rescheduling order:', error);
+    res.status(500).json({ message: 'Server Error' });
+  }
+};
+
+// @desc    Refund a cancelled order's captured advance — a manual,
+//          case-by-case admin action, never automatic on cancellation.
+//          Supports a partial amount (defaults to the full advance paid).
+// @route   POST /api/orders/:id/refund
+// @access  Private/Admin
+export const refundOrder = async (req, res) => {
+  try {
+    const { amount } = req.body;
+
+    const order = await Order.findByPk(req.params.id);
+    if (!order) {
+      return res.status(404).json({ message: 'Order not found' });
+    }
+    if (order.status !== 'Cancelled') {
+      return res.status(400).json({ message: 'Only a cancelled order can be refunded' });
+    }
+    if (!order.razorpayPaymentId || !(order.advance > 0)) {
+      return res.status(400).json({ message: 'There is no captured payment on this order to refund' });
+    }
+    if (order.paymentStatus === 'Refunded') {
+      return res.status(400).json({ message: 'This order has already been refunded' });
+    }
+
+    const refundAmount = amount != null ? Number(amount) : order.advance;
+    if (!(refundAmount > 0) || refundAmount > order.advance) {
+      return res.status(400).json({ message: `Refund amount must be between 0 and the ₹${order.advance} already paid` });
+    }
+
+    await getRazorpayClient().payments.refund(order.razorpayPaymentId, { amount: Math.round(refundAmount * 100) });
+
+    await order.update({ paymentStatus: 'Refunded', paymentStatusHi: 'रिफंड हो गया' });
+    await Timeline.create({
+      status: 'refunded',
+      label: `Refunded ₹${refundAmount}`,
+      labelHi: `₹${refundAmount} रिफंड हो गया`,
+      done: true, date: new Date().toISOString(), orderId: order.id
+    });
+
+    const updatedOrder = await Order.findByPk(order.id, {
+      include: [
+        { model: OrderItem, as: 'items' },
+        { model: Timeline, as: 'timeline' }
+      ]
+    });
+    res.json(attachQuotationInfo(updatedOrder));
+  } catch (error) {
+    console.error('Error refunding order:', error);
     res.status(500).json({ message: 'Server Error' });
   }
 };
@@ -565,6 +742,17 @@ export const updateOrder = async (req, res) => {
 
     const order = await Order.findByPk(req.params.id);
     if (order) {
+      // Never let an order ship before it's actually fully paid — this is
+      // the server-side enforcement of "hold the order until the remaining
+      // balance is paid" for scheduled orders (the UI is a suggestion only;
+      // this is the real gate). Cancelling is always allowed regardless of
+      // payment state.
+      const dispatchingStatuses = ['Dispatched', 'Delivered'];
+      const effectivePaymentStatus = paymentStatus || order.paymentStatus;
+      if (status && dispatchingStatuses.includes(status) && effectivePaymentStatus !== 'Paid') {
+        return res.status(400).json({ message: `Cannot mark an order ${status} until it is fully paid (currently ${effectivePaymentStatus}).` });
+      }
+
       const statusChanged = status && status !== order.status;
 
       await order.update({

@@ -8,7 +8,9 @@ import {
   getAnalytics,
   payOrder,
   createRazorpayOrder,
-  verifyRazorpayPayment
+  verifyRazorpayPayment,
+  rescheduleOrder,
+  refundOrder
 } from '../controllers/orderController.js';
 import { protect, admin } from '../middleware/authMiddleware.js';
 import quotationRoutes from './quotationRoutes.js';
@@ -29,6 +31,8 @@ router.route('/:id')
 router.post('/:id/pay', protect, payOrder);
 router.post('/:id/razorpay/create', protect, createRazorpayOrder);
 router.post('/:id/razorpay/verify', protect, verifyRazorpayPayment);
+router.put('/:id/reschedule', protect, rescheduleOrder);
+router.post('/:id/refund', protect, admin, refundOrder);
 
 // Quotation lifecycle for a custom item on an order — see quotationRoutes.js
 router.use('/:orderId/items/:orderItemId/quotations', quotationRoutes);

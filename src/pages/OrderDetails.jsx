@@ -6,7 +6,8 @@ import { formatIST, formatDateDMY } from '../lib/dateFormat';
 import { useAuth } from '../contexts/AuthContext';
 import { Button } from '../components/ui/Button';
 import Card from '../components/ui/Card';
-import { Receipt, PhoneCall, Calendar, CheckCircle2, Circle, Send, ThumbsUp, ThumbsDown, Zap, Landmark, Clock3, AlertCircle, Paperclip } from 'lucide-react';
+import ConfirmDialog from '../components/ui/ConfirmDialog';
+import { Receipt, PhoneCall, Calendar, CheckCircle2, Circle, Send, ThumbsUp, ThumbsDown, Clock3, AlertCircle, Paperclip, CalendarClock, Undo2 } from 'lucide-react';
 import { useState, useEffect } from 'react';
 
 const statusColors = {
@@ -195,9 +196,19 @@ export default function OrderDetails() {
 
   const [order, setOrder] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [payMethod, setPayMethod] = useState('pay_now');
   const [paying, setPaying] = useState(false);
   const [payError, setPayError] = useState('');
+
+  // Reschedule (dispatch date) state
+  const [rescheduleDate, setRescheduleDate] = useState('');
+  const [rescheduling, setRescheduling] = useState(false);
+  const [rescheduleError, setRescheduleError] = useState('');
+  const [showRescheduleForm, setShowRescheduleForm] = useState(false);
+
+  // Admin refund state
+  const [refunding, setRefunding] = useState(false);
+  const [refundError, setRefundError] = useState('');
+  const [confirmRefundOpen, setConfirmRefundOpen] = useState(false);
 
   const loadOrder = async () => {
     try {
@@ -225,15 +236,20 @@ export default function OrderDetails() {
   const isAdmin = user?.role === 'admin';
   const isOwner = order.userId === user?.id;
 
+  // Payment method is no longer a user choice here — it's a direct consequence
+  // of the order's own orderType, same as at checkout. An 'now' order still
+  // owing money pays the full remainder in one shot; a 'later' order reuses
+  // the same Razorpay order via partial payments (backend handles the reuse).
+  const razorpayPaymentMethod = order?.orderType === 'now' ? 'pay_now' : 'scheduled';
+
   const handlePay = async () => {
     setPaying(true);
     setPayError('');
     try {
       // Real (test-mode) Razorpay payment — same create-order/checkout/verify
-      // dance Checkout.jsx uses, since this is the same pay_now/advance choice,
-      // just for an order that's already placed.
+      // dance Checkout.jsx uses, just for an order that's already placed.
       const createRes = await apiFetch(`/orders/${order.id}/razorpay/create`, {
-        method: 'POST', body: JSON.stringify({ paymentMethod: payMethod })
+        method: 'POST', body: JSON.stringify({ paymentMethod: razorpayPaymentMethod })
       });
       const paymentResponse = await openRazorpayCheckout({
         keyId: createRes.keyId,
@@ -244,13 +260,46 @@ export default function OrderDetails() {
         prefill: { name: order.shippingAddress?.name, contact: order.shippingAddress?.mobile }
       });
       await apiFetch(`/orders/${order.id}/razorpay/verify`, {
-        method: 'POST', body: JSON.stringify({ ...paymentResponse, paymentMethod: payMethod })
+        method: 'POST', body: JSON.stringify({ ...paymentResponse, paymentMethod: razorpayPaymentMethod })
       });
       await loadOrder();
     } catch (err) {
       setPayError(err.message);
     } finally {
       setPaying(false);
+    }
+  };
+
+  const handleReschedule = async (e) => {
+    e.preventDefault();
+    if (!rescheduleDate) return;
+    setRescheduling(true);
+    setRescheduleError('');
+    try {
+      await apiFetch(`/orders/${order.id}/reschedule`, {
+        method: 'PUT', body: JSON.stringify({ deliveryDate: rescheduleDate })
+      });
+      setShowRescheduleForm(false);
+      setRescheduleDate('');
+      await loadOrder();
+    } catch (err) {
+      setRescheduleError(err.message);
+    } finally {
+      setRescheduling(false);
+    }
+  };
+
+  const handleRefund = async () => {
+    setConfirmRefundOpen(false);
+    setRefunding(true);
+    setRefundError('');
+    try {
+      await apiFetch(`/orders/${order.id}/refund`, { method: 'POST', body: JSON.stringify({}) });
+      await loadOrder();
+    } catch (err) {
+      setRefundError(err.message);
+    } finally {
+      setRefunding(false);
     }
   };
 
@@ -303,10 +352,51 @@ export default function OrderDetails() {
               <Calendar className="w-5 h-5 text-slate-500" />
             </div>
             <div>
-              <p className="text-xs font-semibold text-slate-500 mb-1">{lang === 'en' ? 'Delivery Date' : 'डिलीवरी तारीख'}</p>
+              <p className="text-xs font-semibold text-slate-500 mb-1">{lang === 'en' ? 'Dispatch Date' : 'डिस्पैच तारीख'}</p>
               <p className="font-bold text-slate-900 text-sm m-0">{order.deliveryDate ? formatDateDMY(order.deliveryDate) : 'Not specified'}</p>
+              {order.orderType === 'later' && (
+                <p className="text-xs text-slate-400 font-medium m-0 mt-1">
+                  {lang === 'en' ? 'The date we dispatch your order, not necessarily your delivery date.' : 'यह वह तारीख है जब हम ऑर्डर डिस्पैच करते हैं, ज़रूरी नहीं कि डिलीवरी तारीख हो।'}
+                </p>
+              )}
             </div>
           </div>
+
+          {/* Reschedule — only for scheduled orders not yet dispatched/cancelled,
+              capped server-side at 2 uses (rescheduleCount). */}
+          {isOwner && order.orderType === 'later' && !['Dispatched', 'Delivered', 'Cancelled'].includes(order.status) && (
+            <div className="bg-slate-50 p-4 rounded-lg">
+              <div className="flex justify-between items-center">
+                <p className="text-xs font-semibold text-slate-500 m-0">
+                  {lang === 'en' ? `Reschedules used: ${order.rescheduleCount ?? 0} of 2` : `उपयोग किए गए पुनर्निर्धारण: ${order.rescheduleCount ?? 0} / 2`}
+                </p>
+                {(order.rescheduleCount ?? 0) < 2 && !showRescheduleForm && (
+                  <Button variant="link" onClick={() => setShowRescheduleForm(true)} className="text-xs font-bold text-[#0B5ED7] p-0 h-auto">
+                    <CalendarClock className="w-3.5 h-3.5 mr-1 inline" /> {lang === 'en' ? 'Reschedule' : 'पुनर्निर्धारित करें'}
+                  </Button>
+                )}
+              </div>
+              {showRescheduleForm && (
+                <form onSubmit={handleReschedule} className="flex gap-2 mt-3">
+                  <input type="date" required min={new Date(Date.now() + 86400000).toISOString().slice(0, 10)}
+                    value={rescheduleDate} onChange={e => setRescheduleDate(e.target.value)}
+                    className="flex-1 px-3 py-2 text-sm border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-[#0B5ED7]/20 focus:border-[#0B5ED7]" />
+                  <Button type="submit" size="sm" disabled={rescheduling} className="bg-[#0B5ED7] hover:bg-[#083B8A] text-white font-bold text-xs h-auto px-4 rounded-lg">
+                    {rescheduling ? (lang === 'en' ? 'Saving…' : 'सेव हो रहा है…') : (lang === 'en' ? 'Confirm' : 'पुष्टि करें')}
+                  </Button>
+                  <Button type="button" variant="outline" size="sm" onClick={() => { setShowRescheduleForm(false); setRescheduleError(''); }} className="text-xs h-auto px-3 rounded-lg">
+                    {lang === 'en' ? 'Cancel' : 'रद्द करें'}
+                  </Button>
+                </form>
+              )}
+              {rescheduleError && (
+                <div className="flex items-center gap-1.5 text-red-600 text-xs mt-2 font-semibold">
+                  <AlertCircle className="w-3.5 h-3.5 shrink-0" /> {rescheduleError}
+                </div>
+              )}
+            </div>
+          )}
+
           {order.shippingAddress && (
             <div className="bg-slate-50 p-4 rounded-lg">
               <p className="font-bold text-slate-900 text-sm mb-1">{order.shippingAddress.name} ({order.shippingAddress.mobile})</p>
@@ -402,29 +492,65 @@ export default function OrderDetails() {
       </Card>
 
       {/* Complete Payment — only once the backend confirms every quotation is resolved
-          and the order hasn't already been paid. The button is a convenience only;
-          /pay independently re-validates all of this server-side regardless. */}
-      {isOwner && order.paymentEligible && (
-        <Card variant="elevated" className="border-[#BFDBFE] p-5 mb-6">
-          <h3 className="text-lg font-bold text-slate-900 mb-4 pb-3 border-b border-slate-100">{lang === 'en' ? 'Complete Payment' : 'भुगतान पूरा करें'}</h3>
-          <div className="flex gap-3 mb-4">
-            <button type="button" onClick={() => setPayMethod('pay_now')}
-              className={`flex-1 flex items-center gap-2 justify-center p-3 rounded-xl border text-sm font-bold transition-all ${payMethod === 'pay_now' ? 'bg-[#EFF6FF] border-[#0B5ED7] text-[#083B8A]' : 'border-slate-200 text-slate-600'}`}>
-              <Zap className="w-4 h-4" /> {lang === 'en' ? 'Pay Full' : 'पूरा भुगतान'}
-            </button>
-            <button type="button" onClick={() => setPayMethod('advance')}
-              className={`flex-1 flex items-center gap-2 justify-center p-3 rounded-xl border text-sm font-bold transition-all ${payMethod === 'advance' ? 'bg-[#EFF6FF] border-[#0B5ED7] text-[#083B8A]' : 'border-slate-200 text-slate-600'}`}>
-              <Landmark className="w-4 h-4" /> {lang === 'en' ? 'Advance 20%' : 'अग्रिम 20%'}
-            </button>
-          </div>
-          {payError && (
+          and the order hasn't already been paid in full. The button is a convenience
+          only; razorpay/verify independently re-validates all of this server-side.
+          A single dynamic button now, not a method picker — Order Now always owes
+          the full remainder; Schedule for Later always owes whatever's still due
+          of the 80% (Razorpay's own partial-payment tracking on the reused order
+          decides the exact amount actually charged). */}
+      {isOwner && order.paymentEligible && (() => {
+        const remaining = order.total - order.advance;
+        const isScheduled = order.orderType === 'later';
+        return (
+          <Card variant="elevated" className="border-[#BFDBFE] p-5 mb-6">
+            <h3 className="text-lg font-bold text-slate-900 mb-4 pb-3 border-b border-slate-100">
+              {isScheduled && order.advance > 0
+                ? (lang === 'en' ? 'Pay Remaining Amount' : 'शेष राशि का भुगतान करें')
+                : (lang === 'en' ? 'Complete Payment' : 'भुगतान पूरा करें')}
+            </h3>
+            {payError && (
+              <div className="flex items-center gap-1.5 text-red-600 text-xs mb-3 font-semibold">
+                <AlertCircle className="w-3.5 h-3.5 shrink-0" /> {payError}
+              </div>
+            )}
+            <Button onClick={handlePay} disabled={paying} className="w-full h-12 bg-[#16A34A] hover:bg-[#15803D] text-white font-bold rounded-xl">
+              {paying
+                ? (lang === 'en' ? 'Processing…' : 'प्रोसेस हो रहा है…')
+                : isScheduled && order.advance > 0
+                ? (lang === 'en' ? `Pay Remaining ₹${remaining.toLocaleString('en-IN')}` : `शेष ₹${remaining.toLocaleString('en-IN')} भुगतान करें`)
+                : (lang === 'en' ? `Pay ₹${remaining.toLocaleString('en-IN')} Now` : `अभी ₹${remaining.toLocaleString('en-IN')} भुगतान करें`)}
+            </Button>
+          </Card>
+        );
+      })()}
+
+      {/* Admin refund — case-by-case, admin decides; only ever available on a
+          cancelled order that actually took a captured payment. */}
+      {isAdmin && order.status === 'Cancelled' && order.advance > 0 && order.paymentStatus !== 'Refunded' && (
+        <Card className="p-5 mb-6">
+          <h3 className="text-lg font-bold text-slate-900 mb-4 pb-3 border-b border-slate-100">{lang === 'en' ? 'Admin: Refund' : 'एडमिन: रिफंड'}</h3>
+          <p className="text-sm text-slate-600 mb-4">
+            {lang === 'en'
+              ? `₹${order.advance.toLocaleString('en-IN')} was paid on this cancelled order. Refunds are issued case-by-case.`
+              : `इस रद्द किए गए ऑर्डर पर ₹${order.advance.toLocaleString('en-IN')} का भुगतान हुआ था। रिफंड केस-दर-केस जारी किए जाते हैं।`}
+          </p>
+          {refundError && (
             <div className="flex items-center gap-1.5 text-red-600 text-xs mb-3 font-semibold">
-              <AlertCircle className="w-3.5 h-3.5 shrink-0" /> {payError}
+              <AlertCircle className="w-3.5 h-3.5 shrink-0" /> {refundError}
             </div>
           )}
-          <Button onClick={handlePay} disabled={paying} className="w-full h-12 bg-[#16A34A] hover:bg-[#15803D] text-white font-bold rounded-xl">
-            {paying ? (lang === 'en' ? 'Processing…' : 'प्रोसेस हो रहा है…') : (lang === 'en' ? `Pay ₹${(payMethod === 'pay_now' ? order.total : Math.round(order.total * 0.2)).toLocaleString('en-IN')} Now` : `अभी ₹${(payMethod === 'pay_now' ? order.total : Math.round(order.total * 0.2)).toLocaleString('en-IN')} भुगतान करें`)}
+          <Button onClick={() => setConfirmRefundOpen(true)} disabled={refunding} variant="outline" className="w-full h-12 border-red-200 text-red-600 hover:bg-red-50 font-bold rounded-xl">
+            <Undo2 className="w-4 h-4 mr-2" /> {refunding ? (lang === 'en' ? 'Processing…' : 'प्रोसेस हो रहा है…') : (lang === 'en' ? `Issue Refund — ₹${order.advance.toLocaleString('en-IN')}` : `रिफंड जारी करें — ₹${order.advance.toLocaleString('en-IN')}`)}
           </Button>
+          <ConfirmDialog
+            open={confirmRefundOpen}
+            title={lang === 'en' ? 'Issue refund?' : 'रिफंड जारी करें?'}
+            message={lang === 'en' ? `This will refund ₹${order.advance.toLocaleString('en-IN')} to the customer via Razorpay. This cannot be undone.` : `यह ग्राहक को Razorpay के ज़रिए ₹${order.advance.toLocaleString('en-IN')} रिफंड करेगा। इसे पूर्ववत नहीं किया जा सकता।`}
+            confirmLabel={lang === 'en' ? 'Refund' : 'रिफंड करें'}
+            cancelLabel={lang === 'en' ? 'Cancel' : 'रद्द करें'}
+            onConfirm={handleRefund}
+            onCancel={() => setConfirmRefundOpen(false)}
+          />
         </Card>
       )}
 

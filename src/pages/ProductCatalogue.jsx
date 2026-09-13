@@ -1,11 +1,10 @@
 import { useState, useMemo, useEffect } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { useLang } from '../contexts/LangContext';
-import { useCart } from '../contexts/CartContext';
 import { apiFetch } from '../lib/api';
 import ProductCard from '../components/ui/ProductCard';
 import EmptyState from '../components/ui/EmptyState';
-import { Search, SlidersHorizontal, X, Zap, Clock } from 'lucide-react';
+import { Search, SlidersHorizontal, X } from 'lucide-react';
 
 const SORT_OPTIONS = [
   { value: 'default', labelEn: 'Default', labelHi: 'डिफ़ॉल्ट' },
@@ -39,7 +38,6 @@ function FilterChip({ label, active, onClick }) {
 
 export default function ProductCatalogue() {
   const { lang, t } = useLang();
-  const { orderType, setOrderType } = useCart();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
 
@@ -163,24 +161,6 @@ export default function ProductCatalogue() {
         <p className="m-0 text-sm">
           {filteredProducts.length} {lang === 'en' ? 'products' : 'उत्पाद'}
         </p>
-      </div>
-
-      {/* Order Type Toggle */}
-      <div className="flex bg-slate-100 p-1 rounded-xl mb-6 border border-slate-200">
-        {[{ v: 'now', icon: <Zap size={16} />, en: 'Order Now', hi: 'अभी ऑर्डर' }, { v: 'later', icon: <Clock size={16} />, en: 'Order for Later', hi: 'बाद के लिए' }].map(opt => {
-          const isActive = orderType === opt.v;
-          return (
-            <button
-              key={opt.v}
-              onClick={() => setOrderType(opt.v)}
-              className={`flex-1 py-2.5 rounded-xl flex items-center justify-center gap-2 text-sm font-bold transition-all duration-200 ease-in-out ${
-                isActive ? 'bg-[#0B5ED7] text-white shadow-sm hover:bg-[#0B5ED7] hover:text-white' : 'bg-transparent text-slate-600 hover:bg-[#0B5ED7] hover:text-white'
-              }`}
-            >
-              {opt.icon} {lang === 'en' ? opt.en : opt.hi}
-            </button>
-          )
-        })}
       </div>
 
       {/* Search + Filter Bar (Sticky) */}

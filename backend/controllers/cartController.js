@@ -50,8 +50,11 @@ export const addToCart = async (req, res) => {
     if (type !== 'product' && type !== 'custom') {
       return res.status(400).json({ message: "Type must be 'product' or 'custom'" });
     }
-    if (orderType !== 'now' && orderType !== 'later') {
-      return res.status(400).json({ message: "Order type must be 'now' or 'later'" });
+    // The cart is one combined list now — order type is chosen at checkout,
+    // not per item (see CartItem.js). Still required (NOT NULL column,
+    // frontend always sends 'now'), just no longer a meaningful enum choice.
+    if (typeof orderType !== 'string' || !orderType.trim()) {
+      return res.status(400).json({ message: 'orderType is required' });
     }
 
     // Only ever set by our own upload endpoint (POST /api/uploads/requirement),

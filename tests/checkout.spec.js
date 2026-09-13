@@ -47,9 +47,9 @@ test.describe('Checkout Flow', () => {
   test('Refreshing Checkout with items in the cart keeps you on Checkout (bug fix regression)', async ({ page }) => {
     // Checkout's "redirect to /cart if the cart is empty" effect used to run
     // before CartContext's own initial GET /cart had resolved — right after a
-    // hard refresh, nowCart/laterCart are briefly [] regardless of what's
-    // really in the cart, so the effect saw "empty" and bounced a refreshed
-    // Checkout page (with real items) back to /cart.
+    // hard refresh, cart is briefly [] regardless of what's really in it, so
+    // the effect saw "empty" and bounced a refreshed Checkout page (with real
+    // items) back to /cart.
     await page.locator('header').getByRole('button', { name: /cart/i }).click();
     await page.getByRole('button', { name: /checkout|proceed/i }).click();
     await expect(page).toHaveURL(/.*\/checkout/);

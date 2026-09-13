@@ -17,17 +17,16 @@ const steps = [
   { icon: Search, titleEn: 'Browse', titleHi: 'खोजें', bodyEn: 'Search from Home, or open a category from Home or the Catalogue page.', bodyHi: 'होम से खोजें, या होम/कैटलॉग से कोई श्रेणी खोलें।' },
   { icon: PlusCircle, titleEn: 'Add to Requirement', titleHi: 'ज़रूरत में जोड़ें', bodyEn: 'Add products to your requirement cart from their card or product page.', bodyHi: 'उत्पाद कार्ड या पेज से अपनी ज़रूरत सूची में जोड़ें।' },
   { icon: ClipboardList, titleEn: 'Review', titleHi: 'समीक्षा करें', bodyEn: 'Check items and quantities in your cart — tap the Cart icon in the header, or use "View Cart" after adding a product.', bodyHi: 'अपनी कार्ट में आइटम और मात्रा जांचें — हेडर में कार्ट आइकन पर टैप करें, या उत्पाद जोड़ने के बाद "कार्ट देखें" का उपयोग करें।' },
-  { icon: FileCheck2, titleEn: 'Confirm', titleHi: 'पक्का करें', bodyEn: 'At Checkout, fill delivery details, choose a payment method, and place the order.', bodyHi: 'चेकआउट पर डिलीवरी विवरण भरें, भुगतान तरीका चुनें और ऑर्डर करें।' },
+  { icon: FileCheck2, titleEn: 'Confirm', titleHi: 'पक्का करें', bodyEn: 'At Checkout, choose Order Now or Schedule for Later, fill delivery details, and place the order.', bodyHi: 'चेकआउट पर "अभी ऑर्डर करें" या "बाद के लिए शेड्यूल करें" चुनें, डिलीवरी विवरण भरें और ऑर्डर करें।' },
   { icon: Truck, titleEn: 'Track', titleHi: 'ट्रैक करें', bodyEn: 'Follow your order in My Orders — each order has a real-time tracking timeline.', bodyHi: 'मेरे ऑर्डर में अपना ऑर्डर देखें — हर ऑर्डर में रियल-टाइम ट्रैकिंग है।' },
 ];
 
-// Matches the exact options offered in Checkout.jsx (paymentOptions) — which
-// options you see depends on whether you picked "Order Now" or "Order for
-// Later" back on Home/Catalogue.
+// Matches the two order-type options offered at Checkout.jsx (chosen there,
+// not before — the requirement cart is one combined list). Payment amount is
+// a direct, non-optional consequence of the order type, not a separate pick.
 const paymentMethods = [
-  { en: 'Pay Now (Full)', hi: 'अभी पूरा भुगतान', descEn: 'Only for "Order Now". Pay the full amount by UPI or bank transfer — gets priority dispatch.', descHi: 'सिर्फ "अभी ऑर्डर करें" के लिए। UPI या बैंक ट्रांसफर से पूरा भुगतान करें — प्राथमिकता डिलीवरी मिलती है।' },
-  { en: 'Advance 20%', hi: 'अग्रिम 20%', descEn: 'Available either way. Pay 20% now, the rest on delivery.', descHi: 'दोनों तरीकों में उपलब्ध। अभी 20% भुगतान करें, बाकी डिलीवरी पर।' },
-  { en: 'Pay on Delivery', hi: 'डिलीवरी पर भुगतान', descEn: 'Only for "Order for Later". Pay the full amount when the goods arrive.', descHi: 'सिर्फ "बाद के लिए ऑर्डर" के लिए। सामान मिलने पर पूरा भुगतान करें।' },
+  { en: 'Order Now — Full Payment', hi: 'अभी ऑर्डर करें — पूरा भुगतान', descEn: 'Pay 100% of the order total now via Razorpay (UPI/cards/netbanking). Dispatched immediately.', descHi: 'Razorpay (UPI/कार्ड/नेटबैंकिंग) के ज़रिए अभी ऑर्डर की पूरी राशि का भुगतान करें। तुरंत डिस्पैच होगा।' },
+  { en: 'Schedule for Later — Advance Payment', hi: 'बाद के लिए शेड्यूल करें — अग्रिम भुगतान', descEn: 'Pick a dispatch date (the day we ship your order, not necessarily your delivery date). Pay a mandatory 20% advance now; pay the remaining 80% any time before the dispatch date — your order won\'t be dispatched until it\'s fully paid.', descHi: 'डिस्पैच तारीख चुनें (जिस दिन हम ऑर्डर भेजते हैं, ज़रूरी नहीं कि डिलीवरी तारीख हो)। अभी अनिवार्य 20% अग्रिम भुगतान करें; डिस्पैच तारीख से पहले किसी भी समय शेष 80% भुगतान करें — पूरा भुगतान होने तक ऑर्डर डिस्पैच नहीं होगा।' },
 ];
 
 const orderStatuses = [
@@ -42,8 +41,9 @@ const orderStatuses = [
 const paymentStatuses = [
   { en: 'Payment Due', hi: 'भुगतान बाकी', descEn: 'Priced and ready — payment has not been made yet.', descHi: 'कीमत तय है — भुगतान अभी बाकी है।' },
   { en: 'Paid', hi: 'भुगतान हो गया', descEn: 'Fully paid.', descHi: 'पूरा भुगतान हो चुका है।' },
-  { en: 'Advance Paid', hi: 'अग्रिम भुगतान हो गया', descEn: 'The 20% advance is paid; the balance is due on delivery.', descHi: '20% अग्रिम भुगतान हो गया; बाकी डिलीवरी पर देना है।' },
+  { en: 'Advance Paid', hi: 'अग्रिम भुगतान हो गया', descEn: 'Scheduled order only: the 20% advance is paid; the remaining 80% is still due before the dispatch date, or the order stays held and won\'t dispatch.', descHi: 'सिर्फ शेड्यूल किए गए ऑर्डर के लिए: 20% अग्रिम भुगतान हो गया; शेष 80% डिस्पैच तारीख से पहले देना बाकी है, वरना ऑर्डर रुका रहेगा और डिस्पैच नहीं होगा।' },
   { en: 'Pending Quotation', hi: 'कोटेशन लंबित', descEn: "Contains a custom item that isn't priced yet — payment opens once you accept a quotation.", descHi: 'इसमें एक कस्टम आइटम है जिसकी कीमत तय नहीं — कोटेशन स्वीकार करने पर भुगतान शुरू होगा।' },
+  { en: 'Refunded', hi: 'रिफंड हो गया', descEn: 'A cancelled order\'s advance was refunded by an admin, case-by-case.', descHi: 'रद्द किए गए ऑर्डर का अग्रिम भुगतान एडमिन द्वारा केस-दर-केस रिफंड किया गया।' },
 ];
 
 const quotationStatuses = [

@@ -5,28 +5,49 @@ import { readFileSync } from 'node:fs';
 import { app, createUser, seedProduct } from './helpers.js';
 import { Order } from '../models/index.js';
 
-// Test-mode only — never hits the real Razorpay API. orders.create is mocked
-// so these tests are deterministic and don't need real Razorpay credentials
+// Test-mode only — never hits the real Razorpay API. Mocks Razorpay's own
+// order bookkeeping (amount_paid/amount_due) so verifyRazorpayPayment's
+// source-of-truth fetch behaves like the real thing across multiple
+// installments on the same order, without needing real Razorpay credentials
 // beyond the fake RAZORPAY_KEY_SECRET in .env.test (used for real HMAC math,
 // same algorithm Razorpay itself uses, just against a fake shared secret).
-const mockCreate = vi.fn(async ({ amount, currency, receipt }) => ({
-  id: `order_mock_${receipt}`, amount, currency
-}));
+const mockOrders = new Map(); // razorpayOrderId -> { id, amount, currency, amount_paid, amount_due, partial_payment }
+
+const mockCreate = vi.fn(async ({ amount, currency, receipt, partial_payment, first_payment_min_amount }) => {
+  const id = `order_mock_${receipt}_${mockOrders.size}`;
+  const record = { id, amount, currency, amount_paid: 0, amount_due: amount, partial_payment: !!partial_payment, first_payment_min_amount };
+  mockOrders.set(id, record);
+  return record;
+});
+const mockFetch = vi.fn(async (orderId) => {
+  const record = mockOrders.get(orderId);
+  if (!record) throw new Error(`mock Razorpay order not found: ${orderId}`);
+  return record;
+});
 vi.mock('../config/razorpay.js', () => ({
-  default: () => ({ orders: { create: mockCreate } })
+  default: () => ({ orders: { create: mockCreate, fetch: mockFetch } })
 }));
+
+// Simulates a payment having already landed against a mock Razorpay order —
+// in reality this happens inside Checkout.js before verify is ever called;
+// verify's job is just to read the resulting state back via fetch().
+const simulatePayment = (razorpayOrderId, paidPaise) => {
+  const record = mockOrders.get(razorpayOrderId);
+  record.amount_paid += paidPaise;
+  record.amount_due = record.amount - record.amount_paid;
+};
 
 const validSignature = (orderId, paymentId) =>
   crypto.createHmac('sha256', process.env.RAZORPAY_KEY_SECRET).update(`${orderId}|${paymentId}`).digest('hex');
 
-const createPayableOrder = async (token, productId) => {
+const createPayableOrder = async (token, productId, qty = 2) => {
   const res = await request(app).post('/api/orders').set('Authorization', `Bearer ${token}`)
-    .send({ orderType: 'now', items: [{ type: 'product', productId, qty: 2 }] });
+    .send({ orderType: 'now', items: [{ type: 'product', productId, qty }] });
   return res.body; // paymentMethod omitted -> lands 'Payment Due', exactly what checkout now does for online methods
 };
 
 describe('SNE-TC-0921: createRazorpayOrder rejects an invalid paymentMethod', () => {
-  it('returns 400 for a method other than pay_now/advance', async () => {
+  it('returns 400 for a method other than pay_now/scheduled', async () => {
     const user = await createUser();
     const product = await seedProduct({ price: 1000 });
     const order = await createPayableOrder(user.token, product.id);
@@ -60,8 +81,8 @@ describe('SNE-TC-0923: createRazorpayOrder is blocked while a custom item has no
   });
 });
 
-describe('SNE-TC-0924: createRazorpayOrder computes the right amount and stores razorpayOrderId', () => {
-  it('pay_now uses the full total, advance uses 20%, both persisted with a payment_initiated timeline entry', async () => {
+describe('SNE-TC-0924: createRazorpayOrder amounts — pay_now is the full total, scheduled is a 20% partial-payment order', () => {
+  it('pay_now: full amount, no partial_payment flag. scheduled: first_payment_min_amount = 20%, amount returned is that 20%', async () => {
     const user = await createUser();
     const product = await seedProduct({ price: 1000 });
 
@@ -69,19 +90,53 @@ describe('SNE-TC-0924: createRazorpayOrder computes the right amount and stores 
     const fullRes = await request(app).post(`/api/orders/${fullOrder.id}/razorpay/create`).set('Authorization', `Bearer ${user.token}`)
       .send({ paymentMethod: 'pay_now' });
     expect(fullRes.status).toBe(200);
-    expect(fullRes.body.amount).toBe(200000); // ₹2000 in paise
+    expect(fullRes.body.amount).toBe(200000); // ₹2000 in paise, the full total
     expect(fullRes.body.keyId).toBeTruthy();
+    expect(mockOrders.get(fullRes.body.razorpayOrderId).partial_payment).toBe(false);
 
-    const advanceOrder = await createPayableOrder(user.token, product.id);
-    const advanceRes = await request(app).post(`/api/orders/${advanceOrder.id}/razorpay/create`).set('Authorization', `Bearer ${user.token}`)
-      .send({ paymentMethod: 'advance' });
-    expect(advanceRes.status).toBe(200);
-    expect(advanceRes.body.amount).toBe(40000); // 20% of ₹2000 = ₹400, in paise
+    const scheduledOrder = await createPayableOrder(user.token, product.id);
+    const scheduledRes = await request(app).post(`/api/orders/${scheduledOrder.id}/razorpay/create`).set('Authorization', `Bearer ${user.token}`)
+      .send({ paymentMethod: 'scheduled' });
+    expect(scheduledRes.status).toBe(200);
+    expect(scheduledRes.body.amount).toBe(40000); // 20% of ₹2000 = ₹400, in paise — the mandatory first installment
+    const mockRecord = mockOrders.get(scheduledRes.body.razorpayOrderId);
+    expect(mockRecord.partial_payment).toBe(true);
+    expect(mockRecord.first_payment_min_amount).toBe(40000);
+    expect(mockRecord.amount).toBe(200000); // the Razorpay order itself still represents the FULL total
 
-    const stored = await Order.findByPk(advanceOrder.id, { include: [{ association: 'timeline' }] });
-    expect(stored.razorpayOrderId).toBe(advanceRes.body.razorpayOrderId);
+    const stored = await Order.findByPk(scheduledOrder.id, { include: [{ association: 'timeline' }] });
+    expect(stored.razorpayOrderId).toBe(scheduledRes.body.razorpayOrderId);
+    expect(stored.paymentMethod).toBe('scheduled');
     expect(stored.paymentStatus).toBe('Payment Due'); // not yet marked paid — only verify does that
     expect(stored.timeline.some(t => t.status === 'payment_initiated')).toBe(true);
+  });
+});
+
+describe('SNE-TC-0932: createRazorpayOrder reuses an existing not-fully-paid Razorpay order', () => {
+  it('a second call for the same order returns the same razorpayOrderId with the remaining amount_due, not a fresh order', async () => {
+    const user = await createUser();
+    const product = await seedProduct({ price: 1000 });
+    const order = await createPayableOrder(user.token, product.id); // total 2000
+
+    const firstCreate = await request(app).post(`/api/orders/${order.id}/razorpay/create`).set('Authorization', `Bearer ${user.token}`)
+      .send({ paymentMethod: 'scheduled' });
+    simulatePayment(firstCreate.body.razorpayOrderId, 40000); // pays exactly the 20% first installment
+    await request(app).post(`/api/orders/${order.id}/razorpay/verify`).set('Authorization', `Bearer ${user.token}`)
+      .send({
+        razorpay_order_id: firstCreate.body.razorpayOrderId,
+        razorpay_payment_id: 'pay_first',
+        razorpay_signature: validSignature(firstCreate.body.razorpayOrderId, 'pay_first'),
+        paymentMethod: 'scheduled'
+      });
+
+    const secondCreate = await request(app).post(`/api/orders/${order.id}/razorpay/create`).set('Authorization', `Bearer ${user.token}`)
+      .send({ paymentMethod: 'scheduled' });
+    expect(secondCreate.status).toBe(200);
+    expect(secondCreate.body.razorpayOrderId).toBe(firstCreate.body.razorpayOrderId); // same Razorpay order reused
+    expect(secondCreate.body.amount).toBe(160000); // remaining 80% = ₹1600, in paise
+    // Same razorpayOrderId + correct remaining amount above already proves reuse;
+    // mockCreate's call count is shared/cumulative across this whole test file's
+    // other describe blocks, so asserting an absolute count here isn't meaningful.
   });
 });
 
@@ -143,6 +198,7 @@ describe('SNE-TC-0928: verifyRazorpayPayment with a genuine signature marks the 
     const product = await seedProduct({ price: 1000 });
     const order = await createPayableOrder(user.token, product.id);
     const createRes = await request(app).post(`/api/orders/${order.id}/razorpay/create`).set('Authorization', `Bearer ${user.token}`).send({ paymentMethod: 'pay_now' });
+    simulatePayment(createRes.body.razorpayOrderId, createRes.body.amount); // full amount paid
 
     const paymentId = 'pay_test_success_1';
     const res = await request(app).post(`/api/orders/${order.id}/razorpay/verify`).set('Authorization', `Bearer ${user.token}`)
@@ -163,39 +219,80 @@ describe('SNE-TC-0928: verifyRazorpayPayment with a genuine signature marks the 
   });
 });
 
-describe('SNE-TC-0929: verifyRazorpayPayment with advance marks Advance Paid at 20%', () => {
-  it('advance amount matches create-time calculation', async () => {
+describe('SNE-TC-0929: verifyRazorpayPayment with a 20% scheduled installment marks Advance Paid, not Paid', () => {
+  it('advance reflects the real amount Razorpay reports paid, order stays payable for the remainder', async () => {
     const user = await createUser();
     const product = await seedProduct({ price: 1000 });
-    const order = await createPayableOrder(user.token, product.id); // total 2000, advance 400
-    const createRes = await request(app).post(`/api/orders/${order.id}/razorpay/create`).set('Authorization', `Bearer ${user.token}`).send({ paymentMethod: 'advance' });
+    const order = await createPayableOrder(user.token, product.id); // total 2000
+    const createRes = await request(app).post(`/api/orders/${order.id}/razorpay/create`).set('Authorization', `Bearer ${user.token}`).send({ paymentMethod: 'scheduled' });
+    simulatePayment(createRes.body.razorpayOrderId, createRes.body.amount); // exactly the 20% minimum
 
-    const paymentId = 'pay_test_advance_1';
+    const paymentId = 'pay_test_scheduled_1';
     const res = await request(app).post(`/api/orders/${order.id}/razorpay/verify`).set('Authorization', `Bearer ${user.token}`)
       .send({
         razorpay_order_id: createRes.body.razorpayOrderId,
         razorpay_payment_id: paymentId,
         razorpay_signature: validSignature(createRes.body.razorpayOrderId, paymentId),
-        paymentMethod: 'advance'
+        paymentMethod: 'scheduled'
       });
     expect(res.status).toBe(200);
     expect(res.body.paymentStatus).toBe('Advance Paid');
     expect(res.body.advance).toBe(400);
+    expect(res.body.timeline.some(t => t.status === 'payment_received')).toBe(true);
+    expect(res.body.timeline.some(t => t.status === 'payment_paid')).toBe(false); // not fully settled yet
   });
 });
 
-describe('SNE-TC-0930: verifyRazorpayPayment rejects a replayed verify on an already-paid order', () => {
-  it('second call with the same genuine signature returns 400 already_paid', async () => {
+describe('SNE-TC-0933: the remaining 80% on a scheduled order can be paid afterwards, reaching Paid', () => {
+  it('a partially-paid order stays eligible for payment (the getPaymentIneligibilityReason bug fix) and settles to Paid once amount_due hits 0', async () => {
+    const user = await createUser();
+    const product = await seedProduct({ price: 1000 });
+    const order = await createPayableOrder(user.token, product.id); // total 2000
+
+    const firstCreate = await request(app).post(`/api/orders/${order.id}/razorpay/create`).set('Authorization', `Bearer ${user.token}`).send({ paymentMethod: 'scheduled' });
+    simulatePayment(firstCreate.body.razorpayOrderId, firstCreate.body.amount); // 20%
+    await request(app).post(`/api/orders/${order.id}/razorpay/verify`).set('Authorization', `Bearer ${user.token}`)
+      .send({
+        razorpay_order_id: firstCreate.body.razorpayOrderId,
+        razorpay_payment_id: 'pay_first',
+        razorpay_signature: validSignature(firstCreate.body.razorpayOrderId, 'pay_first'),
+        paymentMethod: 'scheduled'
+      });
+
+    // Would previously 400 with reason "already_paid" purely because paymentStatus
+    // was "Advance Paid" — that was the bug this whole redesign started from.
+    const secondCreate = await request(app).post(`/api/orders/${order.id}/razorpay/create`).set('Authorization', `Bearer ${user.token}`).send({ paymentMethod: 'scheduled' });
+    expect(secondCreate.status).toBe(200);
+
+    simulatePayment(secondCreate.body.razorpayOrderId, secondCreate.body.amount); // remaining 80%
+    const finalRes = await request(app).post(`/api/orders/${order.id}/razorpay/verify`).set('Authorization', `Bearer ${user.token}`)
+      .send({
+        razorpay_order_id: secondCreate.body.razorpayOrderId,
+        razorpay_payment_id: 'pay_second',
+        razorpay_signature: validSignature(secondCreate.body.razorpayOrderId, 'pay_second'),
+        paymentMethod: 'scheduled'
+      });
+    expect(finalRes.status).toBe(200);
+    expect(finalRes.body.paymentStatus).toBe('Paid');
+    expect(finalRes.body.advance).toBe(2000); // full total now paid across both installments
+    expect(finalRes.body.timeline.some(t => t.status === 'payment_paid')).toBe(true);
+  });
+});
+
+describe('SNE-TC-0930: verifyRazorpayPayment rejects a replayed verify once the order is fully paid', () => {
+  it('a second call after the order is fully settled returns 400 already_paid', async () => {
     const user = await createUser();
     const product = await seedProduct({ price: 1000 });
     const order = await createPayableOrder(user.token, product.id);
     const createRes = await request(app).post(`/api/orders/${order.id}/razorpay/create`).set('Authorization', `Bearer ${user.token}`).send({ paymentMethod: 'pay_now' });
+    simulatePayment(createRes.body.razorpayOrderId, createRes.body.amount);
     const paymentId = 'pay_test_replay_1';
     const signature = validSignature(createRes.body.razorpayOrderId, paymentId);
     const verifyBody = { razorpay_order_id: createRes.body.razorpayOrderId, razorpay_payment_id: paymentId, razorpay_signature: signature, paymentMethod: 'pay_now' };
 
     const first = await request(app).post(`/api/orders/${order.id}/razorpay/verify`).set('Authorization', `Bearer ${user.token}`).send(verifyBody);
     expect(first.status).toBe(200);
+    expect(first.body.paymentStatus).toBe('Paid');
 
     const second = await request(app).post(`/api/orders/${order.id}/razorpay/verify`).set('Authorization', `Bearer ${user.token}`).send(verifyBody);
     expect(second.status).toBe(400);

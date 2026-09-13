@@ -46,12 +46,6 @@ const calculateGstAndTotal = (subtotal, gstNumber) => {
   const gstAmount = gstNumber ? subtotal * 0.18 : 0;
   return { gstAmount, total: subtotal + gstAmount };
 };
-const applyPaymentMethod = (finalTotal, paymentMethod) => {
-  if (paymentMethod === 'pay_now') return { advance: finalTotal, paymentStatus: 'Paid', paymentStatusHi: 'भुगतान हो गया' };
-  if (paymentMethod === 'advance') return { advance: Math.round(finalTotal * 0.20), paymentStatus: 'Advance Paid', paymentStatusHi: 'अग्रिम भुगतान हो गया' };
-  return { advance: 0, paymentStatus: 'Payment Due', paymentStatusHi: 'भुगतान बाकी' };
-};
-
 const backdate = (orderId, daysAgo) => {
   execSync(`psql -d sne_platform -c "UPDATE \\"Order\\" SET \\"createdAt\\"=NOW() - INTERVAL '${daysAgo} days' WHERE id='${orderId}';"`);
 };
@@ -132,8 +126,27 @@ async function seed() {
       if (hasUnpricedOnly) {
         paymentStatus = 'Pending Quotation'; paymentStatusHi = 'कोटेशन लंबित';
       } else {
-        paymentMethod = rand(['pay_now', 'advance', null]);
-        ({ advance, paymentStatus, paymentStatusHi } = applyPaymentMethod(total, paymentMethod));
+        // Mirrors the real flow: paymentMethod is a direct consequence of orderType
+        // ('pay_now' for Order Now, 'scheduled' for Schedule for Later), and stays
+        // null until the customer actually pays via Razorpay create/verify — not
+        // set at order-creation time, matching addOrderItems.
+        paymentMethod = orderType === 'now' ? 'pay_now' : 'scheduled';
+        if (orderType === 'now') {
+          if (Math.random() < 0.7) {
+            advance = total; paymentStatus = 'Paid'; paymentStatusHi = 'भुगतान हो गया';
+          } else {
+            paymentMethod = null; paymentStatus = 'Payment Due'; paymentStatusHi = 'भुगतान बाकी';
+          }
+        } else {
+          const state = rand(['unpaid', 'advance', 'paid']);
+          if (state === 'advance') {
+            advance = Math.round(total * 0.20); paymentStatus = 'Advance Paid'; paymentStatusHi = 'अग्रिम भुगतान हो गया';
+          } else if (state === 'paid') {
+            advance = total; paymentStatus = 'Paid'; paymentStatusHi = 'भुगतान हो गया';
+          } else {
+            paymentMethod = null; paymentStatus = 'Payment Due'; paymentStatusHi = 'भुगतान बाकी';
+          }
+        }
         if (paymentStatus !== 'Payment Due') {
           status = rand(STATUS_FLOW.slice(1)); // paid orders have progressed past Pending
           statusHi = STATUS_HI[status];
@@ -143,7 +156,7 @@ async function seed() {
 
       const order = await Order.create({
         userId: user.id, orderType, status, statusHi, total, advance, gstAmount,
-        paymentStatus, paymentStatusHi, paymentMethod: paymentMethod || 'Bank Transfer',
+        paymentStatus, paymentStatusHi, paymentMethod,
         gstNumber: applyGst ? '27ABCDE1234F1Z5' : null,
         shippingAddress: {
           name: customer.name, mobile: customer.phone, country: 'IN', stateCode: customer.state,
