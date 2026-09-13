@@ -146,7 +146,11 @@ export function CartProvider({ children }) {
       removeFromCart,
       clearCart,
       getEstimatedTotal,
-      cartCount: cart.length
+      // Total quantity across the cart, not the number of distinct rows —
+      // otherwise clicking "+" on a product already in the cart (qty goes up,
+      // row count doesn't) never moves the header badge, which is exactly
+      // what looked like "adding does nothing."
+      cartCount: cart.reduce((sum, item) => sum + (item.qty || 0), 0)
     }}>
       {children}
     </CartContext.Provider>
