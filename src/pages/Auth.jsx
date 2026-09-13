@@ -2,15 +2,23 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { isStrongPassword, PASSWORD_POLICY_MESSAGE } from '../lib/passwordRules';
+import { normalizeNationalNumber, isValidMobileNumber, mobilePlaceholder, mobileErrorMessage } from '../lib/phoneValidation';
+import { Country } from 'country-state-city';
 import { Eye, EyeOff } from 'lucide-react';
 import Card from '../components/ui/Card';
-import SignupChatbot from '../components/SignupChatbot';
+
+// Same list Checkout.jsx already uses for the shipping mobile field.
+const allCountries = Country.getAllCountries();
 
 export default function Auth() {
   const [view, setView] = useState('LOGIN'); // LOGIN, REGISTER, VERIFY_EMAIL, FORGOT_PASSWORD, RESET_PASSWORD
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [phoneCountry, setPhoneCountry] = useState('IN');
+  const [phoneTouched, setPhoneTouched] = useState(false);
   const [otp, setOtp] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -19,21 +27,14 @@ export default function Auth() {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   
-  const { login, verifyEmail, forgotPassword, resetPassword, user } = useAuth();
+  const { login, register, verifyEmail, forgotPassword, resetPassword, user } = useAuth();
   const navigate = useNavigate();
 
   // If user is logged in but not verified, force verify view
   useEffect(() => {
-    // REGISTER is excluded from both branches below: the signup chatbot owns
-    // its own verification step and onboarding messages, and calls
-    // navigate('/') itself once onboarding is done. Without excluding it
-    // here, register() setting an unverified `user` would immediately yank
-    // the view to the old static VERIFY_EMAIL form mid-chat, and verifyEmail()
-    // then flipping isVerified would immediately navigate away before the
-    // onboarding tips ever showed.
-    if (user && !user.isVerified && view !== 'REGISTER') {
+    if (user && !user.isVerified) {
       setView('VERIFY_EMAIL');
-    } else if (user && user.isVerified && view !== 'REGISTER') {
+    } else if (user && user.isVerified) {
       navigate('/');
     }
   }, [user, navigate]);
@@ -54,6 +55,35 @@ export default function Auth() {
       const res = await login(cleanEmail, password);
       if (!res.success) {
         setError(res.message);
+      }
+    } else if (view === 'REGISTER') {
+      const cleanName = name.trim();
+      const cleanEmail = email.trim();
+      const cleanPhone = phone.trim();
+      
+      if (!cleanName || cleanName.length > 100) {
+        setLoading(false);
+        return setError('Please enter a valid name (up to 100 characters).');
+      }
+      if (!isValidMobileNumber(cleanPhone, phoneCountry)) {
+        setLoading(false);
+        setPhoneTouched(true);
+        return setError(mobileErrorMessage(phoneCountry, allCountries.find(c => c.isoCode === phoneCountry)?.name));
+      }
+      if (!isStrongPassword(password)) {
+        setLoading(false);
+        return setError(PASSWORD_POLICY_MESSAGE);
+      }
+      if (password !== confirmPassword) {
+        setLoading(false);
+        return setError('Passwords do not match.');
+      }
+
+      const res = await register({ name: cleanName, email: cleanEmail, phone: cleanPhone, phoneCountry, password });
+      if (!res.success) {
+        setError(res.message);
+      } else {
+        setView('VERIFY_EMAIL');
       }
     } else if (view === 'VERIFY_EMAIL') {
       if (otp.length !== 4) {
@@ -171,19 +201,17 @@ export default function Auth() {
 
         <Card className="p-8 border-gray-100">
 
-        {view === 'REGISTER' ? (
-          <SignupChatbot onSwitchToLogin={() => { setView('LOGIN'); setError(''); setSuccess(''); }} />
-        ) : (
-        <>
           <div className="text-center mb-6">
             <h2 className="text-2xl font-bold text-gray-900">
               {view === 'LOGIN' && 'Welcome back'}
+              {view === 'REGISTER' && 'Create Account'}
               {view === 'VERIFY_EMAIL' && 'Verify your email'}
               {view === 'FORGOT_PASSWORD' && 'Reset your password'}
               {view === 'RESET_PASSWORD' && 'Create New Password'}
             </h2>
             <p className="text-gray-500 mt-2">
               {view === 'LOGIN' && 'Sign in to your account'}
+              {view === 'REGISTER' && 'Register to start ordering'}
               {view === 'VERIFY_EMAIL' && `We sent a verification code to ${user?.email || email}`}
               {view === 'FORGOT_PASSWORD' && 'Enter your email to receive a verification code'}
               {view === 'RESET_PASSWORD' && 'Enter the verification code sent to your email.'}
@@ -203,8 +231,68 @@ export default function Auth() {
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
+          
+          {(view === 'REGISTER') && (
+            <div>
+              <label htmlFor="auth-name" className="block text-sm font-medium text-gray-700 mb-1">Full Name</label>
+              <input
+                id="auth-name"
+                type="text"
+                required
+                value={name}
+                onChange={e => setName(e.target.value)}
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#0B5ED7] focus:border-transparent outline-none transition-all"
+                placeholder="Enter your name"
+              />
+            </div>
+          )}
 
-          {(view === 'LOGIN' || view === 'FORGOT_PASSWORD') && (
+          {(view === 'REGISTER') && (() => {
+            const phoneValid = phone ? isValidMobileNumber(phone, phoneCountry) : null;
+            const phoneCountryObj = allCountries.find(c => c.isoCode === phoneCountry);
+            const placeholderExample = mobilePlaceholder(phoneCountry);
+            return (
+              <div>
+                <label htmlFor="auth-phone" className="block text-sm font-medium text-gray-700 mb-1">Mobile Number</label>
+                <div className={`flex rounded-lg overflow-hidden bg-white focus-within:ring-2 transition-all border ${
+                  phoneTouched && phone && !phoneValid ? 'border-red-400 focus-within:ring-red-200' : 'border-gray-300 focus-within:ring-[#0B5ED7] focus-within:border-transparent'
+                }`}>
+                  <select
+                    aria-label="Country code"
+                    value={phoneCountry}
+                    onChange={e => { setPhoneCountry(e.target.value); setPhoneTouched(true); }}
+                    className="px-2 py-3 bg-gray-50 border-r border-gray-200 text-sm font-semibold text-gray-700 outline-none shrink-0 max-w-[110px]"
+                  >
+                    {allCountries.map(c => (
+                      <option key={c.isoCode} value={c.isoCode}>
+                        {c.flag} +{c.phonecode}
+                      </option>
+                    ))}
+                  </select>
+                  <input
+                    id="auth-phone"
+                    type="tel"
+                    inputMode="numeric"
+                    required
+                    maxLength={20}
+                    value={phone}
+                    onChange={e => setPhone(normalizeNationalNumber(e.target.value, phoneCountry))}
+                    onBlur={() => setPhoneTouched(true)}
+                    className="flex-1 min-w-0 px-4 py-3 border-none outline-none text-gray-900 placeholder:text-gray-400"
+                    placeholder={placeholderExample ? `e.g. ${placeholderExample}` : 'Mobile number'}
+                  />
+                </div>
+                {phoneTouched && phone && !phoneValid && (
+                  <p className="text-xs text-red-500 mt-1">{mobileErrorMessage(phoneCountry, phoneCountryObj?.name)}</p>
+                )}
+                {phoneTouched && phone && phoneValid && (
+                  <p className="text-xs text-green-600 mt-1">✓ Valid mobile number</p>
+                )}
+              </div>
+            );
+          })()}
+
+          {(view === 'LOGIN' || view === 'REGISTER' || view === 'FORGOT_PASSWORD') && (
             <div>
               <label htmlFor="auth-email" className="block text-sm font-medium text-gray-700 mb-1">Email</label>
               <input
@@ -238,7 +326,7 @@ export default function Auth() {
             </div>
           )}
 
-          {(view === 'LOGIN' || view === 'RESET_PASSWORD') && (
+          {(view === 'LOGIN' || view === 'REGISTER' || view === 'RESET_PASSWORD') && (
             <div>
               <label htmlFor="auth-password" className="block text-sm font-medium text-gray-700 mb-1">
                 {view === 'RESET_PASSWORD' ? 'New Password' : 'Password'}
@@ -263,7 +351,7 @@ export default function Auth() {
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
               </div>
-              {view === 'RESET_PASSWORD' && (
+              {(view === 'REGISTER' || view === 'RESET_PASSWORD') && (
                 <p className="text-xs text-gray-400 mt-1.5">
                   8+ characters, with uppercase, lowercase, a number, and a special character.
                 </p>
@@ -271,7 +359,7 @@ export default function Auth() {
             </div>
           )}
 
-          {view === 'RESET_PASSWORD' && (
+          {(view === 'REGISTER' || view === 'RESET_PASSWORD') && (
             <div>
               <label htmlFor="auth-confirm" className="block text-sm font-medium text-gray-700 mb-1">Confirm Password</label>
               <div className="relative">
@@ -325,6 +413,7 @@ export default function Auth() {
             ) : (
               <>
                 {view === 'LOGIN' && 'Sign In'}
+                {view === 'REGISTER' && 'Register'}
                 {view === 'VERIFY_EMAIL' && 'Verify Email'}
                 {view === 'FORGOT_PASSWORD' && 'Send Code'}
                 {view === 'RESET_PASSWORD' && 'Update Password'}
@@ -334,18 +423,28 @@ export default function Auth() {
         </form>
 
         <div className="mt-8 text-center pt-6 border-t border-gray-100">
-          <p className="text-gray-600">
-            Don't have an account?{' '}
-            <button
-              onClick={() => { setView('REGISTER'); setError(''); setSuccess(''); }}
-              className="text-[#0B5ED7] font-bold hover:underline"
-            >
-              Register
-            </button>
-          </p>
+          {(view === 'LOGIN' || view === 'FORGOT_PASSWORD' || view === 'RESET_PASSWORD') ? (
+            <p className="text-gray-600">
+              Don't have an account?{' '}
+              <button
+                onClick={() => { setView('REGISTER'); setError(''); setSuccess(''); }}
+                className="text-[#0B5ED7] font-bold hover:underline"
+              >
+                Register
+              </button>
+            </p>
+          ) : (view === 'REGISTER') ? (
+            <p className="text-gray-600">
+              Already have an account?{' '}
+              <button
+                onClick={() => { setView('LOGIN'); setError(''); setSuccess(''); }}
+                className="text-[#0B5ED7] font-bold hover:underline"
+              >
+                Sign In
+              </button>
+            </p>
+          ) : null}
         </div>
-        </>
-        )}
         </Card>
         </div>
       </div>
