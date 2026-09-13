@@ -213,6 +213,11 @@ describe('SNE-TC-0928: verifyRazorpayPayment with a genuine signature marks the 
     expect(res.status).toBe(200);
     expect(res.body.paymentStatus).toBe('Paid');
     expect(res.body.razorpayPaymentId).toBe(paymentId);
+    // order.status (the top-level tracking badge) must move off 'Pending'
+    // once a real payment lands — it used to stay 'Pending' forever until an
+    // admin manually touched it, showing "PENDING" right next to a Timeline
+    // that already said "Payment Paid".
+    expect(res.body.status).toBe('Processing');
 
     const initiatedCount = res.body.timeline.filter(t => t.status === 'payment_initiated').length;
     const paidCount = res.body.timeline.filter(t => t.status === 'payment_paid').length;

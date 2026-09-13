@@ -434,9 +434,19 @@ const finalizeOrderPayment = async (order, { paymentMethod, advance, paymentStat
   // receives directly, so there's no reason to trust a second field for it.
   const isScheduled = paymentMethod === 'scheduled';
 
+  // The order's own workflow status (badge shown on OrderDetails/MyOrders)
+  // never advanced past "Pending" on its own — only an admin's manual
+  // updateOrder call moved it, so a customer could see "Payment Paid" done
+  // in the tracking timeline right next to a "PENDING" badge at the top of
+  // the same page. Any real payment landing means the order has genuinely
+  // moved past "just placed, nothing's happened yet."
+  const statusAdvance = order.status === 'Pending'
+    ? { status: 'Processing', statusHi: 'प्रोसेसिंग में' }
+    : {};
+
   const transaction = await sequelize.transaction();
   try {
-    await order.update({ total, gstAmount, advance, paymentMethod, paymentStatus, paymentStatusHi, ...extraFields }, { transaction });
+    await order.update({ total, gstAmount, advance, paymentMethod, paymentStatus, paymentStatusHi, ...statusAdvance, ...extraFields }, { transaction });
 
     const now = new Date().toISOString();
     if (writeInitiatedEvent) {
