@@ -1,7 +1,9 @@
 import { Op } from 'sequelize';
+import crypto from 'node:crypto';
 import { Order, OrderItem, Timeline, Product, User, Category, Subcategory, Quotation, sequelize } from '../models/index.js';
 import { isValidMobileForCountry, mobileValidationMessage, normalizeNationalNumber } from '../utils/phoneValidation.js';
 import { isOwnUploadUrl } from '../config/supabaseStorage.js';
+import getRazorpayClient from '../config/razorpay.js';
 
 const CATEGORY_COLORS = ['#2563eb', '#f97316', '#7c3aed', '#0891b2', '#16a34a', '#dc2626'];
 
@@ -357,10 +359,52 @@ export const getOrderById = async (req, res) => {
 //          has since had all its custom items quoted and accepted). Order creation
 //          (addOrderItems) is the only other place payment gets set — both funnel
 //          through the same calculateGstAndTotal/applyPaymentMethod helpers.
+// Shared by payOrder (instant, simulated) and verifyRazorpayPayment (gated on a
+// verified signature) — both recompute total/gst/advance from persisted
+// OrderItem rows the same way, then write identical Timeline entries. Kept as
+// one function so the two paths can never quietly drift apart.
+// `extraFields` merges into the order.update (e.g. razorpayPaymentId).
+// `writeInitiatedEvent` is false for the Razorpay path, which already logged
+// its own "payment initiated" event when the Razorpay order was created —
+// writing it again at verify time would misrepresent when payment actually started.
+const finalizeOrderPayment = async (order, paymentMethod, { extraFields = {}, writeInitiatedEvent = true } = {}) => {
+  const subtotal = sumPricedItems(order.items);
+  const { gstAmount, total } = calculateGstAndTotal(subtotal, order.gstNumber);
+  const { advance, paymentStatus, paymentStatusHi } = applyPaymentMethod(total, paymentMethod);
+
+  const transaction = await sequelize.transaction();
+  try {
+    await order.update({ total, gstAmount, advance, paymentMethod, paymentStatus, paymentStatusHi, ...extraFields }, { transaction });
+
+    const now = new Date().toISOString();
+    if (writeInitiatedEvent) {
+      await Timeline.create({
+        status: 'payment_initiated', label: 'Payment Initiated', labelHi: 'भुगतान शुरू हुआ',
+        done: true, date: now, orderId: order.id
+      }, { transaction });
+    }
+    await Timeline.create({
+      status: 'payment_paid', label: 'Payment Paid', labelHi: 'भुगतान हो गया',
+      done: true, date: now, orderId: order.id
+    }, { transaction });
+
+    await transaction.commit();
+  } catch (error) {
+    await transaction.rollback();
+    throw error;
+  }
+
+  return Order.findByPk(order.id, {
+    include: [
+      { model: OrderItem, as: 'items' },
+      { model: Timeline, as: 'timeline' }
+    ]
+  });
+};
+
 // @route   POST /api/orders/:id/pay
 // @access  Private (order owner only)
 export const payOrder = async (req, res) => {
-  let transaction = null;
   try {
     const { paymentMethod } = req.body;
     if (paymentMethod !== 'pay_now' && paymentMethod !== 'advance') {
@@ -386,36 +430,128 @@ export const payOrder = async (req, res) => {
       return res.status(400).json({ message: PAYMENT_INELIGIBLE_MESSAGES[reason], reason });
     }
 
+    const updatedOrder = await finalizeOrderPayment(order, paymentMethod);
+    res.json(attachQuotationInfo(updatedOrder));
+  } catch (error) {
+    console.error('Error paying for order:', error);
+    res.status(500).json({ message: 'Server Error' });
+  }
+};
+
+// @desc    Start a real (test-mode) Razorpay payment for an order — creates a
+//          Razorpay order for whatever amount this paymentMethod implies, but
+//          does NOT mark the order paid. Only verifyRazorpayPayment does that,
+//          once it's confirmed a real signature, not just a client's say-so.
+// @route   POST /api/orders/:id/razorpay/create
+// @access  Private (order owner only)
+export const createRazorpayOrder = async (req, res) => {
+  try {
+    const { paymentMethod } = req.body;
+    if (paymentMethod !== 'pay_now' && paymentMethod !== 'advance') {
+      return res.status(400).json({ message: 'paymentMethod must be pay_now or advance' });
+    }
+
+    const order = await Order.findByPk(req.params.id, {
+      include: [{ model: OrderItem, as: 'items' }]
+    });
+    if (!order) {
+      return res.status(404).json({ message: 'Order not found' });
+    }
+    if (order.userId !== req.user.id) {
+      return res.status(403).json({ message: 'Not authorized to pay for this order' });
+    }
+
+    await expireStaleQuotations(order.id);
+    const reason = getPaymentIneligibilityReason(order);
+    if (reason) {
+      return res.status(400).json({ message: PAYMENT_INELIGIBLE_MESSAGES[reason], reason });
+    }
+
     const subtotal = sumPricedItems(order.items);
-    const { gstAmount, total } = calculateGstAndTotal(subtotal, order.gstNumber);
-    const { advance, paymentStatus, paymentStatusHi } = applyPaymentMethod(total, paymentMethod);
+    const { total } = calculateGstAndTotal(subtotal, order.gstNumber);
+    const { advance } = applyPaymentMethod(total, paymentMethod);
+    const payableAmount = paymentMethod === 'pay_now' ? total : advance;
 
-    transaction = await sequelize.transaction();
+    // Razorpay amounts are integer paise, not rupees.
+    const razorpayOrder = await getRazorpayClient().orders.create({
+      amount: Math.round(payableAmount * 100),
+      currency: 'INR',
+      receipt: order.id,
+      notes: { orderId: order.id, paymentMethod }
+    });
 
-    await order.update({ total, gstAmount, advance, paymentMethod, paymentStatus, paymentStatusHi }, { transaction });
-
-    const now = new Date().toISOString();
+    await order.update({ razorpayOrderId: razorpayOrder.id });
     await Timeline.create({
       status: 'payment_initiated', label: 'Payment Initiated', labelHi: 'भुगतान शुरू हुआ',
-      done: true, date: now, orderId: order.id
-    }, { transaction });
-    await Timeline.create({
-      status: 'payment_paid', label: 'Payment Paid', labelHi: 'भुगतान हो गया',
-      done: true, date: now, orderId: order.id
-    }, { transaction });
+      done: true, date: new Date().toISOString(), orderId: order.id
+    });
 
-    await transaction.commit();
+    res.json({
+      razorpayOrderId: razorpayOrder.id,
+      amount: razorpayOrder.amount,
+      currency: razorpayOrder.currency,
+      keyId: process.env.RAZORPAY_KEY_ID
+    });
+  } catch (error) {
+    console.error('Error creating Razorpay order:', error);
+    res.status(500).json({ message: 'Server Error' });
+  }
+};
 
-    const updatedOrder = await Order.findByPk(order.id, {
-      include: [
-        { model: OrderItem, as: 'items' },
-        { model: Timeline, as: 'timeline' }
-      ]
+// @desc    Verify a completed Razorpay (test-mode) checkout and, only if the
+//          signature is genuine, mark the order paid. This is the ONLY place
+//          that ever trusts a Razorpay payment — the frontend's own "success"
+//          callback is never sufficient on its own, since a malicious client
+//          could call this route directly claiming any payment succeeded.
+// @route   POST /api/orders/:id/razorpay/verify
+// @access  Private (order owner only)
+export const verifyRazorpayPayment = async (req, res) => {
+  try {
+    const { razorpay_order_id, razorpay_payment_id, razorpay_signature, paymentMethod } = req.body;
+    if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature) {
+      return res.status(400).json({ message: 'Missing payment verification fields' });
+    }
+    if (paymentMethod !== 'pay_now' && paymentMethod !== 'advance') {
+      return res.status(400).json({ message: 'paymentMethod must be pay_now or advance' });
+    }
+
+    const order = await Order.findByPk(req.params.id, {
+      include: [{ model: OrderItem, as: 'items' }]
+    });
+    if (!order) {
+      return res.status(404).json({ message: 'Order not found' });
+    }
+    if (order.userId !== req.user.id) {
+      return res.status(403).json({ message: 'Not authorized to pay for this order' });
+    }
+    if (!order.razorpayOrderId || order.razorpayOrderId !== razorpay_order_id) {
+      return res.status(400).json({ message: 'This payment does not match a Razorpay order created for this order' });
+    }
+
+    const expectedSignature = crypto
+      .createHmac('sha256', process.env.RAZORPAY_KEY_SECRET)
+      .update(`${razorpay_order_id}|${razorpay_payment_id}`)
+      .digest('hex');
+    if (expectedSignature !== razorpay_signature) {
+      return res.status(400).json({ message: 'Payment signature verification failed' });
+    }
+
+    // Never trust eligibility either, even past a verified signature — re-sweep
+    // and re-check exactly as payOrder does, in case quotations expired or this
+    // was already verified once (double submission) while checkout was open.
+    await expireStaleQuotations(order.id);
+    const reason = getPaymentIneligibilityReason(order);
+    if (reason) {
+      return res.status(400).json({ message: PAYMENT_INELIGIBLE_MESSAGES[reason], reason });
+    }
+
+    const updatedOrder = await finalizeOrderPayment(order, paymentMethod, {
+      extraFields: { razorpayPaymentId: razorpay_payment_id },
+      writeInitiatedEvent: false
     });
     res.json(attachQuotationInfo(updatedOrder));
   } catch (error) {
-    if (transaction) await transaction.rollback();
-    console.error('Error paying for order:', error);
+    console.error('Error verifying Razorpay payment:', error);
     res.status(500).json({ message: 'Server Error' });
   }
 };

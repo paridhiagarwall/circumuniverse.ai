@@ -17,6 +17,12 @@ const Order = sequelize.define('Order', {
   deliveryDate: { type: DataTypes.TEXT },
   shippingAddress: { type: DataTypes.JSONB },
   idempotencyKey: { type: DataTypes.TEXT },
+  // Razorpay order id created when the customer picks an online payment
+  // option (pay_now/advance) — set as soon as checkout starts, before the
+  // payment itself is confirmed. razorpayPaymentId is only set once a
+  // payment signature has been verified (see verifyRazorpayPayment).
+  razorpayOrderId: { type: DataTypes.TEXT },
+  razorpayPaymentId: { type: DataTypes.TEXT },
   createdAt: { type: DataTypes.DATE, defaultValue: DataTypes.NOW },
   updatedAt: { type: DataTypes.DATE, defaultValue: DataTypes.NOW }
 }, {

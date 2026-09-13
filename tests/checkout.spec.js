@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { mockRazorpaySuccess } from './helpers.js';
 
 test.describe('Checkout Flow', () => {
   let testEmail;
@@ -59,15 +60,45 @@ test.describe('Checkout Flow', () => {
     await expect(page.locator('input[name="name"]').first()).toBeVisible();
   });
 
+});
+
+// Separate describe block, deliberately not sharing the beforeEach above: this
+// test needs mockRazorpaySuccess registered before ANY navigation happens
+// (addInitScript only applies going forward), which a shared beforeEach that
+// other, unrelated tests also depend on isn't a safe place to add.
+test.describe('Checkout Flow — online payment (Razorpay test mode)', () => {
   test('Checkout Process and Advance Payment (SNE-TC-0386, SNE-TC-0395, SNE-TC-0402)', async ({ page }) => {
+    await mockRazorpaySuccess(page);
+
+    const testEmail = `test_${Date.now()}_${Math.floor(Math.random() * 1000)}@example.com`;
+    const testPassword = 'Password123!';
+    const testPhone = ('9' + Math.floor(100000000 + Math.random() * 900000000)).toString();
+
+    await page.goto('/auth');
+    await page.getByRole('button', { name: /^Register$/i }).click();
+    await page.getByLabel(/full name/i).fill('Checkout User');
+    await page.getByLabel('Email').fill(testEmail);
+    await page.getByLabel(/mobile number/i).fill(testPhone);
+    await page.getByLabel(/^password$/i).fill(testPassword);
+    await page.getByLabel(/confirm password/i).fill(testPassword);
+    await page.getByRole('button', { name: /^Register$/i }).click();
+    await page.getByLabel(/verification code/i).fill('0000');
+    await page.getByRole('button', { name: /verify email/i }).click();
+    await expect(page).toHaveURL('http://localhost:5173/');
+
+    await page.getByRole('navigation').getByRole('button', { name: /catalogue|कैटलॉग/i }).first().click();
+    const addToCartButton = page.getByRole('button', { name: /add to cart/i }).first();
+    await expect(addToCartButton).toBeVisible({ timeout: 10000 });
+    await addToCartButton.click({ force: true });
+
     // Go to cart
     await page.locator('header').getByRole('button', { name: /cart/i }).click();
-    
+
     // Proceed to checkout
     const checkoutButton = page.getByRole('button', { name: /checkout|proceed/i });
     await expect(checkoutButton).toBeVisible();
     await checkoutButton.click();
-    
+
     page.on('pageerror', error => console.log('PAGE ERROR:', error.message));
     page.on('console', msg => {
       if (msg.type() === 'error') console.log('CONSOLE ERROR:', msg.text());

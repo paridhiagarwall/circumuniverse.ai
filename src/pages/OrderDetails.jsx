@@ -1,6 +1,7 @@
 import { useParams, useNavigate } from 'react-router-dom';
 import { useLang } from '../contexts/LangContext';
 import { apiFetch } from '../lib/api';
+import { openRazorpayCheckout } from '../lib/razorpay';
 import { formatIST, formatDateDMY } from '../lib/dateFormat';
 import { useAuth } from '../contexts/AuthContext';
 import { Button } from '../components/ui/Button';
@@ -228,7 +229,23 @@ export default function OrderDetails() {
     setPaying(true);
     setPayError('');
     try {
-      await apiFetch(`/orders/${order.id}/pay`, { method: 'POST', body: JSON.stringify({ paymentMethod: payMethod }) });
+      // Real (test-mode) Razorpay payment — same create-order/checkout/verify
+      // dance Checkout.jsx uses, since this is the same pay_now/advance choice,
+      // just for an order that's already placed.
+      const createRes = await apiFetch(`/orders/${order.id}/razorpay/create`, {
+        method: 'POST', body: JSON.stringify({ paymentMethod: payMethod })
+      });
+      const paymentResponse = await openRazorpayCheckout({
+        keyId: createRes.keyId,
+        razorpayOrderId: createRes.razorpayOrderId,
+        amount: createRes.amount,
+        currency: createRes.currency,
+        description: `Order ${order.id}`,
+        prefill: { name: order.shippingAddress?.name, contact: order.shippingAddress?.mobile }
+      });
+      await apiFetch(`/orders/${order.id}/razorpay/verify`, {
+        method: 'POST', body: JSON.stringify({ ...paymentResponse, paymentMethod: payMethod })
+      });
       await loadOrder();
     } catch (err) {
       setPayError(err.message);

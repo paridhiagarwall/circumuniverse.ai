@@ -52,6 +52,45 @@ export async function loginViaUI(page, email, password) {
   await expect(page).toHaveURL('http://localhost:5173/');
 }
 
+// pay_now/advance at checkout now go through a real (test-mode) Razorpay
+// round-trip instead of completing instantly — E2E specs that click through
+// to "Place Order" need this stubbed, or they'd hang waiting for a real
+// checkout.js popup and fail without real Razorpay keys configured locally.
+// Signature verification itself is covered by backend/tests/razorpay.p0.test.js;
+// these specs are about the checkout UI flow, not gateway crypto — so the
+// stubbed /verify call forwards to the existing, already-tested /pay endpoint
+// so the order genuinely ends up paid, keeping every downstream assertion
+// (paid status, cleared cart, timeline) honest rather than hand-faked.
+export async function mockRazorpaySuccess(page) {
+  await page.addInitScript(() => {
+    window.Razorpay = function (options) {
+      this.open = () => setTimeout(() => options.handler({
+        razorpay_order_id: options.order_id,
+        razorpay_payment_id: 'pay_e2e_mock',
+        razorpay_signature: 'e2e-mock-signature'
+      }), 50);
+      this.on = () => {};
+    };
+  });
+  await page.route('**/api/orders/*/razorpay/create', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ razorpayOrderId: 'order_e2e_mock', amount: 100, currency: 'INR', keyId: 'rzp_test_e2e_mock' })
+    });
+  });
+  await page.route('**/api/orders/*/razorpay/verify', async (route) => {
+    const req = route.request();
+    const orderId = req.url().match(/orders\/([^/]+)\/razorpay\/verify/)[1];
+    const { paymentMethod } = JSON.parse(req.postData());
+    const payRes = await page.request.post(`http://localhost:5001/api/orders/${orderId}/pay`, {
+      headers: { Authorization: req.headers()['authorization'] },
+      data: { paymentMethod }
+    });
+    await route.fulfill({ status: payRes.status(), contentType: 'application/json', body: await payRes.text() });
+  });
+}
+
 // Date-range filter tests need rows at known, different dates, but createdAt
 // is server-set at insert time — the only way to get a genuinely old row is
 // to move it after the fact, same pattern this suite already uses to promote

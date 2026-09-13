@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { registerAndLoginViaUI } from './helpers.js';
+import { registerAndLoginViaUI, mockRazorpaySuccess } from './helpers.js';
 
 // New coverage from a full-stack audit: Account Settings had zero Playwright
 // coverage at all (notification toggle persistence, optional-field save),
@@ -67,6 +67,7 @@ test.describe('Responsive — full checkout completion at phone width (SNE-TC-09
   test.use({ viewport: { width: 375, height: 812 } });
 
   test('A full order can actually be placed at 375px, not just "no overflow"', async ({ page }) => {
+    await mockRazorpaySuccess(page);
     const email = `mobile_checkout_${Date.now()}@example.com`;
     const phone = ('9' + Math.floor(100000000 + Math.random() * 900000000)).toString();
     const password = 'Password123!';
