@@ -103,3 +103,19 @@ describe('SNE-TC-0648: Analytics scoped strictly to the requesting user', () => 
     expect(res.body.totalOrders).toBe(1);
   });
 });
+
+describe('SNE-TC-0941: Analytics counts business (GST-applied) orders', () => {
+  it('businessOrders counts only orders with a gstNumber set', async () => {
+    const user = await createUser();
+    const product = await seedProduct({ price: 1000 });
+    await request(app).post('/api/orders').set('Authorization', `Bearer ${user.token}`)
+      .send({ orderType: 'now', items: [{ type: 'product', productId: product.id, qty: 1 }], applyGst: true, gstNumber: '27AAPFU0939F1ZV' });
+    await request(app).post('/api/orders').set('Authorization', `Bearer ${user.token}`)
+      .send({ orderType: 'now', items: [{ type: 'product', productId: product.id, qty: 1 }] });
+
+    const res = await request(app).get('/api/orders/analytics/summary').set('Authorization', `Bearer ${user.token}`);
+    expect(res.status).toBe(200);
+    expect(res.body.totalOrders).toBe(2);
+    expect(res.body.businessOrders).toBe(1);
+  });
+});

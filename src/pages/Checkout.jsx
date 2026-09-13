@@ -244,7 +244,11 @@ export default function Checkout() {
   const [formData, setFormData] = useState({
     name: user?.name || '', mobile: user?.phone || '', country: user?.phoneCountry || 'IN', stateCode: '', city: '', pincode: '', address: '',
     deliveryDate: getTomorrowStr(),
-    gstNumber: '', applyGst: false,
+    // A business customer already has their GSTIN saved on their profile
+    // (Account Settings) — reuse it here instead of making them retype it on
+    // every order. Still just a starting point: the toggle and field stay
+    // fully editable, so a one-off personal order can turn it back off.
+    gstNumber: user?.gstNumber || '', applyGst: !!user?.gstNumber,
   });
 
   useEffect(() => {
@@ -255,6 +259,13 @@ export default function Checkout() {
         mobile: user.phone || '',
         country: user.phoneCountry || prev.country
       }));
+    }
+    // user loads asynchronously (AuthContext resolves after this component's
+    // first render) — the useState initializer above only catches the case
+    // where `user` is already populated by then, so this effect fills in the
+    // saved GSTIN the first time `user` actually arrives, same as name/mobile.
+    if (user?.gstNumber && !formData.gstNumber) {
+      setFormData(prev => ({ ...prev, gstNumber: user.gstNumber, applyGst: true }));
     }
   }, [user]);
 

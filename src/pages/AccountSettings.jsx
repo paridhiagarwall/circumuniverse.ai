@@ -45,6 +45,16 @@ function makeProfileValidators(countryIso) {
       if (d.length < 4) return 'Must be at least 4 digits';
       return '';
     },
+    // Optional field — empty passes. Same 15-char GSTIN pattern Checkout
+    // validates against, so a GSTIN saved here (and auto-filled at checkout)
+    // can't reach checkout already malformed.
+    gstNumber: v => {
+      if (!v) return '';
+      const gstRegex = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/;
+      if (v.length < 15) return `${15 - v.length} more characters needed`;
+      if (!gstRegex.test(v.toUpperCase())) return 'Invalid GST format (e.g. 27AAPFU0939F1ZV)';
+      return '';
+    },
   };
 }
 
@@ -451,7 +461,7 @@ export default function AccountSettings() {
   }, [activeSection]);
 
   const handleSaveProfile = async () => {
-    const fields = ['name', 'email', 'country', 'stateCode', 'city', 'pincode'];
+    const fields = ['name', 'email', 'country', 'stateCode', 'city', 'pincode', 'gstNumber'];
     const newTouched = {}, newErrors = {};
     fields.forEach(f => {
       newTouched[f] = true;
@@ -562,8 +572,11 @@ export default function AccountSettings() {
         <Input
           label={lang === 'en' ? 'GSTIN' : 'GSTIN'}
           placeholder={lang === 'en' ? 'Optional — for GST-inclusive invoices' : 'वैकल्पिक — GST चालान के लिए'}
+          maxLength={15}
           value={profile.gstNumber}
-          onChange={e => setProfile(p => ({...p, gstNumber: e.target.value.toUpperCase()}))}
+          onChange={e => setField('gstNumber', e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 15))}
+          onBlur={() => blurField('gstNumber')}
+          error={errors.gstNumber} touched={touched.gstNumber}
         />
         <Input
           label={lang === 'en' ? 'Email' : 'ईमेल'}
