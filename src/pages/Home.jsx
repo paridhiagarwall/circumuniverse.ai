@@ -6,7 +6,7 @@ import { apiFetch } from '../lib/api';
 import {
   Search, ChevronRight, PlusCircle, Package, ArrowRight,
   Zap, Clock3, ClipboardList, MessageSquareText, FileCheck2, Truck,
-  Star, BookOpen, ShieldCheck
+  Star, BookOpen, ShieldCheck, Settings
 } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import SectionHeader from '../components/ui/SectionHeader';
@@ -26,7 +26,44 @@ export default function Home() {
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [heroStep, setHeroStep] = useState(0);
+  const [howVisible, setHowVisible] = useState(false);
   const searchRef = useRef(null);
+  const howRef = useRef(null);
+
+  // Cycles the hero's order-journey card through its 3 stages on a timer, so
+  // the hero shows the actual confirm → dispatch → deliver flow happening
+  // rather than a static checklist. Skipped under prefers-reduced-motion.
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const id = setInterval(() => setHeroStep((s) => (s + 1) % 3), 2200);
+    return () => clearInterval(id);
+  }, []);
+
+  // Reveals the How It Works steps once, when the section scrolls into view,
+  // instead of replaying every time it crosses the viewport edge. Re-runs
+  // when `loading` flips to false — on mount, Home still shows the loading
+  // spinner, so howRef.current is null and there's nothing to observe yet.
+  useEffect(() => {
+    if (loading) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setHowVisible(true);
+      return;
+    }
+    const el = howRef.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setHowVisible(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.3 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [loading]);
 
   // Close the results dropdown on an outside click/tap — it otherwise stays
   // open until the next keystroke or a result is picked.
@@ -119,7 +156,14 @@ export default function Home() {
   ];
 
   if (loading) {
-    return <div className="p-8 text-center text-slate-500">Loading...</div>;
+    // Spinning gear — same visual language as an auto-parts catalogue —
+    // instead of plain "Loading..." text.
+    return (
+      <div className="flex flex-col items-center justify-center gap-3 py-24">
+        <Settings className="h-10 w-10 text-[#0B5ED7] animate-[spin_2.5s_linear_infinite]" />
+        <p className="text-sm font-medium text-slate-500">{lang === 'en' ? 'Loading...' : 'लोड हो रहा है...'}</p>
+      </div>
+    );
   }
 
   return (
@@ -209,19 +253,32 @@ export default function Home() {
                   <p className="m-0 text-white/60 text-xs">{lang === 'en' ? 'Tracked end to end' : 'शुरू से अंत तक ट्रैक'}</p>
                 </div>
               </div>
-              <div className="space-y-3">
+              <div>
                 {[
                   { icon: FileCheck2, textEn: 'Order confirmed', textHi: 'ऑर्डर पक्का हुआ' },
                   { icon: Truck, textEn: 'Out for delivery', textHi: 'डिलीवरी के लिए निकला' },
                   { icon: ShieldCheck, textEn: 'Delivered safely', textHi: 'सुरक्षित डिलीवर हुआ' },
-                ].map((s, i) => {
+                ].map((s, i, arr) => {
                   const Icon = s.icon;
+                  const reached = i <= heroStep;
+                  const isActive = i === heroStep;
                   return (
-                    <div key={i} className="flex items-center gap-3">
-                      <div className="w-8 h-8 rounded-full bg-white/15 flex items-center justify-center shrink-0">
-                        <Icon className="h-4 w-4 text-white" />
+                    <div key={i}>
+                      <div className="flex items-center gap-3">
+                        <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 transition-all duration-500 ${
+                          reached ? 'bg-white text-[#083B8A]' : 'bg-white/15 text-white'
+                        } ${isActive ? 'ring-4 ring-white/30 scale-110' : 'scale-100'}`}>
+                          <Icon className="h-4 w-4" />
+                        </div>
+                        <span className={`text-sm font-medium transition-colors duration-500 ${reached ? 'text-white' : 'text-white/50'}`}>
+                          {lang === 'en' ? s.textEn : s.textHi}
+                        </span>
                       </div>
-                      <span className="text-white/90 text-sm font-medium">{lang === 'en' ? s.textEn : s.textHi}</span>
+                      {i < arr.length - 1 && (
+                        <div className="ml-4 w-0.5 h-4 bg-white/15 overflow-hidden">
+                          <div className={`w-full h-full bg-white origin-top transition-transform duration-700 ${i < heroStep ? 'scale-y-100' : 'scale-y-0'}`} />
+                        </div>
+                      )}
                     </div>
                   );
                 })}
@@ -237,12 +294,18 @@ export default function Home() {
           {lang === 'en' ? 'How It Works' : 'यह कैसे काम करता है'}
         </h2>
         <div
+          ref={howRef}
           className="flex items-start overflow-x-auto md:overflow-visible [&::-webkit-scrollbar]:hidden -mx-4 px-4 md:mx-0 md:px-0"
           style={{ scrollbarWidth: 'none' }}
         >
           {howItWorks.map((step, i) => (
             <div key={i} className="flex items-start shrink-0 md:flex-1">
-              <div className="flex flex-col items-center text-center gap-1 w-[100px] sm:w-[120px] md:w-auto shrink-0">
+              <div
+                className={`flex flex-col items-center text-center gap-1 w-[100px] sm:w-[120px] md:w-auto shrink-0 transition-all duration-500 ${
+                  howVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-3'
+                }`}
+                style={{ transitionDelay: `${i * 120}ms` }}
+              >
                 <div className="w-6 h-6 rounded-full bg-slate-100 text-slate-500 text-[11px] font-bold flex items-center justify-center">
                   {i + 1}
                 </div>
@@ -254,7 +317,12 @@ export default function Home() {
                 </div>
               </div>
               {i < howItWorks.length - 1 && (
-                <div className="w-6 md:flex-1 h-px bg-slate-200 mt-3 shrink-0" />
+                <div className="w-6 md:flex-1 h-px bg-slate-200 mt-3 shrink-0 overflow-hidden">
+                  <div
+                    className={`h-full bg-[#0B5ED7] origin-left transition-transform duration-500 ${howVisible ? 'scale-x-100' : 'scale-x-0'}`}
+                    style={{ transitionDelay: `${i * 120 + 200}ms` }}
+                  />
+                </div>
               )}
             </div>
           ))}
@@ -301,18 +369,23 @@ export default function Home() {
                   </div>
                   <ChevronRight className={`h-5 w-5 shrink-0 transition-transform ${isExpanded ? 'rotate-90 text-white' : 'text-slate-400'}`} />
                 </button>
-                {isExpanded && (
-                  <div className="border-t border-slate-100 p-3 flex flex-wrap gap-2.5 bg-slate-50/50">
-                    {cat.subcategories.map(sub => (
-                      <button key={sub.id} type="button"
-                        onClick={(e) => { e.stopPropagation(); navigate(`/catalogue?cat=${cat.id}&sub=${sub.id}`); }}
-                        className="min-h-[44px] px-4 py-2.5 bg-white border border-slate-300 rounded-lg text-sm font-semibold text-slate-700 shadow-sm cursor-pointer transition-all hover:border-[#0B5ED7] hover:text-[#0B5ED7] hover:shadow active:scale-95"
-                      >
-                        {lang === 'en' ? sub.nameEn : sub.nameHi}
-                      </button>
-                    ))}
+                {/* Always rendered (not conditional) so the row animates its own
+                    height via the CSS grid-rows 0fr→1fr trick instead of the
+                    subcategories popping in/out instantly. */}
+                <div className={`grid transition-[grid-template-rows] duration-300 ease-in-out ${isExpanded ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`}>
+                  <div className="overflow-hidden">
+                    <div className="border-t border-slate-100 p-3 flex flex-wrap gap-2.5 bg-slate-50/50">
+                      {cat.subcategories.map(sub => (
+                        <button key={sub.id} type="button"
+                          onClick={(e) => { e.stopPropagation(); navigate(`/catalogue?cat=${cat.id}&sub=${sub.id}`); }}
+                          className="min-h-[44px] px-4 py-2.5 bg-white border border-slate-300 rounded-lg text-sm font-semibold text-slate-700 shadow-sm cursor-pointer transition-all hover:border-[#0B5ED7] hover:text-[#0B5ED7] hover:shadow active:scale-95"
+                        >
+                          {lang === 'en' ? sub.nameEn : sub.nameHi}
+                        </button>
+                      ))}
+                    </div>
                   </div>
-                )}
+                </div>
               </div>
             );
           })}
