@@ -38,6 +38,23 @@ export const calculateGstAndTotal = (subtotal, gstNumber) => {
   return { gstAmount, total: subtotal + gstAmount };
 };
 
+// Timeline has no createdAt column (see models/Timeline.js) — every row sets
+// its own `date` explicitly instead, and this include order is what actually
+// keeps the tracking UI in real chronological order. Without it, Postgres
+// returns rows in arbitrary physical order, which visibly scrambled events
+// like "Payment Paid" rendering before "Payment Initiated". Rows with no date
+// (done:false "what's next" placeholders) sort last — Postgres's ASC default
+// is NULLS LAST.
+const TIMELINE_ORDER = [[{ model: Timeline, as: 'timeline' }, 'date', 'ASC']];
+
+// Removes a not-yet-happened placeholder step (e.g. "Remaining Payment
+// Pending", "Ready to Dispatch") once the real event it was anticipating
+// actually happens — otherwise it lingers, sorted after that real event by
+// NULLS LAST, looking like a step still pending after the thing it was
+// waiting for already occurred.
+const clearPendingTimelineStep = (orderId, status, transaction) =>
+  Timeline.destroy({ where: { orderId, status, done: false }, transaction });
+
 // Single source of truth for how a chosen payment method maps to advance/paymentStatus.
 // Used at order creation AND by the pay-an-existing-order endpoint below.
 export const applyPaymentMethod = (finalTotal, paymentMethod) => {
@@ -148,7 +165,8 @@ export const addOrderItems = async (req, res) => {
         include: [
           { model: OrderItem, as: 'items' },
           { model: Timeline, as: 'timeline' }
-        ]
+        ],
+        order: TIMELINE_ORDER
       });
       if (existingOrder) {
         return res.status(200).json(attachQuotationInfo(existingOrder));
@@ -263,31 +281,50 @@ export const addOrderItems = async (req, res) => {
       }
     }
 
-    await Timeline.create({
-      status: 'pending',
-      label: 'Requirement Received',
-      labelHi: 'आवश्यकता प्राप्त हुई',
-      done: true,
-      date: new Date().toISOString(),
-      orderId: order.id
-    }, { transaction });
+    if (isPendingQuotation) {
+      // Genuinely a bare requirement at this point — nothing priced, nothing
+      // payable — so the quotation-oriented wording is accurate: an admin
+      // still has to price it before this becomes a real payable order.
+      await Timeline.create({
+        status: 'pending',
+        label: 'Requirement Received',
+        labelHi: 'आवश्यकता प्राप्त हुई',
+        done: true,
+        date: new Date().toISOString(),
+        orderId: order.id
+      }, { transaction });
 
-    await Timeline.create({
-      status: 'processing',
-      label: 'Quotation Shared',
-      labelHi: 'कोटेशन भेजा गया',
-      done: false,
-      orderId: order.id
-    }, { transaction });
+      await Timeline.create({
+        status: 'processing',
+        label: 'Quotation Shared',
+        labelHi: 'कोटेशन भेजा गया',
+        done: false,
+        orderId: order.id
+      }, { transaction });
+    } else {
+      // A priced catalog order (Order Now or Schedule for Later) — the
+      // quotation-flow wording above doesn't apply, no quotation is involved.
+      // Payment-lifecycle steps (Payment Initiated/Paid, etc.) get appended
+      // by createRazorpayOrder/finalizeOrderPayment as they actually happen.
+      await Timeline.create({
+        status: 'order_placed',
+        label: 'Order Placed',
+        labelHi: 'ऑर्डर दिया गया',
+        done: true,
+        date: new Date().toISOString(),
+        orderId: order.id
+      }, { transaction });
+    }
 
     await transaction.commit();
-    
+
     // Fetch complete order with associations
     const createdOrder = await Order.findByPk(order.id, {
       include: [
         { model: OrderItem, as: 'items' },
         { model: Timeline, as: 'timeline' }
-      ]
+      ],
+      order: TIMELINE_ORDER
     });
 
     res.status(201).json(attachQuotationInfo(createdOrder));
@@ -301,7 +338,8 @@ export const addOrderItems = async (req, res) => {
     if (error.name === 'SequelizeUniqueConstraintError' && req.body.idempotencyKey) {
       const existingOrder = await Order.findOne({
         where: { idempotencyKey: req.body.idempotencyKey, userId: req.user.id },
-        include: [{ model: OrderItem, as: 'items' }, { model: Timeline, as: 'timeline' }]
+        include: [{ model: OrderItem, as: 'items' }, { model: Timeline, as: 'timeline' }],
+        order: TIMELINE_ORDER
       });
       if (existingOrder) {
         return res.status(200).json(attachQuotationInfo(existingOrder));
@@ -326,7 +364,7 @@ export const getOrders = async (req, res) => {
         { model: Timeline, as: 'timeline' },
         { model: User, as: 'user', attributes: ['name', 'phone'] }
       ],
-      order: [['createdAt', 'DESC']]
+      order: [['createdAt', 'DESC'], ...TIMELINE_ORDER]
     });
 
     res.json(orders.map(attachQuotationInfo));
@@ -345,7 +383,8 @@ export const getOrderById = async (req, res) => {
         { model: OrderItem, as: 'items' },
         { model: Timeline, as: 'timeline' },
         { model: User, as: 'user', attributes: ['name', 'phone', 'email', 'companyName'] }
-      ]
+      ],
+      order: TIMELINE_ORDER
     });
 
     if (order) {
@@ -379,11 +418,21 @@ export const getOrderById = async (req, res) => {
 // `writeInitiatedEvent` is false for the Razorpay path, which already logged
 // its own "payment initiated" event when the Razorpay order was created —
 // writing it again at verify time would misrepresent when payment actually started.
-// `fullyPaid` picks the Timeline wording: "Payment Paid" once nothing is left
-// owed, "Payment Received" for a partial installment that still leaves a balance.
+// `fullyPaid` picks the Timeline wording: for an Order Now order, "Payment
+// Paid"; for a Schedule for Later order, "Partial Payment Paid" (with a
+// "Remaining Payment Pending" placeholder for what's next) until the balance
+// actually reaches zero, then "Full Payment Paid" — matching the two
+// distinct lifecycles the business actually has, not one generic label for
+// both. Once fully paid, a "Ready to Dispatch" placeholder is appended so
+// the tracker always shows what's next until an admin marks it Dispatched.
 const finalizeOrderPayment = async (order, { paymentMethod, advance, paymentStatus, paymentStatusHi, fullyPaid = true, extraFields = {}, writeInitiatedEvent = true }) => {
   const subtotal = sumPricedItems(order.items);
   const { gstAmount, total } = calculateGstAndTotal(subtotal, order.gstNumber);
+  // Driven by paymentMethod (the mechanism actually used for THIS payment),
+  // not order.orderType — they're always consistent in production (Checkout
+  // keeps them aligned), but paymentMethod is what this function already
+  // receives directly, so there's no reason to trust a second field for it.
+  const isScheduled = paymentMethod === 'scheduled';
 
   const transaction = await sequelize.transaction();
   try {
@@ -396,12 +445,30 @@ const finalizeOrderPayment = async (order, { paymentMethod, advance, paymentStat
         done: true, date: now, orderId: order.id
       }, { transaction });
     }
-    await Timeline.create(
-      fullyPaid
-        ? { status: 'payment_paid', label: 'Payment Paid', labelHi: 'भुगतान हो गया', done: true, date: now, orderId: order.id }
-        : { status: 'payment_received', label: `Payment Received (₹${advance} of ${total})`, labelHi: `भुगतान प्राप्त हुआ (₹${advance} में से ${total})`, done: true, date: now, orderId: order.id },
-      { transaction }
-    );
+
+    if (fullyPaid) {
+      await Timeline.create(
+        isScheduled
+          ? { status: 'full_payment_paid', label: 'Full Payment Paid', labelHi: 'पूरा भुगतान हो गया', done: true, date: now, orderId: order.id }
+          : { status: 'payment_paid', label: 'Payment Paid', labelHi: 'भुगतान हो गया', done: true, date: now, orderId: order.id },
+        { transaction }
+      );
+      await clearPendingTimelineStep(order.id, 'remaining_payment_pending', transaction);
+      await Timeline.create({
+        status: 'ready_to_dispatch', label: 'Ready to Dispatch', labelHi: 'डिस्पैच के लिए तैयार',
+        done: false, orderId: order.id
+      }, { transaction });
+    } else {
+      await Timeline.create({
+        status: 'partial_payment_paid', label: `Partial Payment Paid (₹${advance} of ₹${total})`, labelHi: `आंशिक भुगतान हुआ (₹${total} में से ₹${advance})`,
+        done: true, date: now, orderId: order.id
+      }, { transaction });
+      await clearPendingTimelineStep(order.id, 'remaining_payment_pending', transaction);
+      await Timeline.create({
+        status: 'remaining_payment_pending', label: 'Remaining Payment Pending', labelHi: 'शेष भुगतान लंबित',
+        done: false, orderId: order.id
+      }, { transaction });
+    }
 
     await transaction.commit();
   } catch (error) {
@@ -413,7 +480,8 @@ const finalizeOrderPayment = async (order, { paymentMethod, advance, paymentStat
     include: [
       { model: OrderItem, as: 'items' },
       { model: Timeline, as: 'timeline' }
-    ]
+    ],
+    order: TIMELINE_ORDER
   });
 };
 
@@ -506,6 +574,19 @@ export const createRazorpayOrder = async (req, res) => {
     if (order.razorpayOrderId) {
       const existing = await getRazorpayClient().orders.fetch(order.razorpayOrderId);
       if (existing.amount_due > 0) {
+        // A retry (pay_now, or the first 20% of a scheduled order that never
+        // completed) vs. actually collecting what's left of a scheduled
+        // order's 80% — order.advance is what Razorpay has *confirmed* paid
+        // so far (set only by finalizeOrderPayment on a verified success),
+        // so it's the correct signal for which of the two this is.
+        const retryingFirstInstallment = paymentMethod === 'pay_now' || !(order.advance > 0);
+        const initiatedLabel = paymentMethod === 'pay_now'
+          ? { status: 'payment_initiated', label: 'Payment Initiated', labelHi: 'भुगतान शुरू हुआ' }
+          : retryingFirstInstallment
+          ? { status: 'partial_payment_initiated', label: 'Partial Payment Initiated', labelHi: 'आंशिक भुगतान शुरू हुआ' }
+          : { status: 'remaining_payment_initiated', label: 'Remaining Payment Initiated', labelHi: 'शेष भुगतान शुरू हुआ' };
+        await Timeline.create({ ...initiatedLabel, done: true, date: new Date().toISOString(), orderId: order.id });
+
         return res.json({
           razorpayOrderId: existing.id,
           amount: existing.amount_due, // remaining balance only, not the full order amount
@@ -537,10 +618,13 @@ export const createRazorpayOrder = async (req, res) => {
     const razorpayOrder = await getRazorpayClient().orders.create(createParams);
 
     await order.update({ razorpayOrderId: razorpayOrder.id, paymentMethod });
-    await Timeline.create({
-      status: 'payment_initiated', label: 'Payment Initiated', labelHi: 'भुगतान शुरू हुआ',
-      done: true, date: new Date().toISOString(), orderId: order.id
-    });
+    // No existing razorpayOrderId means this is necessarily the first (and,
+    // for pay_now, only) installment.
+    await Timeline.create(
+      paymentMethod === 'pay_now'
+        ? { status: 'payment_initiated', label: 'Payment Initiated', labelHi: 'भुगतान शुरू हुआ', done: true, date: new Date().toISOString(), orderId: order.id }
+        : { status: 'partial_payment_initiated', label: 'Partial Payment Initiated', labelHi: 'आंशिक भुगतान शुरू हुआ', done: true, date: new Date().toISOString(), orderId: order.id }
+    );
 
     res.json({
       razorpayOrderId: razorpayOrder.id,
@@ -673,7 +757,8 @@ export const rescheduleOrder = async (req, res) => {
       include: [
         { model: OrderItem, as: 'items' },
         { model: Timeline, as: 'timeline' }
-      ]
+      ],
+      order: TIMELINE_ORDER
     });
     res.json(attachQuotationInfo(updatedOrder));
   } catch (error) {
@@ -724,7 +809,8 @@ export const refundOrder = async (req, res) => {
       include: [
         { model: OrderItem, as: 'items' },
         { model: Timeline, as: 'timeline' }
-      ]
+      ],
+      order: TIMELINE_ORDER
     });
     res.json(attachQuotationInfo(updatedOrder));
   } catch (error) {
@@ -765,6 +851,11 @@ export const updateOrder = async (req, res) => {
       // without this, an order could show status: 'Delivered' while its own progress
       // timeline still says the second step never happened.
       if (statusChanged) {
+        if (status === 'Dispatched') {
+          // Supersedes the "what's next" placeholder written once payment
+          // completed — otherwise it lingers after the real Dispatched entry.
+          await clearPendingTimelineStep(order.id, 'ready_to_dispatch', null);
+        }
         await Timeline.create({
           status: status.toLowerCase(),
           label: status,
@@ -779,7 +870,8 @@ export const updateOrder = async (req, res) => {
         include: [
           { model: OrderItem, as: 'items' },
           { model: Timeline, as: 'timeline' }
-        ]
+        ],
+        order: TIMELINE_ORDER
       });
 
       res.json(attachQuotationInfo(updatedOrder));

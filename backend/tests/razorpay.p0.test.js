@@ -108,7 +108,9 @@ describe('SNE-TC-0924: createRazorpayOrder amounts — pay_now is the full total
     expect(stored.razorpayOrderId).toBe(scheduledRes.body.razorpayOrderId);
     expect(stored.paymentMethod).toBe('scheduled');
     expect(stored.paymentStatus).toBe('Payment Due'); // not yet marked paid — only verify does that
-    expect(stored.timeline.some(t => t.status === 'payment_initiated')).toBe(true);
+    // 'scheduled' gets its own distinct "Partial Payment Initiated" wording —
+    // 'payment_initiated' (unqualified) is reserved for pay_now.
+    expect(stored.timeline.some(t => t.status === 'partial_payment_initiated')).toBe(true);
   });
 });
 
@@ -238,8 +240,10 @@ describe('SNE-TC-0929: verifyRazorpayPayment with a 20% scheduled installment ma
     expect(res.status).toBe(200);
     expect(res.body.paymentStatus).toBe('Advance Paid');
     expect(res.body.advance).toBe(400);
-    expect(res.body.timeline.some(t => t.status === 'payment_received')).toBe(true);
+    expect(res.body.timeline.some(t => t.status === 'partial_payment_paid')).toBe(true);
+    expect(res.body.timeline.some(t => t.status === 'remaining_payment_pending' && !t.done)).toBe(true);
     expect(res.body.timeline.some(t => t.status === 'payment_paid')).toBe(false); // not fully settled yet
+    expect(res.body.timeline.some(t => t.status === 'full_payment_paid')).toBe(false);
   });
 });
 
@@ -263,6 +267,11 @@ describe('SNE-TC-0933: the remaining 80% on a scheduled order can be paid afterw
     // was "Advance Paid" — that was the bug this whole redesign started from.
     const secondCreate = await request(app).post(`/api/orders/${order.id}/razorpay/create`).set('Authorization', `Bearer ${user.token}`).send({ paymentMethod: 'scheduled' });
     expect(secondCreate.status).toBe(200);
+    // Collecting the remainder gets its own distinct wording, not a generic
+    // re-use of "Partial Payment Initiated" (which is reserved for a retry
+    // of the FIRST installment).
+    const afterSecondCreate = await request(app).get(`/api/orders/${order.id}`).set('Authorization', `Bearer ${user.token}`);
+    expect(afterSecondCreate.body.timeline.some(t => t.status === 'remaining_payment_initiated')).toBe(true);
 
     simulatePayment(secondCreate.body.razorpayOrderId, secondCreate.body.amount); // remaining 80%
     const finalRes = await request(app).post(`/api/orders/${order.id}/razorpay/verify`).set('Authorization', `Bearer ${user.token}`)
@@ -275,7 +284,14 @@ describe('SNE-TC-0933: the remaining 80% on a scheduled order can be paid afterw
     expect(finalRes.status).toBe(200);
     expect(finalRes.body.paymentStatus).toBe('Paid');
     expect(finalRes.body.advance).toBe(2000); // full total now paid across both installments
-    expect(finalRes.body.timeline.some(t => t.status === 'payment_paid')).toBe(true);
+    // A scheduled order reaching Paid gets "Full Payment Paid", not the plain
+    // "Payment Paid" wording used for an Order Now order.
+    expect(finalRes.body.timeline.some(t => t.status === 'full_payment_paid')).toBe(true);
+    expect(finalRes.body.timeline.some(t => t.status === 'payment_paid')).toBe(false);
+    // The "what's next" placeholder from the first installment is superseded,
+    // not left dangling after the order is actually fully paid.
+    expect(finalRes.body.timeline.some(t => t.status === 'remaining_payment_pending')).toBe(false);
+    expect(finalRes.body.timeline.some(t => t.status === 'ready_to_dispatch' && !t.done)).toBe(true);
   });
 });
 

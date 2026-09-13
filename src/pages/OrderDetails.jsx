@@ -10,6 +10,14 @@ import ConfirmDialog from '../components/ui/ConfirmDialog';
 import { Receipt, PhoneCall, Calendar, CheckCircle2, Circle, Send, ThumbsUp, ThumbsDown, Clock3, AlertCircle, Paperclip, CalendarClock, Undo2 } from 'lucide-react';
 import { useState, useEffect } from 'react';
 
+// Short explainer shown under a not-yet-done "what's next" tracking step —
+// the step label alone ("Remaining Payment Pending", "Ready to Dispatch")
+// doesn't say what the customer should actually expect.
+const TIMELINE_CAPTIONS = {
+  remaining_payment_pending: { en: 'Pay the remaining amount any time before the dispatch date — your order won\'t be dispatched until it\'s fully paid.', hi: 'डिस्पैच तारीख से पहले किसी भी समय शेष राशि का भुगतान करें — पूरा भुगतान होने तक ऑर्डर डिस्पैच नहीं होगा।' },
+  ready_to_dispatch: { en: 'You\'ll be notified once your order is dispatched.', hi: 'ऑर्डर डिस्पैच होते ही आपको सूचित किया जाएगा।' },
+};
+
 const statusColors = {
   'Delivered': { bg: 'bg-[#F0FDF4]', text: 'text-[#16A34A]' },
   'Processing': { bg: 'bg-[#EFF6FF]', text: 'text-[#0B5ED7]' },
@@ -337,6 +345,11 @@ export default function OrderDetails() {
                   {lang === 'en' ? step.label : step.labelHi}
                 </p>
                 {step.date && <p className="text-xs text-slate-400 font-medium m-0">{formatIST(step.date)}</p>}
+                {!step.done && TIMELINE_CAPTIONS[step.status] && (
+                  <p className="text-xs text-slate-400 font-medium m-0 mt-0.5 max-w-xs">
+                    {lang === 'en' ? TIMELINE_CAPTIONS[step.status].en : TIMELINE_CAPTIONS[step.status].hi}
+                  </p>
+                )}
               </div>
             </div>
           ))}
