@@ -4,6 +4,7 @@ import { useLang } from '../contexts/LangContext';
 import { useCart } from '../contexts/CartContext';
 import { useAuth } from '../contexts/AuthContext';
 import { apiFetch } from '../lib/api';
+import { openRazorpayCheckout } from '../lib/razorpay';
 import { Button } from '../components/ui/Button';
 import Card from '../components/ui/Card';
 import { Country, State, City } from 'country-state-city';
@@ -404,6 +405,13 @@ export default function Checkout() {
         };
       });
 
+      // pay_now/advance are real (test-mode) Razorpay payments now, not instant
+      // simulated ones — the order is created as normally-unpaid ('Payment Due')
+      // first, then paid for separately below via the actual gateway. Bank
+      // Transfer (pay_later) stays exactly as before: it's a manual method by
+      // nature, there's no gateway to route it through.
+      const isOnlinePayment = !isPendingQuotationOnly && (formData.paymentMethod === 'pay_now' || formData.paymentMethod === 'advance');
+
       const res = await apiFetch('/orders', {
         method: 'POST',
         body: JSON.stringify({
@@ -423,10 +431,41 @@ export default function Checkout() {
           applyGst: formData.applyGst,
           gstNumber: formData.applyGst ? formData.gstNumber : null,
           // Nothing is priced yet on a pending-quotation order — don't send a payment
-          // method the backend would otherwise have to reject.
-          paymentMethod: isPendingQuotationOnly ? null : formData.paymentMethod
+          // method the backend would otherwise have to reject. Online methods are
+          // paid for in a separate step right below, not at order-creation time.
+          paymentMethod: (isPendingQuotationOnly || isOnlinePayment) ? null : formData.paymentMethod
         })
       });
+
+      if (isOnlinePayment) {
+        try {
+          const createRes = await apiFetch(`/orders/${res.id}/razorpay/create`, {
+            method: 'POST',
+            body: JSON.stringify({ paymentMethod: formData.paymentMethod })
+          });
+          const paymentResponse = await openRazorpayCheckout({
+            keyId: createRes.keyId,
+            razorpayOrderId: createRes.razorpayOrderId,
+            amount: createRes.amount,
+            currency: createRes.currency,
+            description: `Order ${res.id}`,
+            prefill: { name: formData.name, contact: formData.mobile }
+          });
+          await apiFetch(`/orders/${res.id}/razorpay/verify`, {
+            method: 'POST',
+            body: JSON.stringify({ ...paymentResponse, paymentMethod: formData.paymentMethod })
+          });
+        } catch (payErr) {
+          // Order already exists, just unpaid — same state a Bank Transfer order
+          // sits in until settled. Let the customer retry from the order page
+          // (OrderDetails already offers Pay Now/Advance there) instead of
+          // losing the order or blocking navigation on a cancelled payment.
+          console.error('Razorpay payment did not complete:', payErr);
+          alert(lang === 'en'
+            ? "Payment didn't go through. Your order was placed — you can pay from Order Details."
+            : 'भुगतान पूरा नहीं हुआ। आपका ऑर्डर दर्ज हो गया है — आप ऑर्डर विवरण से भुगतान कर सकते हैं।');
+        }
+      }
 
       // Navigate first, then clear the local cart — Checkout has its own
       // empty-cart guard effect (redirects to /cart) that's still mounted

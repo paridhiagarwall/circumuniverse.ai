@@ -1,10 +1,12 @@
 import { test, expect } from '@playwright/test';
+import { mockRazorpaySuccess } from './helpers.js';
 
 test.describe('Orders Flow', () => {
   let testEmail;
   const testPassword = 'Password123!';
 
   test.beforeEach(async ({ page }) => {
+    await mockRazorpaySuccess(page);
     testEmail = `test_${Date.now()}_${Math.floor(Math.random() * 1000)}@example.com`;
     let testPhone = ('9' + Math.floor(100000000 + Math.random() * 900000000)).toString();
     // Quick register & login

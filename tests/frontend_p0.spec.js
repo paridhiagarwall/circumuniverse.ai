@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { execSync } from 'node:child_process';
+import { mockRazorpaySuccess } from './helpers.js';
 
 const promoteToAdmin = (userId) => {
   execSync(`psql -U paridhiagarwal -d sne_platform -c "UPDATE \\"User\\" SET role='admin' WHERE id='${userId}';"`);
@@ -31,6 +32,7 @@ async function loginViaUI(page, email, password) {
 
 test.describe('SNE-TC-0705: Rapid double-click on Place Order', () => {
   test('does not create two orders when Place Order fires twice in quick succession', async ({ page, request }) => {
+    await mockRazorpaySuccess(page);
     const email = `dbl_${Date.now()}@example.com`;
     const phone = ('9' + Math.floor(100000000 + Math.random() * 900000000)).toString();
     const password = 'Password123!';

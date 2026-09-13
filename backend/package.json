@@ -23,6 +23,7 @@
     "libphonenumber-js": "^1.13.11",
     "multer": "^2.3.0",
     "pg": "^8.23.0",
+    "razorpay": "^2.9.8",
     "sequelize": "^6.37.8"
   },
   "devDependencies": {

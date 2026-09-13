@@ -94,6 +94,8 @@ CREATE TABLE "Order" (
   "deliveryDate" TEXT,
   "shippingAddress" JSONB,
   "idempotencyKey" TEXT,
+  "razorpayOrderId" TEXT,
+  "razorpayPaymentId" TEXT,
   "createdAt" TIMESTAMP NOT NULL DEFAULT NOW(),
   "updatedAt" TIMESTAMP NOT NULL DEFAULT NOW(),
   -- Idempotency is per-user, not global: two different users independently generating
