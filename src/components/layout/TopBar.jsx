@@ -34,20 +34,13 @@ export default function TopBar() {
     };
   }, [mobileMenuOpen]);
 
-  // Cart badge clears once the user actually visits /cart — not tied to
-  // cartCount directly, so it doesn't reappear until *new* items are added
-  // after that visit. Persisted so it survives a refresh/relogin.
-  const [seenCartCount, setSeenCartCount] = useState(() => {
-    const stored = Number(localStorage.getItem('sne_cart_seen_count'));
-    return Number.isFinite(stored) ? stored : 0;
-  });
-  useEffect(() => {
-    if (location.pathname === '/cart') {
-      setSeenCartCount(cartCount);
-      localStorage.setItem('sne_cart_seen_count', String(cartCount));
-    }
-  }, [location.pathname, cartCount]);
-  const unseenCartCount = Math.max(0, cartCount - seenCartCount);
+  // The header badge (cartCount, from useCart() above) is the real, current
+  // cart total — no "seen vs unseen" state to reason about. A previous
+  // version only showed items added *since the last /cart visit*, which
+  // read as the badge randomly not updating (e.g. bump an already-in-cart
+  // item's qty after having visited /cart once, and it stayed hidden even
+  // though the cart genuinely has more in it now) — reported twice as
+  // "cart count not updating".
 
   // Orders and Help now live in the profile dropdown (top-right) — kept here
   // only as the destinations still specific to top-level browsing.
@@ -121,9 +114,9 @@ export default function TopBar() {
                 aria-label={lang === 'en' ? 'Cart' : 'कार्ट'}
               >
                 <ShoppingCart className="h-4 w-4" />
-                {unseenCartCount > 0 && (
+                {cartCount > 0 && (
                   <span className="absolute -top-1.5 -right-1.5 min-w-5 h-5 px-1 bg-primary text-primary-foreground text-[10px] font-bold rounded-full flex items-center justify-center border-2 border-white shadow-sm">
-                    {unseenCartCount}
+                    {cartCount}
                   </span>
                 )}
               </Button>
@@ -173,9 +166,9 @@ export default function TopBar() {
                 aria-label={lang === 'en' ? 'Cart' : 'कार्ट'}
               >
                 <ShoppingCart className="h-4 w-4" />
-                {unseenCartCount > 0 && (
+                {cartCount > 0 && (
                   <span className="absolute -top-1.5 -right-1.5 min-w-5 h-5 px-1 bg-primary text-primary-foreground text-[10px] font-bold rounded-full flex items-center justify-center border-2 border-white shadow-sm">
-                    {unseenCartCount}
+                    {cartCount}
                   </span>
                 )}
               </Button>
