@@ -187,3 +187,68 @@ describe('SNE-TC-0939: refundOrder defaults to the full advance paid, supports a
     expect(mockRefund).toHaveBeenCalledWith('pay_captured_2', { amount: 10000 });
   });
 });
+
+describe('SNE-TC-0940: order tracking timeline — correct seed step, real chronological order, placeholders superseded', () => {
+  it('a priced catalog order gets "Order Placed", not the quotation-flow "Requirement Received"', async () => {
+    const user = await createUser();
+    const product = await seedProduct({ price: 1000 });
+    const order = await createUnpaidOrder(user.token, product.id);
+    const labels = order.timeline.map(t => t.status);
+    expect(labels).toContain('order_placed');
+    expect(labels).not.toContain('pending'); // 'pending' = the 'Requirement Received' status
+    expect(labels).not.toContain('processing'); // 'processing' = the 'Quotation Shared' status
+  });
+
+  it('a pure custom/unpriced order still gets the quotation-flow "Requirement Received" + "Quotation Shared"', async () => {
+    const user = await createUser();
+    const res = await request(app).post('/api/orders').set('Authorization', `Bearer ${user.token}`)
+      .send({ orderType: 'now', items: [{ type: 'custom', nameEn: 'Custom Bracket', qty: 1 }] });
+    const labels = res.body.timeline.map(t => t.status);
+    expect(labels).toEqual(expect.arrayContaining(['pending', 'processing']));
+    expect(labels).not.toContain('order_placed');
+  });
+
+  it('timeline entries always return in real chronological order regardless of DB row-storage order', async () => {
+    // Timeline has no createdAt column (see models/Timeline.js) — rows carry
+    // their own `date`, and without an explicit ORDER BY, Postgres does not
+    // guarantee physical/return order matches insertion order. Directly
+    // rewriting `date` out of insertion order below reproduces exactly the
+    // scenario that made "Payment Paid" render before "Payment Initiated" in
+    // production, and proves the include's explicit ordering fixes it.
+    const user = await createUser();
+    const product = await seedProduct({ price: 1000 });
+    const order = await createUnpaidOrder(user.token, product.id);
+    const { Timeline } = await import('../models/index.js');
+    await Timeline.create({ status: 'a_step', label: 'A', done: true, date: '2020-01-01T00:00:00.000Z', orderId: order.id });
+    await Timeline.create({ status: 'b_step', label: 'B', done: true, date: '2019-01-01T00:00:00.000Z', orderId: order.id }); // inserted 2nd, dated earlier
+
+    const res = await request(app).get(`/api/orders/${order.id}`).set('Authorization', `Bearer ${user.token}`);
+    const dated = res.body.timeline.filter(t => t.date);
+    const dates = dated.map(t => t.date);
+    expect(dates).toEqual([...dates].sort()); // ascending by date, not insertion order
+    // b_step (dated 2019) precedes order_placed (dated "now") despite being
+    // inserted after it — proves this is genuinely date order, not luck.
+    expect(res.body.timeline[0].status).toBe('b_step');
+  });
+
+  it('marking an order Dispatched supersedes the "Ready to Dispatch" placeholder rather than leaving it dangling', async () => {
+    const admin = await createUser({ role: 'admin' });
+    const user = await createUser();
+    const product = await seedProduct({ price: 1000 });
+    const order = await createUnpaidOrder(user.token, product.id);
+    await request(app).put(`/api/orders/${order.id}`).set('Authorization', `Bearer ${admin.token}`).send({ paymentStatus: 'Paid' });
+
+    const beforeDispatch = await request(app).get(`/api/orders/${order.id}`).set('Authorization', `Bearer ${admin.token}`);
+    // Not present yet here — 'Ready to Dispatch' is only written by
+    // finalizeOrderPayment (the real Razorpay path), not this test's direct
+    // paymentStatus update; seed it manually to exercise the supersede logic.
+    const { Timeline } = await import('../models/index.js');
+    await Timeline.create({ status: 'ready_to_dispatch', label: 'Ready to Dispatch', done: false, orderId: order.id });
+    expect(beforeDispatch.status).toBe(200);
+
+    const dispatchRes = await request(app).put(`/api/orders/${order.id}`).set('Authorization', `Bearer ${admin.token}`).send({ status: 'Dispatched' });
+    expect(dispatchRes.status).toBe(200);
+    expect(dispatchRes.body.timeline.some(t => t.status === 'ready_to_dispatch')).toBe(false);
+    expect(dispatchRes.body.timeline.some(t => t.status === 'dispatched' && t.done)).toBe(true);
+  });
+});
