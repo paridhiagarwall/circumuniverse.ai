@@ -206,9 +206,12 @@ export const getProductById = async (req, res) => {
 export const createProduct = async (req, res) => {
   try {
     const { nameEn, nameHi, categoryId, subcategoryId, price, brand, image, detailsEn, detailsHi, inStock } = req.body;
-    
-    if(!nameEn || !nameHi || !categoryId || !subcategoryId || !price) {
+
+    if(!nameEn || !nameHi || !categoryId || !subcategoryId || price === undefined || price === null) {
         return res.status(400).json({ message: 'Missing required fields' });
+    }
+    if (Number.isNaN(Number(price)) || Number(price) <= 0) {
+        return res.status(400).json({ message: 'Price must be a positive number' });
     }
 
     const slug = nameEn.toLowerCase().replace(/ /g, '-');
@@ -241,6 +244,10 @@ export const updateProduct = async (req, res) => {
   try {
     const { nameEn, nameHi, categoryId, subcategoryId, price, brand, image, detailsEn, detailsHi, inStock } = req.body;
 
+    if (price !== undefined && (Number.isNaN(Number(price)) || Number(price) <= 0)) {
+      return res.status(400).json({ message: 'Price must be a positive number' });
+    }
+
     const product = await Product.findByPk(req.params.id);
 
     if (product) {
@@ -249,7 +256,7 @@ export const updateProduct = async (req, res) => {
         nameHi: nameHi || product.nameHi,
         categoryId: categoryId || product.categoryId,
         subcategoryId: subcategoryId || product.subcategoryId,
-        price: price || product.price,
+        price: price !== undefined ? price : product.price,
         brand: brand || product.brand,
         image: image || product.image,
         detailsEn: detailsEn || product.detailsEn,
