@@ -43,8 +43,10 @@ export default function ProductCatalogue() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
 
-  const catId = searchParams.get('cat');
-  const subId = searchParams.get('sub');
+  // Accepts either an id or a slug in the URL — slug is what Home now links
+  // with (readable URLs), id is kept working for any link built before that.
+  const catParam = searchParams.get('cat');
+  const subParam = searchParams.get('sub');
 
   const [categories, setCategories] = useState([]);
   const [products, setProducts] = useState([]);
@@ -89,8 +91,13 @@ export default function ProductCatalogue() {
     loadData();
   }, []);
 
-  const cat = categories.find(c => c.id === catId);
-  const sub = cat?.subcategories.find(s => s.id === subId);
+  const cat = categories.find(c => c.id === catParam || c.slug === catParam);
+  const sub = cat?.subcategories.find(s => s.id === subParam || s.slug === subParam);
+  // Every filter below compares against the resolved category/subcategory's
+  // real id, never the raw URL param — that's what makes both id- and
+  // slug-based links work identically.
+  const catId = cat?.id ?? null;
+  const subId = sub?.id ?? null;
 
   let pageTitle = sub
     ? (lang === 'en' ? sub.nameEn : sub.nameHi)

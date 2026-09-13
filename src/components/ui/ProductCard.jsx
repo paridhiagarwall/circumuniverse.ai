@@ -87,10 +87,13 @@ export default function ProductCard({ product, onClick }) {
           {name}
         </h3>
 
-        <div className="flex items-baseline gap-1 mt-1 mb-2">
+        <div className="flex items-baseline gap-1.5 mt-1 mb-2 flex-wrap">
           <span className="font-extrabold text-base text-slate-900">
             ₹{product.price.toLocaleString('en-IN')}
           </span>
+          {product.mrp > product.price && (
+            <span className="text-xs text-slate-400 line-through">₹{product.mrp.toLocaleString('en-IN')}</span>
+          )}
           <span className="text-[11px] font-medium text-slate-500">/ {unit}</span>
         </div>
 
