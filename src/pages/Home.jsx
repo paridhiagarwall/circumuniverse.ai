@@ -377,7 +377,7 @@ export default function Home() {
                     <div className="border-t border-slate-100 p-3 flex flex-wrap gap-2.5 bg-slate-50/50">
                       {cat.subcategories.map(sub => (
                         <button key={sub.id} type="button"
-                          onClick={(e) => { e.stopPropagation(); navigate(`/catalogue?cat=${cat.id}&sub=${sub.id}`); }}
+                          onClick={(e) => { e.stopPropagation(); navigate(`/catalogue?cat=${cat.slug}&sub=${sub.slug}`); }}
                           className="min-h-[44px] px-4 py-2.5 bg-white border border-slate-300 rounded-lg text-sm font-semibold text-slate-700 shadow-sm cursor-pointer transition-all hover:border-[#0B5ED7] hover:text-[#0B5ED7] hover:shadow active:scale-95"
                         >
                           {lang === 'en' ? sub.nameEn : sub.nameHi}

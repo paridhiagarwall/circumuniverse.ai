@@ -4,7 +4,7 @@ import { useCart } from '../contexts/CartContext';
 import { apiFetch } from '../lib/api';
 import { Button } from '../components/ui/Button';
 import Card from '../components/ui/Card';
-import { Plus, Minus, CheckCircle2, AlertCircle, ArrowRight, Package } from 'lucide-react';
+import { Plus, Minus, CheckCircle2, AlertCircle, ArrowRight, Package, ClipboardList } from 'lucide-react';
 import { useState, useEffect } from 'react';
 
 export default function ProductDetails() {
@@ -106,10 +106,13 @@ export default function ProductDetails() {
         <h1 className="text-2xl md:text-3xl font-bold text-slate-900 mb-2 leading-tight tracking-tight">
           {name}
         </h1>
-        <div className="flex items-baseline gap-2">
+        <div className="flex items-baseline gap-2 flex-wrap">
           <span className="text-3xl font-extrabold text-[#083B8A]">
             ₹{product.price.toLocaleString('en-IN')}
           </span>
+          {product.mrp > product.price && (
+            <span className="text-lg text-slate-400 line-through">₹{product.mrp.toLocaleString('en-IN')}</span>
+          )}
           <span className="text-base font-semibold text-slate-500">
             / {unit}
           </span>
@@ -118,6 +121,11 @@ export default function ProductDetails() {
           <span className="w-2 h-2 rounded-full bg-green-500 inline-block" />
           {lang === 'en' ? 'Price includes standard taxes' : 'कीमत में टैक्स शामिल हैं'}
         </p>
+        {product.sku && (
+          <p className="text-xs text-slate-400 mt-1">
+            {lang === 'en' ? 'SKU' : 'SKU'}: {product.sku}
+          </p>
+        )}
       </div>
 
       {/* Alerts */}
@@ -155,6 +163,26 @@ export default function ProductDetails() {
           {desc || (lang === 'en' ? 'No detailed description available for this product.' : 'इस उत्पाद के लिए कोई विस्तृत विवरण उपलब्ध नहीं है।')}
         </p>
       </Card>
+
+      {/* Specifications — only renders when the product actually has
+          ProductSpec rows; most products don't yet, so this stays hidden
+          rather than showing an empty section. */}
+      {product.specs?.length > 0 && (
+        <Card className="p-5 mb-8">
+          <h3 className="text-base font-bold text-slate-900 mb-3 flex items-center gap-2">
+            <ClipboardList className="h-5 w-5 text-slate-400" />
+            {lang === 'en' ? 'Specifications' : 'विनिर्देश'}
+          </h3>
+          <div className="divide-y divide-slate-100">
+            {product.specs.map(spec => (
+              <div key={spec.id} className="flex justify-between gap-4 py-2 text-sm">
+                <span className="text-slate-500">{lang === 'en' ? spec.keyEn : (spec.keyHi || spec.keyEn)}</span>
+                <span className="text-slate-900 font-medium text-right">{lang === 'en' ? spec.valEn : (spec.valHi || spec.valEn)}</span>
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
 
       </div>
 

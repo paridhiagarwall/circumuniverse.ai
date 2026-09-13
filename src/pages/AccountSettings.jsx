@@ -560,6 +560,12 @@ export default function AccountSettings() {
         <Input type="tel" label={lang === 'en' ? 'Mobile Number' : 'मोबाइल नंबर'} value={profile.mobile} onChange={() => {}} disabled />
         <Input label={lang === 'en' ? 'Business / Shop Name' : 'व्यापार / दुकान का नाम'} value={profile.businessName} onChange={e => setProfile(p => ({...p, businessName: e.target.value}))} />
         <Input
+          label={lang === 'en' ? 'GSTIN' : 'GSTIN'}
+          placeholder={lang === 'en' ? 'Optional — for GST-inclusive invoices' : 'वैकल्पिक — GST चालान के लिए'}
+          value={profile.gstNumber}
+          onChange={e => setProfile(p => ({...p, gstNumber: e.target.value.toUpperCase()}))}
+        />
+        <Input
           label={lang === 'en' ? 'Email' : 'ईमेल'}
           required
           value={profile.email}

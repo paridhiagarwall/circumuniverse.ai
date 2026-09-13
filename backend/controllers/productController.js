@@ -205,13 +205,16 @@ export const getProductById = async (req, res) => {
 // @access  Private/Admin
 export const createProduct = async (req, res) => {
   try {
-    const { nameEn, nameHi, categoryId, subcategoryId, price, brand, image, detailsEn, detailsHi, inStock } = req.body;
+    const { nameEn, nameHi, categoryId, subcategoryId, price, mrp, sku, brand, image, detailsEn, detailsHi, inStock } = req.body;
 
     if(!nameEn || !nameHi || !categoryId || !subcategoryId || price === undefined || price === null) {
         return res.status(400).json({ message: 'Missing required fields' });
     }
     if (Number.isNaN(Number(price)) || Number(price) <= 0) {
         return res.status(400).json({ message: 'Price must be a positive number' });
+    }
+    if (mrp !== undefined && mrp !== null && (Number.isNaN(Number(mrp)) || Number(mrp) < Number(price))) {
+        return res.status(400).json({ message: 'MRP must be a number at least equal to the price' });
     }
 
     const slug = nameEn.toLowerCase().replace(/ /g, '-');
@@ -223,6 +226,8 @@ export const createProduct = async (req, res) => {
       categoryId,
       subcategoryId,
       price,
+      mrp: mrp || null,
+      sku: sku || null,
       brand,
       image,
       detailsEn,
@@ -242,21 +247,30 @@ export const createProduct = async (req, res) => {
 // @access  Private/Admin
 export const updateProduct = async (req, res) => {
   try {
-    const { nameEn, nameHi, categoryId, subcategoryId, price, brand, image, detailsEn, detailsHi, inStock } = req.body;
+    const { nameEn, nameHi, categoryId, subcategoryId, price, mrp, sku, brand, image, detailsEn, detailsHi, inStock } = req.body;
 
     if (price !== undefined && (Number.isNaN(Number(price)) || Number(price) <= 0)) {
       return res.status(400).json({ message: 'Price must be a positive number' });
+    }
+    if (mrp !== undefined && mrp !== null && Number.isNaN(Number(mrp))) {
+      return res.status(400).json({ message: 'MRP must be a number' });
     }
 
     const product = await Product.findByPk(req.params.id);
 
     if (product) {
+      const finalPrice = price !== undefined ? Number(price) : Number(product.price);
+      if (mrp !== undefined && mrp !== null && Number(mrp) < finalPrice) {
+        return res.status(400).json({ message: 'MRP must be a number at least equal to the price' });
+      }
       await product.update({
         nameEn: nameEn || product.nameEn,
         nameHi: nameHi || product.nameHi,
         categoryId: categoryId || product.categoryId,
         subcategoryId: subcategoryId || product.subcategoryId,
         price: price !== undefined ? price : product.price,
+        mrp: mrp !== undefined ? mrp : product.mrp,
+        sku: sku !== undefined ? sku : product.sku,
         brand: brand || product.brand,
         image: image || product.image,
         detailsEn: detailsEn || product.detailsEn,
