@@ -31,7 +31,7 @@ export default function Auth() {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   
-  const { login, register, verifyEmail, forgotPassword, resetPassword, user } = useAuth();
+  const { login, verifyLoginOtp, register, verifyEmail, forgotPassword, resetPassword, user } = useAuth();
   const navigate = useNavigate();
 
   // If user is logged in but not verified, force verify view
@@ -59,7 +59,21 @@ export default function Auth() {
       const res = await login(cleanEmail, password);
       if (!res.success) {
         setError(res.message);
+      } else if (res.requiresTwoFactor) {
+        setEmail(res.email);
+        setOtp('');
+        setView('LOGIN_2FA');
       }
+    } else if (view === 'LOGIN_2FA') {
+      if (otp.length !== 4) {
+        setLoading(false);
+        return setError('OTP must be exactly 4 digits.');
+      }
+      const res = await verifyLoginOtp(email, otp);
+      if (!res.success) {
+        setError(res.message);
+      }
+      // The useEffect handles navigation on success (user becomes non-null).
     } else if (view === 'REGISTER') {
       const cleanName = name.trim();
       const cleanEmail = email.trim();
@@ -237,6 +251,7 @@ export default function Auth() {
           <div className="text-center mb-6">
             <h2 className="text-2xl font-bold text-gray-900">
               {view === 'LOGIN' && 'Welcome back'}
+              {view === 'LOGIN_2FA' && 'Verify it\'s you'}
               {view === 'REGISTER' && 'Create Account'}
               {view === 'VERIFY_EMAIL' && 'Verify your email'}
               {view === 'FORGOT_PASSWORD' && 'Reset your password'}
@@ -244,6 +259,7 @@ export default function Auth() {
             </h2>
             <p className="text-gray-500 mt-2">
               {view === 'LOGIN' && 'Sign in to your account'}
+              {view === 'LOGIN_2FA' && `We sent a login code to ${email}`}
               {view === 'REGISTER' && 'Register to start ordering'}
               {view === 'VERIFY_EMAIL' && `We sent a verification code to ${user?.email || email}`}
               {view === 'FORGOT_PASSWORD' && 'Enter your email to receive a verification code'}
@@ -340,7 +356,7 @@ export default function Auth() {
             </div>
           )}
 
-          {(view === 'VERIFY_EMAIL' || view === 'RESET_PASSWORD') && (
+          {(view === 'VERIFY_EMAIL' || view === 'RESET_PASSWORD' || view === 'LOGIN_2FA') && (
             <div>
               <label htmlFor="auth-otp" className="block text-sm font-medium text-gray-700 mb-1">Verification Code (OTP)</label>
               <input
@@ -446,6 +462,7 @@ export default function Auth() {
             ) : (
               <>
                 {view === 'LOGIN' && 'Sign In'}
+                {view === 'LOGIN_2FA' && 'Verify'}
                 {view === 'REGISTER' && 'Register'}
                 {view === 'VERIFY_EMAIL' && 'Verify Email'}
                 {view === 'FORGOT_PASSWORD' && 'Send Code'}

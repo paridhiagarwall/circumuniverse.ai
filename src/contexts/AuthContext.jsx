@@ -39,6 +39,25 @@ export function AuthProvider({ children }) {
         method: 'POST',
         body: JSON.stringify({ email, password })
       });
+      // Admin accounts stop here: password alone isn't enough, a second
+      // factor (emailed OTP) is required before a token is issued.
+      if (data.requiresTwoFactor) {
+        return { success: true, requiresTwoFactor: true, email: data.email };
+      }
+      localStorage.setItem('sne_token', data.token);
+      setUser(data);
+      return { success: true };
+    } catch (error) {
+      return { success: false, message: error.message };
+    }
+  };
+
+  const verifyLoginOtp = async (email, otp) => {
+    try {
+      const data = await apiFetch('/auth/login/verify-2fa', {
+        method: 'POST',
+        body: JSON.stringify({ email, otp })
+      });
       localStorage.setItem('sne_token', data.token);
       setUser(data);
       return { success: true };
@@ -110,7 +129,7 @@ export function AuthProvider({ children }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, verifyEmail, forgotPassword, resetPassword, logout, updateUser }}>
+    <AuthContext.Provider value={{ user, loading, login, verifyLoginOtp, register, verifyEmail, forgotPassword, resetPassword, logout, updateUser }}>
       {children}
     </AuthContext.Provider>
   );

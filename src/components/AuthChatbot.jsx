@@ -20,6 +20,7 @@ const STEPS = {
   INTENT: 'INTENT',
   LOGIN_EMAIL: 'LOGIN_EMAIL',
   LOGIN_PASSWORD: 'LOGIN_PASSWORD',
+  LOGIN_2FA: 'LOGIN_2FA',
   REG_NAME: 'REG_NAME',
   REG_PHONE: 'REG_PHONE',
   REG_EMAIL: 'REG_EMAIL',
@@ -37,7 +38,7 @@ let msgId = 0;
 const nextId = () => ++msgId;
 
 export default function AuthChatbot() {
-  const { login, register, verifyEmail, forgotPassword, resetPassword, user } = useAuth();
+  const { login, verifyLoginOtp, register, verifyEmail, forgotPassword, resetPassword, user } = useAuth();
   const navigate = useNavigate();
 
   const [messages, setMessages] = useState([]);
@@ -113,6 +114,31 @@ export default function AuthChatbot() {
       setLoading(false);
       if (!res.success) {
         bot(`${res.message} Try your password again, or type "forgot password".`);
+        return;
+      }
+      if (res.requiresTwoFactor) {
+        bot(`This account needs a second step — we sent a login code to ${res.email}. What's the code?`);
+        setStep(STEPS.LOGIN_2FA);
+        return;
+      }
+      bot("You're in! Redirecting you now...");
+      setStep(STEPS.DONE);
+      return;
+    }
+
+    if (step === STEPS.LOGIN_2FA) {
+      const code = value.replace(/\D/g, '');
+      if (code.length !== 4) {
+        bot('The code is exactly 4 digits.');
+        return;
+      }
+      say(code);
+      setInput('');
+      setLoading(true);
+      const res = await verifyLoginOtp(pendingEmail, code);
+      setLoading(false);
+      if (!res.success) {
+        bot(`${res.message} Try the code again.`);
         return;
       }
       bot("You're in! Redirecting you now...");
@@ -324,7 +350,7 @@ export default function AuthChatbot() {
     STEPS.RESET_PASSWORD,
     STEPS.RESET_CONFIRM,
   ].includes(step);
-  const isOtpStep = [STEPS.VERIFY_OTP, STEPS.RESET_OTP].includes(step);
+  const isOtpStep = [STEPS.VERIFY_OTP, STEPS.RESET_OTP, STEPS.LOGIN_2FA].includes(step);
   const placeholderFor = () => {
     if (step === STEPS.LOGIN_EMAIL || step === STEPS.REG_EMAIL || step === STEPS.FORGOT_EMAIL) return 'user@example.com';
     if (step === STEPS.REG_PHONE) return mobilePlaceholder(PHONE_COUNTRY) ? `e.g. ${mobilePlaceholder(PHONE_COUNTRY)}` : 'Mobile number';
