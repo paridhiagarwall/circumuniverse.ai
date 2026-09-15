@@ -5,10 +5,27 @@ export const notFound = (req, res, next) => {
 };
 
 export const errorHandler = (err, req, res, next) => {
-  const statusCode = res.statusCode === 200 ? 500 : res.statusCode;
+  // Errors thrown before any route handler runs (e.g. express.json() on
+  // malformed JSON) carry their own statusCode/status (400) but never touch
+  // res.statusCode, which was otherwise misclassifying them as 500s.
+  const statusCode = err.statusCode || err.status || (res.statusCode === 200 ? 500 : res.statusCode);
   res.status(statusCode);
+
+  const isProd = process.env.NODE_ENV === 'production';
+  // Every controller catches its own expected errors and responds directly
+  // with a hand-written message — nothing reaches this last-resort handler
+  // except the deliberate 404 from notFound() above (safe: just "Not Found
+  // - <path>") or a genuinely unexpected error, whose raw message can carry
+  // internal detail (DB column/constraint names, query fragments) that
+  // shouldn't reach a client in production.
+  const safeMessage = !isProd || statusCode === 404 ? err.message : 'Something went wrong. Please try again.';
+
+  if (isProd && statusCode !== 404) {
+    console.error('Unhandled error:', err);
+  }
+
   res.json({
-    message: err.message,
-    stack: process.env.NODE_ENV === 'production' ? null : err.stack,
+    message: safeMessage,
+    stack: isProd ? null : err.stack,
   });
 };
