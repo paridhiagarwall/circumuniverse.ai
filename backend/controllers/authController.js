@@ -3,6 +3,8 @@ import jwt from 'jsonwebtoken';
 import { Op } from 'sequelize';
 import { User } from '../models/index.js';
 import { isValidMobileForCountry, mobileValidationMessage, normalizeNationalNumber } from '../utils/phoneValidation.js';
+import { generateOtp, hashOtp, compareOtp, isOtpUsable, clearOtp, OTP_TTL_MS, MAX_OTP_ATTEMPTS } from '../utils/otp.js';
+import { sendEmail } from '../utils/sendEmail.js';
 
 // Any two-letter code not recognized by libphonenumber-js falls back to 'IN' — matches
 // every pre-existing account (all 10-digit Indian numbers) and covers any caller that
@@ -24,6 +26,22 @@ const generateToken = (id, tokenVersion) => {
   return jwt.sign({ id, tokenVersion }, process.env.JWT_SECRET, {
     expiresIn: '30d',
   });
+};
+
+// Sends the OTP email; if that fails (e.g. SMTP_USER/SMTP_PASS not set
+// locally), falls back to logging it to the server console outside
+// production so local dev/testing isn't blocked on having real SMTP
+// credentials configured. Never falls back in production — a delivery
+// failure there must be visible as an error, not silently work anyway.
+const notifyOtp = async ({ to, subject, otp }) => {
+  try {
+    await sendEmail({ to, subject, text: `Your code is ${otp}. It expires in 10 minutes.` });
+  } catch (emailErr) {
+    console.error(`Failed to send OTP email to ${to}:`, emailErr.message);
+    if (process.env.NODE_ENV !== 'production') {
+      console.log(`[DEV] OTP for ${to}: ${otp}`);
+    }
+  }
 };
 
 // @desc    Register new user
@@ -65,6 +83,7 @@ export const registerUser = async (req, res) => {
     const salt = await bcrypt.genSalt(10);
     const hashedPassword = await bcrypt.hash(password, salt);
 
+    const otp = generateOtp();
     const user = await User.create({
       name: name.trim(),
       phone: cleanPhone,
@@ -73,10 +92,15 @@ export const registerUser = async (req, res) => {
       password: hashedPassword,
       companyName,
       gstNumber,
-      isVerified: false
+      isVerified: false,
+      otpHash: await hashOtp(otp),
+      otpExpiresAt: new Date(Date.now() + OTP_TTL_MS),
+      otpPurpose: 'verify',
+      otpAttempts: 0,
     });
 
     if (user) {
+      await notifyOtp({ to: user.email, subject: 'Verify your SNE Platform account', otp });
       res.status(201).json({
         id: user.id,
         name: user.name,
@@ -105,20 +129,38 @@ export const registerUser = async (req, res) => {
 export const verifyEmail = async (req, res) => {
   try {
     const { otp } = req.body;
-    
-    // DEV MODE: Hardcoded OTP 0000
-    if (otp === '0000') {
-      const user = await User.findByPk(req.user.id);
-      if (user) {
-        user.isVerified = true;
-        await user.save();
-        res.json({ message: 'Email verified successfully.', isVerified: true });
-      } else {
-        res.status(404).json({ message: 'User not found' });
-      }
-    } else {
-      res.status(400).json({ message: 'Invalid verification code.' });
+    if (!otp) {
+      return res.status(400).json({ message: 'Verification code is required.' });
     }
+
+    const user = await User.findByPk(req.user.id);
+    if (!user) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+
+    if (user.isVerified) {
+      return res.json({ message: 'Email already verified.', isVerified: true });
+    }
+
+    if (!isOtpUsable(user, 'verify')) {
+      return res.status(400).json({ message: 'Verification code expired or not requested. Please register again or request a new code.' });
+    }
+
+    if (user.otpAttempts >= MAX_OTP_ATTEMPTS) {
+      return res.status(429).json({ message: 'Too many attempts. Please request a new code.' });
+    }
+
+    const isMatch = await compareOtp(otp, user.otpHash);
+    if (!isMatch) {
+      user.otpAttempts += 1;
+      await user.save();
+      return res.status(400).json({ message: 'Invalid verification code.' });
+    }
+
+    user.isVerified = true;
+    clearOtp(user);
+    await user.save();
+    res.json({ message: 'Email verified successfully.', isVerified: true });
   } catch (error) {
     console.error('Verify Error:', error);
     res.status(500).json({ message: 'Server error' });
@@ -170,12 +212,17 @@ export const forgotPassword = async (req, res) => {
     const cleanEmail = email.trim().toLowerCase();
 
     const user = await User.findOne({ where: { email: { [Op.iLike]: cleanEmail } } });
-    if (!user) {
-      // Same message to not leak emails
-      return res.status(200).json({ message: 'If the account exists, an OTP has been sent.' });
+    if (user) {
+      const otp = generateOtp();
+      user.otpHash = await hashOtp(otp);
+      user.otpExpiresAt = new Date(Date.now() + OTP_TTL_MS);
+      user.otpPurpose = 'reset';
+      user.otpAttempts = 0;
+      await user.save();
+      await notifyOtp({ to: user.email, subject: 'Your SNE Platform password reset code', otp });
     }
-    
-    // Simulate sending OTP
+
+    // Same message regardless of whether the account exists, so as not to leak emails.
     res.status(200).json({ message: 'If the account exists, an OTP has been sent.' });
   } catch (error) {
     res.status(500).json({ message: 'Server error' });
@@ -190,8 +237,8 @@ export const resetPassword = async (req, res) => {
     const { email, otp, newPassword } = req.body;
     const cleanEmail = email.trim().toLowerCase();
 
-    if (otp !== '0000') {
-      return res.status(400).json({ message: 'Invalid verification code.' });
+    if (!otp) {
+      return res.status(400).json({ message: 'Verification code is required.' });
     }
 
     // Previously unvalidated — resetPassword accepted any newPassword at all,
@@ -205,12 +252,28 @@ export const resetPassword = async (req, res) => {
       return res.status(404).json({ message: "We couldn't verify this account. Please try again." });
     }
 
+    if (!isOtpUsable(user, 'reset')) {
+      return res.status(400).json({ message: 'Verification code expired or not requested. Please request a new one.' });
+    }
+
+    if (user.otpAttempts >= MAX_OTP_ATTEMPTS) {
+      return res.status(429).json({ message: 'Too many attempts. Please request a new code.' });
+    }
+
+    const isMatch = await compareOtp(otp, user.otpHash);
+    if (!isMatch) {
+      user.otpAttempts += 1;
+      await user.save();
+      return res.status(400).json({ message: 'Invalid verification code.' });
+    }
+
     const salt = await bcrypt.genSalt(10);
     const hashedPassword = await bcrypt.hash(newPassword, salt);
 
     user.password = hashedPassword;
     // Invalidate any JWTs issued before this reset — see protect() in authMiddleware.js
     user.tokenVersion = (user.tokenVersion || 0) + 1;
+    clearOtp(user);
     await user.save();
 
     res.status(200).json({ message: 'Password updated successfully.' });

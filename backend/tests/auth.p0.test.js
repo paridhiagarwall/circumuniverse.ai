@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import request from 'supertest';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
-import { app, createUser, STRONG_PASSWORD } from './helpers.js';
+import { app, createUser, STRONG_PASSWORD, getLastOtp } from './helpers.js';
 import { User } from '../models/index.js';
 
 const uniq = () => `${Date.now()}${process.hrtime.bigint()}`;
@@ -163,8 +163,10 @@ describe('SNE-TC-0533/0534: Old JWT invalidated after password change/reset', ()
   it('rejects a pre-reset token after reset-password', async () => {
     const user = await createUser();
     const oldToken = user.token;
+    await request(app).post('/api/auth/forgot-password').send({ email: user.email });
+    const otp = getLastOtp(user.email);
     const reset = await request(app).post('/api/auth/reset-password').send({
-      email: user.email, otp: '0000', newPassword: 'NewStr0ng!Pass2'
+      email: user.email, otp, newPassword: 'NewStr0ng!Pass2'
     });
     expect(reset.status).toBe(200);
 
@@ -177,6 +179,38 @@ describe('SNE-TC-0537: Verify email requires auth', () => {
   it('rejects with no Authorization header', async () => {
     const res = await request(app).post('/api/auth/verify').send({ otp: '0000' });
     expect(res.status).toBe(401);
+  });
+});
+
+describe('SNE-TC-0942: verifyEmail no longer accepts a hardcoded OTP', () => {
+  it('rejects "0000" for a freshly registered user (real OTP is random)', async () => {
+    const user = await createUser();
+    const res = await request(app).post('/api/auth/verify').set('Authorization', `Bearer ${user.token}`).send({ otp: '0000' });
+    // Astronomically unlikely for the real random OTP to itself be '0000';
+    // this asserts the code path no longer special-cases that literal value.
+    expect(res.status).toBe(400);
+  });
+
+  it('accepts the real OTP actually emailed at registration', async () => {
+    const user = await createUser();
+    const otp = getLastOtp(user.email);
+    const res = await request(app).post('/api/auth/verify').set('Authorization', `Bearer ${user.token}`).send({ otp });
+    expect(res.status).toBe(200);
+    expect(res.body.isVerified).toBe(true);
+  });
+});
+
+describe('SNE-TC-0943: verifyEmail rate-limits repeated wrong guesses', () => {
+  it('locks out after 5 wrong attempts even before the OTP expires', async () => {
+    const user = await createUser();
+    let res;
+    for (let i = 0; i < 5; i++) {
+      res = await request(app).post('/api/auth/verify').set('Authorization', `Bearer ${user.token}`).send({ otp: '1111' });
+      expect(res.status).toBe(400);
+    }
+    const otp = getLastOtp(user.email);
+    res = await request(app).post('/api/auth/verify').set('Authorization', `Bearer ${user.token}`).send({ otp });
+    expect(res.status).toBe(429);
   });
 });
 
@@ -200,10 +234,21 @@ describe('SNE-TC-0539: reset-password rejects weak newPassword', () => {
 });
 
 describe('SNE-TC-0540: reset-password rejects wrong OTP', () => {
-  it('rejects when otp is not 0000', async () => {
+  it('rejects an OTP that does not match the one actually sent', async () => {
+    const user = await createUser();
+    await request(app).post('/api/auth/forgot-password').send({ email: user.email });
+    const realOtp = getLastOtp(user.email);
+    const wrongOtp = realOtp === '9999' ? '1234' : '9999';
+    const res = await request(app).post('/api/auth/reset-password').send({
+      email: user.email, otp: wrongOtp, newPassword: 'NewStr0ng!Pass'
+    });
+    expect(res.status).toBe(400);
+  });
+
+  it('rejects reset-password when no OTP was ever requested', async () => {
     const user = await createUser();
     const res = await request(app).post('/api/auth/reset-password').send({
-      email: user.email, otp: '9999', newPassword: 'NewStr0ng!Pass'
+      email: user.email, otp: '0000', newPassword: 'NewStr0ng!Pass'
     });
     expect(res.status).toBe(400);
   });
@@ -213,8 +258,10 @@ describe('SNE-TC-0541: reset-password bumps tokenVersion', () => {
   it('increments tokenVersion by exactly 1', async () => {
     const user = await createUser();
     const before = await User.findByPk(user.id);
+    await request(app).post('/api/auth/forgot-password').send({ email: user.email });
+    const otp = getLastOtp(user.email);
     await request(app).post('/api/auth/reset-password').send({
-      email: user.email, otp: '0000', newPassword: 'NewStr0ng!Pass'
+      email: user.email, otp, newPassword: 'NewStr0ng!Pass'
     });
     const after = await User.findByPk(user.id);
     expect(after.tokenVersion).toBe(before.tokenVersion + 1);

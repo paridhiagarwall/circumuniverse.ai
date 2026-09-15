@@ -24,6 +24,12 @@ CREATE TABLE "User" (
   "isVerified" BOOLEAN NOT NULL DEFAULT false,
   -- Bumped on password change/reset to invalidate any JWTs issued before that point.
   "tokenVersion" INTEGER NOT NULL DEFAULT 0,
+  -- bcrypt hash of the current one-time code (email verify or password reset).
+  -- Null when no code is outstanding or after it's been consumed.
+  "otpHash" TEXT,
+  "otpExpiresAt" TIMESTAMPTZ,
+  "otpPurpose" TEXT,
+  "otpAttempts" INTEGER NOT NULL DEFAULT 0,
   "createdAt" TIMESTAMP NOT NULL DEFAULT NOW(),
   "updatedAt" TIMESTAMP NOT NULL DEFAULT NOW()
 );

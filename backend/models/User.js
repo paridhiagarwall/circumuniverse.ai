@@ -18,6 +18,12 @@ const User = sequelize.define('User', {
   notificationPrefs: { type: DataTypes.JSONB },
   isVerified: { type: DataTypes.BOOLEAN, defaultValue: false },
   tokenVersion: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },
+  // bcrypt hash of the current one-time code (email verify or password reset).
+  // Null when no code is outstanding or after it's been consumed.
+  otpHash: { type: DataTypes.TEXT },
+  otpExpiresAt: { type: DataTypes.DATE },
+  otpPurpose: { type: DataTypes.TEXT }, // 'verify' | 'reset'
+  otpAttempts: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },
   createdAt: { type: DataTypes.DATE, defaultValue: DataTypes.NOW },
   updatedAt: { type: DataTypes.DATE, defaultValue: DataTypes.NOW }
 });
