@@ -200,6 +200,52 @@ describe('SNE-TC-0942: verifyEmail no longer accepts a hardcoded OTP', () => {
   });
 });
 
+describe('SNE-TC-0945: admin login requires a second factor, customer login does not', () => {
+  it('admin login returns requiresTwoFactor with no token', async () => {
+    const admin = await createUser({ role: 'admin' });
+    const res = await request(app).post('/api/auth/login').send({ email: admin.email, password: admin.password });
+    expect(res.status).toBe(200);
+    expect(res.body.requiresTwoFactor).toBe(true);
+    expect(res.body.token).toBeUndefined();
+  });
+
+  it('customer login is unaffected — still returns a token directly', async () => {
+    const user = await createUser();
+    const res = await request(app).post('/api/auth/login').send({ email: user.email, password: user.password });
+    expect(res.status).toBe(200);
+    expect(res.body.requiresTwoFactor).toBeUndefined();
+    expect(res.body.token).toBeTruthy();
+  });
+
+  it('verify-2fa with the real emailed code issues a working token', async () => {
+    const admin = await createUser({ role: 'admin' });
+    await request(app).post('/api/auth/login').send({ email: admin.email, password: admin.password });
+    const otp = getLastOtp(admin.email);
+    const res = await request(app).post('/api/auth/login/verify-2fa').send({ email: admin.email, otp });
+    expect(res.status).toBe(200);
+    expect(res.body.token).toBeTruthy();
+
+    const meRes = await request(app).get('/api/auth/me').set('Authorization', `Bearer ${res.body.token}`);
+    expect(meRes.status).toBe(200);
+    expect(meRes.body.role).toBe('admin');
+  });
+
+  it('verify-2fa rejects a wrong code', async () => {
+    const admin = await createUser({ role: 'admin' });
+    await request(app).post('/api/auth/login').send({ email: admin.email, password: admin.password });
+    const realOtp = getLastOtp(admin.email);
+    const wrongOtp = realOtp === '9999' ? '1234' : '9999';
+    const res = await request(app).post('/api/auth/login/verify-2fa').send({ email: admin.email, otp: wrongOtp });
+    expect(res.status).toBe(400);
+  });
+
+  it('verify-2fa rejects a non-admin account even with a well-formed request', async () => {
+    const user = await createUser();
+    const res = await request(app).post('/api/auth/login/verify-2fa').send({ email: user.email, otp: '0000' });
+    expect(res.status).toBe(401);
+  });
+});
+
 describe('SNE-TC-0943: verifyEmail rate-limits repeated wrong guesses', () => {
   it('locks out after 5 wrong attempts even before the OTP expires', async () => {
     const user = await createUser();

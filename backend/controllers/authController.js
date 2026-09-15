@@ -183,6 +183,20 @@ export const loginUser = async (req, res) => {
     const user = await User.findOne({ where: { email: { [Op.iLike]: cleanEmail } } });
 
     if (user && (await bcrypt.compare(password, user.password))) {
+      // Admins hold refund/quotation/pricing authority — require a second
+      // factor beyond password before issuing a token. Customers keep
+      // single-factor login; this only gates the higher-privilege role.
+      if (user.role === 'admin') {
+        const otp = generateOtp();
+        user.otpHash = await hashOtp(otp);
+        user.otpExpiresAt = new Date(Date.now() + OTP_TTL_MS);
+        user.otpPurpose = 'admin-login';
+        user.otpAttempts = 0;
+        await user.save();
+        await notifyOtp({ to: user.email, subject: 'Your SNE Platform admin login code', otp });
+        return res.json({ requiresTwoFactor: true, email: user.email });
+      }
+
       res.json({
         id: user.id,
         name: user.name,
@@ -199,6 +213,56 @@ export const loginUser = async (req, res) => {
     }
   } catch (error) {
     console.error('Login Error:', error);
+    res.status(500).json({ message: 'Server error' });
+  }
+};
+
+// @desc    Complete admin login by verifying the second-factor OTP
+// @route   POST /api/auth/login/verify-2fa
+// @access  Public
+export const verifyLoginOtp = async (req, res) => {
+  try {
+    const { email, otp } = req.body;
+    if (!email || !otp) {
+      return res.status(400).json({ message: 'Email and verification code are required.' });
+    }
+
+    const cleanEmail = email.trim().toLowerCase();
+    const user = await User.findOne({ where: { email: { [Op.iLike]: cleanEmail } } });
+    if (!user || user.role !== 'admin') {
+      return res.status(401).json({ message: 'Email or password is incorrect.' });
+    }
+
+    if (!isOtpUsable(user, 'admin-login')) {
+      return res.status(400).json({ message: 'Verification code expired or not requested. Please log in again.' });
+    }
+
+    if (user.otpAttempts >= MAX_OTP_ATTEMPTS) {
+      return res.status(429).json({ message: 'Too many attempts. Please log in again.' });
+    }
+
+    const isMatch = await compareOtp(otp, user.otpHash);
+    if (!isMatch) {
+      user.otpAttempts += 1;
+      await user.save();
+      return res.status(400).json({ message: 'Invalid verification code.' });
+    }
+
+    clearOtp(user);
+    await user.save();
+
+    res.json({
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      phone: user.phone,
+      phoneCountry: user.phoneCountry,
+      role: user.role,
+      isVerified: user.isVerified,
+      token: generateToken(user.id, user.tokenVersion),
+    });
+  } catch (error) {
+    console.error('Verify Login OTP Error:', error);
     res.status(500).json({ message: 'Server error' });
   }
 };

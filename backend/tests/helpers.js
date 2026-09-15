@@ -30,8 +30,17 @@ export const createUser = async ({ role = 'user', password = STRONG_PASSWORD, ph
     await User.update({ role: 'admin' }, { where: { id: res.body.id } });
     // role is embedded server-side via req.user lookup on every request, not in the
     // JWT itself, so no new token is needed — but re-login keeps this explicit/safe.
+    // Admin login now requires a second factor (email OTP) — the real
+    // sendEmail is mocked in tests (see vitest.setup.js), so pull the code
+    // back out via getLastOtp instead of hardcoding one.
     const loginRes = await request(app).post('/api/auth/login').send({ email, password });
-    token = loginRes.body.token;
+    if (loginRes.body.requiresTwoFactor) {
+      const otp = getLastOtp(email);
+      const verifyRes = await request(app).post('/api/auth/login/verify-2fa').send({ email, otp });
+      token = verifyRes.body.token;
+    } else {
+      token = loginRes.body.token;
+    }
   }
 
   return { id: res.body.id, email, phone: phoneNum, password, token, role };
