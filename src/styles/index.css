@@ -280,3 +280,22 @@ img { display: block; max-width: 100%; }
 ::-webkit-scrollbar { width: 4px; height: 4px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 4px; }
+
+/* ─── Print block (deterrent only, not real protection — a determined
+   user can still print via disabling this CSS, curl, or view-source) ───
+   PrintGuard.jsx sets data-print-allowed on <html> only for the Invoice
+   page, which has its own intentional "Print / Save as PDF" button. */
+@media print {
+  html:not([data-print-allowed]) body * {
+    visibility: hidden !important;
+  }
+  html:not([data-print-allowed]) body::before {
+    content: "Printing is disabled for this page.";
+    visibility: visible;
+    display: block;
+    padding: 60px 24px;
+    font-family: sans-serif;
+    font-size: 18px;
+    color: #111;
+  }
+}

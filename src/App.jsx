@@ -7,6 +7,7 @@ import ProtectedRoute from './components/ProtectedRoute';
 import TopBar from './components/layout/TopBar';
 import Footer from './components/layout/Footer';
 import BottomNav from './components/layout/BottomNav';
+import PrintGuard from './components/PrintGuard';
 
 // Pages
 import Auth from './pages/Auth';
@@ -63,6 +64,7 @@ function AppLayout() {
           otherwise reads as broken rather than intentional on wide/tall windows.
           Fixed + negative z-index: purely decorative, never affects layout/flow. */}
       {isAuthPage && <div className="auth-backdrop" aria-hidden="true" />}
+      <PrintGuard />
       <TopBar />
       <main className="page-container">
         <Outlet />
