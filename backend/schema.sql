@@ -1,5 +1,6 @@
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 
+DROP TABLE IF EXISTS "Session" CASCADE;
 DROP TABLE IF EXISTS "CartItem" CASCADE;
 DROP TABLE IF EXISTS "Timeline" CASCADE;
 DROP TABLE IF EXISTS "OrderItem" CASCADE;
@@ -164,4 +165,17 @@ CREATE TABLE "CartItem" (
   "attachmentUrl" TEXT, -- custom-requirement attachment (photo/PDF)
   "createdAt" TIMESTAMP NOT NULL DEFAULT NOW(),
   "updatedAt" TIMESTAMP NOT NULL DEFAULT NOW()
+);
+
+-- One row per issued JWT (see authController.js generateToken's sessionId
+-- claim) — lets a user see and revoke a single device/browser instead of
+-- only the all-or-nothing tokenVersion bump on password change.
+CREATE TABLE "Session" (
+  "id" TEXT PRIMARY KEY DEFAULT uuid_generate_v4()::text,
+  "userId" TEXT NOT NULL REFERENCES "User"("id") ON DELETE CASCADE,
+  "userAgent" TEXT,
+  "ip" TEXT,
+  "lastActiveAt" TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  "revokedAt" TIMESTAMPTZ,
+  "createdAt" TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );

@@ -12,6 +12,12 @@ import { notFound, errorHandler } from './middleware/errorMiddleware.js';
 
 const app = express();
 
+// Render sits in front of this service as a single reverse-proxy hop —
+// without this, req.ip and express-rate-limit both read the proxy's own
+// address off X-Forwarded-For instead of the real client IP (seen live as
+// express-rate-limit's ERR_ERL_UNEXPECTED_X_FORWARDED_FOR warning).
+app.set('trust proxy', 1);
+
 app.use(cors());
 app.use(express.json());
 

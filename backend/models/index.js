@@ -9,6 +9,7 @@ import OrderItem from './OrderItem.js';
 import Timeline from './Timeline.js';
 import CartItem from './CartItem.js';
 import Quotation from './Quotation.js';
+import Session from './Session.js';
 
 // Relationships
 
@@ -55,6 +56,10 @@ Order.hasMany(Quotation, { foreignKey: 'orderId', as: 'quotations', onDelete: 'C
 Quotation.belongsTo(Order, { foreignKey: 'orderId', as: 'order' });
 Quotation.belongsTo(User, { foreignKey: 'quotedByUserId', as: 'quotedBy' });
 
+// User -> Sessions (one per issued JWT — see Session.js)
+User.hasMany(Session, { foreignKey: 'userId', as: 'sessions', onDelete: 'CASCADE' });
+Session.belongsTo(User, { foreignKey: 'userId', as: 'user' });
+
 // Sync wrapper function if needed
 export const syncDb = async () => {
   await sequelize.sync({ alter: false });
@@ -71,5 +76,6 @@ export {
   OrderItem,
   Timeline,
   CartItem,
-  Quotation
+  Quotation,
+  Session
 };

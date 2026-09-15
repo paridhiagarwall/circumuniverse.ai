@@ -120,6 +120,10 @@ export function AuthProvider({ children }) {
   };
 
   const logout = () => {
+    // Best-effort server-side revoke of just this device's session — fired
+    // before clearing the token (apiFetch reads it synchronously) but not
+    // awaited, so the client-side cleanup below never waits on the network.
+    apiFetch('/auth/logout', { method: 'POST' }).catch(() => {});
     localStorage.removeItem('sne_token');
     setUser(null);
   };
