@@ -1,5 +1,9 @@
 import jwt from 'jsonwebtoken';
-import { User } from '../models/index.js';
+import { User, Session } from '../models/index.js';
+
+// Only update lastActiveAt when it's gone stale by this much — avoids a
+// write on every single request from an active session.
+const SESSION_ACTIVITY_THROTTLE_MS = 5 * 60 * 1000;
 
 export const protect = async (req, res, next) => {
   let token;
@@ -24,6 +28,24 @@ export const protect = async (req, res, next) => {
       // bumps the stored version, which immediately invalidates every older token.
       if ((decoded.tokenVersion ?? 0) !== req.user.tokenVersion) {
         return res.status(401).json({ message: 'Session expired. Please log in again.' });
+      }
+
+      // A token issued before per-session tracking shipped has no sessionId —
+      // treat that as backward compatible rather than force-logging out every
+      // existing session at once. Only tokens that do carry one (every login
+      // going forward) get the single-device revoke check.
+      if (decoded.sessionId) {
+        const session = await Session.findByPk(decoded.sessionId);
+        if (!session || session.revokedAt) {
+          return res.status(401).json({ message: 'Session expired. Please log in again.' });
+        }
+        req.sessionId = decoded.sessionId;
+
+        const staleMs = Date.now() - new Date(session.lastActiveAt).getTime();
+        if (staleMs > SESSION_ACTIVITY_THROTTLE_MS) {
+          session.lastActiveAt = new Date();
+          await session.save();
+        }
       }
 
       next();

@@ -1,7 +1,7 @@
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { Op } from 'sequelize';
-import { User } from '../models/index.js';
+import { User, Session } from '../models/index.js';
 import { isValidMobileForCountry, mobileValidationMessage, normalizeNationalNumber } from '../utils/phoneValidation.js';
 import { generateOtp, hashOtp, compareOtp, isOtpUsable, clearOtp, OTP_TTL_MS, MAX_OTP_ATTEMPTS } from '../utils/otp.js';
 import { sendEmail } from '../utils/sendEmail.js';
@@ -21,12 +21,29 @@ const STRONG_PASSWORD_REGEX = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9])
 const isStrongPassword = (pw) => typeof pw === 'string' && STRONG_PASSWORD_REGEX.test(pw);
 
 // Generate JWT. tokenVersion is embedded so existing tokens can be invalidated
-// server-side (see protect()) without needing a token blacklist.
-const generateToken = (id, tokenVersion) => {
-  return jwt.sign({ id, tokenVersion }, process.env.JWT_SECRET, {
+// server-side (see protect()) without needing a token blacklist. sessionId
+// backs the per-device session list/revoke feature — a token issued before
+// that shipped has no sessionId, and protect() treats that as backward
+// compatible rather than force-logging out every existing session at once.
+const generateToken = (id, tokenVersion, sessionId) => {
+  return jwt.sign({ id, tokenVersion, sessionId }, process.env.JWT_SECRET, {
     expiresIn: '30d',
   });
 };
+
+// One row per issued token — see Session.js and authMiddleware.js's protect().
+const createSession = (userId, req) =>
+  Session.create({
+    userId,
+    userAgent: req.headers['user-agent'] || null,
+    ip: req.ip,
+  });
+
+// tokenVersion already invalidates every existing JWT for this user at the
+// protect() check — this just keeps the Session table's revokedAt in sync so
+// the session list doesn't keep showing those tokens as still active.
+const revokeAllSessions = (userId) =>
+  Session.update({ revokedAt: new Date() }, { where: { userId, revokedAt: null } });
 
 // Sends the OTP email; if that fails (e.g. SMTP_USER/SMTP_PASS not set
 // locally), falls back to logging it to the server console outside
@@ -101,6 +118,7 @@ export const registerUser = async (req, res) => {
 
     if (user) {
       await notifyOtp({ to: user.email, subject: 'Verify your SNE Platform account', otp });
+      const session = await createSession(user.id, req);
       res.status(201).json({
         id: user.id,
         name: user.name,
@@ -109,7 +127,7 @@ export const registerUser = async (req, res) => {
         phoneCountry: user.phoneCountry,
         role: user.role,
         isVerified: user.isVerified,
-        token: generateToken(user.id, user.tokenVersion),
+        token: generateToken(user.id, user.tokenVersion, session.id),
       });
     } else {
       res.status(400).json({ message: 'Invalid user data' });
@@ -197,6 +215,7 @@ export const loginUser = async (req, res) => {
         return res.json({ requiresTwoFactor: true, email: user.email });
       }
 
+      const session = await createSession(user.id, req);
       res.json({
         id: user.id,
         name: user.name,
@@ -205,7 +224,7 @@ export const loginUser = async (req, res) => {
         phoneCountry: user.phoneCountry,
         role: user.role,
         isVerified: user.isVerified,
-        token: generateToken(user.id, user.tokenVersion),
+        token: generateToken(user.id, user.tokenVersion, session.id),
       });
     } else {
       // Security: Don't leak if email exists
@@ -251,6 +270,7 @@ export const verifyLoginOtp = async (req, res) => {
     clearOtp(user);
     await user.save();
 
+    const session = await createSession(user.id, req);
     res.json({
       id: user.id,
       name: user.name,
@@ -259,7 +279,7 @@ export const verifyLoginOtp = async (req, res) => {
       phoneCountry: user.phoneCountry,
       role: user.role,
       isVerified: user.isVerified,
-      token: generateToken(user.id, user.tokenVersion),
+      token: generateToken(user.id, user.tokenVersion, session.id),
     });
   } catch (error) {
     console.error('Verify Login OTP Error:', error);
@@ -339,6 +359,7 @@ export const resetPassword = async (req, res) => {
     user.tokenVersion = (user.tokenVersion || 0) + 1;
     clearOtp(user);
     await user.save();
+    await revokeAllSessions(user.id);
 
     res.status(200).json({ message: 'Password updated successfully.' });
   } catch (error) {
@@ -441,10 +462,70 @@ export const changePassword = async (req, res) => {
     // Invalidate any JWTs issued before this change — see protect() in authMiddleware.js
     user.tokenVersion = (user.tokenVersion || 0) + 1;
     await user.save();
+    await revokeAllSessions(user.id);
 
     res.json({ message: 'Password changed successfully' });
   } catch (error) {
     console.error('Change Password Error:', error);
+    res.status(500).json({ message: 'Server error' });
+  }
+};
+
+// @desc    List this user's active sessions/devices
+// @route   GET /api/auth/sessions
+// @access  Private
+export const listSessions = async (req, res) => {
+  try {
+    const sessions = await Session.findAll({
+      where: { userId: req.user.id, revokedAt: null },
+      order: [['lastActiveAt', 'DESC']],
+    });
+    res.json(sessions.map((s) => ({
+      id: s.id,
+      userAgent: s.userAgent,
+      ip: s.ip,
+      createdAt: s.createdAt,
+      lastActiveAt: s.lastActiveAt,
+      isCurrent: s.id === req.sessionId,
+    })));
+  } catch (error) {
+    console.error('List Sessions Error:', error);
+    res.status(500).json({ message: 'Server error' });
+  }
+};
+
+// @desc    Revoke one session/device (logs that device out, others unaffected)
+// @route   DELETE /api/auth/sessions/:id
+// @access  Private
+export const revokeSession = async (req, res) => {
+  try {
+    const session = await Session.findOne({ where: { id: req.params.id, userId: req.user.id } });
+    if (!session) {
+      return res.status(404).json({ message: 'Session not found.' });
+    }
+    session.revokedAt = new Date();
+    await session.save();
+    res.json({ message: 'Session revoked.' });
+  } catch (error) {
+    console.error('Revoke Session Error:', error);
+    res.status(500).json({ message: 'Server error' });
+  }
+};
+
+// @desc    Log out the current device only (other sessions stay active)
+// @route   POST /api/auth/logout
+// @access  Private
+export const logoutUser = async (req, res) => {
+  try {
+    if (req.sessionId) {
+      await Session.update(
+        { revokedAt: new Date() },
+        { where: { id: req.sessionId, userId: req.user.id } }
+      );
+    }
+    res.json({ message: 'Logged out.' });
+  } catch (error) {
+    console.error('Logout Error:', error);
     res.status(500).json({ message: 'Server error' });
   }
 };

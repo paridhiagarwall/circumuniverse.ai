@@ -5,7 +5,7 @@ import { useLang } from '../contexts/LangContext';
 import { useAuth } from '../contexts/AuthContext';
 import { apiFetch } from '../lib/api';
 import { isStrongPassword, PASSWORD_POLICY_MESSAGE } from '../lib/passwordRules';
-import { User, Lock, Bell, Globe, ChevronRight, Eye, EyeOff, CheckCircle2, ClipboardList, Paperclip, Download, X as XIcon } from 'lucide-react';
+import { User, Lock, Bell, Globe, ChevronRight, Eye, EyeOff, CheckCircle2, ClipboardList, Paperclip, Download, X as XIcon, Smartphone, ShieldCheck } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import { formatIST, getISTDateString } from '../lib/dateFormat';
 import Input from '../components/ui/Input';
@@ -154,6 +154,25 @@ function Toggle({ checked, onChange }) {
       }} />
     </div>
   );
+}
+
+// Good-enough "Browser on OS" label from a raw User-Agent string without
+// pulling in a parsing library — order matters (Edge/Chrome UAs also match
+// "Safari", so more specific tokens must be checked first).
+function describeUserAgent(ua) {
+  if (!ua) return 'Unknown device';
+  const browser = /Edg\//.test(ua) ? 'Edge'
+    : /Chrome\//.test(ua) ? 'Chrome'
+    : /Firefox\//.test(ua) ? 'Firefox'
+    : /Safari\//.test(ua) ? 'Safari'
+    : 'Browser';
+  const os = /Windows/.test(ua) ? 'Windows'
+    : /Mac OS X/.test(ua) ? 'Mac'
+    : /Android/.test(ua) ? 'Android'
+    : /iPhone|iPad/.test(ua) ? 'iOS'
+    : /Linux/.test(ua) ? 'Linux'
+    : 'Unknown OS';
+  return `${browser} on ${os}`;
 }
 
 const thStyle = {
@@ -460,6 +479,38 @@ export default function AccountSettings() {
     return () => { cancelled = true; };
   }, [activeSection]);
 
+  // Active device sessions — see backend Session model. Fetched lazily, same
+  // pattern as reqItems above, refetched after any revoke so the list stays
+  // accurate without a full page reload.
+  const [sessions, setSessions] = useState([]);
+  const [sessionsLoading, setSessionsLoading] = useState(true);
+  const [revokingSessionId, setRevokingSessionId] = useState(null);
+  const [revokeConfirmSessionId, setRevokeConfirmSessionId] = useState(null);
+
+  const fetchSessions = () => {
+    setSessionsLoading(true);
+    return apiFetch('/auth/sessions')
+      .then(setSessions)
+      .catch(() => setSessions([]))
+      .finally(() => setSessionsLoading(false));
+  };
+
+  useEffect(() => {
+    if (activeSection !== 'sessions') return;
+    fetchSessions();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeSection]);
+
+  const handleRevokeSession = async (sessionId) => {
+    setRevokingSessionId(sessionId);
+    try {
+      await apiFetch(`/auth/sessions/${sessionId}`, { method: 'DELETE' });
+      await fetchSessions();
+    } finally {
+      setRevokingSessionId(null);
+    }
+  };
+
   const handleSaveProfile = async () => {
     const fields = ['name', 'email', 'country', 'stateCode', 'city', 'pincode', 'gstNumber'];
     const newTouched = {}, newErrors = {};
@@ -712,6 +763,76 @@ export default function AccountSettings() {
     );
   }
 
+  if (activeSection === 'sessions') {
+    return (
+      <div className="animate-fade-in" style={{ maxWidth: '600px', margin: '0 auto', paddingBottom: '48px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '24px' }}>
+          <button onClick={() => setActiveSection(null)} style={{ fontWeight: '600', color: 'var(--text-muted)' }}>← {lang === 'en' ? 'Back' : 'वापस'}</button>
+          <h2>{lang === 'en' ? 'Active Sessions' : 'सक्रिय सत्र'}</h2>
+        </div>
+        <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginBottom: '16px' }}>
+          {lang === 'en'
+            ? 'Devices currently signed in to your account. Log out any you don\'t recognize.'
+            : 'वे डिवाइस जो वर्तमान में आपके खाते में साइन इन हैं। किसी भी अपरिचित डिवाइस को लॉग आउट करें।'}
+        </p>
+        {sessionsLoading ? (
+          <p style={{ color: 'var(--text-muted)', textAlign: 'center', padding: '24px 0' }}>
+            {lang === 'en' ? 'Loading...' : 'लोड हो रहा है...'}
+          </p>
+        ) : (
+          <div style={{ backgroundColor: 'white', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-md)', overflow: 'hidden' }}>
+            {sessions.map((s) => (
+              <div key={s.id} style={{
+                display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px',
+                padding: '14px 20px', borderBottom: '1px solid var(--border-color)'
+              }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0 }}>
+                  <Smartphone size={18} color="var(--text-muted)" style={{ flexShrink: 0 }} />
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: '500', fontSize: '0.9rem' }}>
+                      {describeUserAgent(s.userAgent)}
+                      {s.isCurrent && (
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '0.7rem', fontWeight: '700', color: '#16a34a', backgroundColor: '#f0fdf4', padding: '2px 8px', borderRadius: '999px' }}>
+                          <ShieldCheck size={12} /> {lang === 'en' ? 'This device' : 'यह डिवाइस'}
+                        </span>
+                      )}
+                    </div>
+                    <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                      {lang === 'en' ? 'Last active' : 'अंतिम सक्रिय'} {formatIST(s.lastActiveAt)}
+                      {s.ip ? ` · ${s.ip}` : ''}
+                    </div>
+                  </div>
+                </div>
+                {!s.isCurrent && (
+                  <button
+                    onClick={() => setRevokeConfirmSessionId(s.id)}
+                    disabled={revokingSessionId === s.id}
+                    style={{ fontSize: '0.85rem', fontWeight: '600', color: '#dc2626', backgroundColor: 'transparent', flexShrink: 0 }}
+                  >
+                    {revokingSessionId === s.id ? (lang === 'en' ? 'Logging out...' : 'लॉग आउट हो रहा है...') : (lang === 'en' ? 'Log out' : 'लॉग आउट')}
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+
+        <ConfirmDialog
+          open={!!revokeConfirmSessionId}
+          message={lang === 'en' ? 'Log out this device? It will need to sign in again.' : 'इस डिवाइस को लॉग आउट करें? इसे फिर से साइन इन करना होगा।'}
+          confirmLabel={lang === 'en' ? 'Log Out Device' : 'डिवाइस लॉग आउट करें'}
+          cancelLabel={lang === 'en' ? 'Cancel' : 'रद्द करें'}
+          onCancel={() => setRevokeConfirmSessionId(null)}
+          onConfirm={() => {
+            const id = revokeConfirmSessionId;
+            setRevokeConfirmSessionId(null);
+            handleRevokeSession(id);
+          }}
+        />
+      </div>
+    );
+  }
+
   // Main Settings View
   return (
     <div className="animate-fade-in" style={{ maxWidth: '700px', margin: '0 auto', paddingBottom: '64px' }}>
@@ -757,6 +878,7 @@ export default function AccountSettings() {
         <RowItem icon={User} label={lang === 'en' ? 'Edit Profile' : 'प्रोफाइल संपादित करें'} value={profile.name} onClick={() => setActiveSection('profile')} />
         <RowItem icon={Lock} label={lang === 'en' ? 'Change Password' : 'पासवर्ड बदलें'} onClick={() => setActiveSection('password')} />
         <RowItem icon={ClipboardList} label={lang === 'en' ? 'My Submitted Requirements' : 'मेरी सबमिट की गई ज़रूरतें'} onClick={() => setActiveSection('requirements')} />
+        <RowItem icon={Smartphone} label={lang === 'en' ? 'Active Sessions' : 'सक्रिय सत्र'} onClick={() => setActiveSection('sessions')} />
       </Section>
 
       {/* Notifications */}
