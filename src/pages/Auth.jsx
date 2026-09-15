@@ -355,7 +355,7 @@ export default function Auth() {
                 className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#0B5ED7] focus:border-transparent outline-none transition-all text-center tracking-[0.5em] font-bold text-lg"
                 placeholder="_ _ _ _"
               />
-              <p className="text-xs text-gray-400 mt-2 text-center">Development OTP is 0000</p>
+              <p className="text-xs text-gray-400 mt-2 text-center">Check your email for the code — it expires in 10 minutes.</p>
             </div>
           )}
 

@@ -39,6 +39,18 @@ export const createUser = async ({ role = 'user', password = STRONG_PASSWORD, ph
 
 export const authed = (token) => (req) => req.set('Authorization', `Bearer ${token}`);
 
+// Real OTP emails are sent through the mocked ../utils/sendEmail.js (see
+// vitest.setup.js), which records every call on globalThis.__sentEmails
+// instead of hitting a real SMTP server. Tests exercising verify/reset flows
+// pull the actual code out of there rather than relying on a hardcoded value.
+export const getLastOtp = (email) => {
+  const sent = (globalThis.__sentEmails || []).filter((e) => e.to === email).pop();
+  if (!sent) throw new Error(`No OTP email captured for ${email}`);
+  const match = sent.text.match(/\d{4}/);
+  if (!match) throw new Error(`No 4-digit OTP found in email text: ${sent.text}`);
+  return match[0];
+};
+
 export const seedCategory = async () => {
   const id = uniq();
   const category = await Category.create({ slug: `cat-${id}`, nameEn: `Category ${id}`, nameHi: `श्रेणी ${id}` });

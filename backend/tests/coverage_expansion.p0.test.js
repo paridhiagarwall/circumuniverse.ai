@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import request from 'supertest';
-import { app, createUser, seedProduct, seedCategory } from './helpers.js';
+import { app, createUser, seedProduct, seedCategory, getLastOtp } from './helpers.js';
 import { Product } from '../models/index.js';
 
 // ── Product price validation ────────────────────────────────────────────
@@ -174,8 +174,9 @@ describe('SNE-TC-0913: verifyEmail rejects a request with no otp field', () => {
 describe('SNE-TC-0914: verifyEmail is idempotent for an already-verified user', () => {
   it('succeeds on a second call with the correct OTP', async () => {
     const user = await createUser();
-    const first = await request(app).post('/api/auth/verify').set('Authorization', `Bearer ${user.token}`).send({ otp: '0000' });
-    const second = await request(app).post('/api/auth/verify').set('Authorization', `Bearer ${user.token}`).send({ otp: '0000' });
+    const otp = getLastOtp(user.email);
+    const first = await request(app).post('/api/auth/verify').set('Authorization', `Bearer ${user.token}`).send({ otp });
+    const second = await request(app).post('/api/auth/verify').set('Authorization', `Bearer ${user.token}`).send({ otp });
     expect(first.status).toBe(200);
     expect(second.status).toBe(200);
   });
