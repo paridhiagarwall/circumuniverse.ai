@@ -7,11 +7,14 @@ import { Country } from 'country-state-city';
 import { Eye, EyeOff } from 'lucide-react';
 import Card from '../components/ui/Card';
 import BrandMotif from '../components/ui/BrandMotif';
+import AuthChatbot from '../components/AuthChatbot';
+import { MessageCircle, FileText } from 'lucide-react';
 
 // Same list Checkout.jsx already uses for the shipping mobile field.
 const allCountries = Country.getAllCountries();
 
 export default function Auth() {
+  const [mode, setMode] = useState('chat'); // chat, form — user's format preference for this visit
   const [view, setView] = useState('LOGIN'); // LOGIN, REGISTER, VERIFY_EMAIL, FORGOT_PASSWORD, RESET_PASSWORD
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -206,6 +209,31 @@ export default function Auth() {
 
         <Card className="p-8 border-gray-100">
 
+          <div className="flex justify-center gap-1 mb-6 bg-gray-100 rounded-lg p-1">
+            <button
+              type="button"
+              onClick={() => setMode('chat')}
+              className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-md text-sm font-semibold transition-colors ${
+                mode === 'chat' ? 'bg-white text-[#0B5ED7] shadow-sm' : 'text-gray-500 hover:text-gray-700'
+              }`}
+            >
+              <MessageCircle className="h-4 w-4" /> Chat
+            </button>
+            <button
+              type="button"
+              onClick={() => setMode('form')}
+              className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-md text-sm font-semibold transition-colors ${
+                mode === 'form' ? 'bg-white text-[#0B5ED7] shadow-sm' : 'text-gray-500 hover:text-gray-700'
+              }`}
+            >
+              <FileText className="h-4 w-4" /> Form
+            </button>
+          </div>
+
+          {mode === 'chat' ? (
+            <AuthChatbot />
+          ) : (
+          <>
           <div className="text-center mb-6">
             <h2 className="text-2xl font-bold text-gray-900">
               {view === 'LOGIN' && 'Welcome back'}
@@ -450,6 +478,8 @@ export default function Auth() {
             </p>
           ) : null}
         </div>
+        </>
+        )}
         </Card>
         </div>
       </div>
