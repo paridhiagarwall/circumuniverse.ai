@@ -1,26 +1,11 @@
 import { test, expect } from '@playwright/test';
 import { execSync } from 'node:child_process';
 import { getISTDateString } from '../src/lib/dateFormat.js';
+import { registerAndLoginViaUI } from './helpers.js';
 
 const setOrderCreatedAt = (orderId, isoDate) => {
   execSync(`psql -U paridhiagarwal -d sne_platform -c "UPDATE \\"Order\\" SET \\"createdAt\\"='${isoDate}' WHERE id='${orderId}';"`);
 };
-
-async function registerAndLoginViaUI(page, prefix) {
-  const email = `${prefix}_${Date.now()}_${Math.floor(Math.random() * 100000)}@example.com`;
-  const phone = ('9' + Math.floor(100000000 + Math.random() * 900000000)).toString();
-  await page.goto('/auth');
-  await page.getByRole('button', { name: /^Register$/i }).click();
-  await page.getByLabel(/full name/i).fill('Analytics User');
-  await page.getByLabel('Email').fill(email);
-  await page.getByLabel(/mobile number/i).fill(phone);
-  await page.getByLabel(/^password$/i).fill('Password123!');
-  await page.getByLabel(/confirm password/i).fill('Password123!');
-  await page.getByRole('button', { name: /^Register$/i }).click();
-  await page.getByLabel(/verification code/i).fill('0000');
-  await page.getByRole('button', { name: /verify email/i }).click();
-  await expect(page).toHaveURL('http://localhost:5173/');
-}
 
 // StatCard renders as <div>{icon}<div>{value}</div><div>{label}</div></div> —
 // read the whole card's innerText and pull the leading number out of it,

@@ -1,25 +1,10 @@
 import { test, expect } from '@playwright/test';
+import { registerAndLoginViaUI } from './helpers.js';
 
 // Three buttons found with no onClick handler at all during an audit that
 // followed the Invoice Print/Download fix (same class of bug): each either
 // now does something real, or was removed because there was nothing real to
 // wire it to.
-
-async function registerAndLoginViaUI(page, prefix) {
-  const email = `${prefix}_${Date.now()}_${Math.floor(Math.random() * 100000)}@example.com`;
-  const phone = ('9' + Math.floor(100000000 + Math.random() * 900000000)).toString();
-  await page.goto('/auth');
-  await page.getByRole('button', { name: /^Register$/i }).click();
-  await page.getByLabel(/full name/i).fill('Dead Button User');
-  await page.getByLabel('Email').fill(email);
-  await page.getByLabel(/mobile number/i).fill(phone);
-  await page.getByLabel(/^password$/i).fill('Password123!');
-  await page.getByLabel(/confirm password/i).fill('Password123!');
-  await page.getByRole('button', { name: /^Register$/i }).click();
-  await page.getByLabel(/verification code/i).fill('0000');
-  await page.getByRole('button', { name: /verify email/i }).click();
-  await expect(page).toHaveURL('http://localhost:5173/');
-}
 
 test.describe('Dead-button audit fixes', () => {
   test('Order Details "Contact Support" navigates to Help (was a no-op button)', async ({ page, request }) => {
