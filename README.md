@@ -1,13 +1,50 @@
 # SNE B2B Platform
 
-A B2B sourcing and ordering platform for auto parts and automotive lubricants, built for rural and semi-urban India — product catalogue, cart-based checkout, and a separate lightweight flow for requesting products not in the catalogue.
+A B2B sourcing and ordering platform for auto parts and automotive lubricants, built for local shopkeepers and small businesses in rural and semi-urban India — product catalogue, cart-based checkout with GST handling, and a lightweight quotation flow for products not in the catalogue.
 
-## Tech stack
+**Live:** [sne-platform-nu.vercel.app](https://sne-platform-nu.vercel.app) · API: [sne-platform-api.onrender.com](https://sne-platform-api.onrender.com) *(repo is private — request access for a demo login)*
 
-- **Frontend:** React + Vite, Tailwind CSS
-- **Backend:** Node.js + Express, Sequelize ORM, Multer (file uploads)
-- **Database:** PostgreSQL
-- **Testing:** Playwright (frontend E2E), Vitest + Supertest (backend API)
+## Problem statement
+
+Small automotive/hardware retailers in rural and semi-urban India typically source parts through informal phone/WhatsApp orders with a distributor: no catalogue to browse, no price transparency, no order history, and no way to track what's been paid vs. what's still owed. For a distributor, that means orders coming in ad hoc with no structured record of GST status, payment state, or dispatch timing.
+
+SNE Platform replaces that with a structured, self-serve ordering flow — while still accommodating the reality that not everything a customer wants is in a fixed catalogue (the **custom requirement** flow exists specifically for that gap, not as a lesser version of the catalogue flow).
+
+## Target users
+
+- **Customer** — a shopkeeper or small business owner sourcing parts/lubricants, usually GST-registered for their own resale. Needs: browse/search a catalogue, order now or reserve stock for later with a smaller upfront payment, track exactly what's paid vs. due, and request something that isn't in the catalogue.
+- **Admin** (internal team) — manages the catalogue (products/categories), prices custom requirements as quotations, updates order status as it moves through fulfillment, and needs visibility across all customers' orders. Gated behind email-OTP two-factor login, separate from the customer login path.
+
+## Key product decisions (and why)
+
+These are decisions actually made and reasoned through during development — not aspirational claims:
+
+- **GST is added at checkout, never deducted.** A GST-registered business claims it back later via Input Tax Credit on their own GST return; the app has no mechanism to discount it at time of sale, and shouldn't.
+- **The 20%/80% scheduled-order split uses Razorpay's Orders API partial payments, not a mandate/e-mandate/UPI Autopay.** A mandate exists to charge a customer who *isn't* present; here the customer is present and actively completing each payment themselves, so a recurring/auto-debit mechanism would be the wrong tool.
+- **A scheduled order that misses its 80%-due date is held, never auto-cancelled or auto-charged.** Enforced server-side: an admin cannot mark an order `Dispatched`/`Delivered` unless `paymentStatus` is `Paid`. Refunds are always a case-by-case admin action, never automatic.
+- **The custom-requirement flow skips cart/checkout entirely** rather than reusing the catalogue's add-to-cart pattern — it's a request for the team to price, not a priced order, and forcing it through checkout would misrepresent what's actually happening (nothing has a price yet).
+- **The Hindi UI targets standard, neutral app Hindi** (e.g. "पुष्टि" not "पक्का", "इनवॉइस" not "बिल"/"बिल"), not literal village-register translation — matching how mainstream Indian e-commerce apps localize, not a word-for-word dictionary pass.
+- **Real merge-gating (required CI status checks) isn't enabled** — GitHub only allows this on a public repo or a paid plan; this repo is private free-tier. CI runs and reports on every PR regardless, but doesn't yet block a merge on failure. Documented as a known limitation, not silently absent.
+
+## Architecture
+
+```
+React (Vite) ──▶ Express API ──▶ PostgreSQL (Supabase)
+     │                │
+     │                ├──▶ Razorpay (test-mode payments)
+     │                ├──▶ Supabase Storage (attachments, DB backups)
+     │                └──▶ Gmail SMTP (OTP email, dev-console fallback)
+     │
+     └──▶ Sentry (frontend errors)      Backend also reports to Sentry
+```
+
+- **Frontend:** React 19 + Vite, Tailwind CSS, React Router. Deployed to Vercel as a static SPA.
+- **Backend:** Node.js + Express, Sequelize ORM, Multer (uploads). Deployed to Render as a free web service.
+- **Database:** PostgreSQL, hosted on Supabase (also backs file storage and DB backups).
+- **Auth:** JWT, bcrypt-hashed passwords, per-device session tracking with revoke, email-OTP verification (real random codes, hashed, rate-limited), admin login requires a second OTP factor.
+- **Testing:** Vitest + Supertest (backend, 170 tests across 13 files), Playwright (frontend E2E, ~110 tests across 21 spec files).
+- **CI:** GitHub Actions on every PR — backend suite against a real Postgres service container, frontend lint + build.
+- **Error monitoring:** Sentry (backend + frontend), opt-in via DSN env vars — safe no-op without one.
 
 ## Features
 
@@ -20,6 +57,8 @@ A B2B sourcing and ordering platform for auto parts and automotive lubricants, b
 - Popular Products on the homepage — the top products ranked by unique-customer count system-wide, with a dedicated "view all" page combining more popular products and the full catalogue
 - Order tracking with real status/payment history
 - Analytics dashboard
+- Admin: Product and Category/Subcategory CRUD, per-device session management, email-OTP two-factor login
+- Hindi/English language toggle
 - Role-based access for admin operations
 
 ## Cart & Checkout / Payment Logic
@@ -39,14 +78,18 @@ Every priced order pays through Razorpay's test-mode Checkout — create an orde
 
 "20% now, 80% later" is implemented with Razorpay's native **Orders API partial payments** (`partial_payment: true` + `first_payment_min_amount` on `orders.create`) — **not** a mandate, e-mandate, UPI Autopay, or any other recurring/auto-debit mechanism. One Razorpay order is created per scheduled SNE order and reused for both installments (`razorpay/create` fetches and reuses the existing Razorpay order while it still has `amount_due > 0`, instead of creating a duplicate); Razorpay itself tracks `amount_paid`/`amount_due` across the two payments. A mandate is unnecessary here because the customer is present and actively completing each payment themselves — mandates exist for charging a customer who isn't present, which doesn't apply to this flow.
 
+**Current limitation, stated plainly:** Razorpay integration is test-mode only (no live keys configured) — the payment flow, signature verification, and partial-payment logic are real and tested, but this is not yet processing real money. Going live only needs real Razorpay keys swapped in; no code change.
+
 ## Project structure
 
 ```
 backend/    Express API (routes, controllers, models, middleware)
+  scripts/  One-off/ops scripts (migrations, DB backup, demo seeding)
   uploads/  Uploaded custom-requirement attachments (gitignored)
   tests/    Vitest + Supertest API tests
 src/        React frontend (pages, components, contexts)
 tests/      Playwright end-to-end tests
+.github/workflows/  CI (every PR) and scheduled DB backup
 ```
 
 ## Getting started
@@ -90,6 +133,8 @@ npx playwright test
 cd backend
 npm test
 ```
+
+170 backend tests, ~110 Playwright E2E tests. CI (`.github/workflows/ci.yml`) runs both on every pull request against a real Postgres service container — not currently required to merge (see [Known limitations](#known-limitations)).
 
 ## Database backups
 
@@ -136,3 +181,28 @@ Free-tier stack — no paid plan on any service:
 3. **Vercel** — New Project → this repo. Set env var `VITE_API_URL` to `https://<your-render-url>/api`. Deploy.
 
 Free-tier tradeoff: Render's free web service spins down after ~15 min idle, so the first request after a gap takes ~30-50s to wake up.
+
+## Known limitations
+
+Stated plainly, not hidden:
+
+- **No merge-gating.** CI reports pass/fail on every PR but can't block a merge — GitHub requires a public repo or paid plan for required status checks, and this repo is private free-tier.
+- **Razorpay is test-mode only.** Real payment flow and signature verification, no live keys configured.
+- **No rate limiting beyond auth routes.** Every other endpoint is currently unthrottled — tracked as an open issue.
+- **A few known data-integrity gaps**, tracked as open issues rather than silently left unfixed: orphaned `Quotation` rows on repeated dev/seed runs (the FK doesn't cascade the way `schema.sql` claims), and a hard-deleted product leaving a dangling `productId` reference on its historical order items.
+- **Backup pruning isn't implemented** — the backup bucket grows unbounded until that's addressed.
+
+## Roadmap
+
+Grouped from an ongoing product/engineering audit (tracked as GitHub Issues, labeled by category) — not a committed timeline, a prioritized backlog:
+
+- **Reliability:** rate limiting, structured logging, dependency-vulnerability scanning, database index review, env-var validation at boot
+- **Compliance:** sequential invoice numbering, CGST/SGST vs IGST split, HSN/SAC codes, PDF invoice generation, Terms of Service/Privacy Policy
+- **Growth/UX:** one-click reorder, wishlist, product reviews, server-side catalogue pagination, bulk-quantity price breaks
+- **Admin tooling:** bulk product import, admin action audit log, CRM-lite customer view, order-status bulk update
+- **Notifications:** WhatsApp order/payment/dispatch confirmations (the primary channel this audience actually uses, ahead of email)
+- **Multi-vendor:** vendor data model, per-vendor inventory and payouts — the largest single architectural shift under consideration, deliberately not started until the single-vendor flow is solid
+
+## Contributing / workflow
+
+Every change ships via a GitHub Issue (problem statement) → feature branch → PR (linked to the issue, with a test plan) → review → merge — not direct commits to `main`. This is enforced by habit, not tooling (see [Known limitations](#known-limitations) on merge-gating).
