@@ -1,10 +1,15 @@
 import express from 'express';
 import multer from 'multer';
 import { protect } from '../middleware/authMiddleware.js';
+import { createLimiter } from '../middleware/rateLimiter.js';
 import { uploadRequirementAttachment, MAX_ATTACHMENT_BYTES } from '../middleware/uploadMiddleware.js';
 import { uploadRequirementFile } from '../controllers/uploadController.js';
 
 const router = express.Router();
+
+// 20/15min — the most resource-intensive of these (disk/bandwidth per
+// request), so the tightest limit of the four.
+const uploadLimiter = createLimiter(20);
 
 // Translates multer's raw errors into the same clear, user-facing text the
 // AddRequirement form itself checks for before ever hitting the network.
@@ -23,6 +28,6 @@ const handleUpload = (req, res, next) => {
   });
 };
 
-router.post('/requirement', protect, handleUpload, uploadRequirementFile);
+router.post('/requirement', protect, uploadLimiter, handleUpload, uploadRequirementFile);
 
 export default router;
