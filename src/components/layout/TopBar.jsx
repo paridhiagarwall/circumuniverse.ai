@@ -3,7 +3,7 @@ import { useLang } from '../../contexts/LangContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { useCart } from '../../contexts/CartContext';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { User, BarChart2, Package, HelpCircle, Home, ArrowLeft, LogIn, LogOut, ShoppingCart } from 'lucide-react';
+import { User, BarChart2, Package, HelpCircle, Home, ArrowLeft, LogIn, LogOut, ShoppingCart, Shield } from 'lucide-react';
 import { Button } from '../ui/Button';
 import ConfirmDialog from '../ui/ConfirmDialog';
 
@@ -48,6 +48,14 @@ export default function TopBar() {
     { path: '/', label: t('home'), icon: Home },
     { path: '/analytics', label: lang === 'en' ? 'Dashboard' : 'डैशबोर्ड', icon: BarChart2 },
     { path: '/catalogue', label: t('catalogue'), icon: Package },
+  ];
+
+  const profileMenuItems = [
+    { path: '/account', label: lang === 'en' ? 'Account' : 'खाता', icon: User },
+    { path: '/orders', label: lang === 'en' ? 'Orders' : 'ऑर्डर', icon: Package },
+    { path: '/add-requirement', label: lang === 'en' ? 'Requirements' : 'ज़रूरतें', icon: ShoppingCart },
+    { path: '/help', label: t('help'), icon: HelpCircle },
+    ...(user?.role === 'admin' ? [{ path: '/admin', label: lang === 'en' ? 'Admin' : 'व्यवस्थापक', icon: Shield }] : []),
   ];
 
   const isActive = (path) => location.pathname === path;
@@ -133,12 +141,7 @@ export default function TopBar() {
                 {/* pt-2 bridges the gap between button and panel so hover doesn't drop when the cursor crosses it */}
                 <div className="absolute right-0 top-full pt-2 hidden group-hover:block z-50">
                   <div className="w-48 bg-white border border-slate-200 rounded-xl shadow-lg py-1.5">
-                    {[
-                      { path: '/account', label: lang === 'en' ? 'Account' : 'खाता', icon: User },
-                      { path: '/orders', label: lang === 'en' ? 'Orders' : 'ऑर्डर', icon: Package },
-                      { path: '/add-requirement', label: lang === 'en' ? 'Requirements' : 'ज़रूरतें', icon: ShoppingCart },
-                      { path: '/help', label: t('help'), icon: HelpCircle },
-                    ].map(item => {
+                    {profileMenuItems.map(item => {
                       const ItemIcon = item.icon;
                       return (
                         <button
@@ -186,12 +189,7 @@ export default function TopBar() {
                 </Button>
                 {mobileMenuOpen && (
                   <div className="absolute right-0 top-full mt-2 z-50 w-48 bg-white border border-slate-200 rounded-xl shadow-lg py-1.5">
-                    {[
-                      { path: '/account', label: lang === 'en' ? 'Account' : 'खाता', icon: User },
-                      { path: '/orders', label: lang === 'en' ? 'Orders' : 'ऑर्डर', icon: Package },
-                      { path: '/add-requirement', label: lang === 'en' ? 'Requirements' : 'ज़रूरतें', icon: ShoppingCart },
-                      { path: '/help', label: t('help'), icon: HelpCircle },
-                    ].map(item => {
+                    {profileMenuItems.map(item => {
                       const ItemIcon = item.icon;
                       return (
                         <button
