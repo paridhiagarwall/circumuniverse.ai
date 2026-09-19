@@ -33,7 +33,7 @@ export default function Admin() {
         icon={Shield}
         iconBgClass="bg-blue-100"
         iconColorClass="text-[#0B5ED7]"
-        title={lang === 'en' ? 'Admin' : 'व्यवस्थापक'}
+        title={lang === 'en' ? 'Admin' : 'एडमिन'}
       />
       <div className="grid sm:grid-cols-2 gap-4">
         {sections.map(({ path, icon: Icon, titleEn, titleHi, descEn, descHi }) => (

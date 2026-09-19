@@ -1,28 +1,60 @@
 import { test, expect } from '@playwright/test';
+import { registerAndLoginViaUI } from './helpers.js';
+
+test.describe('Language toggle (SNE-TC-0186, SNE-TC-0187, SNE-TC-0188, SNE-TC-0189)', () => {
+  // Rewritten from scratch — the original was deleted (not left skipped) when
+  // the Hindi toggle was disabled app-wide; re-enabling it needs real coverage,
+  // not just an un-skip.
+  test.beforeEach(async ({ page }) => {
+    await registerAndLoginViaUI(page, 'lang_toggle');
+  });
+
+  test('SNE-TC-0186: switching to Hindi updates visible nav text', async ({ page }) => {
+    const topbar = page.getByRole('banner');
+    await expect(topbar.getByRole('button', { name: /^home$/i })).toBeVisible();
+
+    await topbar.getByRole('button', { name: /हिन्दी/ }).click();
+
+    await expect(topbar.getByRole('button', { name: 'होम' })).toBeVisible();
+    await expect(topbar.getByRole('button', { name: /^english$/i })).toBeVisible();
+  });
+
+  test('SNE-TC-0187: language choice persists across a reload', async ({ page }) => {
+    const topbar = page.getByRole('banner');
+    await topbar.getByRole('button', { name: /हिन्दी/ }).click();
+    await expect(topbar.getByRole('button', { name: 'होम' })).toBeVisible();
+
+    await page.reload();
+
+    await expect(topbar.getByRole('button', { name: 'होम' })).toBeVisible();
+    expect(await page.evaluate(() => localStorage.getItem('sne_lang'))).toBe('hi');
+  });
+
+  test('SNE-TC-0188: switching back to English restores the original text', async ({ page }) => {
+    const topbar = page.getByRole('banner');
+    await topbar.getByRole('button', { name: /हिन्दी/ }).click();
+    await expect(topbar.getByRole('button', { name: 'होम' })).toBeVisible();
+
+    await topbar.getByRole('button', { name: /^english$/i }).click();
+
+    await expect(topbar.getByRole('button', { name: /^home$/i })).toBeVisible();
+    expect(await page.evaluate(() => localStorage.getItem('sne_lang'))).toBe('en');
+  });
+
+  test('SNE-TC-0189: a fresh session with no stored preference defaults to English', async ({ page, context }) => {
+    await context.clearCookies();
+    await page.evaluate(() => localStorage.removeItem('sne_lang'));
+    await page.reload();
+
+    const topbar = page.getByRole('banner');
+    await expect(topbar.getByRole('button', { name: /^home$/i })).toBeVisible();
+    await expect(topbar.getByRole('button', { name: /हिन्दी/ })).toBeVisible();
+  });
+});
 
 test.describe('Navigation and Localization', () => {
-  let testEmail;
-  const testPassword = 'Password123!';
-
   test.beforeEach(async ({ page }) => {
-    testEmail = `test_${Date.now()}_${Math.floor(Math.random() * 1000)}@example.com`;
-    let testPhone = ('9' + Math.floor(100000000 + Math.random() * 900000000)).toString();
-    // Quick register & login for navigation tests
-    await page.goto('/auth');
-    await page.getByRole('button', { name: /^Register$/i }).click();
-    await page.getByLabel(/full name/i).fill('Nav User');
-    await page.getByLabel('Email').fill(testEmail);
-    await page.getByLabel(/mobile number/i).fill(testPhone);
-    await page.getByLabel(/^password$/i).fill(testPassword);
-    await page.getByLabel(/confirm password/i).fill(testPassword);
-    await page.getByRole('button', { name: /^Register$/i }).click();
-    
-    // OTP
-    await page.getByLabel(/verification code/i).fill('0000');
-    await page.getByRole('button', { name: /verify email/i }).click();
-    
-    // Wait for redirect to home
-    await expect(page).toHaveURL('http://localhost:5173/');
+    await registerAndLoginViaUI(page, 'nav_user');
   });
 
   test('Home page loads and categories are visible (SNE-TC-0161, SNE-TC-0162)', async ({ page }) => {

@@ -1,5 +1,7 @@
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
+import fs from 'node:fs';
+import path from 'node:path';
 import { Op } from 'sequelize';
 import { User, Session } from '../models/index.js';
 import { isValidMobileForCountry, mobileValidationMessage, normalizeNationalNumber } from '../utils/phoneValidation.js';
@@ -50,6 +52,12 @@ const revokeAllSessions = (userId) =>
 // production so local dev/testing isn't blocked on having real SMTP
 // credentials configured. Never falls back in production — a delivery
 // failure there must be visible as an error, not silently work anyway.
+// Also written to a local-only file (never committed — see .gitignore) so
+// Playwright's real-browser E2E suite can read a code it has no other way to
+// obtain (the hash in the DB isn't reversible, and there's no email inbox to
+// check). One line per OTP; readers take the last line for a given email.
+const DEV_OTP_LOG_PATH = path.join(process.cwd(), 'dev-otp.log');
+
 const notifyOtp = async ({ to, subject, otp }) => {
   try {
     await sendEmail({ to, subject, text: `Your code is ${otp}. It expires in 10 minutes.` });
@@ -57,6 +65,7 @@ const notifyOtp = async ({ to, subject, otp }) => {
     console.error(`Failed to send OTP email to ${to}:`, emailErr.message);
     if (process.env.NODE_ENV !== 'production') {
       console.log(`[DEV] OTP for ${to}: ${otp}`);
+      fs.appendFile(DEV_OTP_LOG_PATH, `${to}\t${otp}\n`, () => {});
     }
   }
 };

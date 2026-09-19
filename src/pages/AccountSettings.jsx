@@ -14,9 +14,9 @@ import ConfirmDialog from '../components/ui/ConfirmDialog';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-// Hidden, not removed, on explicit instruction — see the usage site for the
-// full note. Flip to true to bring the Language section back.
-const SHOW_LANGUAGE_SECTION = false;
+// Re-enabled 2026-09-19 on explicit user request. Was hidden (not removed)
+// per an earlier instruction — see the usage site for that history.
+const SHOW_LANGUAGE_SECTION = true;
 
 // Mirrors the shape of Checkout.jsx's makeValidators — same rules, same
 // country-aware PIN code check, kept separate because this form has no
@@ -327,7 +327,7 @@ function RequirementsSection({ lang, items, loading }) {
 }
 
 export default function AccountSettings() {
-  const { lang } = useLang();
+  const { lang, toggleLang } = useLang();
   const { user, logout, updateUser } = useAuth();
   const navigate = useNavigate();
 
@@ -705,7 +705,7 @@ export default function AccountSettings() {
           error={errors.city} touched={touched.city}
         />
         <Input label={lang === 'en' ? 'District' : 'ज़िला'} value={profile.district} onChange={e => setProfile(p => ({...p, district: e.target.value}))} />
-        <Input label={lang === 'en' ? 'Village / Locality' : 'गांव / मोहल्ला'} value={profile.village} onChange={e => setProfile(p => ({...p, village: e.target.value}))} />
+        <Input label={lang === 'en' ? 'Village / Locality' : 'गांव / इलाका'} value={profile.village} onChange={e => setProfile(p => ({...p, village: e.target.value}))} />
         <Button size="lg" className="w-full" onClick={handleSaveProfile}>{lang === 'en' ? 'Save Changes' : 'परिवर्तन सहेजें'}</Button>
       </div>
     );
@@ -848,26 +848,28 @@ export default function AccountSettings() {
         </div>
       </div>
 
-      {/* Language — HIDDEN, not removed, on explicit instruction (2026-09-05):
-          "HIDE THIS BUT STRICTLY NEVER REMOVE WITHOUT DOUBLE TRIPLE
-          CONFIRMATION". Flip SHOW_LANGUAGE_SECTION to bring it back; do not
-          delete this block outright without re-confirming with the user
-          first, no matter how unused it looks. */}
       {SHOW_LANGUAGE_SECTION && (
-        <Section title={lang === 'en' ? 'Language / भाषा' : 'Language / भाषा'}>
+        <Section title={lang === 'en' ? 'Language' : 'भाषा'}>
           <div style={{ padding: '16px 20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
               <Globe size={18} color="var(--text-muted)" />
               <span style={{ fontWeight: '500' }}>{lang === 'en' ? 'App Language' : 'ऐप भाषा'}</span>
             </div>
             <div style={{ display: 'flex', gap: '8px' }}>
-              {/* Hindi temporarily disabled — see LangContext.jsx */}
-              <span style={{
-                padding: '6px 16px', borderRadius: '999px', fontWeight: '700', fontSize: '0.875rem',
-                backgroundColor: 'var(--primary-color)', color: 'white', border: '1.5px solid var(--primary-color)'
-              }}>
-                English
-              </span>
+              {[{ code: 'en', label: 'English' }, { code: 'hi', label: 'हिन्दी' }].map(opt => (
+                <button
+                  key={opt.code}
+                  onClick={() => { if (lang !== opt.code) toggleLang(); }}
+                  style={{
+                    padding: '6px 16px', borderRadius: '999px', fontWeight: '700', fontSize: '0.875rem',
+                    cursor: 'pointer', border: '1.5px solid var(--primary-color)',
+                    backgroundColor: lang === opt.code ? 'var(--primary-color)' : 'transparent',
+                    color: lang === opt.code ? 'white' : 'var(--primary-color)',
+                  }}
+                >
+                  {opt.label}
+                </button>
+              ))}
             </div>
           </div>
         </Section>
@@ -882,11 +884,11 @@ export default function AccountSettings() {
       </Section>
 
       {/* Notifications */}
-      <Section title={lang === 'en' ? 'Notifications' : 'सूचनाएं'}>
+      <Section title={lang === 'en' ? 'Notifications' : 'सूचनाएँ'}>
         {[
           { key: 'orderUpdates', labelEn: 'Order Updates', labelHi: 'ऑर्डर अपडेट' },
           { key: 'paymentAlerts', labelEn: 'Payment Alerts', labelHi: 'भुगतान अलर्ट' },
-          { key: 'smsAlerts', labelEn: 'SMS Notifications', labelHi: 'SMS सूचनाएं' },
+          { key: 'smsAlerts', labelEn: 'SMS Notifications', labelHi: 'SMS सूचनाएँ' },
         ].map(item => (
           <div key={item.key} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '14px 20px', borderBottom: '1px solid var(--border-color)' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
@@ -899,7 +901,7 @@ export default function AccountSettings() {
       </Section>
 
       {/* Danger Zone */}
-      <Section title={lang === 'en' ? 'Account Actions' : 'खाता क्रियाएं'}>
+      <Section title={lang === 'en' ? 'Account Actions' : 'खाता क्रियाएँ'}>
         <RowItem label={lang === 'en' ? 'Log Out' : 'लॉग आउट'} onClick={() => setLogoutConfirmOpen(true)} />
         <RowItem label={lang === 'en' ? 'Delete Account' : 'खाता हटाएं'} onClick={() => setDeleteConfirmOpen(true)} danger />
       </Section>
