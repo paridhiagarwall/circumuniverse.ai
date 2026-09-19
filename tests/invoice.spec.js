@@ -1,21 +1,5 @@
 import { test, expect } from '@playwright/test';
-
-async function registerAndLoginViaUI(page, prefix) {
-  const email = `${prefix}_${Date.now()}_${Math.floor(Math.random() * 100000)}@example.com`;
-  const phone = ('9' + Math.floor(100000000 + Math.random() * 900000000)).toString();
-  await page.goto('/auth');
-  await page.getByRole('button', { name: /^Register$/i }).click();
-  await page.getByLabel(/full name/i).fill('Invoice User');
-  await page.getByLabel('Email').fill(email);
-  await page.getByLabel(/mobile number/i).fill(phone);
-  await page.getByLabel(/^password$/i).fill('Password123!');
-  await page.getByLabel(/confirm password/i).fill('Password123!');
-  await page.getByRole('button', { name: /^Register$/i }).click();
-  await page.getByLabel(/verification code/i).fill('0000');
-  await page.getByRole('button', { name: /verify email/i }).click();
-  await expect(page).toHaveURL('http://localhost:5173/');
-  return { email };
-}
+import { registerAndLoginViaUI } from './helpers.js';
 
 test.describe('Invoice page actions', () => {
   test('Print button opens the browser print dialog (Save as PDF lives there); there is no separate, non-functional Download button', async ({ page, request }) => {
