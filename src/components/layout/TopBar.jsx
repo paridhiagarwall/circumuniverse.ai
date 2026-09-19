@@ -3,12 +3,12 @@ import { useLang } from '../../contexts/LangContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { useCart } from '../../contexts/CartContext';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { User, BarChart2, Package, HelpCircle, Home, ArrowLeft, LogIn, LogOut, ShoppingCart, Shield } from 'lucide-react';
+import { User, BarChart2, Package, HelpCircle, Home, ArrowLeft, LogIn, LogOut, ShoppingCart, Shield, Globe } from 'lucide-react';
 import { Button } from '../ui/Button';
 import ConfirmDialog from '../ui/ConfirmDialog';
 
 export default function TopBar() {
-  const { lang, t } = useLang();
+  const { lang, toggleLang, t } = useLang();
   const { cartCount } = useCart();
   const { user, logout } = useAuth();
   const navigate = useNavigate();
@@ -55,7 +55,7 @@ export default function TopBar() {
     { path: '/orders', label: lang === 'en' ? 'Orders' : 'ऑर्डर', icon: Package },
     { path: '/add-requirement', label: lang === 'en' ? 'Requirements' : 'ज़रूरतें', icon: ShoppingCart },
     { path: '/help', label: t('help'), icon: HelpCircle },
-    ...(user?.role === 'admin' ? [{ path: '/admin', label: lang === 'en' ? 'Admin' : 'व्यवस्थापक', icon: Shield }] : []),
+    ...(user?.role === 'admin' ? [{ path: '/admin', label: lang === 'en' ? 'Admin' : 'एडमिन', icon: Shield }] : []),
   ];
 
   const isActive = (path) => location.pathname === path;
@@ -110,6 +110,16 @@ export default function TopBar() {
 
         {/* Right Actions */}
         <div className="flex items-center gap-2">
+          {/* Lang Toggle */}
+          <button
+            onClick={toggleLang}
+            className="flex items-center rounded-xl px-3 h-9 text-xs font-bold border border-slate-200 transition-all duration-200 ease-in-out bg-white text-slate-600 hover:bg-[#0B5ED7] hover:border-[#0B5ED7] hover:text-white"
+          >
+            <Globe className="h-4 w-4 mr-1 sm:mr-2" />
+            <span className="hidden sm:inline">{lang === 'en' ? 'हिन्दी' : 'English'}</span>
+            <span className="sm:hidden">{lang === 'en' ? 'HI' : 'EN'}</span>
+          </button>
+
           {/* Account or Auth */}
           {user ? (
             <div className="flex items-center gap-1 md:gap-2">

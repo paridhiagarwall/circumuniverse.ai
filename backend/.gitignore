@@ -8,3 +8,6 @@ node_modules
 # Leftover from the pre-Sequelize SQLite/Prisma phase; the app now runs on Postgres
 *.sqlite
 dev.db
+
+# Dev-only OTP log for the Playwright suite (see authController.js's notifyOtp) — never real credentials, but no reason to commit it
+dev-otp.log

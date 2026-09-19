@@ -139,7 +139,7 @@ export default function Home() {
     { icon: Search, labelEn: 'Browse', labelHi: 'खोजें', descEn: 'Search or browse categories', descHi: 'श्रेणियों में खोजें' },
     { icon: PlusCircle, labelEn: 'Add to Cart', labelHi: 'कार्ट में जोड़ें', descEn: 'Add items to your requirement', descHi: 'अपनी ज़रूरत में जोड़ें' },
     { icon: ClipboardList, labelEn: 'Review', labelHi: 'समीक्षा करें', descEn: 'Check quantities and details', descHi: 'मात्रा और विवरण जांचें' },
-    { icon: FileCheck2, labelEn: 'Confirm', labelHi: 'पक्का करें', descEn: 'Choose payment and place order', descHi: 'भुगतान चुनें और ऑर्डर करें' },
+    { icon: FileCheck2, labelEn: 'Confirm', labelHi: 'पुष्टि करें', descEn: 'Choose payment and place order', descHi: 'भुगतान चुनें और ऑर्डर करें' },
     { icon: Truck, labelEn: 'Track', labelHi: 'ट्रैक करें', descEn: 'Follow delivery in My Orders', descHi: 'मेरे ऑर्डर में ट्रैक करें' },
   ];
 
@@ -236,7 +236,7 @@ export default function Home() {
               </div>
               <div>
                 {[
-                  { icon: FileCheck2, textEn: 'Order confirmed', textHi: 'ऑर्डर पक्का हुआ' },
+                  { icon: FileCheck2, textEn: 'Order confirmed', textHi: 'ऑर्डर की पुष्टि हुई' },
                   { icon: Truck, textEn: 'Out for delivery', textHi: 'डिलीवरी के लिए निकला' },
                   { icon: ShieldCheck, textEn: 'Delivered safely', textHi: 'सुरक्षित डिलीवर हुआ' },
                 ].map((s, i, arr) => {

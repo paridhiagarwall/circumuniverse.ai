@@ -43,7 +43,7 @@ function statusPresentation(order, lang) {
   // at checkout failed/was cancelled. The order itself was still placed.
   return {
     tone: 'pending',
-    label: lang === 'en' ? 'Payment Pending' : 'भुगतान बाकी है',
+    label: lang === 'en' ? 'Payment Pending' : 'भुगतान लंबित है',
     body: lang === 'en'
       ? (isScheduled
         ? "Your order is placed, but the 20% advance hasn't gone through yet. Complete it any time from Order Details."
@@ -102,7 +102,7 @@ export default function OrderConfirmation() {
       </div>
 
       <h1 className="text-3xl font-black text-slate-900 mb-2 tracking-tight">
-        {lang === 'en' ? 'Order Confirmed!' : 'ऑर्डर पक्का हो गया!'}
+        {lang === 'en' ? 'Order Confirmed!' : 'ऑर्डर की पुष्टि हो गई!'}
       </h1>
 
       <p className="text-slate-500 text-base font-medium mb-8">

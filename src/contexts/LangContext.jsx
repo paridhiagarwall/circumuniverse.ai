@@ -55,7 +55,7 @@ const dictionary = {
     orders: 'मेरे ऑर्डर',
     help: 'मदद',
     search: 'उत्पाद खोजें...',
-    categories: 'श्रेणियां',
+    categories: 'श्रेणियाँ',
     popularProducts: 'लोकप्रिय उत्पाद',
     addToRequirement: 'ज़रूरत में जोड़ें',
     customRequirement: 'अपना सुझाव भेजें',
@@ -71,16 +71,16 @@ const dictionary = {
     deliveryDetails: 'डिलीवरी विवरण',
     name: 'पूरा नाम',
     mobile: 'मोबाइल नंबर',
-    village: 'गांव/मोहल्ला',
+    village: 'गांव/इलाका',
     district: 'ज़िला',
     state: 'राज्य',
     pincode: 'पिन कोड',
     address: 'पूरा पता',
-    orderConfirmation: 'ऑर्डर पक्का हो गया!',
+    orderConfirmation: 'ऑर्डर की पुष्टि हो गई!',
     orderId: 'ऑर्डर ID',
-    advancePayment: 'अग्रिम भुगतान (Advance)',
-    paymentPending: 'भुगतान बाकी है',
-    invoice: 'बिल / इनवॉइस देखें',
+    advancePayment: 'अग्रिम भुगतान',
+    paymentPending: 'भुगतान लंबित है',
+    invoice: 'इनवॉइस देखें',
     productDetails: 'उत्पाद विवरण',
     uploadImage: 'फोटो अपलोड करें (वैकल्पिक)',
     submitRequirement: 'अपना सुझाव भेजें',
@@ -95,18 +95,22 @@ const dictionary = {
   }
 };
 
-// Hindi is temporarily disabled — lang is pinned to 'en' regardless of any stored
-// preference from before this change, and toggleLang is a no-op so nothing that
-// still calls it can switch languages. Revert by restoring the localStorage-backed
-// state and the real toggle below.
 export function LangProvider({ children }) {
-  const [lang] = useState('en');
+  const [lang, setLang] = useState(() => {
+    return localStorage.getItem('sne_lang') || 'en';
+  });
 
   const t = (key) => {
     return dictionary[lang][key] || key;
   };
 
-  const toggleLang = () => {};
+  const toggleLang = () => {
+    setLang(prev => {
+      const newLang = prev === 'en' ? 'hi' : 'en';
+      localStorage.setItem('sne_lang', newLang);
+      return newLang;
+    });
+  };
 
   return (
     <LangContext.Provider value={{ lang, t, toggleLang }}>

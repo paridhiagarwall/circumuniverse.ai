@@ -146,7 +146,7 @@ export default function AdminProducts() {
   return (
     <div className="py-6">
       <Button variant="ghost" size="sm" onClick={() => navigate('/admin')} className="mb-4 -ml-2">
-        <ArrowLeft className="h-4 w-4 mr-1" /> {lang === 'en' ? 'Back to Admin' : 'व्यवस्थापक पर वापस जाएँ'}
+        <ArrowLeft className="h-4 w-4 mr-1" /> {lang === 'en' ? 'Back to Admin' : 'एडमिन पर वापस जाएँ'}
       </Button>
 
       <div className="flex items-center justify-between mb-4">

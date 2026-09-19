@@ -1,9 +1,32 @@
 import { expect } from '@playwright/test';
 import { execSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+
+// Real random OTPs (not a fixed '0000') have been required since the OTP
+// security fix — the backend writes each one to this file, dev/test only
+// (see authController.js's notifyOtp), specifically so a real-browser E2E
+// suite has some way to read a code it has no inbox to check. Polls because
+// the write is a fire-and-forget fs.appendFile racing this read.
+const DEV_OTP_LOG_PATH = path.join(process.cwd(), 'backend', 'dev-otp.log');
+
+export async function getDevOtp(email) {
+  for (let attempt = 0; attempt < 20; attempt++) {
+    if (fs.existsSync(DEV_OTP_LOG_PATH)) {
+      const lines = fs.readFileSync(DEV_OTP_LOG_PATH, 'utf-8').trim().split('\n');
+      for (let i = lines.length - 1; i >= 0; i--) {
+        const [loggedEmail, otp] = lines[i].split('\t');
+        if (loggedEmail === email) return otp;
+      }
+    }
+    await new Promise(r => setTimeout(r, 250));
+  }
+  throw new Error(`No dev OTP found for ${email} in ${DEV_OTP_LOG_PATH}`);
+}
 
 // Fast path for tests that need an authenticated account but don't care about
 // exercising the registration UI itself: hits the API directly (register + the
-// fixed-OTP verify), matching how the real UI's own registration flow leaves
+// real-OTP verify), matching how the real UI's own registration flow leaves
 // an account — verified, not just created — so pages gated on isVerified
 // behave the same as they would for a real signup.
 export async function registerAndGetToken(request, namePrefix) {
@@ -13,8 +36,9 @@ export async function registerAndGetToken(request, namePrefix) {
     data: { name: namePrefix, email, phone, password: 'Password123!' }
   });
   const body = await res.json();
+  const otp = await getDevOtp(email);
   await request.post('/api/auth/verify', {
-    headers: { Authorization: `Bearer ${body.token}` }, data: { otp: '0000' }
+    headers: { Authorization: `Bearer ${body.token}` }, data: { otp }
   });
   return { token: body.token, id: body.id, email, password: 'Password123!' };
 }
@@ -28,6 +52,10 @@ export async function registerAndLoginViaUI(page, namePrefix) {
   const password = 'Password123!';
 
   await page.goto('/auth');
+  // Auth defaults to the signup chatbot ('Chat' mode) — the classic form
+  // (Register/Sign In buttons, Email/Password fields) only renders once
+  // 'Form' is selected.
+  await page.getByRole('button', { name: /^Form$/i }).click();
   await page.getByRole('button', { name: /^Register$/i }).click();
   await page.getByLabel(/full name/i).fill(namePrefix);
   await page.getByLabel('Email').fill(email);
@@ -35,7 +63,8 @@ export async function registerAndLoginViaUI(page, namePrefix) {
   await page.getByLabel(/^password$/i).fill(password);
   await page.getByLabel(/confirm password/i).fill(password);
   await page.getByRole('button', { name: /^Register$/i }).click();
-  await page.getByLabel(/verification code/i).fill('0000');
+  const otp = await getDevOtp(email);
+  await page.getByLabel(/verification code/i).fill(otp);
   await page.getByRole('button', { name: /verify email/i }).click();
   await expect(page).toHaveURL('http://localhost:5173/');
 
@@ -46,6 +75,7 @@ export async function registerAndLoginViaUI(page, namePrefix) {
 // the real UI (registration itself already covered elsewhere).
 export async function loginViaUI(page, email, password) {
   await page.goto('/auth');
+  await page.getByRole('button', { name: /^Form$/i }).click();
   await page.getByLabel('Email').fill(email);
   await page.getByLabel(/^password$/i).fill(password);
   await page.getByRole('main').getByRole('button', { name: /sign in/i }).click();
