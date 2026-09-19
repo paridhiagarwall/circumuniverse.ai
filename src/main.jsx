@@ -1,10 +1,42 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
+import * as Sentry from '@sentry/react'
 import './styles/index.css'
 import App from './App.jsx'
 
+// No-ops entirely if VITE_SENTRY_DSN isn't set (unset locally is fine).
+if (import.meta.env.VITE_SENTRY_DSN) {
+  Sentry.init({
+    dsn: import.meta.env.VITE_SENTRY_DSN,
+    environment: import.meta.env.MODE,
+  })
+}
+
+// This app had no error boundary at all before — a render error anywhere
+// took down the entire page to a blank white screen with no recovery path.
+// Sentry's also reports the error, so this doubles as the "no crash
+// reporting" and "no error boundary" fixes in one place.
+function ErrorFallback() {
+  return (
+    <div className="min-h-screen flex items-center justify-center p-4">
+      <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-8 max-w-sm text-center">
+        <h1 className="text-lg font-bold text-slate-900 mb-2">Something went wrong</h1>
+        <p className="text-sm text-slate-500 mb-4">Please refresh the page. If this keeps happening, contact support.</p>
+        <button
+          onClick={() => window.location.reload()}
+          className="px-4 py-2 rounded-md bg-[#0B5ED7] text-white text-sm font-semibold"
+        >
+          Refresh
+        </button>
+      </div>
+    </div>
+  )
+}
+
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <App />
+    <Sentry.ErrorBoundary fallback={<ErrorFallback />}>
+      <App />
+    </Sentry.ErrorBoundary>
   </StrictMode>,
 )

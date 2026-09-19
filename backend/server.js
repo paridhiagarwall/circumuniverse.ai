@@ -1,3 +1,6 @@
+// Must run before app.js is imported — see instrument.js.
+import './instrument.js';
+
 import dotenv from 'dotenv';
 import { sequelize, syncDb } from './models/index.js';
 import app from './app.js';

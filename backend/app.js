@@ -1,6 +1,7 @@
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
+import * as Sentry from '@sentry/node';
 import path from 'node:path';
 
 import authRoutes from './routes/authRoutes.js';
@@ -58,6 +59,15 @@ app.use('/api/uploads/requirements', express.static(path.join(process.cwd(), 'up
 app.use('/api/uploads', uploadRoutes);
 
 app.use(notFound);
+
+// After routes/notFound (so it sees real errors, including the ones they
+// throw) but before errorHandler (so Sentry gets the raw error, not
+// errorHandler's prod-sanitized response). No-ops if SENTRY_DSN isn't set —
+// Sentry.init was never called, so this middleware is an inert passthrough.
+// Default shouldHandleError only reports 5xx, so notFound()'s plain 404s
+// (a normal, frequent, non-error outcome) don't spam Sentry.
+Sentry.setupExpressErrorHandler(app);
+
 app.use(errorHandler);
 
 export default app;
