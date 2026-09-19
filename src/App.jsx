@@ -28,6 +28,7 @@ import UserGuide from './pages/UserGuide';
 import Analytics from './pages/Analytics';
 import AccountSettings from './pages/AccountSettings';
 import Admin from './pages/Admin';
+import AdminProducts from './pages/AdminProducts';
 import NotFound from './pages/NotFound';
 
 function AppLayout() {
@@ -110,6 +111,7 @@ function App() {
                 <Route path="/analytics" element={P(<Analytics />)} />
                 <Route path="/account" element={P(<AccountSettings />)} />
                 <Route path="/admin" element={<AdminRoute><Admin /></AdminRoute>} />
+                <Route path="/admin/products" element={<AdminRoute><AdminProducts /></AdminRoute>} />
 
                 {/* Fallback for unknown routes */}
                 <Route path="*" element={<NotFound />} />
