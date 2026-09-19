@@ -26,6 +26,8 @@ jobs:
     env:
       NODE_ENV: test
       JWT_SECRET: ci-test-secret-not-used-in-production
+      RAZORPAY_KEY_ID: rzp_test_ci_placeholder
+      RAZORPAY_KEY_SECRET: ci-test-fake-shared-secret-not-used-in-production
       DB_NAME: sne_platform_test
       DB_USER: postgres
       DB_PASSWORD: postgres
