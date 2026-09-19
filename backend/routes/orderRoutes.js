@@ -13,12 +13,17 @@ import {
   refundOrder
 } from '../controllers/orderController.js';
 import { protect, admin } from '../middleware/authMiddleware.js';
+import { createLimiter } from '../middleware/rateLimiter.js';
 import quotationRoutes from './quotationRoutes.js';
 
 const router = express.Router();
 
+// 30/15min in production — a real customer places at most a handful of
+// orders in that window; well above legitimate use, well below scraping/abuse.
+const orderCreateLimiter = createLimiter(30);
+
 router.route('/')
-  .post(protect, addOrderItems)
+  .post(protect, orderCreateLimiter, addOrderItems)
   .get(protect, getOrders);
 
 router.get('/analytics/summary', protect, getAnalytics);
