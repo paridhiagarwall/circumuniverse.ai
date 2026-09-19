@@ -4,6 +4,7 @@ import { LangProvider } from './contexts/LangContext';
 import { AuthProvider } from './contexts/AuthContext';
 import { CartProvider } from './contexts/CartContext';
 import ProtectedRoute from './components/ProtectedRoute';
+import AdminRoute from './components/AdminRoute';
 import TopBar from './components/layout/TopBar';
 import Footer from './components/layout/Footer';
 import BottomNav from './components/layout/BottomNav';
@@ -26,6 +27,7 @@ import Help from './pages/Help';
 import UserGuide from './pages/UserGuide';
 import Analytics from './pages/Analytics';
 import AccountSettings from './pages/AccountSettings';
+import Admin from './pages/Admin';
 import NotFound from './pages/NotFound';
 
 function AppLayout() {
@@ -107,6 +109,7 @@ function App() {
                 <Route path="/user-guide" element={P(<UserGuide />)} />
                 <Route path="/analytics" element={P(<Analytics />)} />
                 <Route path="/account" element={P(<AccountSettings />)} />
+                <Route path="/admin" element={<AdminRoute><Admin /></AdminRoute>} />
 
                 {/* Fallback for unknown routes */}
                 <Route path="*" element={<NotFound />} />
