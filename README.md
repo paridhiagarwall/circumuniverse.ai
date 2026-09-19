@@ -77,6 +77,30 @@ cd backend
 npm test
 ```
 
+## Database backups
+
+`.github/workflows/backup.yml` runs `backend/scripts/backup-database.js` daily
+(and on-demand via the Actions tab's "Run workflow" button), dumping the
+database with `pg_dump` and uploading it to a private Supabase Storage
+bucket. One-time setup:
+
+1. In the Supabase dashboard, create a **private** Storage bucket named
+   `database-backups` (Storage → New bucket — leave "Public bucket" off,
+   unlike the attachments bucket).
+2. In the repo's Settings → Secrets and variables → Actions, add:
+   - `PROD_DATABASE_URL` — the production Supabase Postgres connection
+     string (same value as Render's `DATABASE_URL`)
+   - `SUPABASE_URL` / `SUPABASE_SERVICE_ROLE_KEY` — same values as Render's
+
+Restore a dump:
+
+```bash
+pg_restore --clean --if-exists --no-owner -d "$DATABASE_URL" the-file.dump
+```
+
+Not yet handled: pruning old backups (the bucket grows unbounded) — a
+follow-up item, not a blocker for having backups exist at all.
+
 Both require the backend, frontend, and database to be running.
 
 ## Deployment
