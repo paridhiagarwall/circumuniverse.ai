@@ -66,6 +66,20 @@ npm run dev
 
 See `backend/.env.example` for required environment variables and `backend/config/database.js` for database connection setup.
 
+## Error monitoring
+
+Both backend and frontend report runtime errors to Sentry, but only if a DSN
+is configured — unset, they no-op entirely (safe for local dev). One-time
+setup:
+
+1. At sentry.io (free tier), create a Node project (backend) and a React
+   project (frontend), or one project covering both.
+2. Backend: set `SENTRY_DSN` (see `backend/.env.example`) — on Render, add it
+   as an env var (`render.yaml` lists it as `sync: false`, so it must be set
+   manually in the dashboard, same as `JWT_SECRET`/`DATABASE_URL`).
+3. Frontend: set `VITE_SENTRY_DSN` in Vercel's project environment variables
+   (Vite only exposes `VITE_`-prefixed vars to the client bundle).
+
 ## Testing
 
 ```bash
