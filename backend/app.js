@@ -1,5 +1,6 @@
 import express from 'express';
 import cors from 'cors';
+import helmet from 'helmet';
 import path from 'node:path';
 
 import authRoutes from './routes/authRoutes.js';
@@ -18,7 +19,27 @@ const app = express();
 // express-rate-limit's ERR_ERL_UNEXPECTED_X_FORWARDED_FOR warning).
 app.set('trust proxy', 1);
 
-app.use(cors());
+// Explicit allowlist instead of the wide-open default (which reflects any
+// Origin) — the deployed frontend plus local Vite dev ports. FRONTEND_URL
+// lets Render's env point at the real prod origin without a code change.
+const allowedOrigins = [
+  process.env.FRONTEND_URL,
+  'http://localhost:5173',
+  'http://localhost:5174',
+].filter(Boolean);
+
+app.use(helmet());
+app.use(cors({
+  origin(origin, callback) {
+    // No Origin header (curl, server-to-server, same-origin) — allow.
+    if (!origin || allowedOrigins.includes(origin)) {
+      callback(null, true);
+    } else {
+      callback(new Error(`Origin ${origin} not allowed by CORS`));
+    }
+  },
+  credentials: true,
+}));
 app.use(express.json());
 
 app.get('/', (req, res) => {
