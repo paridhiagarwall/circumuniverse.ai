@@ -86,6 +86,70 @@ describe('SNE-TC-0642: Category endpoints require authentication', () => {
   });
 });
 
+describe('SNE-TC-0950: Non-admin cannot create, update, or delete a category or subcategory', () => {
+  it('rejects all six mutations with 403', async () => {
+    const user = await createUser();
+    const { category, subcategory } = await seedCategory();
+    const createCat = await request(app).post('/api/categories').set('Authorization', `Bearer ${user.token}`).send({});
+    const updateCat = await request(app).put(`/api/categories/${category.id}`).set('Authorization', `Bearer ${user.token}`).send({});
+    const delCat = await request(app).delete(`/api/categories/${category.id}`).set('Authorization', `Bearer ${user.token}`);
+    const createSub = await request(app).post(`/api/categories/${category.id}/subcategories`).set('Authorization', `Bearer ${user.token}`).send({});
+    const updateSub = await request(app).put(`/api/categories/subcategories/${subcategory.id}`).set('Authorization', `Bearer ${user.token}`).send({});
+    const delSub = await request(app).delete(`/api/categories/subcategories/${subcategory.id}`).set('Authorization', `Bearer ${user.token}`);
+    expect(createCat.status).toBe(403);
+    expect(updateCat.status).toBe(403);
+    expect(delCat.status).toBe(403);
+    expect(createSub.status).toBe(403);
+    expect(updateSub.status).toBe(403);
+    expect(delSub.status).toBe(403);
+  });
+});
+
+describe('SNE-TC-0951: createCategory rejects missing required fields', () => {
+  it('rejects a category with no nameHi', async () => {
+    const admin = await createUser({ role: 'admin' });
+    const res = await request(app).post('/api/categories').set('Authorization', `Bearer ${admin.token}`)
+      .send({ nameEn: 'Bearings' });
+    expect(res.status).toBe(400);
+  });
+});
+
+describe('SNE-TC-0952: Admin can create, update, and delete a category with no children', () => {
+  it('runs the full lifecycle', async () => {
+    const admin = await createUser({ role: 'admin' });
+    const create = await request(app).post('/api/categories').set('Authorization', `Bearer ${admin.token}`)
+      .send({ nameEn: 'Bearings', nameHi: 'बेयरिंग' });
+    expect(create.status).toBe(201);
+    expect(create.body.slug).toBe('bearings');
+
+    const update = await request(app).put(`/api/categories/${create.body.id}`).set('Authorization', `Bearer ${admin.token}`)
+      .send({ nameEn: 'Ball Bearings' });
+    expect(update.status).toBe(200);
+    expect(update.body.slug).toBe('ball-bearings');
+
+    const del = await request(app).delete(`/api/categories/${create.body.id}`).set('Authorization', `Bearer ${admin.token}`);
+    expect(del.status).toBe(200);
+  });
+});
+
+describe('SNE-TC-0953: Cannot delete a category that still has subcategories', () => {
+  it('rejects with 400', async () => {
+    const admin = await createUser({ role: 'admin' });
+    const { category } = await seedCategory();
+    const res = await request(app).delete(`/api/categories/${category.id}`).set('Authorization', `Bearer ${admin.token}`);
+    expect(res.status).toBe(400);
+  });
+});
+
+describe('SNE-TC-0954: Cannot delete a subcategory that still has products', () => {
+  it('rejects with 400', async () => {
+    const admin = await createUser({ role: 'admin' });
+    const product = await seedProduct();
+    const res = await request(app).delete(`/api/categories/subcategories/${product.subcategoryId}`).set('Authorization', `Bearer ${admin.token}`);
+    expect(res.status).toBe(400);
+  });
+});
+
 describe('SNE-TC-0648: Analytics scoped strictly to the requesting user', () => {
   it('never includes another users orders in totals', async () => {
     const userA = await createUser();

@@ -1,4 +1,6 @@
-import { Category, Subcategory } from '../models/index.js';
+import { Category, Subcategory, Product } from '../models/index.js';
+
+const slugify = (name) => name.toLowerCase().trim().replace(/\s+/g, '-');
 
 // @desc    Fetch all categories with subcategories
 // @route   GET /api/categories
@@ -32,6 +34,147 @@ export const getCategoryById = async (req, res) => {
     }
   } catch (error) {
     console.error('Error fetching category:', error);
+    res.status(500).json({ message: 'Server Error' });
+  }
+};
+
+// @desc    Create a category
+// @route   POST /api/categories
+// @access  Private/Admin
+export const createCategory = async (req, res) => {
+  try {
+    const { nameEn, nameHi, icon } = req.body;
+
+    if (!nameEn || !nameHi) {
+      return res.status(400).json({ message: 'Missing required fields' });
+    }
+
+    const category = await Category.create({ slug: slugify(nameEn), nameEn, nameHi, icon: icon || null });
+    res.status(201).json(category);
+  } catch (error) {
+    console.error('Error creating category:', error);
+    res.status(500).json({ message: 'Server Error' });
+  }
+};
+
+// @desc    Update a category
+// @route   PUT /api/categories/:id
+// @access  Private/Admin
+export const updateCategory = async (req, res) => {
+  try {
+    const { nameEn, nameHi, icon } = req.body;
+    const category = await Category.findByPk(req.params.id);
+
+    if (!category) {
+      return res.status(404).json({ message: 'Category not found' });
+    }
+
+    await category.update({
+      nameEn: nameEn || category.nameEn,
+      nameHi: nameHi || category.nameHi,
+      icon: icon !== undefined ? icon : category.icon,
+      slug: nameEn ? slugify(nameEn) : category.slug
+    });
+    res.json(category);
+  } catch (error) {
+    console.error('Error updating category:', error);
+    res.status(500).json({ message: 'Server Error' });
+  }
+};
+
+// @desc    Delete a category
+// @route   DELETE /api/categories/:id
+// @access  Private/Admin
+export const deleteCategory = async (req, res) => {
+  try {
+    const category = await Category.findByPk(req.params.id);
+
+    if (!category) {
+      return res.status(404).json({ message: 'Category not found' });
+    }
+
+    const subcategoryCount = await Subcategory.count({ where: { categoryId: category.id } });
+    if (subcategoryCount > 0) {
+      return res.status(400).json({ message: 'Cannot delete a category that still has subcategories. Delete or reassign them first.' });
+    }
+
+    await category.destroy();
+    res.json({ message: 'Category removed' });
+  } catch (error) {
+    console.error('Error deleting category:', error);
+    res.status(500).json({ message: 'Server Error' });
+  }
+};
+
+// @desc    Create a subcategory under a category
+// @route   POST /api/categories/:categoryId/subcategories
+// @access  Private/Admin
+export const createSubcategory = async (req, res) => {
+  try {
+    const { categoryId } = req.params;
+    const { nameEn, nameHi } = req.body;
+
+    if (!nameEn || !nameHi) {
+      return res.status(400).json({ message: 'Missing required fields' });
+    }
+
+    const category = await Category.findByPk(categoryId);
+    if (!category) {
+      return res.status(404).json({ message: 'Category not found' });
+    }
+
+    const subcategory = await Subcategory.create({ slug: slugify(nameEn), nameEn, nameHi, categoryId });
+    res.status(201).json(subcategory);
+  } catch (error) {
+    console.error('Error creating subcategory:', error);
+    res.status(500).json({ message: 'Server Error' });
+  }
+};
+
+// @desc    Update a subcategory
+// @route   PUT /api/subcategories/:id
+// @access  Private/Admin
+export const updateSubcategory = async (req, res) => {
+  try {
+    const { nameEn, nameHi } = req.body;
+    const subcategory = await Subcategory.findByPk(req.params.id);
+
+    if (!subcategory) {
+      return res.status(404).json({ message: 'Subcategory not found' });
+    }
+
+    await subcategory.update({
+      nameEn: nameEn || subcategory.nameEn,
+      nameHi: nameHi || subcategory.nameHi,
+      slug: nameEn ? slugify(nameEn) : subcategory.slug
+    });
+    res.json(subcategory);
+  } catch (error) {
+    console.error('Error updating subcategory:', error);
+    res.status(500).json({ message: 'Server Error' });
+  }
+};
+
+// @desc    Delete a subcategory
+// @route   DELETE /api/subcategories/:id
+// @access  Private/Admin
+export const deleteSubcategory = async (req, res) => {
+  try {
+    const subcategory = await Subcategory.findByPk(req.params.id);
+
+    if (!subcategory) {
+      return res.status(404).json({ message: 'Subcategory not found' });
+    }
+
+    const productCount = await Product.count({ where: { subcategoryId: subcategory.id } });
+    if (productCount > 0) {
+      return res.status(400).json({ message: 'Cannot delete a subcategory that still has products. Reassign or delete them first.' });
+    }
+
+    await subcategory.destroy();
+    res.json({ message: 'Subcategory removed' });
+  } catch (error) {
+    console.error('Error deleting subcategory:', error);
     res.status(500).json({ message: 'Server Error' });
   }
 };
