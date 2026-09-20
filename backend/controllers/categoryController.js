@@ -166,7 +166,7 @@ export const deleteSubcategory = async (req, res) => {
       return res.status(404).json({ message: 'Subcategory not found' });
     }
 
-    const productCount = await Product.count({ where: { subcategoryId: subcategory.id } });
+    const productCount = await Product.count({ where: { subcategoryId: subcategory.id, deletedAt: null } });
     if (productCount > 0) {
       return res.status(400).json({ message: 'Cannot delete a subcategory that still has products. Reassign or delete them first.' });
     }

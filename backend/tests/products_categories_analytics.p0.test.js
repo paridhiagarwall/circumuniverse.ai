@@ -150,6 +150,82 @@ describe('SNE-TC-0954: Cannot delete a subcategory that still has products', () 
   });
 });
 
+describe('SNE-TC-0955: Deleting a product soft-deletes it, not a hard destroy', () => {
+  it('excludes it from the catalogue listing and direct fetch, but the row still exists', async () => {
+    const admin = await createUser({ role: 'admin' });
+    const product = await seedProduct();
+
+    const del = await request(app).delete(`/api/products/${product.id}`).set('Authorization', `Bearer ${admin.token}`);
+    expect(del.status).toBe(200);
+
+    const listRes = await request(app).get('/api/products?pageSize=1000').set('Authorization', `Bearer ${admin.token}`);
+    expect(listRes.body.products.find(p => p.id === product.id)).toBeUndefined();
+
+    const getRes = await request(app).get(`/api/products/${product.id}`).set('Authorization', `Bearer ${admin.token}`);
+    expect(getRes.status).toBe(404);
+
+    // The row itself still exists (soft-delete, not destroy) — OrderItem rows
+    // that reference this productId stay resolvable, unlike a hard delete.
+    const { Product } = await import('../models/index.js');
+    const raw = await Product.findByPk(product.id);
+    expect(raw).not.toBeNull();
+    expect(raw.deletedAt).not.toBeNull();
+  });
+});
+
+describe('SNE-TC-0956: A deleted product cannot be added to cart or ordered', () => {
+  it('rejects both with the same "not available" errors as an out-of-stock product', async () => {
+    const admin = await createUser({ role: 'admin' });
+    const user = await createUser();
+    const product = await seedProduct();
+    await request(app).delete(`/api/products/${product.id}`).set('Authorization', `Bearer ${admin.token}`);
+
+    const cartRes = await request(app).post('/api/cart').set('Authorization', `Bearer ${user.token}`)
+      .send({ type: 'product', productId: product.id, qty: 1, orderType: 'now' });
+    expect(cartRes.status).toBe(400);
+
+    const orderRes = await request(app).post('/api/orders').set('Authorization', `Bearer ${user.token}`)
+      .send({ orderType: 'now', items: [{ type: 'product', productId: product.id, qty: 1 }] });
+    expect(orderRes.status).toBe(404);
+  });
+});
+
+describe('SNE-TC-0957: A deleted product cannot rank as a popular product', () => {
+  it('drops out of both the single popular-product and popular-list endpoints once deleted', async () => {
+    const admin = await createUser({ role: 'admin' });
+    const user = await createUser();
+    const product = await seedProduct();
+    await request(app).post('/api/orders').set('Authorization', `Bearer ${user.token}`)
+      .send({ orderType: 'now', items: [{ type: 'product', productId: product.id, qty: 1 }] });
+
+    await request(app).delete(`/api/products/${product.id}`).set('Authorization', `Bearer ${admin.token}`);
+
+    const singleRes = await request(app).get('/api/products/popular').set('Authorization', `Bearer ${user.token}`);
+    expect(singleRes.status).toBe(200);
+    if (singleRes.body.product) {
+      expect(singleRes.body.product.id).not.toBe(product.id);
+    }
+
+    const listRes = await request(app).get('/api/products/popular-list').set('Authorization', `Bearer ${user.token}`);
+    expect(listRes.body.products.find(p => p.id === product.id)).toBeUndefined();
+  });
+});
+
+describe('SNE-TC-0958: A subcategory becomes deletable once its only product is soft-deleted', () => {
+  it('was blocked while the product was active, then succeeds after deletion', async () => {
+    const admin = await createUser({ role: 'admin' });
+    const product = await seedProduct();
+
+    const blockedDel = await request(app).delete(`/api/categories/subcategories/${product.subcategoryId}`).set('Authorization', `Bearer ${admin.token}`);
+    expect(blockedDel.status).toBe(400);
+
+    await request(app).delete(`/api/products/${product.id}`).set('Authorization', `Bearer ${admin.token}`);
+
+    const del = await request(app).delete(`/api/categories/subcategories/${product.subcategoryId}`).set('Authorization', `Bearer ${admin.token}`);
+    expect(del.status).toBe(200);
+  });
+});
+
 describe('SNE-TC-0648: Analytics scoped strictly to the requesting user', () => {
   it('never includes another users orders in totals', async () => {
     const userA = await createUser();

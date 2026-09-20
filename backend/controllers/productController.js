@@ -13,7 +13,7 @@ export const getProducts = async (req, res) => {
     const categoryId = req.query.category || '';
     const sort = req.query.sort || 'newest';
 
-    const where = {};
+    const where = { deletedAt: null };
     if (keyword) {
       where[Op.or] = [
         { nameEn: { [Op.iLike]: `%${keyword}%` } },
@@ -71,7 +71,7 @@ export const getPopularProduct = async (req, res) => {
         MAX(o."createdAt") AS "lastOrderedAt"
       FROM "OrderItem" oi
       JOIN "Order" o ON o.id = oi."orderId"
-      JOIN "Product" p ON p.id = oi."productId"
+      JOIN "Product" p ON p.id = oi."productId" AND p."deletedAt" IS NULL
       WHERE oi.type = 'product'
         AND oi."productId" IS NOT NULL
         AND o.status NOT IN ('Cancelled', 'Failed')
@@ -138,7 +138,7 @@ export const getPopularProducts = async (req, res) => {
         MAX(o."createdAt") AS "lastOrderedAt"
       FROM "OrderItem" oi
       JOIN "Order" o ON o.id = oi."orderId"
-      JOIN "Product" p ON p.id = oi."productId"
+      JOIN "Product" p ON p.id = oi."productId" AND p."deletedAt" IS NULL
       WHERE oi.type = 'product'
         AND oi."productId" IS NOT NULL
         AND o.status NOT IN ('Cancelled', 'Failed')
@@ -190,7 +190,7 @@ export const getProductById = async (req, res) => {
       include: [{ model: ProductSpec, as: 'specs' }]
     });
 
-    if (product) {
+    if (product && !product.deletedAt) {
       res.json(product);
     } else {
       res.status(404).json({ message: 'Product not found' });
@@ -258,7 +258,7 @@ export const updateProduct = async (req, res) => {
 
     const product = await Product.findByPk(req.params.id);
 
-    if (product) {
+    if (product && !product.deletedAt) {
       const finalPrice = price !== undefined ? Number(price) : Number(product.price);
       if (mrp !== undefined && mrp !== null && Number(mrp) < finalPrice) {
         return res.status(400).json({ message: 'MRP must be a number at least equal to the price' });
@@ -293,8 +293,8 @@ export const deleteProduct = async (req, res) => {
   try {
     const product = await Product.findByPk(req.params.id);
 
-    if (product) {
-      await product.destroy();
+    if (product && !product.deletedAt) {
+      await product.update({ deletedAt: new Date() });
       res.json({ message: 'Product removed' });
     } else {
       res.status(404).json({ message: 'Product not found' });

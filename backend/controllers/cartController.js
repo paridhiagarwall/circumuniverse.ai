@@ -65,7 +65,7 @@ export const addToCart = async (req, res) => {
 
     if (type === 'product' && productId) {
       const product = await Product.findByPk(productId);
-      if (!product || !product.inStock) {
+      if (!product || product.deletedAt || !product.inStock) {
         return res.status(400).json({ message: 'Product not available' });
       }
     }
