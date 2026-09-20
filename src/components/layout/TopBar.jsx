@@ -1,14 +1,12 @@
 import { useState, useRef, useEffect } from 'react';
-import { useLang } from '../../contexts/LangContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { useCart } from '../../contexts/CartContext';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { User, BarChart2, Package, HelpCircle, Home, ArrowLeft, LogIn, LogOut, ShoppingCart, Shield, Globe } from 'lucide-react';
+import { User, BarChart2, Package, HelpCircle, Home, ArrowLeft, LogIn, LogOut, ShoppingCart, Shield } from 'lucide-react';
 import { Button } from '../ui/Button';
 import ConfirmDialog from '../ui/ConfirmDialog';
 
 export default function TopBar() {
-  const { lang, toggleLang, t } = useLang();
   const { cartCount } = useCart();
   const { user, logout } = useAuth();
   const navigate = useNavigate();
@@ -45,17 +43,17 @@ export default function TopBar() {
   // Orders and Help now live in the profile dropdown (top-right) — kept here
   // only as the destinations still specific to top-level browsing.
   const navLinks = [
-    { path: '/', label: t('home'), icon: Home },
-    { path: '/analytics', label: lang === 'en' ? 'Dashboard' : 'डैशबोर्ड', icon: BarChart2 },
-    { path: '/catalogue', label: t('catalogue'), icon: Package },
+    { path: '/', label: 'Home', icon: Home },
+    { path: '/analytics', label: 'Dashboard', icon: BarChart2 },
+    { path: '/catalogue', label: 'Catalogue', icon: Package },
   ];
 
   const profileMenuItems = [
-    { path: '/account', label: lang === 'en' ? 'Account' : 'खाता', icon: User },
-    { path: '/orders', label: lang === 'en' ? 'Orders' : 'ऑर्डर', icon: Package },
-    { path: '/add-requirement', label: lang === 'en' ? 'Requirements' : 'ज़रूरतें', icon: ShoppingCart },
-    { path: '/help', label: t('help'), icon: HelpCircle },
-    ...(user?.role === 'admin' ? [{ path: '/admin', label: lang === 'en' ? 'Admin' : 'एडमिन', icon: Shield }] : []),
+    { path: '/account', label: 'Account', icon: User },
+    { path: '/orders', label: 'Orders', icon: Package },
+    { path: '/add-requirement', label: 'Requirements', icon: ShoppingCart },
+    { path: '/help', label: 'Help', icon: HelpCircle },
+    ...(user?.role === 'admin' ? [{ path: '/admin', label: 'Admin', icon: Shield }] : []),
   ];
 
   const isActive = (path) => location.pathname === path;
@@ -71,7 +69,7 @@ export default function TopBar() {
               variant="ghost" size="icon"
               onClick={() => navigate(-1)}
               className="md:hidden text-foreground -ml-2"
-              title={lang === 'en' ? 'Go Back' : 'वापस जाएँ'}
+              title="Go Back"
             >
               <ArrowLeft className="h-5 w-5" />
             </Button>
@@ -110,16 +108,6 @@ export default function TopBar() {
 
         {/* Right Actions */}
         <div className="flex items-center gap-2">
-          {/* Lang Toggle */}
-          <button
-            onClick={toggleLang}
-            className="flex items-center rounded-xl px-3 h-9 text-xs font-bold border border-slate-200 transition-all duration-200 ease-in-out bg-white text-slate-600 hover:bg-[#0B5ED7] hover:border-[#0B5ED7] hover:text-white"
-          >
-            <Globe className="h-4 w-4 mr-1 sm:mr-2" />
-            <span className="hidden sm:inline">{lang === 'en' ? 'हिन्दी' : 'English'}</span>
-            <span className="sm:hidden">{lang === 'en' ? 'HI' : 'EN'}</span>
-          </button>
-
           {/* Account or Auth */}
           {user ? (
             <div className="flex items-center gap-1 md:gap-2">
@@ -128,8 +116,8 @@ export default function TopBar() {
                 size="icon"
                 onClick={() => navigate('/cart')}
                 className="h-9 w-9 rounded-full hidden md:flex relative"
-                title={lang === 'en' ? 'Cart' : 'कार्ट'}
-                aria-label={lang === 'en' ? 'Cart' : 'कार्ट'}
+                title="Cart"
+                aria-label="Cart"
               >
                 <ShoppingCart className="h-4 w-4" />
                 {cartCount > 0 && (
@@ -143,8 +131,8 @@ export default function TopBar() {
                   variant="outline"
                   size="icon"
                   className="h-9 w-9 rounded-full relative"
-                  title={lang === 'en' ? 'Profile' : 'प्रोफ़ाइल'}
-                  aria-label={lang === 'en' ? 'Profile menu' : 'प्रोफ़ाइल मेनू'}
+                  title="Profile"
+                  aria-label="Profile menu"
                 >
                   <User className="h-4 w-4" />
                 </Button>
@@ -175,8 +163,8 @@ export default function TopBar() {
                 size="icon"
                 onClick={() => navigate('/cart')}
                 className="h-9 w-9 rounded-full md:hidden relative"
-                title={lang === 'en' ? 'Cart' : 'कार्ट'}
-                aria-label={lang === 'en' ? 'Cart' : 'कार्ट'}
+                title="Cart"
+                aria-label="Cart"
               >
                 <ShoppingCart className="h-4 w-4" />
                 {cartCount > 0 && (
@@ -191,8 +179,8 @@ export default function TopBar() {
                   size="icon"
                   onClick={() => setMobileMenuOpen(o => !o)}
                   className="h-9 w-9 rounded-full relative"
-                  title={lang === 'en' ? 'Profile' : 'प्रोफ़ाइल'}
-                  aria-label={lang === 'en' ? 'Profile menu' : 'प्रोफ़ाइल मेनू'}
+                  title="Profile"
+                  aria-label="Profile menu"
                   aria-expanded={mobileMenuOpen}
                 >
                   <User className="h-4 w-4" />
@@ -223,15 +211,15 @@ export default function TopBar() {
                 size="icon"
                 onClick={() => setLogoutConfirmOpen(true)}
                 className="h-9 w-9 rounded-full text-red-500 hover:text-red-700 hover:bg-red-50"
-                title={lang === 'en' ? 'Logout' : 'लॉग आउट'}
+                title="Logout"
               >
                 <LogOut className="h-4 w-4" />
               </Button>
               <ConfirmDialog
                 open={logoutConfirmOpen}
-                message={lang === 'en' ? 'Are you sure you want to log out?' : 'क्या आप वाकई लॉग आउट करना चाहते हैं?'}
-                confirmLabel={lang === 'en' ? 'Log Out' : 'लॉग आउट'}
-                cancelLabel={lang === 'en' ? 'Cancel' : 'रद्द करें'}
+                message="Are you sure you want to log out?"
+                confirmLabel="Log Out"
+                cancelLabel="Cancel"
                 onCancel={() => setLogoutConfirmOpen(false)}
                 onConfirm={() => {
                   setLogoutConfirmOpen(false);

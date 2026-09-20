@@ -2,7 +2,6 @@ import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Plus, Pencil, Trash2, Layers, ChevronDown, ChevronRight } from 'lucide-react';
 import { apiFetch } from '../lib/api';
-import { useLang } from '../contexts/LangContext';
 import Card from '../components/ui/Card';
 import SectionHeader from '../components/ui/SectionHeader';
 import EmptyState from '../components/ui/EmptyState';
@@ -14,7 +13,6 @@ const emptyCategoryForm = { nameEn: '', nameHi: '', icon: '' };
 const emptySubcategoryForm = { nameEn: '', nameHi: '' };
 
 export default function AdminCategories() {
-  const { lang } = useLang();
   const navigate = useNavigate();
 
   const [categories, setCategories] = useState([]);
@@ -121,23 +119,23 @@ export default function AdminCategories() {
   return (
     <div className="py-6">
       <Button variant="ghost" size="sm" onClick={() => navigate('/admin')} className="mb-4 -ml-2">
-        <ArrowLeft className="h-4 w-4 mr-1" /> {lang === 'en' ? 'Back to Admin' : 'एडमिन पर वापस जाएँ'}
+        <ArrowLeft className="h-4 w-4 mr-1" /> {'Back to Admin'}
       </Button>
 
       <div className="flex items-center justify-between mb-4">
         <SectionHeader icon={Layers} iconBgClass="bg-blue-100" iconColorClass="text-[#0B5ED7]"
-          title={lang === 'en' ? 'Categories' : 'कैटेगरी'} />
+          title={'Categories'} />
         <Button onClick={openCategoryCreate}>
-          <Plus className="h-4 w-4 mr-1" /> {lang === 'en' ? 'New Category' : 'नई कैटेगरी'}
+          <Plus className="h-4 w-4 mr-1" /> {'New Category'}
         </Button>
       </div>
 
       {error && <p className="text-sm text-red-600 mb-4">{error}</p>}
 
       {loading ? (
-        <p className="text-slate-500 text-sm">{lang === 'en' ? 'Loading...' : 'लोड हो रहा है...'}</p>
+        <p className="text-slate-500 text-sm">{'Loading...'}</p>
       ) : categories.length === 0 ? (
-        <EmptyState icon={Layers} title={lang === 'en' ? 'No categories yet' : 'अभी तक कोई कैटेगरी नहीं'} />
+        <EmptyState icon={Layers} title={'No categories yet'} />
       ) : (
         <div className="space-y-2">
           {categories.map(category => (
@@ -148,11 +146,11 @@ export default function AdminCategories() {
                   onClick={() => toggleExpanded(category.id)}
                 >
                   {expanded[category.id] ? <ChevronDown className="h-4 w-4 shrink-0 text-slate-400" /> : <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" />}
-                  <span className="font-semibold text-slate-900 truncate">{lang === 'en' ? category.nameEn : category.nameHi}</span>
+                  <span className="font-semibold text-slate-900 truncate">{category.nameEn}</span>
                   <span className="text-xs text-slate-400 shrink-0">({(category.subcategories || []).length})</span>
                 </button>
                 <div className="flex items-center gap-1 shrink-0">
-                  <Button variant="ghost" size="icon" onClick={() => openSubcategoryCreate(category.id)} aria-label="Add subcategory" title={lang === 'en' ? 'Add subcategory' : 'सब-कैटेगरी जोड़ें'}>
+                  <Button variant="ghost" size="icon" onClick={() => openSubcategoryCreate(category.id)} aria-label="Add subcategory" title={'Add subcategory'}>
                     <Plus className="h-4 w-4" />
                   </Button>
                   <Button variant="ghost" size="icon" onClick={() => openCategoryEdit(category)} aria-label="Edit">
@@ -168,7 +166,7 @@ export default function AdminCategories() {
                 <div className="border-t border-slate-100 divide-y divide-slate-50">
                   {category.subcategories.map(subcategory => (
                     <div key={subcategory.id} className="pl-10 pr-4 py-3 flex items-center justify-between gap-4">
-                      <span className="text-sm text-slate-700 truncate">{lang === 'en' ? subcategory.nameEn : subcategory.nameHi}</span>
+                      <span className="text-sm text-slate-700 truncate">{subcategory.nameEn}</span>
                       <div className="flex items-center gap-1 shrink-0">
                         <Button variant="ghost" size="icon" onClick={() => openSubcategoryEdit(category.id, subcategory)} aria-label="Edit">
                           <Pencil className="h-4 w-4" />
@@ -192,16 +190,16 @@ export default function AdminCategories() {
           <div className="absolute inset-0 bg-black/40" onClick={() => setCategoryForm(null)} aria-hidden="true" />
           <Card variant="elevated" className="relative w-full max-w-md p-6">
             <h2 className="text-lg font-bold text-slate-900 mb-4">
-              {categoryForm.editingId ? (lang === 'en' ? 'Edit Category' : 'कैटेगरी एडिट करें') : (lang === 'en' ? 'New Category' : 'नई कैटेगरी')}
+              {categoryForm.editingId ? ('Edit Category') : ('New Category')}
             </h2>
             <form onSubmit={handleCategorySave}>
-              <Input label={lang === 'en' ? 'Name (English)' : 'नाम (अंग्रेज़ी)'} required
+              <Input label={'Name (English)'} required
                 value={categoryForm.values.nameEn}
                 onChange={e => setCategoryForm(f => ({ ...f, values: { ...f.values, nameEn: e.target.value } }))} />
-              <Input label={lang === 'en' ? 'Name (Hindi)' : 'नाम (हिन्दी)'} required
+              <Input label={'Name (Hindi)'} required
                 value={categoryForm.values.nameHi}
                 onChange={e => setCategoryForm(f => ({ ...f, values: { ...f.values, nameHi: e.target.value } }))} />
-              <Input label={lang === 'en' ? 'Icon (optional)' : 'आइकन (वैकल्पिक)'}
+              <Input label={'Icon (optional)'}
                 value={categoryForm.values.icon}
                 onChange={e => setCategoryForm(f => ({ ...f, values: { ...f.values, icon: e.target.value } }))} />
 
@@ -209,10 +207,10 @@ export default function AdminCategories() {
 
               <div className="flex gap-3 justify-end">
                 <Button type="button" variant="outline" onClick={() => setCategoryForm(null)}>
-                  {lang === 'en' ? 'Cancel' : 'कैंसिल करें'}
+                  {'Cancel'}
                 </Button>
                 <Button type="submit" disabled={saving}>
-                  {saving ? (lang === 'en' ? 'Saving...' : 'सेव हो रहा है...') : (lang === 'en' ? 'Save' : 'सेव करें')}
+                  {saving ? ('Saving...') : ('Save')}
                 </Button>
               </div>
             </form>
@@ -225,13 +223,13 @@ export default function AdminCategories() {
           <div className="absolute inset-0 bg-black/40" onClick={() => setSubcategoryForm(null)} aria-hidden="true" />
           <Card variant="elevated" className="relative w-full max-w-md p-6">
             <h2 className="text-lg font-bold text-slate-900 mb-4">
-              {subcategoryForm.editingId ? (lang === 'en' ? 'Edit Subcategory' : 'उपकैटेगरी एडिट करें') : (lang === 'en' ? 'New Subcategory' : 'नई सब-कैटेगरी')}
+              {subcategoryForm.editingId ? ('Edit Subcategory') : ('New Subcategory')}
             </h2>
             <form onSubmit={handleSubcategorySave}>
-              <Input label={lang === 'en' ? 'Name (English)' : 'नाम (अंग्रेज़ी)'} required
+              <Input label={'Name (English)'} required
                 value={subcategoryForm.values.nameEn}
                 onChange={e => setSubcategoryForm(f => ({ ...f, values: { ...f.values, nameEn: e.target.value } }))} />
-              <Input label={lang === 'en' ? 'Name (Hindi)' : 'नाम (हिन्दी)'} required
+              <Input label={'Name (Hindi)'} required
                 value={subcategoryForm.values.nameHi}
                 onChange={e => setSubcategoryForm(f => ({ ...f, values: { ...f.values, nameHi: e.target.value } }))} />
 
@@ -239,10 +237,10 @@ export default function AdminCategories() {
 
               <div className="flex gap-3 justify-end">
                 <Button type="button" variant="outline" onClick={() => setSubcategoryForm(null)}>
-                  {lang === 'en' ? 'Cancel' : 'कैंसिल करें'}
+                  {'Cancel'}
                 </Button>
                 <Button type="submit" disabled={saving}>
-                  {saving ? (lang === 'en' ? 'Saving...' : 'सेव हो रहा है...') : (lang === 'en' ? 'Save' : 'सेव करें')}
+                  {saving ? ('Saving...') : ('Save')}
                 </Button>
               </div>
             </form>
@@ -253,13 +251,11 @@ export default function AdminCategories() {
       <ConfirmDialog
         open={!!deleteTarget}
         title={deleteTarget?.type === 'category'
-          ? (lang === 'en' ? 'Delete category?' : 'कैटेगरी हटाएं?')
-          : (lang === 'en' ? 'Delete subcategory?' : 'उपकैटेगरी हटाएं?')}
-        message={lang === 'en'
-          ? `Delete "${deleteTarget?.label}"? This cannot be undone.`
-          : `"${deleteTarget?.label}" हटाएं? इसे अनडू नहीं किया जा सकता।`}
-        confirmLabel={lang === 'en' ? 'Delete' : 'हटाएं'}
-        cancelLabel={lang === 'en' ? 'Cancel' : 'कैंसिल करें'}
+          ? ('Delete category?')
+          : ('Delete subcategory?')}
+        message={`Delete "${deleteTarget?.label}"? This cannot be undone.`}
+        confirmLabel={'Delete'}
+        cancelLabel={'Cancel'}
         onCancel={() => setDeleteTarget(null)}
         onConfirm={handleDelete}
       />

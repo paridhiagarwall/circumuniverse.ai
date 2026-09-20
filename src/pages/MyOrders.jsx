@@ -1,6 +1,5 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useLang } from '../contexts/LangContext';
 import { apiFetch } from '../lib/api';
 import { useAuth } from '../contexts/AuthContext';
 import { Package, ChevronRight, CheckCircle2 } from 'lucide-react';
@@ -16,7 +15,6 @@ const statusConfig = {
 };
 
 export default function MyOrders() {
-  const { lang, t } = useLang();
   const navigate = useNavigate();
   const { user, loading: authLoading } = useAuth();
   const [orders, setOrders] = useState([]);
@@ -63,9 +61,9 @@ export default function MyOrders() {
   return (
     <div className="animate-in fade-in max-w-3xl mx-auto pb-16">
       <div className="flex justify-between items-center mb-6">
-        <h1 className="text-2xl md:text-3xl font-bold text-slate-900 m-0">{isAdmin ? (lang === 'en' ? 'All Orders' : 'सभी ऑर्डर') : t('orders')}</h1>
+        <h1 className="text-2xl md:text-3xl font-bold text-slate-900 m-0">{isAdmin ? 'All Orders' : 'My Orders'}</h1>
         <span className="text-slate-500 font-semibold text-sm">
-          {visibleOrders.length} {lang === 'en' ? 'orders' : 'ऑर्डर'}
+          {visibleOrders.length} {'orders'}
         </span>
       </div>
 
@@ -73,15 +71,15 @@ export default function MyOrders() {
         <div className="flex gap-2 mb-6">
           <button onClick={() => { setNeedsQuotationOnly(false); setBusinessOnly(false); }}
             className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors ${!needsQuotationOnly && !businessOnly ? 'bg-[#0B5ED7] border-[#0B5ED7] text-white' : 'bg-white border-slate-200 text-slate-600'}`}>
-            {lang === 'en' ? 'All' : 'सभी'}
+            {'All'}
           </button>
           <button onClick={() => setNeedsQuotationOnly(true)}
             className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors flex items-center gap-1.5 ${needsQuotationOnly ? 'bg-amber-500 border-amber-500 text-white' : 'bg-white border-slate-200 text-amber-700'}`}>
-            🟠 {lang === 'en' ? 'Needs Quotation' : 'कोटेशन चाहिए'} ({needsQuotationCount})
+            🟠 {'Needs Quotation'} ({needsQuotationCount})
           </button>
           <button onClick={() => setBusinessOnly(o => !o)}
             className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors flex items-center gap-1.5 ${businessOnly ? 'bg-[#7c3aed] border-[#7c3aed] text-white' : 'bg-white border-slate-200 text-[#7c3aed]'}`}>
-            🏢 {lang === 'en' ? 'Business' : 'बिज़नेस'} ({businessCount})
+            🏢 {'Business'} ({businessCount})
           </button>
         </div>
       )}
@@ -90,8 +88,8 @@ export default function MyOrders() {
         <EmptyState
           className="min-h-[50vh] bg-white border border-slate-200 rounded-xl shadow-sm"
           icon={Package} titleAs="h2"
-          title={lang === 'en' ? 'No Orders Yet' : 'अभी कोई ऑर्डर नहीं'}
-          subtitle={lang === 'en' ? 'Your past orders will appear here.' : 'आपके पिछले ऑर्डर यहाँ दिखेंगे।'}
+          title={'No Orders Yet'}
+          subtitle={'Your past orders will appear here.'}
         />
       ) : (
         <div className="flex flex-col gap-4">
@@ -114,31 +112,31 @@ export default function MyOrders() {
                     <div>
                       <h3 className="text-lg font-bold text-slate-900 mb-1">{order.id}</h3>
                       <p className="text-sm font-semibold text-slate-500 mb-2">
-                        {order.items.length} {lang === 'en' ? 'item(s)' : 'आइटम'} &bull; {order.paymentStatus === 'Pending Quotation'
-                          ? (lang === 'en' ? 'Pricing pending' : 'कीमत पेंडिंग')
+                        {order.items.length} {'item(s)'} &bull; {order.paymentStatus === 'Pending Quotation'
+                          ? ('Pricing pending')
                           : `₹${order.total.toLocaleString('en-IN')}`}
                       </p>
                       <div className="flex gap-2 items-center flex-wrap">
                         <span className={`text-[11px] font-bold px-2 py-0.5 rounded uppercase tracking-wider ${cfg.bg} ${cfg.text}`}>
-                          {lang === 'en' ? order.status : order.statusHi}
+                          {order.status}
                         </span>
                         <span className="text-xs font-semibold text-slate-500 bg-slate-50 px-2 py-0.5 rounded border border-slate-200">
                           {order.orderType === 'now' ? '⚡' : '🕐'}
-                          {lang === 'en' ? (order.orderType === 'now' ? ' Immediate' : ' Scheduled') : (order.orderType === 'now' ? ' तत्काल' : ' शेड्यूल्ड')}
+                          {order.orderType === 'now' ? ' Immediate' : ' Scheduled'}
                         </span>
                         {order.gstNumber && (
                           <span className="text-[11px] font-bold px-2 py-0.5 rounded uppercase tracking-wider bg-[#F5F3FF] text-[#7c3aed]">
-                            🏢 {lang === 'en' ? 'Business' : 'बिज़नेस'}
+                            🏢 {'Business'}
                           </span>
                         )}
                         {order.paymentStatus === 'Pending Quotation' && (
                           <span className="text-[11px] font-bold px-2 py-0.5 rounded uppercase tracking-wider bg-amber-50 text-amber-700">
-                            🟠 {lang === 'en' ? 'Pending Quotation' : 'कोटेशन पेंडिंग'}
+                            🟠 {'Pending Quotation'}
                           </span>
                         )}
                         {order.paymentStatus !== 'Pending Quotation' && order.hasPendingQuotationItems && (
                           <span className="text-[11px] font-bold px-2 py-0.5 rounded uppercase tracking-wider bg-amber-50 text-amber-700">
-                            🟠 {order.pendingQuotationItemsCount} {lang === 'en' ? 'pending quote' : 'कोटेशन पेंडिंग'}
+                            🟠 {order.pendingQuotationItemsCount} {'pending quote'}
                           </span>
                         )}
                       </div>
@@ -162,7 +160,7 @@ export default function MyOrders() {
                   <div className="flex justify-between mt-2">
                     {order.timeline.map((step, idx) => (
                       <span key={idx} className={`text-[10px] md:text-xs flex-1 ${step.done ? 'text-slate-900 font-bold' : 'text-slate-400 font-medium'} ${idx === 0 ? 'text-left' : idx === order.timeline.length - 1 ? 'text-right' : 'text-center'}`}>
-                        {lang === 'en' ? step.label : step.labelHi}
+                        {step.label}
                       </span>
                     ))}
                   </div>

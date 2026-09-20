@@ -1,6 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useLang } from '../contexts/LangContext';
 import { apiFetch, uploadRequirementFile } from '../lib/api';
 import { Button } from '../components/ui/Button';
 import Card from '../components/ui/Card';
@@ -17,7 +16,6 @@ const formatFileSize = (bytes) => {
 };
 
 export default function AddRequirement() {
-  const { lang, t } = useLang();
   const navigate = useNavigate();
 
   const [desc, setDesc] = useState('');
@@ -42,15 +40,11 @@ export default function AddRequirement() {
 
     const ext = '.' + (selected.name.split('.').pop() || '').toLowerCase();
     if (!ALLOWED_EXTENSIONS.includes(ext)) {
-      setFileError(lang === 'en'
-        ? 'Unsupported file type. Allowed: JPG, JPEG, PNG, HEIC/HEIF, MPO, PDF.'
-        : 'फ़ाइल टाइप सपोर्टेड नहीं है। ये चलेंगे: JPG, JPEG, PNG, HEIC/HEIF, MPO, PDF।');
+      setFileError('Unsupported file type. Allowed: JPG, JPEG, PNG, HEIC/HEIF, MPO, PDF.');
       return;
     }
     if (selected.size > MAX_FILE_BYTES) {
-      setFileError(lang === 'en'
-        ? 'File is too large. Max size is 10 MB.'
-        : 'फ़ाइल बहुत बड़ी है। मैक्सिमम साइज़ 10 MB है।');
+      setFileError('File is too large. Max size is 10 MB.');
       return;
     }
 
@@ -105,7 +99,7 @@ export default function AddRequirement() {
         navigate('/account?section=requirements');
       }, 1500);
     } catch (err) {
-      setSubmitError(err.message || (lang === 'en' ? 'Something went wrong. Please try again.' : 'कुछ गलत हो गया। फिर से ट्राई करें।'));
+      setSubmitError(err.message || ('Something went wrong. Please try again.'));
       setSubmitting(false);
     }
   };
@@ -117,10 +111,10 @@ export default function AddRequirement() {
           <CheckCircle2 className="w-12 h-12 text-[#16A34A]" />
         </div>
         <h2 className="text-2xl font-bold text-slate-900 mb-2">
-          {lang === 'en' ? 'Submitted successfully!' : 'सफलतापूर्वक जमा हो गया!'}
+          {'Submitted successfully!'}
         </h2>
         <p className="text-slate-500">
-          {lang === 'en' ? 'Taking you to your submitted requirements...' : 'आपको आपकी सबमिट की गई ज़रूरतों पर ले जा रहे हैं...'}
+          {'Taking you to your submitted requirements...'}
         </p>
       </div>
     );
@@ -130,10 +124,10 @@ export default function AddRequirement() {
     <div className="animate-in fade-in max-w-2xl mx-auto pb-16">
       <div className="mb-8">
         <h1 className="text-2xl md:text-3xl font-bold text-slate-900 mb-2">
-          {t('customRequirement')}
+          {'Submit Your Suggestion'}
         </h1>
         <p className="text-slate-500">
-          {t('tellUsWhatYouNeed')}
+          {'Tell us what you need'}
         </p>
       </div>
 
@@ -158,13 +152,13 @@ export default function AddRequirement() {
                 <ImageIcon className="w-8 h-8 text-slate-400 group-hover:text-[#0B5ED7]" />
               </div>
               <h3 className="text-lg font-bold text-slate-700 mb-1">
-                {lang === 'en' ? 'Upload Product Photo' : 'प्रोडक्ट की फोटो अपलोड करें'}
+                {'Upload Product Photo'}
               </h3>
               <p className="text-sm text-slate-500 mb-1">
-                {lang === 'en' ? 'Tap to browse or take a picture' : 'तस्वीर लेने या चुनने के लिए टैप करें'}
+                {'Tap to browse or take a picture'}
               </p>
               <p className="text-xs text-slate-400 font-medium">
-                {lang === 'en' ? 'JPG, JPEG, PNG, HEIC/HEIF, MPO or PDF — up to 10 MB' : 'JPG, JPEG, PNG, HEIC/HEIF, MPO या PDF — मैक्सिमम 10 MB'}
+                {'JPG, JPEG, PNG, HEIC/HEIF, MPO or PDF — up to 10 MB'}
               </p>
             </div>
           ) : (
@@ -183,7 +177,7 @@ export default function AddRequirement() {
               <button
                 type="button"
                 onClick={removeFile}
-                aria-label={lang === 'en' ? 'Remove file' : 'फ़ाइल हटाएं'}
+                aria-label={'Remove file'}
                 className="w-9 h-9 rounded-full flex items-center justify-center text-slate-400 hover:text-red-500 hover:bg-red-50 transition-colors shrink-0"
               >
                 <X className="w-5 h-5" />
@@ -203,18 +197,18 @@ export default function AddRequirement() {
           <div className="flex items-center gap-2 border-b border-slate-100 pb-3 mb-2">
             <FileText className="w-5 h-5 text-slate-400" />
             <h3 className="font-bold text-slate-800 text-lg">
-              {lang === 'en' ? 'Requirement Details' : 'ज़रूरत की डिटेल्स'}
+              {'Requirement Details'}
             </h3>
           </div>
 
           <div className="space-y-1.5">
             <label className="block text-sm font-bold text-slate-700">
-              {lang === 'en' ? 'Product Description / Name' : 'प्रोडक्ट का नाम / डिटेल्स'}
+              {'Product Description / Name'}
             </label>
             <textarea
               value={desc}
               onChange={(e) => setDesc(e.target.value)}
-              placeholder={lang === 'en' ? 'E.g., 200 bags of Ambuja Cement' : 'उदाहरण: 200 बोरी अंबुजा सीमेंट'}
+              placeholder={'E.g., 200 bags of Ambuja Cement'}
               required
               rows={3}
               className="w-full px-4 py-3 bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0B5ED7]/20 focus:border-[#0B5ED7] transition-all resize-none text-slate-900"
@@ -223,7 +217,7 @@ export default function AddRequirement() {
 
           <div className="space-y-1.5">
             <label className="block text-sm font-bold text-slate-700">
-              {lang === 'en' ? 'Estimated Quantity' : 'अनुमानित मात्रा'}
+              {'Estimated Quantity'}
             </label>
             <input
               type="number"
@@ -244,8 +238,8 @@ export default function AddRequirement() {
 
         <Button type="submit" disabled={submitting} className="w-full h-14 text-lg font-bold bg-[#0B5ED7] hover:bg-[#083B8A] text-white rounded-xl shadow-md disabled:opacity-70">
           {submitting
-            ? <span className="flex items-center justify-center gap-2"><Loader2 className="w-5 h-5 animate-spin" /> {lang === 'en' ? 'Submitting...' : 'भेजा जा रहा है...'}</span>
-            : t('submitRequirement')}
+            ? <span className="flex items-center justify-center gap-2"><Loader2 className="w-5 h-5 animate-spin" /> {'Submitting...'}</span>
+            : 'Submit Your Suggestion'}
         </Button>
       </form>
     </div>

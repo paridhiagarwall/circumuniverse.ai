@@ -2,7 +2,6 @@ import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Plus, Pencil, Trash2, Package } from 'lucide-react';
 import { apiFetch } from '../lib/api';
-import { useLang } from '../contexts/LangContext';
 import Card from '../components/ui/Card';
 import SectionHeader from '../components/ui/SectionHeader';
 import EmptyState from '../components/ui/EmptyState';
@@ -43,7 +42,6 @@ const emptyForm = {
 };
 
 export default function AdminProducts() {
-  const { lang } = useLang();
   const navigate = useNavigate();
 
   const [categories, setCategories] = useState([]);
@@ -146,31 +144,31 @@ export default function AdminProducts() {
   return (
     <div className="py-6">
       <Button variant="ghost" size="sm" onClick={() => navigate('/admin')} className="mb-4 -ml-2">
-        <ArrowLeft className="h-4 w-4 mr-1" /> {lang === 'en' ? 'Back to Admin' : 'एडमिन पर वापस जाएँ'}
+        <ArrowLeft className="h-4 w-4 mr-1" /> {'Back to Admin'}
       </Button>
 
       <div className="flex items-center justify-between mb-4">
         <SectionHeader icon={Package} iconBgClass="bg-blue-100" iconColorClass="text-[#0B5ED7]"
-          title={lang === 'en' ? 'Products' : 'प्रोडक्ट'} />
+          title={'Products'} />
         <Button onClick={openCreate}>
-          <Plus className="h-4 w-4 mr-1" /> {lang === 'en' ? 'New Product' : 'नया प्रोडक्ट'}
+          <Plus className="h-4 w-4 mr-1" /> {'New Product'}
         </Button>
       </div>
 
       {error && <p className="text-sm text-red-600 mb-4">{error}</p>}
 
       {loading ? (
-        <p className="text-slate-500 text-sm">{lang === 'en' ? 'Loading...' : 'लोड हो रहा है...'}</p>
+        <p className="text-slate-500 text-sm">{'Loading...'}</p>
       ) : products.length === 0 ? (
-        <EmptyState icon={Package} title={lang === 'en' ? 'No products yet' : 'अभी तक कोई प्रोडक्ट नहीं'} />
+        <EmptyState icon={Package} title={'No products yet'} />
       ) : (
         <div className="space-y-2">
           {products.map(product => (
             <Card key={product.id} variant="subtle" className="p-4 flex items-center justify-between gap-4">
               <div className="min-w-0">
-                <p className="font-semibold text-slate-900 truncate">{lang === 'en' ? product.nameEn : product.nameHi}</p>
+                <p className="font-semibold text-slate-900 truncate">{product.nameEn}</p>
                 <p className="text-sm text-slate-500">
-                  ₹{product.price} {!product.inStock && <span className="text-red-600 font-medium ml-2">{lang === 'en' ? 'Out of stock' : 'स्टॉक ख़त्म'}</span>}
+                  ₹{product.price} {!product.inStock && <span className="text-red-600 font-medium ml-2">{'Out of stock'}</span>}
                 </p>
               </div>
               <div className="flex items-center gap-1 shrink-0">
@@ -190,11 +188,11 @@ export default function AdminProducts() {
       {pages > 1 && (
         <div className="flex items-center justify-center gap-3 mt-6">
           <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => loadProducts(page - 1)}>
-            {lang === 'en' ? 'Previous' : 'पिछला'}
+            {'Previous'}
           </Button>
           <span className="text-sm text-slate-500">{page} / {pages}</span>
           <Button variant="outline" size="sm" disabled={page >= pages} onClick={() => loadProducts(page + 1)}>
-            {lang === 'en' ? 'Next' : 'अगला'}
+            {'Next'}
           </Button>
         </div>
       )}
@@ -204,49 +202,49 @@ export default function AdminProducts() {
           <div className="absolute inset-0 bg-black/40" onClick={() => setFormOpen(false)} aria-hidden="true" />
           <Card variant="elevated" className="relative w-full max-w-lg max-h-[90vh] overflow-y-auto p-6">
             <h2 className="text-lg font-bold text-slate-900 mb-4">
-              {editingId ? (lang === 'en' ? 'Edit Product' : 'प्रोडक्ट एडिट करें') : (lang === 'en' ? 'New Product' : 'नया प्रोडक्ट')}
+              {editingId ? ('Edit Product') : ('New Product')}
             </h2>
             <form onSubmit={handleSave}>
-              <Input label={lang === 'en' ? 'Name (English)' : 'नाम (अंग्रेज़ी)'} required
+              <Input label={'Name (English)'} required
                 value={form.nameEn} onChange={e => setForm(f => ({ ...f, nameEn: e.target.value }))} />
-              <Input label={lang === 'en' ? 'Name (Hindi)' : 'नाम (हिन्दी)'} required
+              <Input label={'Name (Hindi)'} required
                 value={form.nameHi} onChange={e => setForm(f => ({ ...f, nameHi: e.target.value }))} />
-              <Select label={lang === 'en' ? 'Category' : 'कैटेगरी'} required
-                value={form.categoryId} placeholder={lang === 'en' ? 'Select category' : 'कैटेगरी चुनें'}
+              <Select label={'Category'} required
+                value={form.categoryId} placeholder={'Select category'}
                 options={categories.map(c => ({ value: c.id, label: c.nameEn }))}
                 onChange={e => setForm(f => ({ ...f, categoryId: e.target.value, subcategoryId: '' }))} />
-              <Select label={lang === 'en' ? 'Subcategory' : 'सब-कैटेगरी'} required
-                value={form.subcategoryId} placeholder={lang === 'en' ? 'Select subcategory' : 'सब-कैटेगरी चुनें'}
+              <Select label={'Subcategory'} required
+                value={form.subcategoryId} placeholder={'Select subcategory'}
                 disabled={!form.categoryId}
                 options={subcategoriesFor(form.categoryId).map(s => ({ value: s.id, label: s.nameEn }))}
                 onChange={e => setForm(f => ({ ...f, subcategoryId: e.target.value }))} />
-              <Input label={lang === 'en' ? 'Price' : 'कीमत'} type="number" required
+              <Input label={'Price'} type="number" required
                 value={form.price} onChange={e => setForm(f => ({ ...f, price: e.target.value }))} />
-              <Input label={lang === 'en' ? 'MRP' : 'एमआरपी'} type="number"
+              <Input label={'MRP'} type="number"
                 value={form.mrp} onChange={e => setForm(f => ({ ...f, mrp: e.target.value }))} />
               <Input label="SKU" value={form.sku} onChange={e => setForm(f => ({ ...f, sku: e.target.value }))} />
-              <Input label={lang === 'en' ? 'Brand' : 'ब्रांड'} value={form.brand}
+              <Input label={'Brand'} value={form.brand}
                 onChange={e => setForm(f => ({ ...f, brand: e.target.value }))} />
-              <Input label={lang === 'en' ? 'Image URL' : 'छवि URL'} value={form.image}
+              <Input label={'Image URL'} value={form.image}
                 onChange={e => setForm(f => ({ ...f, image: e.target.value }))} />
-              <Input label={lang === 'en' ? 'Details (English)' : 'डिटेल्स (अंग्रेज़ी)'} multiline
+              <Input label={'Details (English)'} multiline
                 value={form.detailsEn} onChange={e => setForm(f => ({ ...f, detailsEn: e.target.value }))} />
-              <Input label={lang === 'en' ? 'Details (Hindi)' : 'डिटेल्स (हिन्दी)'} multiline
+              <Input label={'Details (Hindi)'} multiline
                 value={form.detailsHi} onChange={e => setForm(f => ({ ...f, detailsHi: e.target.value }))} />
               <label className="flex items-center gap-2 mb-4 text-sm font-semibold text-slate-700">
                 <input type="checkbox" checked={form.inStock}
                   onChange={e => setForm(f => ({ ...f, inStock: e.target.checked }))} />
-                {lang === 'en' ? 'In stock' : 'स्टॉक में'}
+                {'In stock'}
               </label>
 
               {formError && <p className="text-sm text-red-600 mb-3">{formError}</p>}
 
               <div className="flex gap-3 justify-end">
                 <Button type="button" variant="outline" onClick={() => setFormOpen(false)}>
-                  {lang === 'en' ? 'Cancel' : 'कैंसिल करें'}
+                  {'Cancel'}
                 </Button>
                 <Button type="submit" disabled={saving}>
-                  {saving ? (lang === 'en' ? 'Saving...' : 'सेव हो रहा है...') : (lang === 'en' ? 'Save' : 'सेव करें')}
+                  {saving ? ('Saving...') : ('Save')}
                 </Button>
               </div>
             </form>
@@ -256,12 +254,10 @@ export default function AdminProducts() {
 
       <ConfirmDialog
         open={!!deleteTarget}
-        title={lang === 'en' ? 'Delete product?' : 'प्रोडक्ट हटाएं?'}
-        message={lang === 'en'
-          ? `Delete "${deleteTarget?.nameEn}"? This cannot be undone.`
-          : `"${deleteTarget?.nameHi}" हटाएं? इसे अनडू नहीं किया जा सकता।`}
-        confirmLabel={lang === 'en' ? 'Delete' : 'हटाएं'}
-        cancelLabel={lang === 'en' ? 'Cancel' : 'कैंसिल करें'}
+        title={'Delete product?'}
+        message={`Delete "${deleteTarget?.nameEn}"? This cannot be undone.`}
+        confirmLabel={'Delete'}
+        cancelLabel={'Cancel'}
         onCancel={() => setDeleteTarget(null)}
         onConfirm={handleDelete}
       />

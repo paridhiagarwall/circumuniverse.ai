@@ -1,5 +1,4 @@
 import { useParams, useNavigate } from 'react-router-dom';
-import { useLang } from '../contexts/LangContext';
 import { useCart } from '../contexts/CartContext';
 import { apiFetch } from '../lib/api';
 import { Button } from '../components/ui/Button';
@@ -10,7 +9,6 @@ import { useState, useEffect } from 'react';
 export default function ProductDetails() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { lang, t } = useLang();
   const { addToCart, updateQty, cart } = useCart();
   const [product, setProduct] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -34,9 +32,9 @@ export default function ProductDetails() {
   if (loading) return <div className="p-12 text-center text-slate-500">Loading product details...</div>;
   if (error || !product) return <div className="p-12 text-center text-slate-500 font-medium">Product not found</div>;
 
-  const name = lang === 'en' ? product.nameEn : product.nameHi;
-  const desc = lang === 'en' ? product.detailsEn : product.detailsHi; // Map DB fields properly
-  const unit = lang === 'en' ? product.unitEn : product.unitHi;
+  const name = product.nameEn;
+  const desc = product.detailsEn;
+  const unit = product.unitEn;
   // See ProductCard.jsx for why this can't just be `i.id === product.id` —
   // the persisted (logged-in) cart shape keys the product on `.productId`,
   // not `.id`.
@@ -51,7 +49,7 @@ export default function ProductDetails() {
         image: product.image
       });
     } catch (err) {
-      alert(lang === 'en' ? 'Failed to add to cart. Please try again.' : 'कार्ट में ऐड नहीं हुआ, फिर से ट्राई करें।');
+      alert('Failed to add to cart. Please try again.');
     }
   };
 
@@ -64,7 +62,7 @@ export default function ProductDetails() {
     try {
       await updateQty(inCart.id, inCart.type, inCart.qty - 1);
     } catch (err) {
-      alert(lang === 'en' ? 'Failed to update quantity.' : 'क्वांटिटी अपडेट नहीं हुई।');
+      alert('Failed to update quantity.');
     }
   };
 
@@ -80,7 +78,7 @@ export default function ProductDetails() {
         {!product.inStock && (
           <div className="absolute inset-0 bg-white/70 backdrop-blur-sm flex items-center justify-center">
             <span className="text-white font-bold text-lg bg-slate-800 px-6 py-2 rounded-lg shadow-lg">
-              {lang === 'en' ? 'Out of Stock' : 'स्टॉक में नहीं'}
+              {'Out of Stock'}
             </span>
           </div>
         )}
@@ -114,11 +112,11 @@ export default function ProductDetails() {
         </div>
         <p className="text-sm text-slate-500 mt-2 flex items-center gap-1.5">
           <span className="w-2 h-2 rounded-full bg-green-500 inline-block" />
-          {lang === 'en' ? 'Price includes standard taxes' : 'कीमत में टैक्स शामिल हैं'}
+          {'Price includes standard taxes'}
         </p>
         {product.sku && (
           <p className="text-xs text-slate-400 mt-1">
-            {lang === 'en' ? 'SKU' : 'SKU'}: {product.sku}
+            {'SKU'}: {product.sku}
           </p>
         )}
       </div>
@@ -128,7 +126,7 @@ export default function ProductDetails() {
         <div className="flex items-center gap-3 bg-amber-50/50 border border-amber-200 px-4 py-3 rounded-xl mb-6 shadow-sm">
           <AlertCircle className="h-5 w-5 text-amber-600 shrink-0" />
           <span className="text-sm text-amber-900 font-medium">
-            {lang === 'en' ? `Minimum order quantity: ${product.minOrder} ${unit}` : `मिनिमम ऑर्डर क्वांटिटी: ${product.minOrder} ${unit}`}
+            {`Minimum order quantity: ${product.minOrder} ${unit}`}
           </span>
         </div>
       )}
@@ -139,11 +137,11 @@ export default function ProductDetails() {
           <div className="flex items-center gap-2 text-[#16A34A]">
             <CheckCircle2 className="h-5 w-5" />
             <span className="font-semibold text-sm">
-              {inCart.qty} {unit} {lang === 'en' ? 'added to your cart' : 'आपके कार्ट में जुड़ गया'}
+              {inCart.qty} {unit} {'added to your cart'}
             </span>
           </div>
           <Button variant="link" onClick={() => navigate('/cart')} className="text-[#15803D] font-bold text-sm p-0 h-auto flex items-center gap-1">
-            {lang === 'en' ? 'View Cart' : 'कार्ट देखें'} <ArrowRight className="h-4 w-4" />
+            {'View Cart'} <ArrowRight className="h-4 w-4" />
           </Button>
         </div>
       )}
@@ -152,10 +150,10 @@ export default function ProductDetails() {
       <Card className="p-5 mb-8">
         <h3 className="text-base font-bold text-slate-900 mb-3 flex items-center gap-2">
           <Package className="h-5 w-5 text-slate-400" />
-          {t('productDetails')}
+          {'Product Details'}
         </h3>
         <p className="text-slate-600 leading-relaxed text-sm m-0">
-          {desc || (lang === 'en' ? 'No detailed description available for this product.' : 'इस प्रोडक्ट के लिए कोई डिटेल्स उपलब्ध नहीं हैं।')}
+          {desc || ('No detailed description available for this product.')}
         </p>
       </Card>
 
@@ -166,13 +164,13 @@ export default function ProductDetails() {
         <Card className="p-5 mb-8">
           <h3 className="text-base font-bold text-slate-900 mb-3 flex items-center gap-2">
             <ClipboardList className="h-5 w-5 text-slate-400" />
-            {lang === 'en' ? 'Specifications' : 'स्पेसिफिकेशन'}
+            {'Specifications'}
           </h3>
           <div className="divide-y divide-slate-100">
             {product.specs.map(spec => (
               <div key={spec.id} className="flex justify-between gap-4 py-2 text-sm">
-                <span className="text-slate-500">{lang === 'en' ? spec.keyEn : (spec.keyHi || spec.keyEn)}</span>
-                <span className="text-slate-900 font-medium text-right">{lang === 'en' ? spec.valEn : (spec.valHi || spec.valEn)}</span>
+                <span className="text-slate-500">{spec.keyEn}</span>
+                <span className="text-slate-900 font-medium text-right">{spec.valEn}</span>
               </div>
             ))}
           </div>
@@ -209,7 +207,7 @@ export default function ProductDetails() {
             className="flex-1 font-bold h-12 md:h-14 rounded-xl shadow-md transition-all bg-[#0B5ED7] hover:bg-[#083B8A] text-white border-transparent"
           >
             <Plus className="mr-2 h-5 w-5" />
-            {product.inStock ? (lang === 'en' ? 'Add to Cart' : 'कार्ट में जोड़ें') : (lang === 'en' ? 'Out of Stock' : 'स्टॉक में नहीं')}
+            {product.inStock ? ('Add to Cart') : ('Out of Stock')}
           </Button>
         )}
       </div>
