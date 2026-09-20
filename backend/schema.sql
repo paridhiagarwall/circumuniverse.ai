@@ -72,6 +72,7 @@ CREATE TABLE "Product" (
   "sku" TEXT,
   "minOrder" INTEGER DEFAULT 1,
   "ordersCount" INTEGER NOT NULL DEFAULT 0,
+  "deletedAt" TIMESTAMPTZ, -- soft-delete: NULL = active, set = hidden everywhere but the row (and any OrderItem.productId pointing at it) still resolves
   "createdAt" TIMESTAMP NOT NULL DEFAULT NOW(),
   "updatedAt" TIMESTAMP NOT NULL DEFAULT NOW()
 );
