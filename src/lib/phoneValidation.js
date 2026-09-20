@@ -40,11 +40,11 @@ export const mobilePlaceholder = (countryIso) => {
 export const mobileErrorMessage = (countryIso, countryName, lang = 'en') => {
   try {
     const code = getCountryCallingCode(countryIso);
-    const place = countryName || (lang === 'en' ? 'the selected country' : 'चयनित देश');
+    const place = countryName || (lang === 'en' ? 'the selected country' : 'चुना गया देश');
     return lang === 'en'
       ? `Enter a valid mobile number for ${place} (+${code}).`
-      : `${place} के लिए मान्य मोबाइल नंबर दर्ज करें (+${code})।`;
+      : `${place} के लिए सही मोबाइल नंबर डालें (+${code})।`;
   } catch {
-    return lang === 'en' ? 'Enter a valid mobile number.' : 'मान्य मोबाइल नंबर दर्ज करें।';
+    return lang === 'en' ? 'Enter a valid mobile number.' : 'सही मोबाइल नंबर डालें।';
   }
 };

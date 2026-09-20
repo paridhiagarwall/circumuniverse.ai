@@ -566,7 +566,7 @@ export default function AccountSettings() {
     } catch (err) {
       console.error(err);
       setNotifications(notifications);
-      alert(lang === 'en' ? 'Failed to save notification setting.' : 'सूचना सेटिंग सहेजने में विफल।');
+      alert(lang === 'en' ? 'Failed to save notification setting.' : 'नोटिफिकेशन सेटिंग सेव नहीं हुई।');
     }
   };
 
@@ -607,7 +607,7 @@ export default function AccountSettings() {
       <div className="animate-fade-in" style={{ maxWidth: '600px', margin: '0 auto', paddingBottom: '48px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '24px' }}>
           <button onClick={() => setActiveSection(null)} style={{ fontWeight: '600', color: 'var(--text-muted)' }}>← {lang === 'en' ? 'Back' : 'वापस'}</button>
-          <h2>{lang === 'en' ? 'Edit Profile' : 'प्रोफाइल संपादित करें'}</h2>
+          <h2>{lang === 'en' ? 'Edit Profile' : 'प्रोफाइल एडिट करें'}</h2>
         </div>
         <Input
           label={lang === 'en' ? 'Full Name' : 'पूरा नाम'}
@@ -619,10 +619,10 @@ export default function AccountSettings() {
           error={errors.name} touched={touched.name}
         />
         <Input type="tel" label={lang === 'en' ? 'Mobile Number' : 'मोबाइल नंबर'} value={profile.mobile} onChange={() => {}} disabled />
-        <Input label={lang === 'en' ? 'Business / Shop Name' : 'व्यापार / दुकान का नाम'} value={profile.businessName} onChange={e => setProfile(p => ({...p, businessName: e.target.value}))} />
+        <Input label={lang === 'en' ? 'Business / Shop Name' : 'बिज़नेस / दुकान का नाम'} value={profile.businessName} onChange={e => setProfile(p => ({...p, businessName: e.target.value}))} />
         <Input
           label={lang === 'en' ? 'GSTIN' : 'GSTIN'}
-          placeholder={lang === 'en' ? 'Optional — for GST-inclusive invoices' : 'वैकल्पिक — GST चालान के लिए'}
+          placeholder={lang === 'en' ? 'Optional — for GST-inclusive invoices' : 'वैकल्पिक — GST इनवॉइस के लिए'}
           maxLength={15}
           value={profile.gstNumber}
           onChange={e => setField('gstNumber', e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 15))}
@@ -706,7 +706,7 @@ export default function AccountSettings() {
         />
         <Input label={lang === 'en' ? 'District' : 'ज़िला'} value={profile.district} onChange={e => setProfile(p => ({...p, district: e.target.value}))} />
         <Input label={lang === 'en' ? 'Village / Locality' : 'गांव / इलाका'} value={profile.village} onChange={e => setProfile(p => ({...p, village: e.target.value}))} />
-        <Button size="lg" className="w-full" onClick={handleSaveProfile}>{lang === 'en' ? 'Save Changes' : 'परिवर्तन सहेजें'}</Button>
+        <Button size="lg" className="w-full" onClick={handleSaveProfile}>{lang === 'en' ? 'Save Changes' : 'सेव करें'}</Button>
       </div>
     );
   }
@@ -725,7 +725,7 @@ export default function AccountSettings() {
             value={passwords.current}
             onChange={e => setPasswords(p => ({...p, current: e.target.value}))}
             required
-            endAdornment={<EyeToggle shown={showPw.current} onClick={() => setShowPw(p => ({...p, current: !p.current}))} label={lang === 'en' ? 'Toggle current password visibility' : 'वर्तमान पासवर्ड दृश्यता टॉगल करें'} />}
+            endAdornment={<EyeToggle shown={showPw.current} onClick={() => setShowPw(p => ({...p, current: !p.current}))} label={lang === 'en' ? 'Toggle current password visibility' : 'पासवर्ड दिखाएं या छुपाएं'} />}
           />
           <Input
             type={showPw.newPw ? 'text' : 'password'}
@@ -733,7 +733,7 @@ export default function AccountSettings() {
             value={passwords.newPw}
             onChange={e => setPasswords(p => ({...p, newPw: e.target.value}))}
             required
-            endAdornment={<EyeToggle shown={showPw.newPw} onClick={() => setShowPw(p => ({...p, newPw: !p.newPw}))} label={lang === 'en' ? 'Toggle new password visibility' : 'नया पासवर्ड दृश्यता टॉगल करें'} />}
+            endAdornment={<EyeToggle shown={showPw.newPw} onClick={() => setShowPw(p => ({...p, newPw: !p.newPw}))} label={lang === 'en' ? 'Toggle new password visibility' : 'नया पासवर्ड दिखाएं या छुपाएं'} />}
           />
           <Input
             type={showPw.confirm ? 'text' : 'password'}
@@ -741,7 +741,7 @@ export default function AccountSettings() {
             value={passwords.confirm}
             onChange={e => setPasswords(p => ({...p, confirm: e.target.value}))}
             required
-            endAdornment={<EyeToggle shown={showPw.confirm} onClick={() => setShowPw(p => ({...p, confirm: !p.confirm}))} label={lang === 'en' ? 'Toggle confirm password visibility' : 'पुष्टि पासवर्ड दृश्यता टॉगल करें'} />}
+            endAdornment={<EyeToggle shown={showPw.confirm} onClick={() => setShowPw(p => ({...p, confirm: !p.confirm}))} label={lang === 'en' ? 'Toggle confirm password visibility' : 'कन्फर्म पासवर्ड दिखाएं या छुपाएं'} />}
           />
           <div style={{ marginTop: '8px' }}>
             <Button size="lg" className="w-full" type="submit">{lang === 'en' ? 'Update Password' : 'पासवर्ड अपडेट करें'}</Button>
@@ -768,12 +768,12 @@ export default function AccountSettings() {
       <div className="animate-fade-in" style={{ maxWidth: '600px', margin: '0 auto', paddingBottom: '48px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '24px' }}>
           <button onClick={() => setActiveSection(null)} style={{ fontWeight: '600', color: 'var(--text-muted)' }}>← {lang === 'en' ? 'Back' : 'वापस'}</button>
-          <h2>{lang === 'en' ? 'Active Sessions' : 'सक्रिय सत्र'}</h2>
+          <h2>{lang === 'en' ? 'Active Sessions' : 'एक्टिव सेशन'}</h2>
         </div>
         <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginBottom: '16px' }}>
           {lang === 'en'
             ? 'Devices currently signed in to your account. Log out any you don\'t recognize.'
-            : 'वे डिवाइस जो वर्तमान में आपके खाते में साइन इन हैं। किसी भी अपरिचित डिवाइस को लॉग आउट करें।'}
+            : 'जो डिवाइस अभी आपके अकाउंट में साइन इन हैं। कोई अनजान डिवाइस दिखे तो उसे लॉग आउट करें।'}
         </p>
         {sessionsLoading ? (
           <p style={{ color: 'var(--text-muted)', textAlign: 'center', padding: '24px 0' }}>
@@ -798,7 +798,7 @@ export default function AccountSettings() {
                       )}
                     </div>
                     <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-                      {lang === 'en' ? 'Last active' : 'अंतिम सक्रिय'} {formatIST(s.lastActiveAt)}
+                      {lang === 'en' ? 'Last active' : 'लास्ट एक्टिव'} {formatIST(s.lastActiveAt)}
                       {s.ip ? ` · ${s.ip}` : ''}
                     </div>
                   </div>
@@ -877,17 +877,17 @@ export default function AccountSettings() {
 
       {/* Account */}
       <Section title={lang === 'en' ? 'Account' : 'खाता'}>
-        <RowItem icon={User} label={lang === 'en' ? 'Edit Profile' : 'प्रोफाइल संपादित करें'} value={profile.name} onClick={() => setActiveSection('profile')} />
+        <RowItem icon={User} label={lang === 'en' ? 'Edit Profile' : 'प्रोफाइल एडिट करें'} value={profile.name} onClick={() => setActiveSection('profile')} />
         <RowItem icon={Lock} label={lang === 'en' ? 'Change Password' : 'पासवर्ड बदलें'} onClick={() => setActiveSection('password')} />
         <RowItem icon={ClipboardList} label={lang === 'en' ? 'My Submitted Requirements' : 'मेरी सबमिट की गई ज़रूरतें'} onClick={() => setActiveSection('requirements')} />
-        <RowItem icon={Smartphone} label={lang === 'en' ? 'Active Sessions' : 'सक्रिय सत्र'} onClick={() => setActiveSection('sessions')} />
+        <RowItem icon={Smartphone} label={lang === 'en' ? 'Active Sessions' : 'एक्टिव सेशन'} onClick={() => setActiveSection('sessions')} />
       </Section>
 
       {/* Notifications */}
       <Section title={lang === 'en' ? 'Notifications' : 'सूचनाएँ'}>
         {[
           { key: 'orderUpdates', labelEn: 'Order Updates', labelHi: 'ऑर्डर अपडेट' },
-          { key: 'paymentAlerts', labelEn: 'Payment Alerts', labelHi: 'भुगतान अलर्ट' },
+          { key: 'paymentAlerts', labelEn: 'Payment Alerts', labelHi: 'पेमेंट अलर्ट' },
           { key: 'smsAlerts', labelEn: 'SMS Notifications', labelHi: 'SMS सूचनाएँ' },
         ].map(item => (
           <div key={item.key} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '14px 20px', borderBottom: '1px solid var(--border-color)' }}>
@@ -901,7 +901,7 @@ export default function AccountSettings() {
       </Section>
 
       {/* Danger Zone */}
-      <Section title={lang === 'en' ? 'Account Actions' : 'खाता क्रियाएँ'}>
+      <Section title={lang === 'en' ? 'Account Actions' : 'खाता एक्शन'}>
         <RowItem label={lang === 'en' ? 'Log Out' : 'लॉग आउट'} onClick={() => setLogoutConfirmOpen(true)} />
         <RowItem label={lang === 'en' ? 'Delete Account' : 'खाता हटाएं'} onClick={() => setDeleteConfirmOpen(true)} danger />
       </Section>
@@ -927,7 +927,7 @@ export default function AccountSettings() {
         onCancel={() => setDeleteConfirmOpen(false)}
         onConfirm={() => {
           setDeleteConfirmOpen(false);
-          alert(lang === 'en' ? 'Please contact support to delete your account.' : 'अपना खाता हटाने के लिए कृपया सहायता से संपर्क करें।');
+          alert(lang === 'en' ? 'Please contact support to delete your account.' : 'अपना खाता डिलीट करने के लिए सपोर्ट से संपर्क करें।');
         }}
       />
 

@@ -15,10 +15,10 @@ const SORT_OPTIONS = [
 ];
 
 const STOCK_OPTIONS = [
-  { value: 'all', labelEn: 'All Products', labelHi: 'सभी उत्पाद' },
+  { value: 'all', labelEn: 'All Products', labelHi: 'सभी प्रोडक्ट' },
   { value: 'in_stock', labelEn: 'In Stock', labelHi: 'स्टॉक में' },
   { value: 'out_of_stock', labelEn: 'Out of Stock', labelHi: 'स्टॉक में नहीं' },
-  { value: 'request', labelEn: 'Request to Order', labelHi: 'ऑर्डर का अनुरोध' },
+  { value: 'request', labelEn: 'Request to Order', labelHi: 'ऑर्डर रिक्वेस्ट करें' },
 ];
 
 function FilterChip({ label, active, onClick }) {
@@ -159,7 +159,7 @@ export default function ProductCatalogue() {
       <div className="mb-5">
         <h1 className="text-2xl mb-1">{pageTitle}</h1>
         <p className="m-0 text-sm">
-          {filteredProducts.length} {lang === 'en' ? 'products' : 'उत्पाद'}
+          {filteredProducts.length} {lang === 'en' ? 'products' : 'प्रोडक्ट'}
         </p>
       </div>
 
@@ -199,7 +199,7 @@ export default function ProductCatalogue() {
           {/* Sort */}
           <div className="mb-5">
             <h3 className="text-[0.9rem] font-bold mb-2.5 uppercase tracking-wider text-[color:var(--text-muted)]">
-              {lang === 'en' ? 'Sort By' : 'क्रमबद्ध करें'}
+              {lang === 'en' ? 'Sort By' : 'सॉर्ट करें'}
             </h3>
             <div className="flex flex-wrap gap-2">
               {SORT_OPTIONS.map(opt => (
@@ -211,7 +211,7 @@ export default function ProductCatalogue() {
           {/* Stock Status */}
           <div className="mb-5">
             <h3 className="text-[0.9rem] font-bold mb-2.5 uppercase tracking-wider text-[color:var(--text-muted)]">
-              {lang === 'en' ? 'Stock Status' : 'स्टॉक स्थिति'}
+              {lang === 'en' ? 'Stock Status' : 'स्टॉक स्टेटस'}
             </h3>
             <div className="flex flex-wrap gap-2">
               {STOCK_OPTIONS.map(opt => (
@@ -258,16 +258,16 @@ export default function ProductCatalogue() {
       {/* Results */}
       {loading || isFiltering ? (
         <div className="text-center py-12 text-slate-500 animate-pulse">
-          {lang === 'en' ? 'Searching products...' : 'उत्पाद खोजे जा रहे हैं...'}
+          {lang === 'en' ? 'Searching products...' : 'प्रोडक्ट सर्च हो रहे हैं...'}
         </div>
       ) : filteredProducts.length === 0 ? (
         <EmptyState
           className="py-16 bg-white rounded-xl border border-slate-200 shadow-sm mt-4"
           emoji="🔍" size="sm"
-          title={lang === 'en' ? 'No products found' : 'कोई उत्पाद नहीं मिला'}
+          title={lang === 'en' ? 'No products found' : 'कोई प्रोडक्ट नहीं मिला'}
           subtitle={lang === 'en'
             ? 'Try adjusting your filters, or request a custom product.'
-            : 'अपने फ़िल्टर समायोजित करने का प्रयास करें, या कस्टम उत्पाद का अनुरोध करें।'}
+            : 'अपने फ़िल्टर बदलकर देखें, या कस्टम प्रोडक्ट के लिए रिक्वेस्ट करें।'}
         >
           <div className="flex gap-3 mt-4">
             {(activeFilterCount > 0 || debouncedSearchQuery) && (

@@ -12,7 +12,7 @@ const faqs = {
   hi: [
     { q: 'डिलीवरी में कितना समय लगता है?', a: 'आपके स्थान के आधार पर सामान्य डिलीवरी 3-7 कार्य दिवसों में होती है। दूरस्थ क्षेत्रों में 10 दिन तक लग सकते हैं।' },
     { q: 'क्या मैं कैटलॉग में न हों ऐसे उत्पाद मंगा सकता हूँ?', a: 'हाँ! "अपनी ज़रूरत बताएं" का उपयोग करें और हम आपके लिए सोर्स करेंगे।' },
-    { q: 'कौन से भुगतान विकल्प उपलब्ध हैं?', a: 'हम Pay Now (UPI/बैंक ट्रांसफर), Advance Payment (20%), और Pay Later (डिलीवरी पर) प्रदान करते हैं।' },
+    { q: 'कौन से पेमेंट ऑप्शन उपलब्ध हैं?', a: 'हम Pay Now (UPI/बैंक ट्रांसफर), Advance Payment (20%), और Pay Later (डिलीवरी पर) देते हैं।' },
     { q: 'मैं अपना ऑर्डर कैसे ट्रैक करूँ?', a: 'मेनू से "मेरे ऑर्डर" पर जाएं। हर ऑर्डर में रियल-टाइम ट्रैकिंग टाइमलाइन दिखती है।' },
     { q: 'SNE GET क्या है?', a: 'SNE GET एक यूनिक सोर्सिंग आईडी है जो हमारे फील्ड एजेंट द्वारा आपके आउटलेट या व्यवसाय से ऑर्डर को जोड़ने के लिए दी जाती है।' }
   ]
@@ -83,7 +83,7 @@ export default function Help() {
         <div style={{ display: 'flex', gap: '16px', backgroundColor: 'var(--surface-color)', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-md)', padding: '16px' }}>
           <Clock size={24} color="var(--text-muted)" style={{ flexShrink: 0, marginTop: '2px' }} />
           <div>
-            <h3 style={{ fontSize: '0.95rem', marginBottom: '4px' }}>{lang === 'en' ? 'Business Hours' : 'व्यापार के घंटे'}</h3>
+            <h3 style={{ fontSize: '0.95rem', marginBottom: '4px' }}>{lang === 'en' ? 'Business Hours' : 'बिज़नेस के घंटे'}</h3>
             <p style={{ fontSize: '0.875rem' }}>
               {lang === 'en' ? 'Orders accepted 24/7. Processing happens Mon–Sat, 9 AM – 6 PM IST.' : 'ऑर्डर 24/7 स्वीकार किए जाते हैं। प्रोसेसिंग सोम–शनि, सुबह 9 – शाम 6 बजे IST।'}
             </p>
@@ -92,9 +92,9 @@ export default function Help() {
         <div style={{ display: 'flex', gap: '16px', backgroundColor: 'var(--surface-color)', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-md)', padding: '16px' }}>
           <FileText size={24} color="var(--text-muted)" style={{ flexShrink: 0, marginTop: '2px' }} />
           <div>
-            <h3 style={{ fontSize: '0.95rem', marginBottom: '4px' }}>{lang === 'en' ? 'Returns & Cancellations' : 'वापसी और रद्दीकरण'}</h3>
+            <h3 style={{ fontSize: '0.95rem', marginBottom: '4px' }}>{lang === 'en' ? 'Returns & Cancellations' : 'वापसी और कैंसिलेशन'}</h3>
             <p style={{ fontSize: '0.875rem' }}>
-              {lang === 'en' ? 'Contact us within 48 hours of delivery for any quality issues. Cancellations must be made before dispatch.' : 'किसी भी गुणवत्ता समस्या के लिए डिलीवरी के 48 घंटे के भीतर संपर्क करें। डिस्पैच से पहले रद्दीकरण संभव है।'}
+              {lang === 'en' ? 'Contact us within 48 hours of delivery for any quality issues. Cancellations must be made before dispatch.' : 'किसी भी गुणवत्ता समस्या के लिए डिलीवरी के 48 घंटे के भीतर संपर्क करें। डिस्पैच से पहले कैंसिलेशन संभव है।'}
             </p>
           </div>
         </div>

@@ -26,7 +26,7 @@ async function seed() {
       id: 'cat-lube',
       slug: 'automotive-lubricants',
       nameEn: 'Automotive Lubricants',
-      nameHi: 'ऑटोमोटिव स्नेहक',
+      nameHi: 'ऑटोमोटिव लुब्रिकेंट',
       icon: '🛢️'
     });
 
@@ -53,7 +53,7 @@ async function seed() {
       categoryId: catLube.id,
       slug: 'nbc-lubricants',
       nameEn: 'NBC Lubricants',
-      nameHi: 'एनबीसी स्नेहक',
+      nameHi: 'एनबीसी लुब्रिकेंट',
       image: 'https://images.unsplash.com/photo-1596767512702-8692582cb691?q=80&w=600&auto=format&fit=crop'
     });
 
@@ -62,7 +62,7 @@ async function seed() {
       categoryId: catLube.id,
       slug: 'maxo-lubricants',
       nameEn: 'MAXO Lubricants',
-      nameHi: 'मैक्सो स्नेहक',
+      nameHi: 'मैक्सो लुब्रिकेंट',
       image: 'https://images.unsplash.com/photo-1582216515820-2b102298c50e?q=80&w=600&auto=format&fit=crop'
     });
 
@@ -98,7 +98,7 @@ async function seed() {
       categoryId: catLube.id,
       slug: 'castrol-lubricants',
       nameEn: 'Castrol Lubricants',
-      nameHi: 'कैस्ट्रॉल स्नेहक',
+      nameHi: 'कैस्ट्रॉल लुब्रिकेंट',
       image: 'https://images.unsplash.com/photo-1596767512702-8692582cb691?q=80&w=600&auto=format&fit=crop'
     });
 
@@ -111,7 +111,7 @@ async function seed() {
       nameHi: 'प्रीमियम स्पार्क प्लग',
       sku: 'SKU-AP-001',
       detailsEn: 'High performance spark plug for heavy duty vehicles.',
-      detailsHi: 'भारी वाहनों के लिए उच्च प्रदर्शन स्पार्क प्लग।',
+      detailsHi: 'भारी वाहनों के लिए हाई परफॉर्मेंस स्पार्क प्लग।',
       price: 150.00,
       mrp: 200.00,
       unitEn: 'piece',
@@ -131,7 +131,7 @@ async function seed() {
       nameHi: 'क्लच प्लेट असेंबली',
       sku: 'SKU-AP-002',
       detailsEn: 'Durable clutch plate assembly for smooth gear shifting.',
-      detailsHi: 'सुचारू गियर शिफ्टिंग के लिए टिकाऊ क्लच प्लेट असेंबली।',
+      detailsHi: 'स्मूथ गियर शिफ्टिंग के लिए टिकाऊ क्लच प्लेट असेंबली।',
       price: 2500.00,
       mrp: 2800.00,
       unitEn: 'set',
@@ -151,7 +151,7 @@ async function seed() {
       nameHi: 'तेल फ़िल्टर एक्स-200',
       sku: 'SKU-AP-003',
       detailsEn: 'High efficiency oil filter.',
-      detailsHi: 'उच्च दक्षता वाला तेल फ़िल्टर।',
+      detailsHi: 'हाई एफिशिएंसी तेल फ़िल्टर।',
       price: 250.00,
       mrp: 300.00,
       unitEn: 'piece',
@@ -191,7 +191,7 @@ async function seed() {
       nameHi: 'एनबीसी गियर ऑयल 90W 1L',
       sku: 'SKU-AL-NBC-002',
       detailsEn: 'High viscosity NBC gear oil.',
-      detailsHi: 'उच्च चिपचिपाहट एनबीसी गियर तेल।',
+      detailsHi: 'हाई विस्कोसिटी एनबीसी गियर तेल।',
       price: 350.00,
       mrp: 400.00,
       unitEn: 'bottle',
@@ -211,7 +211,7 @@ async function seed() {
       nameHi: 'मैक्सो हैवी ड्यूटी ग्रीस 1kg',
       sku: 'SKU-AL-MAXO-001',
       detailsEn: 'Industrial grade MAXO grease.',
-      detailsHi: 'औद्योगिक ग्रेड मैक्सो ग्रीस।',
+      detailsHi: 'इंडस्ट्रियल ग्रेड मैक्सो ग्रीस।',
       price: 280.00,
       mrp: 320.00,
       unitEn: 'tub',
@@ -334,7 +334,7 @@ async function seed() {
       id: 'p-auto-13', categoryId: catAuto.id, subcategoryId: subSuspension.id,
       slug: 'leaf-spring-assembly', nameEn: 'Leaf Spring Assembly', nameHi: 'लीफ स्प्रिंग असेंबली',
       sku: 'SKU-SS-003', detailsEn: 'Multi-leaf spring assembly for load-carrying vehicles.',
-      detailsHi: 'भार वाहक वाहनों के लिए मल्टी-लीफ स्प्रिंग असेंबली।',
+      detailsHi: 'हैवी-लोड व्हीकल के लिए मल्टी-लीफ स्प्रिंग असेंबली।',
       price: 3200.00, mrp: 3600.00, unitEn: 'set', unitHi: 'सेट', minOrder: 1,
       inStock: true, brand: 'Rane',
       image: 'https://images.unsplash.com/photo-1486262715619-6708146fbdb7?q=80&w=600&auto=format&fit=crop'
