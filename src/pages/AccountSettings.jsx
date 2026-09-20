@@ -1,11 +1,10 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Country, State, City } from 'country-state-city';
-import { useLang } from '../contexts/LangContext';
 import { useAuth } from '../contexts/AuthContext';
 import { apiFetch } from '../lib/api';
 import { isStrongPassword, PASSWORD_POLICY_MESSAGE } from '../lib/passwordRules';
-import { User, Lock, Bell, Globe, ChevronRight, Eye, EyeOff, CheckCircle2, ClipboardList, Paperclip, Download, X as XIcon, Smartphone, ShieldCheck } from 'lucide-react';
+import { User, Lock, Bell, ChevronRight, Eye, EyeOff, CheckCircle2, ClipboardList, Paperclip, Download, X as XIcon, Smartphone, ShieldCheck } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import { formatIST, getISTDateString } from '../lib/dateFormat';
 import Input from '../components/ui/Input';
@@ -13,10 +12,6 @@ import Button from '../components/ui/Button';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-// Re-enabled 2026-09-19 on explicit user request. Was hidden (not removed)
-// per an earlier instruction — see the usage site for that history.
-const SHOW_LANGUAGE_SECTION = true;
 
 // Mirrors the shape of Checkout.jsx's makeValidators — same rules, same
 // country-aware PIN code check, kept separate because this form has no
@@ -184,7 +179,7 @@ const tdStyle = { padding: '12px 16px', fontSize: '0.85rem', color: 'var(--text-
 // CRM-style read-only history of submitted custom requirements: a filterable,
 // exportable table. `items` is already flattened + sorted newest-first by the
 // caller (one row per custom OrderItem, across every order the user has placed).
-function RequirementsSection({ lang, items, loading }) {
+function RequirementsSection({ items, loading }) {
   const [fromDate, setFromDate] = useState('');
   const [toDate, setToDate] = useState('');
   // IST calendar date, not the browser's local/UTC date — this app is
@@ -230,7 +225,7 @@ function RequirementsSection({ lang, items, loading }) {
       const cellRef = XLSX.utils.encode_cell({ r: idx + 1, c: 3 });
       const absoluteUrl = new URL(item.attachmentUrl, window.location.origin).href;
       if (ws[cellRef]) {
-        ws[cellRef].l = { Target: absoluteUrl, Tooltip: lang === 'en' ? 'Open attachment' : 'अटैचमेंट खोलें' };
+        ws[cellRef].l = { Target: absoluteUrl, Tooltip: 'Open attachment' };
       }
     });
     ws['!cols'] = [{ wch: 14 }, { wch: 34 }, { wch: 10 }, { wch: 18 }];
@@ -244,17 +239,17 @@ function RequirementsSection({ lang, items, loading }) {
     <>
       <div style={{ display: 'flex', alignItems: 'flex-end', flexWrap: 'wrap', gap: '12px', marginBottom: '4px' }}>
         <div style={{ minWidth: '160px' }}>
-          <Input type="date" label={lang === 'en' ? 'From' : 'से'} value={fromDate} max={todayStr} onChange={e => setFromDate(clampToToday(e.target.value))} />
+          <Input type="date" label={'From'} value={fromDate} max={todayStr} onChange={e => setFromDate(clampToToday(e.target.value))} />
         </div>
         <div style={{ minWidth: '160px' }}>
-          <Input type="date" label={lang === 'en' ? 'To' : 'तक'} value={toDate} max={todayStr} onChange={e => setToDate(clampToToday(e.target.value))} />
+          <Input type="date" label={'To'} value={toDate} max={todayStr} onChange={e => setToDate(clampToToday(e.target.value))} />
         </div>
         {hasFilter && (
           <button
             onClick={() => { setFromDate(''); setToDate(''); }}
             style={{ display: 'flex', alignItems: 'center', gap: '4px', marginBottom: '16px', fontSize: '0.85rem', fontWeight: '600', color: 'var(--text-muted)' }}
           >
-            <XIcon size={14} /> {lang === 'en' ? 'Clear' : 'साफ़ करें'}
+            <XIcon size={14} /> {'Clear'}
           </button>
         )}
         <button
@@ -268,21 +263,21 @@ function RequirementsSection({ lang, items, loading }) {
             cursor: filtered.length === 0 ? 'not-allowed' : 'pointer'
           }}
         >
-          <Download size={16} /> {lang === 'en' ? 'Export to Excel' : 'एक्सेल में निर्यात करें'}
+          <Download size={16} /> {'Export to Excel'}
         </button>
       </div>
 
       {loading ? (
         <p style={{ textAlign: 'center', color: 'var(--text-muted)', padding: '32px 0' }}>
-          {lang === 'en' ? 'Loading...' : 'लोड हो रहा है...'}
+          {'Loading...'}
         </p>
       ) : filtered.length === 0 ? (
         <div style={{ textAlign: 'center', padding: '48px 20px', backgroundColor: 'white', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-md)' }}>
           <ClipboardList size={40} color="var(--text-light)" style={{ marginBottom: '12px' }} />
           <p style={{ margin: 0, color: 'var(--text-muted)', fontWeight: '500' }}>
             {items.length === 0
-              ? (lang === 'en' ? "You haven't submitted any custom requirements yet." : 'आपने अभी तक कोई कस्टम ज़रूरत सबमिट नहीं की है।')
-              : (lang === 'en' ? 'No requirements in this date range.' : 'इस तारीख सीमा में कोई ज़रूरत नहीं है।')}
+              ? ("You haven't submitted any custom requirements yet.")
+              : ('No requirements in this date range.')}
           </p>
         </div>
       ) : (
@@ -290,10 +285,10 @@ function RequirementsSection({ lang, items, loading }) {
           <table style={{ width: '100%', borderCollapse: 'collapse' }}>
             <thead>
               <tr style={{ backgroundColor: '#f9fafb', borderBottom: '1px solid var(--border-color)' }}>
-                <th style={thStyle}>{lang === 'en' ? 'Date' : 'तारीख'}</th>
-                <th style={thStyle}>{lang === 'en' ? 'Requirement' : 'ज़रूरत'}</th>
-                <th style={thStyle}>{lang === 'en' ? 'Qty' : 'मात्रा'}</th>
-                <th style={thStyle}>{lang === 'en' ? 'Attachment' : 'अटैचमेंट'}</th>
+                <th style={thStyle}>{'Date'}</th>
+                <th style={thStyle}>{'Requirement'}</th>
+                <th style={thStyle}>{'Qty'}</th>
+                <th style={thStyle}>{'Attachment'}</th>
               </tr>
             </thead>
             <tbody>
@@ -312,7 +307,7 @@ function RequirementsSection({ lang, items, loading }) {
                         rel="noopener noreferrer"
                         style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontWeight: '700', color: 'var(--primary-color)', whiteSpace: 'nowrap' }}
                       >
-                        <Paperclip size={12} /> {lang === 'en' ? 'View' : 'देखें'}
+                        <Paperclip size={12} /> {'View'}
                       </a>
                     ) : '—'}
                   </td>
@@ -327,7 +322,6 @@ function RequirementsSection({ lang, items, loading }) {
 }
 
 export default function AccountSettings() {
-  const { lang, toggleLang } = useLang();
   const { user, logout, updateUser } = useAuth();
   const navigate = useNavigate();
 
@@ -414,7 +408,7 @@ export default function AccountSettings() {
       const data = await res.json();
       const po = data?.[0]?.PostOffice?.[0];
       if (data?.[0]?.Status !== 'Success' || !po) {
-        setPincodeStatus({ loading: false, message: lang === 'en' ? "Couldn't find this PIN code — fill district/state manually." : 'यह पिन कोड नहीं मिला — ज़िला/राज्य मैन्युअल रूप से भरें।' });
+        setPincodeStatus({ loading: false, message: "Couldn't find this PIN code — fill district/state manually." });
         return;
       }
       const matchedState = State.getStatesOfCountry('IN').find(s => s.name.toLowerCase() === po.State.toLowerCase());
@@ -439,11 +433,11 @@ export default function AccountSettings() {
       setPincodeStatus({
         loading: false,
         message: matchedCity
-          ? (lang === 'en' ? 'District, state & city auto-filled.' : 'ज़िला, राज्य और शहर अपने आप भर गए।')
-          : (lang === 'en' ? 'District & state auto-filled — please pick your city.' : 'ज़िला और राज्य अपने आप भर गए — कृपया अपना शहर चुनें।')
+          ? ('District, state & city auto-filled.')
+          : ('District & state auto-filled — please pick your city.')
       });
     } catch {
-      setPincodeStatus({ loading: false, message: lang === 'en' ? 'Auto-fill failed — fill manually.' : 'ऑटो-फिल विफल — मैन्युअल रूप से भरें।' });
+      setPincodeStatus({ loading: false, message: 'Auto-fill failed — fill manually.' });
     }
   };
 
@@ -566,14 +560,14 @@ export default function AccountSettings() {
     } catch (err) {
       console.error(err);
       setNotifications(notifications);
-      alert(lang === 'en' ? 'Failed to save notification setting.' : 'नोटिफिकेशन सेटिंग सेव नहीं हुई।');
+      alert('Failed to save notification setting.');
     }
   };
 
   const handleChangePw = async (e) => {
     e.preventDefault();
     if (passwords.newPw !== passwords.confirm) {
-      alert(lang === 'en' ? 'Passwords do not match' : 'पासवर्ड मेल नहीं खाते');
+      alert('Passwords do not match');
       return;
     }
     if (!isStrongPassword(passwords.newPw)) {
@@ -588,7 +582,7 @@ export default function AccountSettings() {
       setSaved(true);
       setTimeout(() => { setSaved(false); setActiveSection(null); setPasswords({ current: '', newPw: '', confirm: '' }); }, 1500);
     } catch (err) {
-      alert(err.message || (lang === 'en' ? 'Failed to change password' : 'पासवर्ड बदलने में विफल'));
+      alert(err.message || ('Failed to change password'));
     }
   };
 
@@ -596,7 +590,7 @@ export default function AccountSettings() {
     return (
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '50vh', textAlign: 'center' }}>
         <CheckCircle2 size={64} color="#16a34a" style={{ marginBottom: '16px' }} />
-        <h2>{lang === 'en' ? 'Saved!' : 'सहेजा गया!'}</h2>
+        <h2>{'Saved!'}</h2>
       </div>
     );
   }
@@ -606,11 +600,11 @@ export default function AccountSettings() {
     return (
       <div className="animate-fade-in" style={{ maxWidth: '600px', margin: '0 auto', paddingBottom: '48px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '24px' }}>
-          <button onClick={() => setActiveSection(null)} style={{ fontWeight: '600', color: 'var(--text-muted)' }}>← {lang === 'en' ? 'Back' : 'वापस'}</button>
-          <h2>{lang === 'en' ? 'Edit Profile' : 'प्रोफाइल एडिट करें'}</h2>
+          <button onClick={() => setActiveSection(null)} style={{ fontWeight: '600', color: 'var(--text-muted)' }}>← {'Back'}</button>
+          <h2>{'Edit Profile'}</h2>
         </div>
         <Input
-          label={lang === 'en' ? 'Full Name' : 'पूरा नाम'}
+          label={'Full Name'}
           required
           maxLength={100}
           value={profile.name}
@@ -618,11 +612,11 @@ export default function AccountSettings() {
           onBlur={() => blurField('name')}
           error={errors.name} touched={touched.name}
         />
-        <Input type="tel" label={lang === 'en' ? 'Mobile Number' : 'मोबाइल नंबर'} value={profile.mobile} onChange={() => {}} disabled />
-        <Input label={lang === 'en' ? 'Business / Shop Name' : 'बिज़नेस / दुकान का नाम'} value={profile.businessName} onChange={e => setProfile(p => ({...p, businessName: e.target.value}))} />
+        <Input type="tel" label={'Mobile Number'} value={profile.mobile} onChange={() => {}} disabled />
+        <Input label={'Business / Shop Name'} value={profile.businessName} onChange={e => setProfile(p => ({...p, businessName: e.target.value}))} />
         <Input
-          label={lang === 'en' ? 'GSTIN' : 'GSTIN'}
-          placeholder={lang === 'en' ? 'Optional — for GST-inclusive invoices' : 'वैकल्पिक — GST इनवॉइस के लिए'}
+          label={'GSTIN'}
+          placeholder={'Optional — for GST-inclusive invoices'}
           maxLength={15}
           value={profile.gstNumber}
           onChange={e => setField('gstNumber', e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 15))}
@@ -630,7 +624,7 @@ export default function AccountSettings() {
           error={errors.gstNumber} touched={touched.gstNumber}
         />
         <Input
-          label={lang === 'en' ? 'Email' : 'ईमेल'}
+          label={'Email'}
           required
           value={profile.email}
           onChange={e => setField('email', e.target.value)}
@@ -638,17 +632,17 @@ export default function AccountSettings() {
           error={errors.email} touched={touched.email}
         />
         <Input
-          label={lang === 'en' ? 'Full Address' : 'पूरा पता'}
+          label={'Full Address'}
           multiline
-          placeholder={lang === 'en' ? 'House no., street, landmark...' : 'मकान नं., गली, लैंडमार्क...'}
+          placeholder={'House no., street, landmark...'}
           value={profile.addressLine}
           onChange={e => setProfile(p => ({...p, addressLine: e.target.value}))}
         />
 
         <Input
-          label={lang === 'en' ? 'PIN Code' : 'पिन कोड'}
+          label={'PIN Code'}
           required
-          note={lang === 'en' ? '(fills district & state below)' : '(नीचे ज़िला और राज्य भर देगा)'}
+          note={'(fills district & state below)'}
           value={profile.pincode}
           onChange={e => {
             const digits = e.target.value.replace(/\D/g, '').slice(0, 6);
@@ -661,12 +655,12 @@ export default function AccountSettings() {
         />
         {(pincodeStatus.loading || pincodeStatus.message) && (
           <p style={{ margin: '-10px 0 16px', fontSize: '0.8rem', fontWeight: '500', color: pincodeStatus.loading ? 'var(--text-muted)' : 'var(--primary-color)' }}>
-            {pincodeStatus.loading ? (lang === 'en' ? 'Looking up PIN code...' : 'पिन कोड खोजा जा रहा है...') : pincodeStatus.message}
+            {pincodeStatus.loading ? ('Looking up PIN code...') : pincodeStatus.message}
           </p>
         )}
 
         <Select
-          label={lang === 'en' ? 'Country' : 'देश'}
+          label={'Country'}
           required
           value={profile.country}
           onChange={e => {
@@ -676,11 +670,11 @@ export default function AccountSettings() {
           }}
           onBlur={() => blurField('country')}
           options={allCountries.map(c => ({ value: c.isoCode, label: `${c.flag} ${c.name}` }))}
-          placeholder={lang === 'en' ? 'Select country' : 'देश चुनें'}
+          placeholder={'Select country'}
           error={errors.country} touched={touched.country}
         />
         <Select
-          label={lang === 'en' ? 'State' : 'राज्य'}
+          label={'State'}
           required
           value={profile.stateCode}
           onChange={e => {
@@ -690,23 +684,23 @@ export default function AccountSettings() {
           }}
           onBlur={() => blurField('stateCode')}
           options={stateOptions}
-          placeholder={lang === 'en' ? 'Select state' : 'राज्य चुनें'}
+          placeholder={'Select state'}
           error={errors.stateCode} touched={touched.stateCode}
         />
         <Select
-          label={lang === 'en' ? 'City' : 'शहर'}
+          label={'City'}
           required
           disabled={!profile.stateCode}
           value={profile.city}
           onChange={e => setField('city', e.target.value)}
           onBlur={() => blurField('city')}
           options={cityOptions}
-          placeholder={profile.stateCode ? (lang === 'en' ? 'Select city' : 'शहर चुनें') : (lang === 'en' ? 'Select state first' : 'पहले राज्य चुनें')}
+          placeholder={profile.stateCode ? ('Select city') : ('Select state first')}
           error={errors.city} touched={touched.city}
         />
-        <Input label={lang === 'en' ? 'District' : 'ज़िला'} value={profile.district} onChange={e => setProfile(p => ({...p, district: e.target.value}))} />
-        <Input label={lang === 'en' ? 'Village / Locality' : 'गांव / इलाका'} value={profile.village} onChange={e => setProfile(p => ({...p, village: e.target.value}))} />
-        <Button size="lg" className="w-full" onClick={handleSaveProfile}>{lang === 'en' ? 'Save Changes' : 'सेव करें'}</Button>
+        <Input label={'District'} value={profile.district} onChange={e => setProfile(p => ({...p, district: e.target.value}))} />
+        <Input label={'Village / Locality'} value={profile.village} onChange={e => setProfile(p => ({...p, village: e.target.value}))} />
+        <Button size="lg" className="w-full" onClick={handleSaveProfile}>{'Save Changes'}</Button>
       </div>
     );
   }
@@ -715,36 +709,36 @@ export default function AccountSettings() {
     return (
       <div className="animate-fade-in" style={{ maxWidth: '600px', margin: '0 auto', paddingBottom: '48px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '24px' }}>
-          <button onClick={() => setActiveSection(null)} style={{ fontWeight: '600', color: 'var(--text-muted)' }}>← {lang === 'en' ? 'Back' : 'वापस'}</button>
-          <h2>{lang === 'en' ? 'Change Password' : 'पासवर्ड बदलें'}</h2>
+          <button onClick={() => setActiveSection(null)} style={{ fontWeight: '600', color: 'var(--text-muted)' }}>← {'Back'}</button>
+          <h2>{'Change Password'}</h2>
         </div>
         <form onSubmit={handleChangePw}>
           <Input
             type={showPw.current ? 'text' : 'password'}
-            label={lang === 'en' ? 'Current Password' : 'वर्तमान पासवर्ड'}
+            label={'Current Password'}
             value={passwords.current}
             onChange={e => setPasswords(p => ({...p, current: e.target.value}))}
             required
-            endAdornment={<EyeToggle shown={showPw.current} onClick={() => setShowPw(p => ({...p, current: !p.current}))} label={lang === 'en' ? 'Toggle current password visibility' : 'पासवर्ड दिखाएं या छुपाएं'} />}
+            endAdornment={<EyeToggle shown={showPw.current} onClick={() => setShowPw(p => ({...p, current: !p.current}))} label={'Toggle current password visibility'} />}
           />
           <Input
             type={showPw.newPw ? 'text' : 'password'}
-            label={lang === 'en' ? 'New Password' : 'नया पासवर्ड'}
+            label={'New Password'}
             value={passwords.newPw}
             onChange={e => setPasswords(p => ({...p, newPw: e.target.value}))}
             required
-            endAdornment={<EyeToggle shown={showPw.newPw} onClick={() => setShowPw(p => ({...p, newPw: !p.newPw}))} label={lang === 'en' ? 'Toggle new password visibility' : 'नया पासवर्ड दिखाएं या छुपाएं'} />}
+            endAdornment={<EyeToggle shown={showPw.newPw} onClick={() => setShowPw(p => ({...p, newPw: !p.newPw}))} label={'Toggle new password visibility'} />}
           />
           <Input
             type={showPw.confirm ? 'text' : 'password'}
-            label={lang === 'en' ? 'Confirm New Password' : 'नया पासवर्ड दोहराएं'}
+            label={'Confirm New Password'}
             value={passwords.confirm}
             onChange={e => setPasswords(p => ({...p, confirm: e.target.value}))}
             required
-            endAdornment={<EyeToggle shown={showPw.confirm} onClick={() => setShowPw(p => ({...p, confirm: !p.confirm}))} label={lang === 'en' ? 'Toggle confirm password visibility' : 'कन्फर्म पासवर्ड दिखाएं या छुपाएं'} />}
+            endAdornment={<EyeToggle shown={showPw.confirm} onClick={() => setShowPw(p => ({...p, confirm: !p.confirm}))} label={'Toggle confirm password visibility'} />}
           />
           <div style={{ marginTop: '8px' }}>
-            <Button size="lg" className="w-full" type="submit">{lang === 'en' ? 'Update Password' : 'पासवर्ड अपडेट करें'}</Button>
+            <Button size="lg" className="w-full" type="submit">{'Update Password'}</Button>
           </div>
         </form>
       </div>
@@ -755,10 +749,10 @@ export default function AccountSettings() {
     return (
       <div className="animate-fade-in" style={{ maxWidth: '900px', margin: '0 auto', paddingBottom: '48px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '24px' }}>
-          <button onClick={() => setActiveSection(null)} style={{ fontWeight: '600', color: 'var(--text-muted)' }}>← {lang === 'en' ? 'Back' : 'वापस'}</button>
-          <h2>{lang === 'en' ? 'My Submitted Requirements' : 'मेरी सबमिट की गई ज़रूरतें'}</h2>
+          <button onClick={() => setActiveSection(null)} style={{ fontWeight: '600', color: 'var(--text-muted)' }}>← {'Back'}</button>
+          <h2>{'My Submitted Requirements'}</h2>
         </div>
-        <RequirementsSection lang={lang} items={reqItems} loading={reqLoading} />
+        <RequirementsSection items={reqItems} loading={reqLoading} />
       </div>
     );
   }
@@ -767,17 +761,15 @@ export default function AccountSettings() {
     return (
       <div className="animate-fade-in" style={{ maxWidth: '600px', margin: '0 auto', paddingBottom: '48px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '24px' }}>
-          <button onClick={() => setActiveSection(null)} style={{ fontWeight: '600', color: 'var(--text-muted)' }}>← {lang === 'en' ? 'Back' : 'वापस'}</button>
-          <h2>{lang === 'en' ? 'Active Sessions' : 'एक्टिव सेशन'}</h2>
+          <button onClick={() => setActiveSection(null)} style={{ fontWeight: '600', color: 'var(--text-muted)' }}>← {'Back'}</button>
+          <h2>{'Active Sessions'}</h2>
         </div>
         <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginBottom: '16px' }}>
-          {lang === 'en'
-            ? 'Devices currently signed in to your account. Log out any you don\'t recognize.'
-            : 'जो डिवाइस अभी आपके अकाउंट में साइन इन हैं। कोई अनजान डिवाइस दिखे तो उसे लॉग आउट करें।'}
+          {'Devices currently signed in to your account. Log out any you don\'t recognize.'}
         </p>
         {sessionsLoading ? (
           <p style={{ color: 'var(--text-muted)', textAlign: 'center', padding: '24px 0' }}>
-            {lang === 'en' ? 'Loading...' : 'लोड हो रहा है...'}
+            {'Loading...'}
           </p>
         ) : (
           <div style={{ backgroundColor: 'white', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-md)', overflow: 'hidden' }}>
@@ -793,12 +785,12 @@ export default function AccountSettings() {
                       {describeUserAgent(s.userAgent)}
                       {s.isCurrent && (
                         <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '0.7rem', fontWeight: '700', color: '#16a34a', backgroundColor: '#f0fdf4', padding: '2px 8px', borderRadius: '999px' }}>
-                          <ShieldCheck size={12} /> {lang === 'en' ? 'This device' : 'यह डिवाइस'}
+                          <ShieldCheck size={12} /> {'This device'}
                         </span>
                       )}
                     </div>
                     <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-                      {lang === 'en' ? 'Last active' : 'लास्ट एक्टिव'} {formatIST(s.lastActiveAt)}
+                      {'Last active'} {formatIST(s.lastActiveAt)}
                       {s.ip ? ` · ${s.ip}` : ''}
                     </div>
                   </div>
@@ -809,7 +801,7 @@ export default function AccountSettings() {
                     disabled={revokingSessionId === s.id}
                     style={{ fontSize: '0.85rem', fontWeight: '600', color: '#dc2626', backgroundColor: 'transparent', flexShrink: 0 }}
                   >
-                    {revokingSessionId === s.id ? (lang === 'en' ? 'Logging out...' : 'लॉग आउट हो रहा है...') : (lang === 'en' ? 'Log out' : 'लॉग आउट')}
+                    {revokingSessionId === s.id ? ('Logging out...') : ('Log out')}
                   </button>
                 )}
               </div>
@@ -819,9 +811,9 @@ export default function AccountSettings() {
 
         <ConfirmDialog
           open={!!revokeConfirmSessionId}
-          message={lang === 'en' ? 'Log out this device? It will need to sign in again.' : 'इस डिवाइस को लॉग आउट करें? इसे फिर से साइन इन करना होगा।'}
-          confirmLabel={lang === 'en' ? 'Log Out Device' : 'डिवाइस लॉग आउट करें'}
-          cancelLabel={lang === 'en' ? 'Cancel' : 'रद्द करें'}
+          message={'Log out this device? It will need to sign in again.'}
+          confirmLabel={'Log Out Device'}
+          cancelLabel={'Cancel'}
           onCancel={() => setRevokeConfirmSessionId(null)}
           onConfirm={() => {
             const id = revokeConfirmSessionId;
@@ -848,52 +840,25 @@ export default function AccountSettings() {
         </div>
       </div>
 
-      {SHOW_LANGUAGE_SECTION && (
-        <Section title={lang === 'en' ? 'Language' : 'भाषा'}>
-          <div style={{ padding: '16px 20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-              <Globe size={18} color="var(--text-muted)" />
-              <span style={{ fontWeight: '500' }}>{lang === 'en' ? 'App Language' : 'ऐप भाषा'}</span>
-            </div>
-            <div style={{ display: 'flex', gap: '8px' }}>
-              {[{ code: 'en', label: 'English' }, { code: 'hi', label: 'हिन्दी' }].map(opt => (
-                <button
-                  key={opt.code}
-                  onClick={() => { if (lang !== opt.code) toggleLang(); }}
-                  style={{
-                    padding: '6px 16px', borderRadius: '999px', fontWeight: '700', fontSize: '0.875rem',
-                    cursor: 'pointer', border: '1.5px solid var(--primary-color)',
-                    backgroundColor: lang === opt.code ? 'var(--primary-color)' : 'transparent',
-                    color: lang === opt.code ? 'white' : 'var(--primary-color)',
-                  }}
-                >
-                  {opt.label}
-                </button>
-              ))}
-            </div>
-          </div>
-        </Section>
-      )}
-
       {/* Account */}
-      <Section title={lang === 'en' ? 'Account' : 'खाता'}>
-        <RowItem icon={User} label={lang === 'en' ? 'Edit Profile' : 'प्रोफाइल एडिट करें'} value={profile.name} onClick={() => setActiveSection('profile')} />
-        <RowItem icon={Lock} label={lang === 'en' ? 'Change Password' : 'पासवर्ड बदलें'} onClick={() => setActiveSection('password')} />
-        <RowItem icon={ClipboardList} label={lang === 'en' ? 'My Submitted Requirements' : 'मेरी सबमिट की गई ज़रूरतें'} onClick={() => setActiveSection('requirements')} />
-        <RowItem icon={Smartphone} label={lang === 'en' ? 'Active Sessions' : 'एक्टिव सेशन'} onClick={() => setActiveSection('sessions')} />
+      <Section title={'Account'}>
+        <RowItem icon={User} label={'Edit Profile'} value={profile.name} onClick={() => setActiveSection('profile')} />
+        <RowItem icon={Lock} label={'Change Password'} onClick={() => setActiveSection('password')} />
+        <RowItem icon={ClipboardList} label={'My Submitted Requirements'} onClick={() => setActiveSection('requirements')} />
+        <RowItem icon={Smartphone} label={'Active Sessions'} onClick={() => setActiveSection('sessions')} />
       </Section>
 
       {/* Notifications */}
-      <Section title={lang === 'en' ? 'Notifications' : 'सूचनाएँ'}>
+      <Section title={'Notifications'}>
         {[
-          { key: 'orderUpdates', labelEn: 'Order Updates', labelHi: 'ऑर्डर अपडेट' },
-          { key: 'paymentAlerts', labelEn: 'Payment Alerts', labelHi: 'पेमेंट अलर्ट' },
-          { key: 'smsAlerts', labelEn: 'SMS Notifications', labelHi: 'SMS सूचनाएँ' },
+          { key: 'orderUpdates', labelEn: 'Order Updates' },
+          { key: 'paymentAlerts', labelEn: 'Payment Alerts' },
+          { key: 'smsAlerts', labelEn: 'SMS Notifications' },
         ].map(item => (
           <div key={item.key} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '14px 20px', borderBottom: '1px solid var(--border-color)' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
               <Bell size={18} color="var(--text-muted)" />
-              <span style={{ fontWeight: '500', fontSize: '0.95rem' }}>{lang === 'en' ? item.labelEn : item.labelHi}</span>
+              <span style={{ fontWeight: '500', fontSize: '0.95rem' }}>{item.labelEn}</span>
             </div>
             <Toggle checked={notifications[item.key]} onChange={v => handleToggleNotification(item.key, v)} />
           </div>
@@ -901,16 +866,16 @@ export default function AccountSettings() {
       </Section>
 
       {/* Danger Zone */}
-      <Section title={lang === 'en' ? 'Account Actions' : 'खाता एक्शन'}>
-        <RowItem label={lang === 'en' ? 'Log Out' : 'लॉग आउट'} onClick={() => setLogoutConfirmOpen(true)} />
-        <RowItem label={lang === 'en' ? 'Delete Account' : 'खाता हटाएं'} onClick={() => setDeleteConfirmOpen(true)} danger />
+      <Section title={'Account Actions'}>
+        <RowItem label={'Log Out'} onClick={() => setLogoutConfirmOpen(true)} />
+        <RowItem label={'Delete Account'} onClick={() => setDeleteConfirmOpen(true)} danger />
       </Section>
 
       <ConfirmDialog
         open={logoutConfirmOpen}
-        message={lang === 'en' ? 'Are you sure you want to log out?' : 'क्या आप वाकई लॉग आउट करना चाहते हैं?'}
-        confirmLabel={lang === 'en' ? 'Log Out' : 'लॉग आउट'}
-        cancelLabel={lang === 'en' ? 'Cancel' : 'रद्द करें'}
+        message={'Are you sure you want to log out?'}
+        confirmLabel={'Log Out'}
+        cancelLabel={'Cancel'}
         onCancel={() => setLogoutConfirmOpen(false)}
         onConfirm={() => {
           setLogoutConfirmOpen(false);
@@ -921,19 +886,19 @@ export default function AccountSettings() {
 
       <ConfirmDialog
         open={deleteConfirmOpen}
-        message={lang === 'en' ? 'Are you sure you want to delete your account? This cannot be undone.' : 'क्या आप वाकई अपना खाता हटाना चाहते हैं? यह पूर्ववत नहीं किया जा सकता।'}
-        confirmLabel={lang === 'en' ? 'Delete Account' : 'खाता हटाएं'}
-        cancelLabel={lang === 'en' ? 'Cancel' : 'रद्द करें'}
+        message={'Are you sure you want to delete your account? This cannot be undone.'}
+        confirmLabel={'Delete Account'}
+        cancelLabel={'Cancel'}
         onCancel={() => setDeleteConfirmOpen(false)}
         onConfirm={() => {
           setDeleteConfirmOpen(false);
-          alert(lang === 'en' ? 'Please contact support to delete your account.' : 'अपना खाता डिलीट करने के लिए सपोर्ट से संपर्क करें।');
+          alert('Please contact support to delete your account.');
         }}
       />
 
       {/* App version */}
       <p style={{ textAlign: 'center', fontSize: '0.75rem', marginTop: '24px' }}>
-        SNE Platform v1.0.0 &nbsp;|&nbsp; {lang === 'en' ? 'Made for rural India' : 'ग्रामीण भारत के लिए'}
+        SNE Platform v1.0.0 &nbsp;|&nbsp; {'Made for rural India'}
       </p>
     </div>
   );

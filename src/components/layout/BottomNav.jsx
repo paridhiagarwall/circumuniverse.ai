@@ -1,30 +1,25 @@
 import { NavLink } from 'react-router-dom';
 import { Home, LayoutGrid, BarChart2 } from 'lucide-react';
-import { useLang } from '../../contexts/LangContext';
 import { useAuth } from '../../contexts/AuthContext';
 
 export default function BottomNav() {
-  const { lang } = useLang();
   const { user } = useAuth();
 
   const navItems = [
     {
       to: '/',
       icon: <Home size={20} strokeWidth={2} />,
-      labelEn: 'Home',
-      labelHi: 'होम'
+      label: 'Home'
     },
     {
       to: '/analytics',
       icon: <BarChart2 size={20} strokeWidth={2} />,
-      labelEn: 'Dashboard',
-      labelHi: 'डैशबोर्ड'
+      label: 'Dashboard'
     },
     {
       to: '/catalogue',
       icon: <LayoutGrid size={20} strokeWidth={2} />,
-      labelEn: 'Catalogue',
-      labelHi: 'कैटलॉग'
+      label: 'Catalogue'
     }
   ];
 
@@ -34,7 +29,7 @@ export default function BottomNav() {
 
   return (
     <nav
-      aria-label={lang === 'hi' ? 'निचला नेविगेशन' : 'Bottom navigation'}
+      aria-label="Bottom navigation"
       className="fixed bottom-0 left-0 right-0 bg-white border-t border-border z-50 md:hidden flex justify-around items-center h-[64px] px-2 shadow-[0_-4px_16px_rgba(15,23,42,0.04)]"
       style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
     >
@@ -55,7 +50,7 @@ export default function BottomNav() {
               narrow phone instead of wrapping to a second line and
               throwing off the row's vertical alignment. */}
           <span className="text-[10px] font-medium leading-none max-w-full truncate">
-            {lang === 'hi' ? item.labelHi : item.labelEn}
+            {item.label}
           </span>
         </NavLink>
       ))}

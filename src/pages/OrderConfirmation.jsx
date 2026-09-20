@@ -1,5 +1,4 @@
 import { useNavigate, useLocation } from 'react-router-dom';
-import { useLang } from '../contexts/LangContext';
 import { apiFetch } from '../lib/api';
 import { Button } from '../components/ui/Button';
 import { CheckCircle2, Copy, ArrowRight, PackageOpen, Clock3 } from 'lucide-react';
@@ -10,52 +9,41 @@ import { useState, useEffect } from 'react';
 // matter what actually happened at checkout — including for an order that
 // had just been paid in full via Razorpay seconds earlier, which is exactly
 // the misleading state this page must never show again.
-function statusPresentation(order, lang) {
+function statusPresentation(order) {
   const isScheduled = order.orderType === 'later';
   if (order.paymentStatus === 'Paid') {
     return {
       tone: 'success',
-      label: lang === 'en' ? 'Payment Successful' : 'पेमेंट सफल',
-      body: lang === 'en'
-        ? "You're all set. We'll notify you as soon as your order is dispatched."
-        : 'सब तैयार है। ऑर्डर डिस्पैच होते ही हम आपको सूचित करेंगे।'
+      label: 'Payment Successful',
+      body: "You're all set. We'll notify you as soon as your order is dispatched."
     };
   }
   if (order.paymentStatus === 'Advance Paid') {
     return {
       tone: 'success',
-      label: lang === 'en' ? 'Advance Paid' : 'अग्रिम पेमेंट हुआ',
-      body: lang === 'en'
-        ? "Your 20% advance is paid. Pay the remaining amount any time before the dispatch date from Order Details — your order won't be dispatched until it's fully paid."
-        : '20% अग्रिम पेमेंट हो गया। डिस्पैच तारीख से पहले किसी भी समय ऑर्डर विवरण से बाकी अमाउंट का पेमेंट करें — पूरा पेमेंट होने तक ऑर्डर डिस्पैच नहीं होगा।'
+      label: 'Advance Paid',
+      body: "Your 20% advance is paid. Pay the remaining amount any time before the dispatch date from Order Details — your order won't be dispatched until it's fully paid."
     };
   }
   if (order.paymentStatus === 'Pending Quotation') {
     return {
       tone: 'pending',
-      label: lang === 'en' ? 'Pending Quotation' : 'कोटेशन पेंडिंग',
-      body: lang === 'en'
-        ? 'Our team will review your requirement and share pricing before anything is charged.'
-        : 'हमारी टीम आपकी ज़रूरत की रिव्यू करके कीमत भेजेगी — कुछ भी चार्ज होने से पहले।'
+      label: 'Pending Quotation',
+      body: 'Our team will review your requirement and share pricing before anything is charged.'
     };
   }
   // Payment Due — either the customer hasn't paid yet, or the Razorpay attempt
   // at checkout failed/was cancelled. The order itself was still placed.
   return {
     tone: 'pending',
-    label: lang === 'en' ? 'Payment Pending' : 'पेमेंट पेंडिंग है',
-    body: lang === 'en'
-      ? (isScheduled
-        ? "Your order is placed, but the 20% advance hasn't gone through yet. Complete it any time from Order Details."
-        : "Your order is placed, but payment hasn't gone through yet. Complete it any time from Order Details.")
-      : (isScheduled
-        ? 'आपका ऑर्डर दर्ज है, पर 20% अग्रिम पेमेंट अभी पूरा नहीं हुआ। ऑर्डर विवरण से कभी भी पूरा करें।'
-        : 'आपका ऑर्डर दर्ज है, पर पेमेंट अभी पूरा नहीं हुआ। ऑर्डर विवरण से कभी भी पूरा करें।')
+    label: 'Payment Pending',
+    body: isScheduled
+      ? "Your order is placed, but the 20% advance hasn't gone through yet. Complete it any time from Order Details."
+      : "Your order is placed, but payment hasn't gone through yet. Complete it any time from Order Details."
   };
 }
 
 export default function OrderConfirmation() {
-  const { lang } = useLang();
   const navigate = useNavigate();
   const location = useLocation();
   const [copied, setCopied] = useState(false);
@@ -82,12 +70,12 @@ export default function OrderConfirmation() {
   // survive that) — nothing to fetch, so don't spin forever; fall back to a
   // generic, non-misleading message instead of guessing a status.
   const presentation = order
-    ? statusPresentation(order, lang)
+    ? statusPresentation(order)
     : !location.state?.orderId
     ? {
         tone: 'pending',
-        label: lang === 'en' ? 'Order Placed' : 'ऑर्डर दर्ज हुआ',
-        body: lang === 'en' ? 'Check My Orders for the latest status.' : 'लेटेस्ट स्टेटस के लिए मेरे ऑर्डर देखें।'
+        label: 'Order Placed',
+        body: 'Check My Orders for the latest status.'
       }
     : null;
 
@@ -102,13 +90,11 @@ export default function OrderConfirmation() {
       </div>
 
       <h1 className="text-3xl font-black text-slate-900 mb-2 tracking-tight">
-        {lang === 'en' ? 'Order Confirmed!' : 'ऑर्डर कन्फर्म हो गया!'}
+        {'Order Confirmed!'}
       </h1>
 
       <p className="text-slate-500 text-base font-medium mb-8">
-        {lang === 'en'
-          ? 'Thank you! Your requirements have been submitted.'
-          : 'धन्यवाद! आपकी ज़रूरतें जमा कर दी गई हैं।'}
+        {'Thank you! Your requirements have been submitted.'}
       </p>
 
       <div className="bg-white border border-slate-200 rounded-2xl w-full p-6 shadow-[0_8px_30px_rgba(0,0,0,0.04)] mb-8">
@@ -146,7 +132,7 @@ export default function OrderConfirmation() {
           ) : (
             <div className="flex items-center justify-center gap-2 text-slate-400 text-sm font-medium">
               <Clock3 className="h-4 w-4 animate-pulse" />
-              {lang === 'en' ? 'Checking order status…' : 'ऑर्डर का स्टेटस चेक हो रहा है…'}
+              {'Checking order status…'}
             </div>
           )}
         </div>
@@ -154,10 +140,10 @@ export default function OrderConfirmation() {
 
       <div className="w-full flex flex-col gap-3">
         <Button className="w-full h-14 text-base font-bold bg-[#0B5ED7] hover:bg-[#083B8A] text-white rounded-xl shadow-md" onClick={() => navigate('/orders')}>
-          <PackageOpen className="w-5 h-5 mr-2" /> {lang === 'en' ? 'Track My Order' : 'मेरा ऑर्डर ट्रैक करें'}
+          <PackageOpen className="w-5 h-5 mr-2" /> {'Track My Order'}
         </Button>
         <Button variant="outline" className="w-full h-14 text-base font-bold bg-transparent border-none text-slate-500 hover:text-slate-900 hover:bg-slate-50" onClick={() => navigate('/')}>
-          {lang === 'en' ? 'Back to Home' : 'होम पर वापस'} <ArrowRight className="w-5 h-5 ml-2" />
+          {'Back to Home'} <ArrowRight className="w-5 h-5 ml-2" />
         </Button>
       </div>
     </div>

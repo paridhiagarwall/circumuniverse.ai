@@ -1,14 +1,12 @@
-import { useLang } from '../../contexts/LangContext';
 import { useCart } from '../../contexts/CartContext';
 import { Plus, Minus } from 'lucide-react';
 import { Button } from './Button';
 
 export default function ProductCard({ product, onClick }) {
-  const { lang } = useLang();
   const { addToCart, updateQty, cart } = useCart();
 
-  const name = lang === 'en' ? product.nameEn : product.nameHi;
-  const unit = lang === 'en' ? product.unitEn : product.unitHi;
+  const name = product.nameEn;
+  const unit = product.unitEn;
 
   // A cart item's shape differs by source: the persisted (logged-in) cart from
   // GET /cart has `.id` as the CartItem row's own id and the product
@@ -29,7 +27,7 @@ export default function ProductCard({ product, onClick }) {
         image: product.image
       });
     } catch (err) {
-      alert(lang === 'en' ? 'Failed to add to cart. Please try again.' : 'कार्ट में ऐड नहीं हुआ, फिर से ट्राई करें।');
+      alert('Failed to add to cart. Please try again.');
     }
   };
 
@@ -39,7 +37,7 @@ export default function ProductCard({ product, onClick }) {
       try {
         await updateQty(inCart.id, inCart.type, inCart.qty - 1);
       } catch (err) {
-        alert(lang === 'en' ? 'Failed to update quantity.' : 'क्वांटिटी अपडेट नहीं हुई।');
+        alert('Failed to update quantity.');
       }
     }
   };
@@ -62,7 +60,7 @@ export default function ProductCard({ product, onClick }) {
         {!product.inStock && (
           <div className="absolute inset-0 bg-white/80 flex items-center justify-center backdrop-blur-[1px]">
             <span className="bg-slate-800 text-white px-3 py-1 rounded text-xs font-bold shadow-sm">
-              {lang === 'en' ? 'Out of Stock' : 'स्टॉक नहीं'}
+              {'Out of Stock'}
             </span>
           </div>
         )}
@@ -115,7 +113,7 @@ export default function ProductCard({ product, onClick }) {
               variant="default"
               className={`w-full h-10 text-xs font-bold rounded-lg shadow-sm ${product.inStock ? 'bg-[#0B5ED7] hover:bg-[#083B8A] text-white' : 'bg-slate-100 text-slate-400'}`}
             >
-              {product.inStock ? `+ ${lang === 'en' ? 'Add to Cart' : 'कार्ट में जोड़ें'}` : (lang === 'en' ? 'Unavailable' : 'उपलब्ध नहीं')}
+              {product.inStock ? `+ ${'Add to Cart'}` : ('Unavailable')}
             </Button>
           )}
         </div>

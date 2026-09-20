@@ -1,6 +1,5 @@
 import { useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Outlet, useLocation } from 'react-router-dom';
-import { LangProvider } from './contexts/LangContext';
 import { AuthProvider } from './contexts/AuthContext';
 import { CartProvider } from './contexts/CartContext';
 import ProtectedRoute from './components/ProtectedRoute';
@@ -85,44 +84,42 @@ const P = (element) => <ProtectedRoute>{element}</ProtectedRoute>;
 
 function App() {
   return (
-    <LangProvider>
-      <AuthProvider>
-        <CartProvider>
-          <Router>
-            <Routes>
-              <Route element={<AppLayout />}>
-                {/* Public route */}
-                <Route path="/auth" element={<Auth />} />
+    <AuthProvider>
+      <CartProvider>
+        <Router>
+          <Routes>
+            <Route element={<AppLayout />}>
+              {/* Public route */}
+              <Route path="/auth" element={<Auth />} />
 
-                {/* Protected routes */}
-                <Route path="/" element={P(<Home />)} />
-                <Route path="/catalogue" element={P(<ProductCatalogue />)} />
-                <Route path="/catalogue/:categoryId" element={P(<ProductCatalogue />)} />
-                <Route path="/popular-products" element={P(<PopularProducts />)} />
-                <Route path="/product/:id" element={P(<ProductDetails />)} />
-                <Route path="/cart" element={P(<RequirementCart />)} />
-                <Route path="/add-requirement" element={P(<AddRequirement />)} />
-                <Route path="/checkout" element={P(<Checkout />)} />
-                <Route path="/order-confirmation" element={P(<OrderConfirmation />)} />
-                <Route path="/orders" element={P(<MyOrders />)} />
-                <Route path="/order/:id" element={P(<OrderDetails />)} />
-                <Route path="/invoice/:id" element={P(<Invoice />)} />
-                <Route path="/help" element={P(<Help />)} />
-                <Route path="/user-guide" element={P(<UserGuide />)} />
-                <Route path="/analytics" element={P(<Analytics />)} />
-                <Route path="/account" element={P(<AccountSettings />)} />
-                <Route path="/admin" element={<AdminRoute><Admin /></AdminRoute>} />
-                <Route path="/admin/products" element={<AdminRoute><AdminProducts /></AdminRoute>} />
-                <Route path="/admin/categories" element={<AdminRoute><AdminCategories /></AdminRoute>} />
+              {/* Protected routes */}
+              <Route path="/" element={P(<Home />)} />
+              <Route path="/catalogue" element={P(<ProductCatalogue />)} />
+              <Route path="/catalogue/:categoryId" element={P(<ProductCatalogue />)} />
+              <Route path="/popular-products" element={P(<PopularProducts />)} />
+              <Route path="/product/:id" element={P(<ProductDetails />)} />
+              <Route path="/cart" element={P(<RequirementCart />)} />
+              <Route path="/add-requirement" element={P(<AddRequirement />)} />
+              <Route path="/checkout" element={P(<Checkout />)} />
+              <Route path="/order-confirmation" element={P(<OrderConfirmation />)} />
+              <Route path="/orders" element={P(<MyOrders />)} />
+              <Route path="/order/:id" element={P(<OrderDetails />)} />
+              <Route path="/invoice/:id" element={P(<Invoice />)} />
+              <Route path="/help" element={P(<Help />)} />
+              <Route path="/user-guide" element={P(<UserGuide />)} />
+              <Route path="/analytics" element={P(<Analytics />)} />
+              <Route path="/account" element={P(<AccountSettings />)} />
+              <Route path="/admin" element={<AdminRoute><Admin /></AdminRoute>} />
+              <Route path="/admin/products" element={<AdminRoute><AdminProducts /></AdminRoute>} />
+              <Route path="/admin/categories" element={<AdminRoute><AdminCategories /></AdminRoute>} />
 
-                {/* Fallback for unknown routes */}
-                <Route path="*" element={<NotFound />} />
-              </Route>
-            </Routes>
-          </Router>
-        </CartProvider>
-      </AuthProvider>
-    </LangProvider>
+              {/* Fallback for unknown routes */}
+              <Route path="*" element={<NotFound />} />
+            </Route>
+          </Routes>
+        </Router>
+      </CartProvider>
+    </AuthProvider>
   );
 }
 

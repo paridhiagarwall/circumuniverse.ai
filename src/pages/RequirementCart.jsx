@@ -1,5 +1,4 @@
 import { useNavigate } from 'react-router-dom';
-import { useLang } from '../contexts/LangContext';
 import { useCart } from '../contexts/CartContext';
 import { Button } from '../components/ui/Button';
 import EmptyState from '../components/ui/EmptyState';
@@ -7,7 +6,6 @@ import Card from '../components/ui/Card';
 import { Minus, Plus, Trash2, ArrowRight, ShoppingCart, PlusCircle, Package, Paperclip, MessageSquareText } from 'lucide-react';
 
 export default function RequirementCart() {
-  const { lang, t } = useLang();
   const { cart, updateQty, removeFromCart, getEstimatedTotal } = useCart();
   const navigate = useNavigate();
 
@@ -21,7 +19,7 @@ export default function RequirementCart() {
     try {
       await updateQty(id, type, newQty);
     } catch (err) {
-      alert(lang === 'en' ? 'Failed to update quantity.' : 'क्वांटिटी अपडेट नहीं हुई।');
+      alert('Failed to update quantity.');
     }
   };
 
@@ -29,7 +27,7 @@ export default function RequirementCart() {
     try {
       await removeFromCart(id, type);
     } catch (err) {
-      alert(lang === 'en' ? 'Failed to remove item.' : 'आइटम नहीं हट पाया।');
+      alert('Failed to remove item.');
     }
   };
 
@@ -38,16 +36,16 @@ export default function RequirementCart() {
       <EmptyState
         className="animate-in fade-in max-w-3xl mx-auto min-h-[60vh]"
         icon={ShoppingCart} iconBgClass="bg-white shadow-sm border border-slate-100" size="lg" titleAs="h1"
-        title={lang === 'en' ? 'Your requirement list is empty' : 'आपकी ज़रूरत सूची खाली है'}
-        subtitle={lang === 'en' ? 'Add products from our catalogue or submit a custom requirement.' : 'कैटलॉग से प्रोडक्ट जोड़ें या अपनी ज़रूरत बताएं।'}
+        title={'Your requirement list is empty'}
+        subtitle={'Add products from our catalogue or submit a custom requirement.'}
       >
         <div className="flex flex-col sm:flex-row gap-3 w-full max-w-md mt-4">
           <Button className="flex-1 bg-[#0B5ED7] hover:bg-[#083B8A] text-white font-bold h-12 rounded-xl shadow-sm" onClick={() => navigate('/catalogue')}>
-            {lang === 'en' ? 'Browse Products' : 'कैटलॉग देखें'}
+            {'Browse Products'}
           </Button>
           <Button variant="outline" className="flex-1 h-12 rounded-xl border-slate-300 font-bold text-slate-700 bg-white hover:bg-slate-50 shadow-sm" onClick={() => navigate('/add-requirement')}>
             <PlusCircle className="w-4 h-4 mr-2" />
-            {lang === 'en' ? 'Submit Your Suggestion' : 'अपना सुझाव भेजें'}
+            {'Submit Your Suggestion'}
           </Button>
         </div>
       </EmptyState>
@@ -57,12 +55,12 @@ export default function RequirementCart() {
   return (
     <div className="animate-in fade-in max-w-3xl mx-auto pb-16">
       <h1 className="text-2xl md:text-3xl font-bold text-slate-900 mb-6">
-        {lang === 'en' ? 'Cart' : 'कार्ट'}
+        {'Cart'}
       </h1>
 
       <div className="flex flex-col gap-3 mb-6">
         {cart.map((item, idx) => {
-          const name = item.type === 'custom' ? (item.name || item.nameEn) : (lang === 'en' ? item.nameEn : item.nameHi);
+          const name = item.type === 'custom' ? (item.name || item.nameEn) : item.nameEn;
           const itemTotal = (item.price || 0) * item.qty;
           return (
             <Card variant="subtle" key={`${item.id}-${idx}`} className="p-3 md:p-4 flex gap-3 md:gap-4 items-start hover:border-[#0B5ED7] transition-colors">
@@ -86,7 +84,7 @@ export default function RequirementCart() {
                   {item.type === 'custom' ? (
                     <div className="flex items-center flex-wrap gap-2 mb-2">
                       <span className="inline-block text-[10px] font-bold uppercase tracking-wider bg-amber-100 text-amber-800 px-2 py-0.5 rounded">
-                        {lang === 'en' ? 'Submit Your Suggestion' : 'अपना सुझाव भेजें'}
+                        {'Submit Your Suggestion'}
                       </span>
                       {item.attachmentUrl && (
                         <a
@@ -95,13 +93,13 @@ export default function RequirementCart() {
                           rel="noopener noreferrer"
                           className="inline-flex items-center gap-1 text-xs font-semibold text-[#0B5ED7] hover:underline"
                         >
-                          <Paperclip className="w-3 h-3" /> {lang === 'en' ? 'View attachment' : 'अटैचमेंट देखें'}
+                          <Paperclip className="w-3 h-3" /> {'View attachment'}
                         </a>
                       )}
                     </div>
                   ) : (
                     <p className="text-xs md:text-sm text-slate-500 m-0 mb-2 font-medium">
-                      ₹{item.price?.toLocaleString('en-IN')} / {lang === 'en' ? item.unitEn : item.unitHi}
+                      ₹{item.price?.toLocaleString('en-IN')} / {item.unitEn}
                     </p>
                   )}
                 </div>
@@ -131,7 +129,7 @@ export default function RequirementCart() {
 
       {/* Add more button */}
       <button onClick={() => navigate('/catalogue')} className="w-full p-3 md:p-4 border-2 border-dashed border-slate-300 rounded-xl text-slate-600 font-bold mb-6 hover:bg-slate-50 hover:border-[#0B5ED7] hover:text-[#0B5ED7] transition-all flex items-center justify-center gap-2 text-sm md:text-base">
-        <PlusCircle className="w-5 h-5" /> {lang === 'en' ? 'Add more products' : 'और प्रोडक्ट जोड़ें'}
+        <PlusCircle className="w-5 h-5" /> {'Add more products'}
       </button>
 
       {/* Order Summary — or, for an all-custom cart, a plain-language note that this
@@ -145,28 +143,26 @@ export default function RequirementCart() {
             </div>
             <div>
               <h3 className="font-bold text-slate-900 mb-1">
-                {lang === 'en' ? 'Thanks for adding your requirement!' : 'आपकी ज़रूरत जोड़ने के लिए धन्यवाद!'}
+                {'Thanks for adding your requirement!'}
               </h3>
               <p className="text-sm text-slate-500 leading-relaxed m-0">
-                {lang === 'en'
-                  ? "Our team will review it and try to arrange the product as soon as possible. We'll reach out to you with next steps."
-                  : 'हमारी टीम इसे रिव्यू करेगी और जल्द से जल्द प्रोडक्ट अरेंज करने की कोशिश करेगी। हम आपसे जल्द संपर्क करेंगे।'}
+                {"Our team will review it and try to arrange the product as soon as possible. We'll reach out to you with next steps."}
               </p>
             </div>
           </div>
           <Button className="w-full h-14 text-base font-bold bg-[#0B5ED7] hover:bg-[#083B8A] text-white rounded-xl shadow-md" onClick={() => navigate('/checkout')}>
-            {lang === 'en' ? 'Submit Your Suggestion' : 'अपना सुझाव भेजें'} <ArrowRight className="w-5 h-5 ml-2" />
+            {'Submit Your Suggestion'} <ArrowRight className="w-5 h-5 ml-2" />
           </Button>
         </Card>
       ) : (
         <Card className="p-5">
           <h3 className="font-bold text-lg text-slate-900 mb-4 pb-3 border-b border-slate-100">
-            {lang === 'en' ? 'Order Summary' : 'ऑर्डर समरी'}
+            {'Order Summary'}
           </h3>
 
           <div className="space-y-3 mb-4">
             {cart.map((item, idx) => {
-              const name = item.type === 'custom' ? (item.name || item.nameEn) : (lang === 'en' ? item.nameEn : item.nameHi);
+              const name = item.type === 'custom' ? (item.name || item.nameEn) : item.nameEn;
               return (
                 <div key={idx} className="flex justify-between text-sm">
                   <span className="text-slate-600 pr-4 truncate">{name} × {item.qty}</span>
@@ -177,16 +173,16 @@ export default function RequirementCart() {
           </div>
 
           <div className="border-t border-slate-200 pt-4 mb-2 flex justify-between items-center">
-            <span className="font-bold text-slate-900">{t('estimatedTotal')}</span>
+            <span className="font-bold text-slate-900">{'Estimated Total'}</span>
             <span className="font-black text-2xl text-[#083B8A]">₹{total.toLocaleString('en-IN')}</span>
           </div>
 
           <p className="text-xs text-slate-500 font-medium mb-6">
-            {lang === 'en' ? '* Final price confirmed after sourcing' : '* सोर्सिंग के बाद अंतिम कीमत तय होगी'}
+            {'* Final price confirmed after sourcing'}
           </p>
 
           <Button className="w-full h-14 text-base font-bold bg-[#0B5ED7] hover:bg-[#083B8A] text-white rounded-xl shadow-md" onClick={() => navigate('/checkout')}>
-            {lang === 'en' ? 'Continue to Checkout' : 'चेकआउट करें'} <ArrowRight className="w-5 h-5 ml-2" />
+            {'Continue to Checkout'} <ArrowRight className="w-5 h-5 ml-2" />
           </Button>
         </Card>
       )}

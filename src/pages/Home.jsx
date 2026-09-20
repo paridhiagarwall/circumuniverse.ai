@@ -1,6 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useLang } from '../contexts/LangContext';
 import { apiFetch } from '../lib/api';
 import {
   Search, ChevronRight, PlusCircle, Package, ArrowRight,
@@ -13,7 +12,6 @@ import SectionHeader from '../components/ui/SectionHeader';
 const HOME_POPULAR_LIMIT = 4;
 
 export default function Home() {
-  const { lang, t } = useLang();
   const navigate = useNavigate();
 
   const [categories, setCategories] = useState([]);
@@ -128,7 +126,7 @@ export default function Home() {
     setSearchQuery(q);
     if (q.trim().length > 1) {
       setSearchResults(products.filter(p =>
-        p.nameEn.toLowerCase().includes(q.toLowerCase()) || p.nameHi.includes(q)
+        p.nameEn.toLowerCase().includes(q.toLowerCase())
       ));
     } else {
       setSearchResults([]);
@@ -136,11 +134,11 @@ export default function Home() {
   };
 
   const howItWorks = [
-    { icon: Search, labelEn: 'Browse', labelHi: 'खोजें', descEn: 'Search or browse categories', descHi: 'श्रेणियों में खोजें' },
-    { icon: PlusCircle, labelEn: 'Add to Cart', labelHi: 'कार्ट में जोड़ें', descEn: 'Add items to your requirement', descHi: 'अपनी ज़रूरत में जोड़ें' },
-    { icon: ClipboardList, labelEn: 'Review', labelHi: 'चेक करें', descEn: 'Check quantities and details', descHi: 'मात्रा और डिटेल्स चेक करें' },
-    { icon: FileCheck2, labelEn: 'Confirm', labelHi: 'कन्फर्म करें', descEn: 'Choose payment and place order', descHi: 'पेमेंट चुनें और ऑर्डर करें' },
-    { icon: Truck, labelEn: 'Track', labelHi: 'ट्रैक करें', descEn: 'Follow delivery in My Orders', descHi: 'मेरे ऑर्डर में ट्रैक करें' },
+    { icon: Search, label: 'Browse', desc: 'Search or browse categories' },
+    { icon: PlusCircle, label: 'Add to Cart', desc: 'Add items to your requirement' },
+    { icon: ClipboardList, label: 'Review', desc: 'Check quantities and details' },
+    { icon: FileCheck2, label: 'Confirm', desc: 'Choose payment and place order' },
+    { icon: Truck, label: 'Track', desc: 'Follow delivery in My Orders' },
   ];
 
   if (loading) {
@@ -149,7 +147,7 @@ export default function Home() {
     return (
       <div className="flex flex-col items-center justify-center gap-3 py-24">
         <Settings className="h-10 w-10 text-[#0B5ED7] animate-[spin_2.5s_linear_infinite]" />
-        <p className="text-sm font-medium text-slate-500">{lang === 'en' ? 'Loading...' : 'लोड हो रहा है...'}</p>
+        <p className="text-sm font-medium text-slate-500">{'Loading...'}</p>
       </div>
     );
   }
@@ -171,12 +169,10 @@ export default function Home() {
           {/* Left: value proposition + search + CTAs */}
           <div className="text-center md:text-left">
             <h1 className="text-white text-3xl md:text-4xl font-bold mb-2 leading-tight">
-              {lang === 'en' ? 'Bulk sourcing, made simple' : 'थोक खरीद, आसान तरीके से'}
+              {'Bulk sourcing, made simple'}
             </h1>
             <p className="text-white/80 text-sm md:text-base mb-6 max-w-md mx-auto md:mx-0">
-              {lang === 'en'
-                ? 'Order from our catalogue or tell us what you need — delivered across rural and semi-urban India.'
-                : 'हमारे कैटलॉग से ऑर्डर करें या अपनी ज़रूरत बताएं — ग्रामीण और अर्ध-शहरी भारत में डिलीवरी।'}
+              {'Order from our catalogue or tell us what you need — delivered across rural and semi-urban India.'}
             </p>
 
             {/* Search Bar */}
@@ -185,7 +181,7 @@ export default function Home() {
                 <Search className="h-5 w-5 text-slate-400 shrink-0" />
                 <input
                   type="text"
-                  placeholder={lang === 'en' ? 'Search products, brands...' : 'उत्पाद या ब्रांड खोजें...'}
+                  placeholder={'Search products, brands...'}
                   value={searchQuery}
                   onChange={handleSearch}
                   className="border-none outline-none w-full text-base bg-transparent text-slate-900 ml-3 placeholder:text-slate-400"
@@ -200,7 +196,7 @@ export default function Home() {
                     <button key={p.id} onClick={() => { setSearchQuery(''); setSearchResults([]); navigate(`/product/${p.id}`); }}
                       className="w-full text-left px-4 py-3 border-b border-slate-100 hover:bg-slate-50 transition-colors last:border-0"
                     >
-                      <p className="m-0 font-semibold text-slate-900 text-sm">{lang === 'en' ? p.nameEn : p.nameHi}</p>
+                      <p className="m-0 font-semibold text-slate-900 text-sm">{p.nameEn}</p>
                     </button>
                   ))}
                 </div>
@@ -214,7 +210,7 @@ export default function Home() {
                 onClick={() => navigate('/catalogue')}
                 className="h-12 px-6 rounded-lg shadow-md border border-white/20 bg-white text-[#083B8A] font-semibold text-sm flex items-center justify-center gap-2 hover:bg-white/90 transition-colors w-full sm:w-auto"
               >
-                <Zap className="h-4 w-4" /> {lang === 'en' ? 'Browse Catalogue' : 'कैटलॉग देखें'}
+                <Zap className="h-4 w-4" /> {'Browse Catalogue'}
               </button>
             </div>
           </div>
@@ -230,15 +226,15 @@ export default function Home() {
                   <Package className="h-5 w-5 text-white" />
                 </div>
                 <div>
-                  <p className="m-0 text-white font-bold text-sm">{lang === 'en' ? 'Your Order' : 'आपका ऑर्डर'}</p>
-                  <p className="m-0 text-white/60 text-xs">{lang === 'en' ? 'Tracked end to end' : 'शुरू से अंत तक ट्रैक'}</p>
+                  <p className="m-0 text-white font-bold text-sm">{'Your Order'}</p>
+                  <p className="m-0 text-white/60 text-xs">{'Tracked end to end'}</p>
                 </div>
               </div>
               <div>
                 {[
-                  { icon: FileCheck2, textEn: 'Order confirmed', textHi: 'ऑर्डर कन्फर्म हुआ' },
-                  { icon: Truck, textEn: 'Out for delivery', textHi: 'डिलीवरी के लिए निकला' },
-                  { icon: ShieldCheck, textEn: 'Delivered safely', textHi: 'सुरक्षित डिलीवर हुआ' },
+                  { icon: FileCheck2, textEn: 'Order confirmed' },
+                  { icon: Truck, textEn: 'Out for delivery' },
+                  { icon: ShieldCheck, textEn: 'Delivered safely' },
                 ].map((s, i, arr) => {
                   const Icon = s.icon;
                   const reached = i <= heroStep;
@@ -252,7 +248,7 @@ export default function Home() {
                           <Icon className="h-4 w-4" />
                         </div>
                         <span className={`text-sm font-medium transition-colors duration-500 ${reached ? 'text-white' : 'text-white/50'}`}>
-                          {lang === 'en' ? s.textEn : s.textHi}
+                          {s.textEn}
                         </span>
                       </div>
                       {i < arr.length - 1 && (
@@ -272,7 +268,7 @@ export default function Home() {
       {/* ── How It Works ──────────────────────────────────────── */}
       <div className="mb-8">
         <h2 className="text-lg md:text-xl font-bold text-slate-900 mb-4">
-          {lang === 'en' ? 'How It Works' : 'यह कैसे काम करता है'}
+          {'How It Works'}
         </h2>
         <div
           ref={howRef}
@@ -291,10 +287,10 @@ export default function Home() {
                   {i + 1}
                 </div>
                 <div className="font-bold text-slate-900 text-xs sm:text-sm leading-tight mt-1">
-                  {lang === 'en' ? step.labelEn : step.labelHi}
+                  {step.label}
                 </div>
                 <div className="text-[10px] sm:text-xs text-slate-400 leading-snug">
-                  {lang === 'en' ? step.descEn : step.descHi}
+                  {step.desc}
                 </div>
               </div>
               {i < howItWorks.length - 1 && (
@@ -312,7 +308,7 @@ export default function Home() {
 
       {/* ── Browse Categories ────────────────────────────────── */}
       <div className="mb-8">
-        <SectionHeader title={t('categories')} action={lang === 'en' ? 'View all' : 'सभी देखें'} onAction={() => navigate('/catalogue')} />
+        <SectionHeader title={'Categories'} action={'View all'} onAction={() => navigate('/catalogue')} />
 
         {/* Single-column list, not a 2-col grid — a CSS grid forces every
             cell in a row to share the same height, so expanding one
@@ -340,12 +336,12 @@ export default function Home() {
                   </div>
                   <div className="flex-1">
                     <div className="font-bold text-sm">
-                      {lang === 'en' ? cat.nameEn : cat.nameHi}
+                      {cat.nameEn}
                     </div>
                     <div className={`text-xs font-medium transition-colors ${
                       isExpanded ? 'text-white/80' : 'text-slate-500'
                     }`}>
-                      {cat.subcategories.length} {lang === 'en' ? 'subcategories' : 'सब-कैटेगरी'}
+                      {cat.subcategories.length} {'subcategories'}
                     </div>
                   </div>
                   <ChevronRight className={`h-5 w-5 shrink-0 transition-transform ${isExpanded ? 'rotate-90 text-white' : 'text-slate-400'}`} />
@@ -361,7 +357,7 @@ export default function Home() {
                           onClick={(e) => { e.stopPropagation(); navigate(`/catalogue?cat=${cat.slug}&sub=${sub.slug}`); }}
                           className="min-h-[44px] px-4 py-2.5 bg-white border border-slate-300 rounded-lg text-sm font-semibold text-slate-700 shadow-sm cursor-pointer transition-all hover:border-[#0B5ED7] hover:text-[#0B5ED7] hover:shadow active:scale-95"
                         >
-                          {lang === 'en' ? sub.nameEn : sub.nameHi}
+                          {sub.nameEn}
                         </button>
                       ))}
                     </div>
@@ -387,9 +383,9 @@ export default function Home() {
       {popularProducts.length > 0 && (
         <div className="mb-8">
           <SectionHeader
-            title={t('popularProducts')}
+            title={'Popular Products'}
             icon={Star} iconFill
-            action={lang === 'en' ? 'View all' : 'सभी देखें'}
+            action={'View all'}
             onAction={() => navigate(morePopularAvailable ? '/popular-products' : '/catalogue')}
           />
           <div className="w-full bg-gradient-to-br from-[#FFFBEB] to-white border border-amber-200 rounded-2xl p-2 md:p-3">
@@ -407,19 +403,17 @@ export default function Home() {
                   />
                   <div className="flex-1 min-w-0">
                     <p className="m-0 font-bold text-slate-900 text-sm md:text-base line-clamp-1">
-                      {lang === 'en' ? p.nameEn : p.nameHi}
+                      {p.nameEn}
                     </p>
                     <p className="m-0 text-sm text-slate-600">
-                      ₹{p.price.toLocaleString('en-IN')} <span className="text-slate-400">/ {lang === 'en' ? p.unitEn : p.unitHi}</span>
+                      ₹{p.price.toLocaleString('en-IN')} <span className="text-slate-400">/ {p.unitEn}</span>
                     </p>
                     <p className="m-0 text-xs text-slate-500 font-medium mt-0.5">
-                      {lang === 'en'
-                        ? `Ordered by ${p.uniqueUserCount} customer${p.uniqueUserCount === 1 ? '' : 's'}`
-                        : `${p.uniqueUserCount} ग्राहकों ने ऑर्डर किया`}
+                      {`Ordered by ${p.uniqueUserCount} customer${p.uniqueUserCount === 1 ? '' : 's'}`}
                     </p>
                   </div>
                   <span className="hidden sm:flex items-center gap-1 shrink-0 font-semibold text-sm text-[#0B5ED7]">
-                    {lang === 'en' ? 'View Product' : 'प्रोडक्ट देखें'} <ChevronRight className="h-4 w-4" />
+                    {'View Product'} <ChevronRight className="h-4 w-4" />
                   </span>
                   <ChevronRight className="h-5 w-5 text-slate-400 shrink-0 sm:hidden" />
                 </button>
@@ -442,16 +436,14 @@ export default function Home() {
           </div>
           <div className="flex-1 text-center md:text-left">
             <h2 className="text-lg md:text-xl font-bold text-slate-900 mb-1">
-              {lang === 'en' ? 'Need Something Custom?' : 'कुछ खास चाहिए?'}
+              {'Need Something Custom?'}
             </h2>
             <p className="text-sm text-slate-500 max-w-xl">
-              {lang === 'en'
-                ? "Can't find it in the catalogue? Describe what you need and, if it isn't priced yet, our team will send you a quotation to accept before you pay."
-                : 'कैटलॉग में नहीं मिला? अपनी ज़रूरत बताएं — अगर कीमत तय नहीं है, तो हमारी टीम कोटेशन भेजेगी जिसे आप पेमेंट से पहले एक्सेप्ट कर सकते हैं।'}
+              {"Can't find it in the catalogue? Describe what you need and, if it isn't priced yet, our team will send you a quotation to accept before you pay."}
             </p>
           </div>
           <Button onClick={() => navigate('/add-requirement')} className="font-bold h-12 bg-[#0B5ED7] hover:bg-[#083B8A] text-white px-6 shrink-0 w-full md:w-auto">
-            {t('customRequirement')} <ArrowRight className="h-4 w-4 ml-2" />
+            {'Submit Your Suggestion'} <ArrowRight className="h-4 w-4 ml-2" />
           </Button>
         </div>
       </div>
@@ -467,10 +459,10 @@ export default function Home() {
           </div>
           <div className="flex-1">
             <div className="text-white font-bold text-sm md:text-base">
-              {lang === 'en' ? 'New here? Read the User Guide' : 'नए हैं? यूज़र गाइड पढ़ें'}
+              {'New here? Read the User Guide'}
             </div>
             <div className="text-white/60 text-xs md:text-sm">
-              {lang === 'en' ? 'Ordering, custom requirements, order statuses and more' : 'ऑर्डर करना, कस्टम ज़रूरतें, ऑर्डर स्थिति और अधिक'}
+              {'Ordering, custom requirements, order statuses and more'}
             </div>
           </div>
           <ArrowRight className="h-5 w-5 text-white/60 shrink-0" />

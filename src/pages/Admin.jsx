@@ -1,29 +1,23 @@
 import { useNavigate } from 'react-router-dom';
 import { Package, Layers, Shield } from 'lucide-react';
-import { useLang } from '../contexts/LangContext';
 import Card from '../components/ui/Card';
 import SectionHeader from '../components/ui/SectionHeader';
 
 export default function Admin() {
-  const { lang } = useLang();
   const navigate = useNavigate();
 
   const sections = [
     {
       path: '/admin/products',
       icon: Package,
-      titleEn: 'Products',
-      titleHi: 'प्रोडक्ट',
-      descEn: 'Create, edit, and remove catalogue products.',
-      descHi: 'कैटलॉग प्रोडक्ट बनाएं, एडिट करें और हटाएं।',
+      title: 'Products',
+      desc: 'Create, edit, and remove catalogue products.',
     },
     {
       path: '/admin/categories',
       icon: Layers,
-      titleEn: 'Categories',
-      titleHi: 'कैटेगरी',
-      descEn: 'Manage categories and subcategories.',
-      descHi: 'कैटेगरी और सब-कैटेगरी मैनेज करें।',
+      title: 'Categories',
+      desc: 'Manage categories and subcategories.',
     },
   ];
 
@@ -33,10 +27,10 @@ export default function Admin() {
         icon={Shield}
         iconBgClass="bg-blue-100"
         iconColorClass="text-[#0B5ED7]"
-        title={lang === 'en' ? 'Admin' : 'एडमिन'}
+        title={'Admin'}
       />
       <div className="grid sm:grid-cols-2 gap-4">
-        {sections.map(({ path, icon: Icon, titleEn, titleHi, descEn, descHi }) => (
+        {sections.map(({ path, icon: Icon, title, desc }) => (
           <Card
             key={path}
             variant="panel"
@@ -46,8 +40,8 @@ export default function Admin() {
             <div className="w-10 h-10 rounded-full bg-blue-100 text-[#0B5ED7] flex items-center justify-center mb-3">
               <Icon className="h-5 w-5" />
             </div>
-            <h3 className="font-bold text-slate-900 mb-1">{lang === 'en' ? titleEn : titleHi}</h3>
-            <p className="text-sm text-slate-500">{lang === 'en' ? descEn : descHi}</p>
+            <h3 className="font-bold text-slate-900 mb-1">{title}</h3>
+            <p className="text-sm text-slate-500">{desc}</p>
           </Card>
         ))}
       </div>

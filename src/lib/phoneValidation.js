@@ -37,14 +37,12 @@ export const mobilePlaceholder = (countryIso) => {
   }
 };
 
-export const mobileErrorMessage = (countryIso, countryName, lang = 'en') => {
+export const mobileErrorMessage = (countryIso, countryName) => {
   try {
     const code = getCountryCallingCode(countryIso);
-    const place = countryName || (lang === 'en' ? 'the selected country' : 'चुना गया देश');
-    return lang === 'en'
-      ? `Enter a valid mobile number for ${place} (+${code}).`
-      : `${place} के लिए सही मोबाइल नंबर डालें (+${code})।`;
+    const place = countryName || 'the selected country';
+    return `Enter a valid mobile number for ${place} (+${code}).`;
   } catch {
-    return lang === 'en' ? 'Enter a valid mobile number.' : 'सही मोबाइल नंबर डालें।';
+    return 'Enter a valid mobile number.';
   }
 };

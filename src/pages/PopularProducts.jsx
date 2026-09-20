@@ -1,6 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useLang } from '../contexts/LangContext';
 import { apiFetch } from '../lib/api';
 import { Star, Search, ChevronRight } from 'lucide-react';
 import ProductCard from '../components/ui/ProductCard';
@@ -12,7 +11,6 @@ import Card from '../components/ui/Card';
 const POPULAR_PAGE_LIMIT = 20;
 
 export default function PopularProducts() {
-  const { lang, t } = useLang();
   const navigate = useNavigate();
 
   const [popularProducts, setPopularProducts] = useState([]);
@@ -51,7 +49,7 @@ export default function PopularProducts() {
     let list = allProducts.filter(p => !popularIds.has(p.id));
     if (catalogueQuery.trim().length > 1) {
       const q = catalogueQuery.toLowerCase();
-      list = list.filter(p => p.nameEn.toLowerCase().includes(q) || p.nameHi.includes(q));
+      list = list.filter(p => p.nameEn.toLowerCase().includes(q));
     }
     return list;
   }, [allProducts, popularIds, catalogueQuery]);
@@ -68,12 +66,12 @@ export default function PopularProducts() {
           <div className="w-8 h-8 rounded-full bg-amber-100 flex items-center justify-center text-amber-600">
             <Star size={16} strokeWidth={2.5} fill="currentColor" />
           </div>
-          <h1 className="text-lg md:text-xl font-bold text-slate-900">{t('popularProducts')}</h1>
+          <h1 className="text-lg md:text-xl font-bold text-slate-900">{'Popular Products'}</h1>
         </div>
 
         {popularProducts.length === 0 ? (
           <p className="text-sm text-slate-500">
-            {lang === 'en' ? 'No popular products yet.' : 'अभी कोई लोकप्रिय प्रोडक्ट नहीं।'}
+            {'No popular products yet.'}
           </p>
         ) : (
           <div className="bg-gradient-to-br from-[#FFFBEB] to-white border border-amber-200 rounded-2xl p-2 md:p-3">
@@ -91,19 +89,17 @@ export default function PopularProducts() {
                   />
                   <div className="flex-1 min-w-0">
                     <p className="m-0 font-bold text-slate-900 text-sm md:text-base line-clamp-1">
-                      {lang === 'en' ? p.nameEn : p.nameHi}
+                      {p.nameEn}
                     </p>
                     <p className="m-0 text-sm text-slate-600">
-                      ₹{p.price.toLocaleString('en-IN')} <span className="text-slate-400">/ {lang === 'en' ? p.unitEn : p.unitHi}</span>
+                      ₹{p.price.toLocaleString('en-IN')} <span className="text-slate-400">/ {p.unitEn}</span>
                     </p>
                     <p className="m-0 text-xs text-slate-500 font-medium mt-0.5">
-                      {lang === 'en'
-                        ? `Ordered by ${p.uniqueUserCount} customer${p.uniqueUserCount === 1 ? '' : 's'}`
-                        : `${p.uniqueUserCount} ग्राहकों ने ऑर्डर किया`}
+                      {`Ordered by ${p.uniqueUserCount} customer${p.uniqueUserCount === 1 ? '' : 's'}`}
                     </p>
                   </div>
                   <span className="hidden sm:flex items-center gap-1 shrink-0 font-semibold text-sm text-[#0B5ED7]">
-                    {lang === 'en' ? 'View Product' : 'प्रोडक्ट देखें'} <ChevronRight className="h-4 w-4" />
+                    {'View Product'} <ChevronRight className="h-4 w-4" />
                   </span>
                   <ChevronRight className="h-5 w-5 text-slate-400 shrink-0 sm:hidden" />
                 </button>
@@ -116,14 +112,14 @@ export default function PopularProducts() {
       {/* ── Full Catalogue ───────────────────────────────────── */}
       <div>
         <h2 className="text-lg md:text-xl font-bold text-slate-900 mb-4">
-          {lang === 'en' ? 'Full Catalogue' : 'पूरा कैटलॉग'}
+          {'Full Catalogue'}
         </h2>
 
         <div className="flex items-center bg-white rounded-lg px-4 py-3 shadow-sm border border-slate-200 mb-4 focus-within:ring-2 focus-within:ring-[#0B5ED7]/20">
           <Search className="h-5 w-5 text-slate-400 shrink-0" />
           <input
             type="text"
-            placeholder={t('search')}
+            placeholder="Search products..."
             value={catalogueQuery}
             onChange={e => setCatalogueQuery(e.target.value)}
             className="border-none outline-none w-full text-sm bg-transparent text-slate-900 ml-3 placeholder:text-slate-400"
@@ -132,7 +128,7 @@ export default function PopularProducts() {
 
         {catalogueProducts.length === 0 ? (
           <Card className="text-center py-12 text-slate-500 text-sm">
-            {lang === 'en' ? 'No products match your search.' : 'आपकी सर्च से कोई प्रोडक्ट नहीं मिला।'}
+            {'No products match your search.'}
           </Card>
         ) : (
           <div className="grid-cols-responsive">

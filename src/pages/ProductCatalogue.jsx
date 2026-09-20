@@ -1,24 +1,23 @@
 import { useState, useMemo, useEffect } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
-import { useLang } from '../contexts/LangContext';
 import { apiFetch } from '../lib/api';
 import ProductCard from '../components/ui/ProductCard';
 import EmptyState from '../components/ui/EmptyState';
 import { Search, SlidersHorizontal, X } from 'lucide-react';
 
 const SORT_OPTIONS = [
-  { value: 'default', labelEn: 'Default', labelHi: 'डिफ़ॉल्ट' },
-  { value: 'price_asc', labelEn: 'Price: Low to High', labelHi: 'कीमत: कम से ज़्यादा' },
-  { value: 'price_desc', labelEn: 'Price: High to Low', labelHi: 'कीमत: ज़्यादा से कम' },
-  { value: 'orders_desc', labelEn: 'Most Ordered', labelHi: 'सबसे ज़्यादा ऑर्डर' },
-  { value: 'orders_asc', labelEn: 'Least Ordered', labelHi: 'सबसे कम ऑर्डर' },
+  { value: 'default', label: 'Default' },
+  { value: 'price_asc', label: 'Price: Low to High' },
+  { value: 'price_desc', label: 'Price: High to Low' },
+  { value: 'orders_desc', label: 'Most Ordered' },
+  { value: 'orders_asc', label: 'Least Ordered' },
 ];
 
 const STOCK_OPTIONS = [
-  { value: 'all', labelEn: 'All Products', labelHi: 'सभी प्रोडक्ट' },
-  { value: 'in_stock', labelEn: 'In Stock', labelHi: 'स्टॉक में' },
-  { value: 'out_of_stock', labelEn: 'Out of Stock', labelHi: 'स्टॉक में नहीं' },
-  { value: 'request', labelEn: 'Request to Order', labelHi: 'ऑर्डर रिक्वेस्ट करें' },
+  { value: 'all', label: 'All Products' },
+  { value: 'in_stock', label: 'In Stock' },
+  { value: 'out_of_stock', label: 'Out of Stock' },
+  { value: 'request', label: 'Request to Order' },
 ];
 
 function FilterChip({ label, active, onClick }) {
@@ -37,7 +36,6 @@ function FilterChip({ label, active, onClick }) {
 }
 
 export default function ProductCatalogue() {
-  const { lang, t } = useLang();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
 
@@ -98,10 +96,10 @@ export default function ProductCatalogue() {
   const subId = sub?.id ?? null;
 
   let pageTitle = sub
-    ? (lang === 'en' ? sub.nameEn : sub.nameHi)
+    ? sub.nameEn
     : cat
-      ? (lang === 'en' ? cat.nameEn : cat.nameHi)
-      : t('catalogue');
+      ? cat.nameEn
+      : 'Catalogue';
 
   // Brands relevant to this category/subcategory
   const relevantBrands = useMemo(() => {
@@ -130,7 +128,7 @@ export default function ProductCatalogue() {
 
     if (debouncedSearchQuery.trim()) {
       const q = debouncedSearchQuery.toLowerCase();
-      list = list.filter(p => p.nameEn.toLowerCase().includes(q) || p.nameHi.includes(q));
+      list = list.filter(p => p.nameEn.toLowerCase().includes(q));
     }
 
     if (selectedBrands.length > 0) {
@@ -159,7 +157,7 @@ export default function ProductCatalogue() {
       <div className="mb-5">
         <h1 className="text-2xl mb-1">{pageTitle}</h1>
         <p className="m-0 text-sm">
-          {filteredProducts.length} {lang === 'en' ? 'products' : 'प्रोडक्ट'}
+          {filteredProducts.length} {'products'}
         </p>
       </div>
 
@@ -169,7 +167,7 @@ export default function ProductCatalogue() {
           <div className="flex-1 flex items-center gap-2.5 bg-white py-2.5 px-3.5 rounded-[var(--radius-md)] border border-[color:var(--border-color)] shadow-[0_2px_4px_rgba(0,0,0,0.02)]">
             <Search size={18} className="text-[color:var(--text-muted)]" />
             <input
-              type="text" placeholder={t('search')} value={searchQuery}
+              type="text" placeholder="Search products..." value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
               className="border-none outline-none w-full text-[0.95rem] bg-transparent"
             />
@@ -182,7 +180,7 @@ export default function ProductCatalogue() {
             }`}
           >
             <SlidersHorizontal size={18} />
-            {lang === 'en' ? 'Filter' : 'फ़िल्टर'}
+            {'Filter'}
             {activeFilterCount > 0 && (
               <span className="bg-white text-[color:var(--primary-color)] rounded-full w-[18px] h-[18px] text-[0.7rem] font-bold flex items-center justify-center">
                 {activeFilterCount}
@@ -199,11 +197,11 @@ export default function ProductCatalogue() {
           {/* Sort */}
           <div className="mb-5">
             <h3 className="text-[0.9rem] font-bold mb-2.5 uppercase tracking-wider text-[color:var(--text-muted)]">
-              {lang === 'en' ? 'Sort By' : 'सॉर्ट करें'}
+              {'Sort By'}
             </h3>
             <div className="flex flex-wrap gap-2">
               {SORT_OPTIONS.map(opt => (
-                <FilterChip key={opt.value} label={lang === 'en' ? opt.labelEn : opt.labelHi} active={sortBy === opt.value} onClick={() => setSortBy(opt.value)} />
+                <FilterChip key={opt.value} label={opt.label} active={sortBy === opt.value} onClick={() => setSortBy(opt.value)} />
               ))}
             </div>
           </div>
@@ -211,11 +209,11 @@ export default function ProductCatalogue() {
           {/* Stock Status */}
           <div className="mb-5">
             <h3 className="text-[0.9rem] font-bold mb-2.5 uppercase tracking-wider text-[color:var(--text-muted)]">
-              {lang === 'en' ? 'Stock Status' : 'स्टॉक स्टेटस'}
+              {'Stock Status'}
             </h3>
             <div className="flex flex-wrap gap-2">
               {STOCK_OPTIONS.map(opt => (
-                <FilterChip key={opt.value} label={lang === 'en' ? opt.labelEn : opt.labelHi} active={stockFilter === opt.value} onClick={() => setStockFilter(opt.value)} />
+                <FilterChip key={opt.value} label={opt.label} active={stockFilter === opt.value} onClick={() => setStockFilter(opt.value)} />
               ))}
             </div>
           </div>
@@ -224,7 +222,7 @@ export default function ProductCatalogue() {
           {relevantBrands.length > 0 && (
             <div className="mb-4">
               <h3 className="text-[0.9rem] font-bold mb-2.5 uppercase tracking-wider text-[color:var(--text-muted)]">
-                {lang === 'en' ? 'Brand' : 'ब्रांड'}
+                {'Brand'}
               </h3>
               <div className="flex flex-wrap gap-2">
                 {relevantBrands.map(b => (
@@ -239,7 +237,7 @@ export default function ProductCatalogue() {
               onClick={clearFilters}
               className="mt-2 text-[color:var(--danger-color)] font-semibold text-sm flex items-center gap-1"
             >
-              <X size={14} /> {lang === 'en' ? 'Clear all filters' : 'सभी फ़िल्टर हटाएं'}
+              <X size={14} /> {'Clear all filters'}
             </button>
           )}
         </div>
@@ -248,26 +246,24 @@ export default function ProductCatalogue() {
       {/* Active Filter Summary Row */}
       {activeFilterCount > 0 && !showFilters && (
         <div className="flex gap-1.5 flex-wrap mb-3">
-          {sortBy !== 'default' && <span className="text-[0.8rem] bg-gray-100 py-[3px] px-2.5 rounded-full text-[color:var(--text-main)]">{SORT_OPTIONS.find(o => o.value === sortBy)?.[lang === 'en' ? 'labelEn' : 'labelHi']}</span>}
-          {stockFilter !== 'all' && <span className="text-[0.8rem] bg-gray-100 py-[3px] px-2.5 rounded-full text-[color:var(--text-main)]">{STOCK_OPTIONS.find(o => o.value === stockFilter)?.[lang === 'en' ? 'labelEn' : 'labelHi']}</span>}
+          {sortBy !== 'default' && <span className="text-[0.8rem] bg-gray-100 py-[3px] px-2.5 rounded-full text-[color:var(--text-main)]">{SORT_OPTIONS.find(o => o.value === sortBy)?.['labelEn']}</span>}
+          {stockFilter !== 'all' && <span className="text-[0.8rem] bg-gray-100 py-[3px] px-2.5 rounded-full text-[color:var(--text-main)]">{STOCK_OPTIONS.find(o => o.value === stockFilter)?.['labelEn']}</span>}
           {selectedBrands.map(b => <span key={b} className="text-[0.8rem] bg-gray-100 py-[3px] px-2.5 rounded-full text-[color:var(--text-main)]">{b}</span>)}
-          <button onClick={clearFilters} className="text-[0.8rem] text-[color:var(--danger-color)] font-semibold">✕ {lang === 'en' ? 'Clear' : 'हटाएं'}</button>
+          <button onClick={clearFilters} className="text-[0.8rem] text-[color:var(--danger-color)] font-semibold">✕ {'Clear'}</button>
         </div>
       )}
 
       {/* Results */}
       {loading || isFiltering ? (
         <div className="text-center py-12 text-slate-500 animate-pulse">
-          {lang === 'en' ? 'Searching products...' : 'प्रोडक्ट सर्च हो रहे हैं...'}
+          {'Searching products...'}
         </div>
       ) : filteredProducts.length === 0 ? (
         <EmptyState
           className="py-16 bg-white rounded-xl border border-slate-200 shadow-sm mt-4"
           emoji="🔍" size="sm"
-          title={lang === 'en' ? 'No products found' : 'कोई प्रोडक्ट नहीं मिला'}
-          subtitle={lang === 'en'
-            ? 'Try adjusting your filters, or request a custom product.'
-            : 'अपने फ़िल्टर बदलकर देखें, या कस्टम प्रोडक्ट के लिए रिक्वेस्ट करें।'}
+          title={'No products found'}
+          subtitle="Try adjusting your filters, or request a custom product."
         >
           <div className="flex gap-3 mt-4">
             {(activeFilterCount > 0 || debouncedSearchQuery) && (
@@ -275,14 +271,14 @@ export default function ProductCatalogue() {
                 onClick={() => { clearFilters(); setSearchQuery(''); }}
                 className="px-5 py-2.5 rounded-lg font-bold text-sm bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors"
               >
-                {lang === 'en' ? 'Clear Filters' : 'फ़िल्टर हटाएं'}
+                {'Clear Filters'}
               </button>
             )}
             <button
               onClick={() => navigate('/add-requirement')}
               className="px-5 py-2.5 rounded-lg font-bold text-sm bg-[#0B5ED7] hover:bg-[#083B8A] text-white shadow-sm transition-colors"
             >
-              + {lang === 'en' ? 'Submit Your Suggestion' : 'अपना सुझाव भेजें'}
+              + {'Submit Your Suggestion'}
             </button>
           </div>
         </EmptyState>

@@ -1,5 +1,4 @@
 import { useParams, useNavigate } from 'react-router-dom';
-import { useLang } from '../contexts/LangContext';
 import { apiFetch } from '../lib/api';
 import { openRazorpayCheckout } from '../lib/razorpay';
 import { formatIST, formatDateDMY } from '../lib/dateFormat';
@@ -14,8 +13,8 @@ import { useState, useEffect } from 'react';
 // the step label alone ("Remaining Payment Pending", "Ready to Dispatch")
 // doesn't say what the customer should actually expect.
 const TIMELINE_CAPTIONS = {
-  remaining_payment_pending: { en: 'Pay the remaining amount any time before the dispatch date — your order won\'t be dispatched until it\'s fully paid.', hi: 'डिस्पैच तारीख से पहले किसी भी समय बाकी अमाउंट का पेमेंट करें — पूरा पेमेंट होने तक ऑर्डर डिस्पैच नहीं होगा।' },
-  ready_to_dispatch: { en: 'You\'ll be notified once your order is dispatched.', hi: 'ऑर्डर डिस्पैच होते ही आपको सूचित किया जाएगा।' },
+  remaining_payment_pending: 'Pay the remaining amount any time before the dispatch date — your order won\'t be dispatched until it\'s fully paid.',
+  ready_to_dispatch: 'You\'ll be notified once your order is dispatched.',
 };
 
 const statusColors = {
@@ -29,15 +28,15 @@ const statusColors = {
 // Status badge colors specifically for a Quotation record (distinct from order-level
 // status/paymentStatus) — deliberately explicit text + color per Q8, never a bare amount.
 const QUOTATION_STATUS_STYLE = {
-  Provided: { bg: 'bg-amber-50', text: 'text-amber-700', en: 'Quotation Provided', hi: 'कोटेशन भेजा गया' },
-  Accepted: { bg: 'bg-[#F0FDF4]', text: 'text-[#16A34A]', en: 'Quotation Accepted', hi: 'कोटेशन एक्सेप्टेड' },
-  Rejected: { bg: 'bg-red-50', text: 'text-red-600', en: 'Quotation Rejected', hi: 'कोटेशन रिजेक्टेड' },
-  Expired: { bg: 'bg-slate-100', text: 'text-slate-600', en: 'Quotation Expired', hi: 'कोटेशन एक्सपायर्ड' },
-  Superseded: { bg: 'bg-slate-100', text: 'text-slate-500', en: 'Superseded', hi: 'बदल दिया गया' }
+  Provided: { bg: 'bg-amber-50', text: 'text-amber-700', label: 'Quotation Provided' },
+  Accepted: { bg: 'bg-[#F0FDF4]', text: 'text-[#16A34A]', label: 'Quotation Accepted' },
+  Rejected: { bg: 'bg-red-50', text: 'text-red-600', label: 'Quotation Rejected' },
+  Expired: { bg: 'bg-slate-100', text: 'text-slate-600', label: 'Quotation Expired' },
+  Superseded: { bg: 'bg-slate-100', text: 'text-slate-500', label: 'Superseded' }
 };
 
 // ── Quotation panel for a single custom item ────────────────────────────────
-function QuotationPanel({ item, order, isAdmin, isOwner, lang, onChanged }) {
+function QuotationPanel({ item, order, isAdmin, isOwner, onChanged }) {
   const [history, setHistory] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -87,7 +86,7 @@ function QuotationPanel({ item, order, isAdmin, isOwner, lang, onChanged }) {
   const handleQuote = (e) => {
     e.preventDefault();
     const amt = Number(amount);
-    if (!amt || amt <= 0) { setError(lang === 'en' ? 'Enter an amount greater than ₹0.' : '₹0 से ज़्यादा अमाउंट डालें।'); return; }
+    if (!amt || amt <= 0) { setError('Enter an amount greater than ₹0.'); return; }
     runAction(async () => {
       await apiFetch(`/orders/${order.id}/items/${item.id}/quotations`, {
         method: 'POST', body: JSON.stringify({ quotedAmount: amt, adminNote: note || undefined })
@@ -96,7 +95,7 @@ function QuotationPanel({ item, order, isAdmin, isOwner, lang, onChanged }) {
     });
   };
 
-  if (loading) return <p className="text-xs text-slate-400 font-medium">{lang === 'en' ? 'Loading quotation…' : 'कोटेशन लोड हो रहा है…'}</p>;
+  if (loading) return <p className="text-xs text-slate-400 font-medium">{'Loading quotation…'}</p>;
 
   const isLocked = item.price !== null; // accepted — never requotable (decision B)
 
@@ -106,30 +105,30 @@ function QuotationPanel({ item, order, isAdmin, isOwner, lang, onChanged }) {
         <div className="flex items-center gap-2 text-sm">
           <CheckCircle2 className="w-4 h-4 text-[#16A34A] shrink-0" />
           <span className="font-bold text-slate-900">
-            {lang === 'en' ? 'Quotation Accepted' : 'कोटेशन एक्सेप्टेड'} — ₹{item.price.toLocaleString('en-IN')} {lang === 'en' ? 'per unit' : 'प्रति यूनिट'}
+            {'Quotation Accepted'} — ₹{item.price.toLocaleString('en-IN')} {'per unit'}
           </span>
         </div>
       ) : active && !isExpired ? (
         <div>
           <div className="flex items-center justify-between mb-2">
             <span className={`text-[11px] font-bold px-2 py-0.5 rounded uppercase tracking-wider ${QUOTATION_STATUS_STYLE.Provided.bg} ${QUOTATION_STATUS_STYLE.Provided.text}`}>
-              🟡 {lang === 'en' ? QUOTATION_STATUS_STYLE.Provided.en : QUOTATION_STATUS_STYLE.Provided.hi}
+              🟡 {QUOTATION_STATUS_STYLE.Provided.label}
             </span>
             <span className="text-[11px] text-slate-500 font-semibold">v{active.version}</span>
           </div>
-          <p className="text-lg font-black text-slate-900 mb-1">₹{active.quotedAmount.toLocaleString('en-IN')} <span className="text-xs font-semibold text-slate-500">{lang === 'en' ? '/ unit' : '/ यूनिट'}</span></p>
+          <p className="text-lg font-black text-slate-900 mb-1">₹{active.quotedAmount.toLocaleString('en-IN')} <span className="text-xs font-semibold text-slate-500">{'/ unit'}</span></p>
           {active.adminNote && <p className="text-xs text-slate-600 mb-1">{active.adminNote}</p>}
           <p className="text-xs text-slate-400 font-medium mb-3">
-            {lang === 'en' ? 'Quoted on' : 'दिनांक'} {formatIST(active.createdAt)}
-            {' · '}{lang === 'en' ? 'Expires' : 'एक्सपायरी'} {formatIST(active.expiresAt)}
+            {'Quoted on'} {formatIST(active.createdAt)}
+            {' · '}{'Expires'} {formatIST(active.expiresAt)}
           </p>
           {isOwner && !isAdmin && (
             <div className="flex gap-2">
               <Button size="sm" disabled={busy} onClick={handleAccept} className="flex-1 bg-[#16A34A] hover:bg-[#15803D] text-white font-bold text-xs h-9 rounded-lg">
-                <ThumbsUp className="w-3.5 h-3.5 mr-1.5" /> {lang === 'en' ? 'Accept' : 'एक्सेप्ट करें'}
+                <ThumbsUp className="w-3.5 h-3.5 mr-1.5" /> {'Accept'}
               </Button>
               <Button size="sm" variant="outline" disabled={busy} onClick={handleReject} className="flex-1 border-red-200 text-red-600 hover:bg-red-50 font-bold text-xs h-9 rounded-lg">
-                <ThumbsDown className="w-3.5 h-3.5 mr-1.5" /> {lang === 'en' ? 'Reject' : 'रिजेक्ट करें'}
+                <ThumbsDown className="w-3.5 h-3.5 mr-1.5" /> {'Reject'}
               </Button>
             </div>
           )}
@@ -139,10 +138,10 @@ function QuotationPanel({ item, order, isAdmin, isOwner, lang, onChanged }) {
           <Clock3 className="w-4 h-4 text-amber-600 shrink-0" />
           <span className="font-semibold text-amber-700">
             {latest?.status === 'Rejected'
-              ? (lang === 'en' ? 'Quotation rejected — awaiting a revised quotation.' : 'कोटेशन रिजेक्टेड — नई कोटेशन का इंतज़ार।')
+              ? ('Quotation rejected — awaiting a revised quotation.')
               : (isExpired || latest?.status === 'Expired')
-              ? (lang === 'en' ? 'Quotation expired — awaiting a new quotation.' : 'कोटेशन एक्सपायर्ड — नई कोटेशन का इंतज़ार।')
-              : (lang === 'en' ? 'Pending Quotation — awaiting admin pricing.' : 'कोटेशन पेंडिंग — एडमिन की कीमत का इंतज़ार।')}
+              ? ('Quotation expired — awaiting a new quotation.')
+              : ('Pending Quotation — awaiting admin pricing.')}
           </span>
         </div>
       )}
@@ -151,7 +150,7 @@ function QuotationPanel({ item, order, isAdmin, isOwner, lang, onChanged }) {
       {history && history.length > 0 && (
         <details className="mt-2">
           <summary className="text-[11px] text-slate-400 font-semibold cursor-pointer select-none">
-            {lang === 'en' ? `Quotation history (${history.length})` : `कोटेशन इतिहास (${history.length})`}
+            {`Quotation history (${history.length})`}
           </summary>
           <div className="mt-1.5 flex flex-col gap-1">
             {history.map(q => {
@@ -159,7 +158,7 @@ function QuotationPanel({ item, order, isAdmin, isOwner, lang, onChanged }) {
               return (
                 <div key={q.id} className="flex justify-between items-center text-xs">
                   <span className="text-slate-500">v{q.version} · ₹{q.quotedAmount.toLocaleString('en-IN')}</span>
-                  <span className={`${s.bg} ${s.text} px-1.5 py-0.5 rounded font-bold text-[10px] uppercase`}>{lang === 'en' ? s.en : s.hi}</span>
+                  <span className={`${s.bg} ${s.text} px-1.5 py-0.5 rounded font-bold text-[10px] uppercase`}>{s.label}</span>
                 </div>
               );
             })}
@@ -171,18 +170,18 @@ function QuotationPanel({ item, order, isAdmin, isOwner, lang, onChanged }) {
       {isAdmin && !isLocked && (
         <form onSubmit={handleQuote} className="mt-3 pt-3 border-t border-slate-200 flex flex-col gap-2">
           <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-            {active && !isExpired ? (lang === 'en' ? 'Revise Quotation (Admin)' : 'कोटेशन रिवाइज़ करें') : (lang === 'en' ? 'Provide Quotation (Admin)' : 'कोटेशन भेजें')}
+            {active && !isExpired ? ('Revise Quotation (Admin)') : ('Provide Quotation (Admin)')}
           </p>
           <div className="flex gap-2">
             <input type="number" min="1" step="1" value={amount} onChange={e => setAmount(e.target.value)}
-              placeholder={lang === 'en' ? 'Amount per unit (₹)' : 'प्रति यूनिट अमाउंट (₹)'}
+              placeholder={'Amount per unit (₹)'}
               className="flex-1 px-3 py-2 text-sm border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-[#0B5ED7]/20 focus:border-[#0B5ED7]" />
             <Button type="submit" size="sm" disabled={busy} className="bg-[#0B5ED7] hover:bg-[#083B8A] text-white font-bold text-xs h-auto px-4 rounded-lg">
-              <Send className="w-3.5 h-3.5 mr-1.5" /> {lang === 'en' ? 'Send' : 'भेजें'}
+              <Send className="w-3.5 h-3.5 mr-1.5" /> {'Send'}
             </Button>
           </div>
           <input type="text" value={note} onChange={e => setNote(e.target.value)}
-            placeholder={lang === 'en' ? 'Note to customer (optional)' : 'ग्राहक के लिए नोट (वैकल्पिक)'}
+            placeholder={'Note to customer (optional)'}
             className="px-3 py-2 text-sm border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-[#0B5ED7]/20 focus:border-[#0B5ED7]" />
         </form>
       )}
@@ -199,7 +198,6 @@ function QuotationPanel({ item, order, isAdmin, isOwner, lang, onChanged }) {
 export default function OrderDetails() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { lang, t } = useLang();
   const { user } = useAuth();
 
   const [order, setOrder] = useState(null);
@@ -318,17 +316,17 @@ export default function OrderDetails() {
         <div>
           <h1 className="text-2xl font-bold text-slate-900 mb-1">{order.id}</h1>
           <p className="text-sm font-semibold text-slate-500 m-0">
-            {lang === 'en' ? 'Placed on' : 'दिनांक'} {formatIST(order.createdAt)}
+            {'Placed on'} {formatIST(order.createdAt)}
           </p>
         </div>
         <span className={`${sc.bg} ${sc.text} px-3 py-1.5 rounded-lg font-bold text-xs uppercase tracking-wider`}>
-          {lang === 'en' ? order.status : order.statusHi}
+          {order.status}
         </span>
       </div>
 
       {/* Tracking Timeline */}
       <Card className="p-5 md:p-6 mb-4">
-        <h3 className="text-lg font-bold text-slate-900 mb-5 pb-3 border-b border-slate-100">{lang === 'en' ? 'Order Tracking' : 'ऑर्डर ट्रैकिंग'}</h3>
+        <h3 className="text-lg font-bold text-slate-900 mb-5 pb-3 border-b border-slate-100">{'Order Tracking'}</h3>
         <div className="flex flex-col">
           {order.timeline?.map((step, idx) => (
             <div key={idx} className="flex gap-4">
@@ -342,12 +340,12 @@ export default function OrderDetails() {
               </div>
               <div className={`pb-${idx < order.timeline.length - 1 ? '6' : '0'}`}>
                 <p className={`m-0 mb-0.5 text-sm md:text-base ${step.done ? 'font-bold text-slate-900' : 'font-medium text-slate-500'}`}>
-                  {lang === 'en' ? step.label : step.labelHi}
+                  {step.label}
                 </p>
                 {step.date && <p className="text-xs text-slate-400 font-medium m-0">{formatIST(step.date)}</p>}
                 {!step.done && TIMELINE_CAPTIONS[step.status] && (
                   <p className="text-xs text-slate-400 font-medium m-0 mt-0.5 max-w-xs">
-                    {lang === 'en' ? TIMELINE_CAPTIONS[step.status].en : TIMELINE_CAPTIONS[step.status].hi}
+                    {TIMELINE_CAPTIONS[step.status]}
                   </p>
                 )}
               </div>
@@ -358,18 +356,18 @@ export default function OrderDetails() {
 
       {/* Delivery Info */}
       <Card className="p-5 mb-4">
-        <h3 className="text-lg font-bold text-slate-900 mb-4 pb-3 border-b border-slate-100">{lang === 'en' ? 'Delivery Details' : 'डिलीवरी डिटेल्स'}</h3>
+        <h3 className="text-lg font-bold text-slate-900 mb-4 pb-3 border-b border-slate-100">{'Delivery Details'}</h3>
         <div className="flex flex-col gap-4">
           <div className="flex gap-3 items-start">
             <div className="bg-slate-50 p-2 rounded-lg">
               <Calendar className="w-5 h-5 text-slate-500" />
             </div>
             <div>
-              <p className="text-xs font-semibold text-slate-500 mb-1">{lang === 'en' ? 'Dispatch Date' : 'डिस्पैच तारीख'}</p>
-              <p className="font-bold text-slate-900 text-sm m-0">{order.deliveryDate ? formatDateDMY(order.deliveryDate) : (lang === 'en' ? 'Not specified' : 'तय नहीं')}</p>
+              <p className="text-xs font-semibold text-slate-500 mb-1">{'Dispatch Date'}</p>
+              <p className="font-bold text-slate-900 text-sm m-0">{order.deliveryDate ? formatDateDMY(order.deliveryDate) : ('Not specified')}</p>
               {order.orderType === 'later' && (
                 <p className="text-xs text-slate-400 font-medium m-0 mt-1">
-                  {lang === 'en' ? 'The date we dispatch your order, not necessarily your delivery date.' : 'यह वह तारीख है जब हम ऑर्डर डिस्पैच करते हैं, ज़रूरी नहीं कि डिलीवरी तारीख हो।'}
+                  {'The date we dispatch your order, not necessarily your delivery date.'}
                 </p>
               )}
             </div>
@@ -381,11 +379,11 @@ export default function OrderDetails() {
             <div className="bg-slate-50 p-4 rounded-lg">
               <div className="flex justify-between items-center">
                 <p className="text-xs font-semibold text-slate-500 m-0">
-                  {lang === 'en' ? `Reschedules used: ${order.rescheduleCount ?? 0} of 2` : `रीशेड्यूल इस्तेमाल हुए: ${order.rescheduleCount ?? 0} / 2`}
+                  {`Reschedules used: ${order.rescheduleCount ?? 0} of 2`}
                 </p>
                 {(order.rescheduleCount ?? 0) < 2 && !showRescheduleForm && (
                   <Button variant="link" onClick={() => setShowRescheduleForm(true)} className="text-xs font-bold text-[#0B5ED7] p-0 h-auto">
-                    <CalendarClock className="w-3.5 h-3.5 mr-1 inline" /> {lang === 'en' ? 'Reschedule' : 'रीशेड्यूल करें'}
+                    <CalendarClock className="w-3.5 h-3.5 mr-1 inline" /> {'Reschedule'}
                   </Button>
                 )}
               </div>
@@ -395,10 +393,10 @@ export default function OrderDetails() {
                     value={rescheduleDate} onChange={e => setRescheduleDate(e.target.value)}
                     className="flex-1 px-3 py-2 text-sm border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-[#0B5ED7]/20 focus:border-[#0B5ED7]" />
                   <Button type="submit" size="sm" disabled={rescheduling} className="bg-[#0B5ED7] hover:bg-[#083B8A] text-white font-bold text-xs h-auto px-4 rounded-lg">
-                    {rescheduling ? (lang === 'en' ? 'Saving…' : 'सेव हो रहा है…') : (lang === 'en' ? 'Confirm' : 'कन्फर्म करें')}
+                    {rescheduling ? ('Saving…') : ('Confirm')}
                   </Button>
                   <Button type="button" variant="outline" size="sm" onClick={() => { setShowRescheduleForm(false); setRescheduleError(''); }} className="text-xs h-auto px-3 rounded-lg">
-                    {lang === 'en' ? 'Cancel' : 'रद्द करें'}
+                    {'Cancel'}
                   </Button>
                 </form>
               )}
@@ -430,13 +428,13 @@ export default function OrderDetails() {
 
       {/* Items */}
       <Card className="p-5 mb-4">
-        <h3 className="text-lg font-bold text-slate-900 mb-4 pb-3 border-b border-slate-100">{t('productDetails')}</h3>
+        <h3 className="text-lg font-bold text-slate-900 mb-4 pb-3 border-b border-slate-100">{'Product Details'}</h3>
         <div className="flex flex-col gap-3">
           {order.items.map((item, idx) => (
             <div key={idx} className={idx !== order.items.length - 1 ? 'pb-3 border-b border-dashed border-slate-200' : ''}>
               <div className="flex justify-between">
                 <div>
-                  <p className="font-bold text-slate-900 text-sm mb-1">{lang === 'en' ? item.nameEn : item.nameHi}</p>
+                  <p className="font-bold text-slate-900 text-sm mb-1">{item.nameEn}</p>
                   <p className="text-xs font-semibold text-slate-500 m-0">{item.catName && `${item.catName} • ${item.subcatName} • `}Qty: {item.qty}</p>
                   {item.type === 'custom' && item.attachmentUrl && (
                     <a
@@ -445,16 +443,16 @@ export default function OrderDetails() {
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-1 text-xs font-semibold text-[#0B5ED7] hover:underline mt-1"
                     >
-                      <Paperclip className="w-3 h-3" /> {lang === 'en' ? 'View attachment' : 'अटैचमेंट देखें'}
+                      <Paperclip className="w-3 h-3" /> {'View attachment'}
                     </a>
                   )}
                 </div>
                 <p className="font-bold text-slate-900 m-0 whitespace-nowrap">
-                  {item.price !== null ? `₹${(item.price * item.qty).toLocaleString('en-IN')}` : (lang === 'en' ? 'Pending Quotation' : 'कोटेशन पेंडिंग')}
+                  {item.price !== null ? `₹${(item.price * item.qty).toLocaleString('en-IN')}` : ('Pending Quotation')}
                 </p>
               </div>
               {item.type === 'custom' && (isOwner || isAdmin) && (
-                <QuotationPanel item={item} order={order} isAdmin={isAdmin} isOwner={isOwner} lang={lang} onChanged={loadOrder} />
+                <QuotationPanel item={item} order={order} isAdmin={isAdmin} isOwner={isOwner} onChanged={loadOrder} />
               )}
             </div>
           ))}
@@ -463,41 +461,37 @@ export default function OrderDetails() {
 
       {/* Payment Summary */}
       <Card className="p-5 mb-6">
-        <h3 className="text-lg font-bold text-slate-900 mb-4 pb-3 border-b border-slate-100">{lang === 'en' ? 'Payment Summary' : 'पेमेंट समरी'}</h3>
+        <h3 className="text-lg font-bold text-slate-900 mb-4 pb-3 border-b border-slate-100">{'Payment Summary'}</h3>
         {order.paymentStatus === 'Pending Quotation' ? (
           <div className="flex items-start gap-2 bg-amber-50 border border-amber-200 rounded-lg p-3">
             <span className="shrink-0">🟠</span>
             <p className="m-0 text-sm font-semibold text-amber-700 leading-relaxed">
-              {lang === 'en'
-                ? "Pending Quotation — our team is preparing your pricing. No payment is due yet."
-                : 'कोटेशन पेंडिंग — हमारी टीम कीमत तैयार कर रही है। अभी कोई पेमेंट देय नहीं है।'}
+              {"Pending Quotation — our team is preparing your pricing. No payment is due yet."}
             </p>
           </div>
         ) : (
           <div className="flex flex-col gap-2.5">
             <div className="flex justify-between text-sm">
-              <span className="text-slate-500 font-medium">{lang === 'en' ? 'Order Total' : 'टोटल अमाउंट'}</span>
+              <span className="text-slate-500 font-medium">{'Order Total'}</span>
               <span className="font-bold text-slate-900">₹{order.total.toLocaleString('en-IN')}</span>
             </div>
             {order.advance > 0 && (
               <div className="flex justify-between text-sm">
-                <span className="text-slate-500 font-medium">{t('advancePayment')}</span>
+                <span className="text-slate-500 font-medium">{'Advance Payment'}</span>
                 <span className="font-bold text-[#16A34A]">- ₹{order.advance.toLocaleString('en-IN')}</span>
               </div>
             )}
             <div className="border-t border-dashed border-slate-200 pt-3 mt-1 flex justify-between items-center">
-              <span className="font-bold text-slate-900">{lang === 'en' ? 'Balance Due' : 'बाकी अमाउंट'}</span>
+              <span className="font-bold text-slate-900">{'Balance Due'}</span>
               <span className="font-black text-xl text-[#083B8A]">₹{(order.total - order.advance).toLocaleString('en-IN')}</span>
             </div>
             <div className="flex justify-between items-center mt-2">
-              <span className="text-xs font-semibold text-slate-500">{lang === 'en' ? 'Payment Method' : 'पेमेंट मेथड'}</span>
+              <span className="text-xs font-semibold text-slate-500">{'Payment Method'}</span>
               <span className="text-xs font-bold text-slate-700 bg-slate-50 px-2 py-1 rounded">{order.paymentMethod}</span>
             </div>
             {order.hasPendingQuotationItems && (
               <div className="text-xs text-amber-700 font-semibold bg-amber-50 p-2 rounded-md border border-amber-200 mt-1">
-                🟠 {lang === 'en'
-                  ? `${order.pendingQuotationItemsCount} item(s) pending quotation — not yet included in this total.`
-                  : `${order.pendingQuotationItemsCount} आइटम कोटेशन के पेंडिंग — अभी इस टोटल अमाउंट में शामिल नहीं हैं।`}
+                🟠 {`${order.pendingQuotationItemsCount} item(s) pending quotation — not yet included in this total.`}
               </div>
             )}
           </div>
@@ -518,8 +512,8 @@ export default function OrderDetails() {
           <Card variant="elevated" className="border-[#BFDBFE] p-5 mb-6">
             <h3 className="text-lg font-bold text-slate-900 mb-4 pb-3 border-b border-slate-100">
               {isScheduled && order.advance > 0
-                ? (lang === 'en' ? 'Pay Remaining Amount' : 'बाकी अमाउंट का पेमेंट करें')
-                : (lang === 'en' ? 'Complete Payment' : 'पेमेंट पूरा करें')}
+                ? ('Pay Remaining Amount')
+                : ('Complete Payment')}
             </h3>
             {payError && (
               <div className="flex items-center gap-1.5 text-red-600 text-xs mb-3 font-semibold">
@@ -528,10 +522,10 @@ export default function OrderDetails() {
             )}
             <Button onClick={handlePay} disabled={paying} className="w-full h-12 bg-[#16A34A] hover:bg-[#15803D] text-white font-bold rounded-xl">
               {paying
-                ? (lang === 'en' ? 'Processing…' : 'प्रोसेस हो रहा है…')
+                ? ('Processing…')
                 : isScheduled && order.advance > 0
-                ? (lang === 'en' ? `Pay Remaining ₹${remaining.toLocaleString('en-IN')}` : `शेष ₹${remaining.toLocaleString('en-IN')} पेमेंट करें`)
-                : (lang === 'en' ? `Pay ₹${remaining.toLocaleString('en-IN')} Now` : `अभी ₹${remaining.toLocaleString('en-IN')} पेमेंट करें`)}
+                ? (`Pay Remaining ₹${remaining.toLocaleString('en-IN')}`)
+                : (`Pay ₹${remaining.toLocaleString('en-IN')} Now`)}
             </Button>
           </Card>
         );
@@ -541,11 +535,9 @@ export default function OrderDetails() {
           cancelled order that actually took a captured payment. */}
       {isAdmin && order.status === 'Cancelled' && order.advance > 0 && order.paymentStatus !== 'Refunded' && (
         <Card className="p-5 mb-6">
-          <h3 className="text-lg font-bold text-slate-900 mb-4 pb-3 border-b border-slate-100">{lang === 'en' ? 'Admin: Refund' : 'एडमिन: रिफंड'}</h3>
+          <h3 className="text-lg font-bold text-slate-900 mb-4 pb-3 border-b border-slate-100">{'Admin: Refund'}</h3>
           <p className="text-sm text-slate-600 mb-4">
-            {lang === 'en'
-              ? `₹${order.advance.toLocaleString('en-IN')} was paid on this cancelled order. Refunds are issued case-by-case.`
-              : `इस रद्द किए गए ऑर्डर पर ₹${order.advance.toLocaleString('en-IN')} का पेमेंट हुआ था। रिफंड केस-दर-केस जारी किए जाते हैं।`}
+            {`₹${order.advance.toLocaleString('en-IN')} was paid on this cancelled order. Refunds are issued case-by-case.`}
           </p>
           {refundError && (
             <div className="flex items-center gap-1.5 text-red-600 text-xs mb-3 font-semibold">
@@ -553,14 +545,14 @@ export default function OrderDetails() {
             </div>
           )}
           <Button onClick={() => setConfirmRefundOpen(true)} disabled={refunding} variant="outline" className="w-full h-12 border-red-200 text-red-600 hover:bg-red-50 font-bold rounded-xl">
-            <Undo2 className="w-4 h-4 mr-2" /> {refunding ? (lang === 'en' ? 'Processing…' : 'प्रोसेस हो रहा है…') : (lang === 'en' ? `Issue Refund — ₹${order.advance.toLocaleString('en-IN')}` : `रिफंड जारी करें — ₹${order.advance.toLocaleString('en-IN')}`)}
+            <Undo2 className="w-4 h-4 mr-2" /> {refunding ? ('Processing…') : (`Issue Refund — ₹${order.advance.toLocaleString('en-IN')}`)}
           </Button>
           <ConfirmDialog
             open={confirmRefundOpen}
-            title={lang === 'en' ? 'Issue refund?' : 'रिफंड जारी करें?'}
-            message={lang === 'en' ? `This will refund ₹${order.advance.toLocaleString('en-IN')} to the customer via Razorpay. This cannot be undone.` : `यह ग्राहक को Razorpay के ज़रिए ₹${order.advance.toLocaleString('en-IN')} रिफंड करेगा। इसे अनडू नहीं किया जा सकता।`}
-            confirmLabel={lang === 'en' ? 'Refund' : 'रिफंड करें'}
-            cancelLabel={lang === 'en' ? 'Cancel' : 'रद्द करें'}
+            title={'Issue refund?'}
+            message={`This will refund ₹${order.advance.toLocaleString('en-IN')} to the customer via Razorpay. This cannot be undone.`}
+            confirmLabel={'Refund'}
+            cancelLabel={'Cancel'}
             onConfirm={handleRefund}
             onCancel={() => setConfirmRefundOpen(false)}
           />
@@ -569,10 +561,10 @@ export default function OrderDetails() {
 
       <div className="flex flex-col md:flex-row gap-3">
         <Button className="flex-1 h-14 text-base font-bold bg-[#0B5ED7] hover:bg-[#083B8A] text-white rounded-xl shadow-md" onClick={() => navigate(`/invoice/${order.id}`)}>
-          <Receipt className="w-5 h-5 mr-2" /> {t('invoice')}
+          <Receipt className="w-5 h-5 mr-2" /> {'View Invoice'}
         </Button>
         <Button variant="outline" onClick={() => navigate('/help')} className="flex-1 h-14 text-base font-bold bg-white hover:bg-slate-50 border-slate-300 text-slate-700 rounded-xl shadow-sm">
-          <PhoneCall className="w-5 h-5 mr-2" /> {t('contactSupport')}
+          <PhoneCall className="w-5 h-5 mr-2" /> {'Contact Support'}
         </Button>
       </div>
     </div>
