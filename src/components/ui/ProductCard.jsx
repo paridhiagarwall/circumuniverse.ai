@@ -29,7 +29,7 @@ export default function ProductCard({ product, onClick }) {
         image: product.image
       });
     } catch (err) {
-      alert(lang === 'en' ? 'Failed to add to cart. Please try again.' : 'कार्ट में जोड़ने में विफल। कृपया पुनः प्रयास करें।');
+      alert(lang === 'en' ? 'Failed to add to cart. Please try again.' : 'कार्ट में ऐड नहीं हुआ, फिर से ट्राई करें।');
     }
   };
 
@@ -39,7 +39,7 @@ export default function ProductCard({ product, onClick }) {
       try {
         await updateQty(inCart.id, inCart.type, inCart.qty - 1);
       } catch (err) {
-        alert(lang === 'en' ? 'Failed to update quantity.' : 'मात्रा अपडेट करने में विफल।');
+        alert(lang === 'en' ? 'Failed to update quantity.' : 'क्वांटिटी अपडेट नहीं हुई।');
       }
     }
   };
@@ -115,7 +115,7 @@ export default function ProductCard({ product, onClick }) {
               variant="default"
               className={`w-full h-10 text-xs font-bold rounded-lg shadow-sm ${product.inStock ? 'bg-[#0B5ED7] hover:bg-[#083B8A] text-white' : 'bg-slate-100 text-slate-400'}`}
             >
-              {product.inStock ? `+ ${lang === 'en' ? 'Add to Cart' : 'कार्ट में जोड़ें'}` : (lang === 'en' ? 'Unavailable' : 'अनुपलब्ध')}
+              {product.inStock ? `+ ${lang === 'en' ? 'Add to Cart' : 'कार्ट में जोड़ें'}` : (lang === 'en' ? 'Unavailable' : 'उपलब्ध नहीं')}
             </Button>
           )}
         </div>

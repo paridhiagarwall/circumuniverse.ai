@@ -73,7 +73,7 @@ export default function PopularProducts() {
 
         {popularProducts.length === 0 ? (
           <p className="text-sm text-slate-500">
-            {lang === 'en' ? 'No popular products yet.' : 'अभी कोई लोकप्रिय उत्पाद नहीं।'}
+            {lang === 'en' ? 'No popular products yet.' : 'अभी कोई लोकप्रिय प्रोडक्ट नहीं।'}
           </p>
         ) : (
           <div className="bg-gradient-to-br from-[#FFFBEB] to-white border border-amber-200 rounded-2xl p-2 md:p-3">
@@ -99,11 +99,11 @@ export default function PopularProducts() {
                     <p className="m-0 text-xs text-slate-500 font-medium mt-0.5">
                       {lang === 'en'
                         ? `Ordered by ${p.uniqueUserCount} customer${p.uniqueUserCount === 1 ? '' : 's'}`
-                        : `${p.uniqueUserCount} ग्राहकों द्वारा ऑर्डर किया गया`}
+                        : `${p.uniqueUserCount} ग्राहकों ने ऑर्डर किया`}
                     </p>
                   </div>
                   <span className="hidden sm:flex items-center gap-1 shrink-0 font-semibold text-sm text-[#0B5ED7]">
-                    {lang === 'en' ? 'View Product' : 'उत्पाद देखें'} <ChevronRight className="h-4 w-4" />
+                    {lang === 'en' ? 'View Product' : 'प्रोडक्ट देखें'} <ChevronRight className="h-4 w-4" />
                   </span>
                   <ChevronRight className="h-5 w-5 text-slate-400 shrink-0 sm:hidden" />
                 </button>
@@ -132,7 +132,7 @@ export default function PopularProducts() {
 
         {catalogueProducts.length === 0 ? (
           <Card className="text-center py-12 text-slate-500 text-sm">
-            {lang === 'en' ? 'No products match your search.' : 'आपकी खोज से कोई उत्पाद मेल नहीं खाता।'}
+            {lang === 'en' ? 'No products match your search.' : 'आपकी सर्च से कोई प्रोडक्ट नहीं मिला।'}
           </Card>
         ) : (
           <div className="grid-cols-responsive">

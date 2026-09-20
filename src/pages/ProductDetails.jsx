@@ -51,7 +51,7 @@ export default function ProductDetails() {
         image: product.image
       });
     } catch (err) {
-      alert(lang === 'en' ? 'Failed to add to cart. Please try again.' : 'कार्ट में जोड़ने में विफल। कृपया पुनः प्रयास करें।');
+      alert(lang === 'en' ? 'Failed to add to cart. Please try again.' : 'कार्ट में ऐड नहीं हुआ, फिर से ट्राई करें।');
     }
   };
 
@@ -64,7 +64,7 @@ export default function ProductDetails() {
     try {
       await updateQty(inCart.id, inCart.type, inCart.qty - 1);
     } catch (err) {
-      alert(lang === 'en' ? 'Failed to update quantity.' : 'मात्रा अपडेट करने में विफल।');
+      alert(lang === 'en' ? 'Failed to update quantity.' : 'क्वांटिटी अपडेट नहीं हुई।');
     }
   };
 
@@ -128,7 +128,7 @@ export default function ProductDetails() {
         <div className="flex items-center gap-3 bg-amber-50/50 border border-amber-200 px-4 py-3 rounded-xl mb-6 shadow-sm">
           <AlertCircle className="h-5 w-5 text-amber-600 shrink-0" />
           <span className="text-sm text-amber-900 font-medium">
-            {lang === 'en' ? `Minimum order quantity: ${product.minOrder} ${unit}` : `न्यूनतम ऑर्डर मात्रा: ${product.minOrder} ${unit}`}
+            {lang === 'en' ? `Minimum order quantity: ${product.minOrder} ${unit}` : `मिनिमम ऑर्डर क्वांटिटी: ${product.minOrder} ${unit}`}
           </span>
         </div>
       )}
@@ -155,7 +155,7 @@ export default function ProductDetails() {
           {t('productDetails')}
         </h3>
         <p className="text-slate-600 leading-relaxed text-sm m-0">
-          {desc || (lang === 'en' ? 'No detailed description available for this product.' : 'इस उत्पाद के लिए कोई विस्तृत विवरण उपलब्ध नहीं है।')}
+          {desc || (lang === 'en' ? 'No detailed description available for this product.' : 'इस प्रोडक्ट के लिए कोई डिटेल्स उपलब्ध नहीं हैं।')}
         </p>
       </Card>
 
@@ -166,7 +166,7 @@ export default function ProductDetails() {
         <Card className="p-5 mb-8">
           <h3 className="text-base font-bold text-slate-900 mb-3 flex items-center gap-2">
             <ClipboardList className="h-5 w-5 text-slate-400" />
-            {lang === 'en' ? 'Specifications' : 'विनिर्देश'}
+            {lang === 'en' ? 'Specifications' : 'स्पेसिफिकेशन'}
           </h3>
           <div className="divide-y divide-slate-100">
             {product.specs.map(spec => (

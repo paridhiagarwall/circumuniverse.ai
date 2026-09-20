@@ -13,17 +13,17 @@ export default function Admin() {
       path: '/admin/products',
       icon: Package,
       titleEn: 'Products',
-      titleHi: 'उत्पाद',
+      titleHi: 'प्रोडक्ट',
       descEn: 'Create, edit, and remove catalogue products.',
-      descHi: 'कैटलॉग उत्पाद बनाएं, संपादित करें और हटाएं।',
+      descHi: 'कैटलॉग प्रोडक्ट बनाएं, एडिट करें और हटाएं।',
     },
     {
       path: '/admin/categories',
       icon: Layers,
       titleEn: 'Categories',
-      titleHi: 'श्रेणियाँ',
+      titleHi: 'कैटेगरी',
       descEn: 'Manage categories and subcategories.',
-      descHi: 'श्रेणियाँ और उपश्रेणियाँ प्रबंधित करें।',
+      descHi: 'कैटेगरी और सब-कैटेगरी मैनेज करें।',
     },
   ];
 

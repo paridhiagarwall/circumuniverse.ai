@@ -44,13 +44,13 @@ export default function AddRequirement() {
     if (!ALLOWED_EXTENSIONS.includes(ext)) {
       setFileError(lang === 'en'
         ? 'Unsupported file type. Allowed: JPG, JPEG, PNG, HEIC/HEIF, MPO, PDF.'
-        : 'असमर्थित फ़ाइल प्रकार। मान्य प्रकार: JPG, JPEG, PNG, HEIC/HEIF, MPO, PDF।');
+        : 'फ़ाइल टाइप सपोर्टेड नहीं है। ये चलेंगे: JPG, JPEG, PNG, HEIC/HEIF, MPO, PDF।');
       return;
     }
     if (selected.size > MAX_FILE_BYTES) {
       setFileError(lang === 'en'
         ? 'File is too large. Max size is 10 MB.'
-        : 'फ़ाइल बहुत बड़ी है। अधिकतम आकार 10 MB है।');
+        : 'फ़ाइल बहुत बड़ी है। मैक्सिमम साइज़ 10 MB है।');
       return;
     }
 
@@ -105,7 +105,7 @@ export default function AddRequirement() {
         navigate('/account?section=requirements');
       }, 1500);
     } catch (err) {
-      setSubmitError(err.message || (lang === 'en' ? 'Something went wrong. Please try again.' : 'कुछ गलत हो गया। कृपया पुनः प्रयास करें।'));
+      setSubmitError(err.message || (lang === 'en' ? 'Something went wrong. Please try again.' : 'कुछ गलत हो गया। फिर से ट्राई करें।'));
       setSubmitting(false);
     }
   };
@@ -158,13 +158,13 @@ export default function AddRequirement() {
                 <ImageIcon className="w-8 h-8 text-slate-400 group-hover:text-[#0B5ED7]" />
               </div>
               <h3 className="text-lg font-bold text-slate-700 mb-1">
-                {lang === 'en' ? 'Upload Product Photo' : 'उत्पाद की फोटो अपलोड करें'}
+                {lang === 'en' ? 'Upload Product Photo' : 'प्रोडक्ट की फोटो अपलोड करें'}
               </h3>
               <p className="text-sm text-slate-500 mb-1">
                 {lang === 'en' ? 'Tap to browse or take a picture' : 'तस्वीर लेने या चुनने के लिए टैप करें'}
               </p>
               <p className="text-xs text-slate-400 font-medium">
-                {lang === 'en' ? 'JPG, JPEG, PNG, HEIC/HEIF, MPO or PDF — up to 10 MB' : 'JPG, JPEG, PNG, HEIC/HEIF, MPO या PDF — अधिकतम 10 MB'}
+                {lang === 'en' ? 'JPG, JPEG, PNG, HEIC/HEIF, MPO or PDF — up to 10 MB' : 'JPG, JPEG, PNG, HEIC/HEIF, MPO या PDF — मैक्सिमम 10 MB'}
               </p>
             </div>
           ) : (
@@ -203,13 +203,13 @@ export default function AddRequirement() {
           <div className="flex items-center gap-2 border-b border-slate-100 pb-3 mb-2">
             <FileText className="w-5 h-5 text-slate-400" />
             <h3 className="font-bold text-slate-800 text-lg">
-              {lang === 'en' ? 'Requirement Details' : 'ज़रूरत का विवरण'}
+              {lang === 'en' ? 'Requirement Details' : 'ज़रूरत की डिटेल्स'}
             </h3>
           </div>
 
           <div className="space-y-1.5">
             <label className="block text-sm font-bold text-slate-700">
-              {lang === 'en' ? 'Product Description / Name' : 'उत्पाद का नाम / विवरण'}
+              {lang === 'en' ? 'Product Description / Name' : 'प्रोडक्ट का नाम / डिटेल्स'}
             </label>
             <textarea
               value={desc}

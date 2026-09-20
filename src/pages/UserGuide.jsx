@@ -15,9 +15,9 @@ import {
 
 const steps = [
   { icon: Search, titleEn: 'Browse', titleHi: 'खोजें', bodyEn: 'Search from Home, or open a category from Home or the Catalogue page.', bodyHi: 'होम से खोजें, या होम/कैटलॉग से कोई श्रेणी खोलें।' },
-  { icon: PlusCircle, titleEn: 'Add to Requirement', titleHi: 'ज़रूरत में जोड़ें', bodyEn: 'Add products to your requirement cart from their card or product page.', bodyHi: 'उत्पाद कार्ड या पेज से अपनी ज़रूरत सूची में जोड़ें।' },
-  { icon: ClipboardList, titleEn: 'Review', titleHi: 'समीक्षा करें', bodyEn: 'Check items and quantities in your cart — tap the Cart icon in the header, or use "View Cart" after adding a product.', bodyHi: 'अपनी कार्ट में आइटम और मात्रा जांचें — हेडर में कार्ट आइकन पर टैप करें, या उत्पाद जोड़ने के बाद "कार्ट देखें" का उपयोग करें।' },
-  { icon: FileCheck2, titleEn: 'Confirm', titleHi: 'पुष्टि करें', bodyEn: 'At Checkout, choose Order Now or Schedule for Later, fill delivery details, and place the order.', bodyHi: 'चेकआउट पर "अभी ऑर्डर करें" या "बाद के लिए शेड्यूल करें" चुनें, डिलीवरी विवरण भरें और ऑर्डर करें।' },
+  { icon: PlusCircle, titleEn: 'Add to Requirement', titleHi: 'ज़रूरत में जोड़ें', bodyEn: 'Add products to your requirement cart from their card or product page.', bodyHi: 'प्रोडक्ट कार्ड या पेज से अपनी ज़रूरत सूची में जोड़ें।' },
+  { icon: ClipboardList, titleEn: 'Review', titleHi: 'चेक करें', bodyEn: 'Check items and quantities in your cart — tap the Cart icon in the header, or use "View Cart" after adding a product.', bodyHi: 'अपनी कार्ट में आइटम और मात्रा जांचें — हेडर में कार्ट आइकन पर टैप करें, या प्रोडक्ट जोड़ने के बाद "कार्ट देखें" का उपयोग करें।' },
+  { icon: FileCheck2, titleEn: 'Confirm', titleHi: 'कन्फर्म करें', bodyEn: 'At Checkout, choose Order Now or Schedule for Later, fill delivery details, and place the order.', bodyHi: 'चेकआउट पर "अभी ऑर्डर करें" या "बाद के लिए शेड्यूल करें" चुनें, डिलीवरी विवरण भरें और ऑर्डर करें।' },
   { icon: Truck, titleEn: 'Track', titleHi: 'ट्रैक करें', bodyEn: 'Follow your order in My Orders — each order has a real-time tracking timeline.', bodyHi: 'मेरे ऑर्डर में अपना ऑर्डर देखें — हर ऑर्डर में रियल-टाइम ट्रैकिंग है।' },
 ];
 
@@ -25,32 +25,32 @@ const steps = [
 // not before — the requirement cart is one combined list). Payment amount is
 // a direct, non-optional consequence of the order type, not a separate pick.
 const paymentMethods = [
-  { en: 'Order Now — Full Payment', hi: 'अभी ऑर्डर करें — पूरा भुगतान', descEn: 'Pay 100% of the order total now via Razorpay (UPI/cards/netbanking). Dispatched immediately.', descHi: 'Razorpay (UPI/कार्ड/नेटबैंकिंग) के ज़रिए अभी ऑर्डर की पूरी राशि का भुगतान करें। तुरंत डिस्पैच होगा।' },
-  { en: 'Schedule for Later — Advance Payment', hi: 'बाद के लिए शेड्यूल करें — अग्रिम भुगतान', descEn: 'Pick a dispatch date (the day we ship your order, not necessarily your delivery date). Pay a mandatory 20% advance now; pay the remaining 80% any time before the dispatch date — your order won\'t be dispatched until it\'s fully paid.', descHi: 'डिस्पैच तारीख चुनें (जिस दिन हम ऑर्डर भेजते हैं, ज़रूरी नहीं कि डिलीवरी तारीख हो)। अभी अनिवार्य 20% अग्रिम भुगतान करें; डिस्पैच तारीख से पहले किसी भी समय शेष 80% भुगतान करें — पूरा भुगतान होने तक ऑर्डर डिस्पैच नहीं होगा।' },
+  { en: 'Order Now — Full Payment', hi: 'अभी ऑर्डर करें — पूरा पेमेंट', descEn: 'Pay 100% of the order total now via Razorpay (UPI/cards/netbanking). Dispatched immediately.', descHi: 'Razorpay (UPI/कार्ड/नेटबैंकिंग) के ज़रिए अभी ऑर्डर की पूरी राशि का पेमेंट करें। तुरंत डिस्पैच होगा।' },
+  { en: 'Schedule for Later — Advance Payment', hi: 'बाद के लिए शेड्यूल करें — अग्रिम पेमेंट', descEn: 'Pick a dispatch date (the day we ship your order, not necessarily your delivery date). Pay a mandatory 20% advance now; pay the remaining 80% any time before the dispatch date — your order won\'t be dispatched until it\'s fully paid.', descHi: 'डिस्पैच तारीख चुनें (जिस दिन हम ऑर्डर भेजते हैं, ज़रूरी नहीं कि डिलीवरी तारीख हो)। अभी ज़रूरी 20% अग्रिम पेमेंट करें; डिस्पैच तारीख से पहले किसी भी समय शेष 80% पेमेंट करें — पूरा पेमेंट होने तक ऑर्डर डिस्पैच नहीं होगा।' },
 ];
 
 const orderStatuses = [
-  { en: 'Pending', hi: 'लंबित', descEn: 'Order placed, not yet taken up for processing.', descHi: 'ऑर्डर हो गया, अभी प्रोसेसिंग शुरू नहीं हुई।' },
+  { en: 'Pending', hi: 'पेंडिंग', descEn: 'Order placed, not yet taken up for processing.', descHi: 'ऑर्डर हो गया, अभी प्रोसेसिंग शुरू नहीं हुई।' },
   { en: 'Processing', hi: 'प्रोसेसिंग में', descEn: 'Being prepared for dispatch.', descHi: 'डिस्पैच के लिए तैयार किया जा रहा है।' },
   { en: 'Dispatched', hi: 'भेज दिया गया', descEn: 'On its way to you.', descHi: 'आपकी ओर भेजा जा चुका है।' },
   { en: 'Delivered', hi: 'डिलीवर हो गया', descEn: 'Order has been delivered.', descHi: 'ऑर्डर डिलीवर हो गया है।' },
   { en: 'Cancelled', hi: 'रद्द', descEn: 'Order was cancelled.', descHi: 'ऑर्डर रद्द कर दिया गया।' },
-  { en: 'Failed', hi: 'विफल', descEn: 'Order could not be completed.', descHi: 'ऑर्डर पूरा नहीं हो सका।' },
+  { en: 'Failed', hi: 'फेल्ड', descEn: 'Order could not be completed.', descHi: 'ऑर्डर पूरा नहीं हो सका।' },
 ];
 
 const paymentStatuses = [
-  { en: 'Payment Due', hi: 'भुगतान लंबित', descEn: 'Priced and ready — payment has not been made yet.', descHi: 'कीमत तय है — भुगतान अभी लंबित है।' },
-  { en: 'Paid', hi: 'भुगतान हो गया', descEn: 'Fully paid.', descHi: 'पूरा भुगतान हो चुका है।' },
-  { en: 'Advance Paid', hi: 'अग्रिम भुगतान हो गया', descEn: 'Scheduled order only: the 20% advance is paid; the remaining 80% is still due before the dispatch date, or the order stays held and won\'t dispatch.', descHi: 'सिर्फ शेड्यूल किए गए ऑर्डर के लिए: 20% अग्रिम भुगतान हो गया; शेष 80% डिस्पैच तारीख से पहले देना है, वरना ऑर्डर रुका रहेगा और डिस्पैच नहीं होगा।' },
-  { en: 'Pending Quotation', hi: 'कोटेशन लंबित', descEn: "Contains a custom item that isn't priced yet — payment opens once you accept a quotation.", descHi: 'इसमें एक कस्टम आइटम है जिसकी कीमत तय नहीं — कोटेशन स्वीकार करने पर भुगतान शुरू होगा।' },
-  { en: 'Refunded', hi: 'रिफंड हो गया', descEn: 'A cancelled order\'s advance was refunded by an admin, case-by-case.', descHi: 'रद्द किए गए ऑर्डर का अग्रिम भुगतान एडमिन द्वारा केस-दर-केस रिफंड किया गया।' },
+  { en: 'Payment Due', hi: 'पेमेंट पेंडिंग', descEn: 'Priced and ready — payment has not been made yet.', descHi: 'कीमत तय है — पेमेंट अभी पेंडिंग है।' },
+  { en: 'Paid', hi: 'पेमेंट हो गया', descEn: 'Fully paid.', descHi: 'पूरा पेमेंट हो चुका है।' },
+  { en: 'Advance Paid', hi: 'अग्रिम पेमेंट हो गया', descEn: 'Scheduled order only: the 20% advance is paid; the remaining 80% is still due before the dispatch date, or the order stays held and won\'t dispatch.', descHi: 'सिर्फ शेड्यूल किए गए ऑर्डर के लिए: 20% अग्रिम पेमेंट हो गया; शेष 80% डिस्पैच तारीख से पहले देना है, वरना ऑर्डर रुका रहेगा और डिस्पैच नहीं होगा।' },
+  { en: 'Pending Quotation', hi: 'कोटेशन पेंडिंग', descEn: "Contains a custom item that isn't priced yet — payment opens once you accept a quotation.", descHi: 'इसमें एक कस्टम आइटम है जिसकी कीमत तय नहीं — कोटेशन एक्सेप्ट करने पर पेमेंट शुरू होगा।' },
+  { en: 'Refunded', hi: 'रिफंड हो गया', descEn: 'A cancelled order\'s advance was refunded by an admin, case-by-case.', descHi: 'रद्द किए गए ऑर्डर का अग्रिम पेमेंट एडमिन द्वारा केस-दर-केस रिफंड किया गया।' },
 ];
 
 const quotationStatuses = [
   { en: 'Provided', hi: 'दी गई', descEn: 'Our team has sent a price for your custom requirement.', descHi: 'हमारी टीम ने आपकी कस्टम ज़रूरत के लिए कीमत भेज दी है।' },
-  { en: 'Accepted', hi: 'स्वीकृत', descEn: 'You accepted it — the order moves to Payment Due.', descHi: 'आपने स्वीकार कर लिया — ऑर्डर अब भुगतान लंबित में है।' },
-  { en: 'Rejected', hi: 'अस्वीकृत', descEn: "You declined it — our team can send a revised quotation.", descHi: 'आपने अस्वीकार किया — हमारी टीम नया कोटेशन भेज सकती है।' },
-  { en: 'Expired', hi: 'समाप्त', descEn: 'The quotation was not responded to in time.', descHi: 'कोटेशन का समय पर जवाब नहीं दिया गया।' },
+  { en: 'Accepted', hi: 'एक्सेप्टेड', descEn: 'You accepted it — the order moves to Payment Due.', descHi: 'आपने एक्सेप्ट कर लिया — ऑर्डर अब पेमेंट पेंडिंग में है।' },
+  { en: 'Rejected', hi: 'रिजेक्टेड', descEn: "You declined it — our team can send a revised quotation.", descHi: 'आपने रिजेक्ट किया — हमारी टीम नया कोटेशन भेज सकती है।' },
+  { en: 'Expired', hi: 'एक्सपायर्ड', descEn: 'The quotation was not responded to in time.', descHi: 'कोटेशन का समय पर जवाब नहीं दिया गया।' },
   { en: 'Superseded', hi: 'बदल दी गई', descEn: 'Replaced by a newer quotation for the same requirement.', descHi: 'उसी ज़रूरत के लिए नई कोटेशन से बदल दी गई।' },
 ];
 
@@ -141,7 +141,7 @@ export default function UserGuide() {
         </div>
         <div className="border-t border-slate-100 pt-4">
           <h3 className="text-sm font-bold text-slate-800 mb-2">
-            {lang === 'en' ? 'Payment Options' : 'भुगतान विकल्प'}
+            {lang === 'en' ? 'Payment Options' : 'पेमेंट ऑप्शन'}
           </h3>
           <div className="space-y-2">
             {paymentMethods.map((p, i) => (
@@ -177,12 +177,12 @@ export default function UserGuide() {
         <p className="text-sm text-slate-500 mb-3">
           {lang === 'en'
             ? "Can't find something in the catalogue? Use \"Submit Your Suggestion\" to describe what you need and enter an estimated quantity."
-            : 'कैटलॉग में कुछ नहीं मिला? "अपना सुझाव भेजें" का उपयोग करें — विवरण लिखें और अनुमानित मात्रा दर्ज करें।'}
+            : 'कैटलॉग में कुछ नहीं मिला? "अपना सुझाव भेजें" का उपयोग करें — डिटेल्स लिखें और एस्टिमेटेड क्वांटिटी डालें।'}
         </p>
         <p className="text-sm text-slate-500 mb-4">
           {lang === 'en'
             ? "If the requirement isn't priced yet, the order is held as \"Pending Quotation\". Our team reviews it and sends a quotation. You can then accept it — the order moves to \"Payment Due\" so you can pay — or reject it, and our team can send a revised one."
-            : 'अगर कीमत तय नहीं है, तो ऑर्डर "कोटेशन लंबित" में रहता है। हमारी टीम इसकी समीक्षा कर कोटेशन भेजती है। आप इसे स्वीकार कर सकते हैं — ऑर्डर "भुगतान बाकी" में चला जाता है — या अस्वीकार कर सकते हैं, और टीम नया कोटेशन भेज सकती है।'}
+            : 'अगर कीमत तय नहीं है, तो ऑर्डर "कोटेशन पेंडिंग" में रहता है। हमारी टीम इसकी रिव्यू करके कोटेशन भेजती है। आप इसे एक्सेप्ट कर सकते हैं — ऑर्डर "पेमेंट पेंडिंग" में चला जाता है — या रिजेक्ट कर सकते हैं, और टीम नया कोटेशन भेज सकती है।'}
         </p>
         <button
           onClick={() => navigate('/add-requirement')}
@@ -192,12 +192,12 @@ export default function UserGuide() {
         </button>
       </Section>
 
-      <Section icon={FileText} titleEn="Order & Payment Status Guide" titleHi="ऑर्डर और भुगतान स्थिति गाइड" lang={lang}>
-        <h3 className="text-sm font-bold text-slate-800 mb-2">{lang === 'en' ? 'Order Status' : 'ऑर्डर स्थिति'}</h3>
+      <Section icon={FileText} titleEn="Order & Payment Status Guide" titleHi="ऑर्डर और पेमेंट स्टेटस गाइड" lang={lang}>
+        <h3 className="text-sm font-bold text-slate-800 mb-2">{lang === 'en' ? 'Order Status' : 'ऑर्डर स्टेटस'}</h3>
         <StatusTable rows={orderStatuses} lang={lang} />
-        <h3 className="text-sm font-bold text-slate-800 mb-2 mt-5">{lang === 'en' ? 'Payment Status' : 'भुगतान स्थिति'}</h3>
+        <h3 className="text-sm font-bold text-slate-800 mb-2 mt-5">{lang === 'en' ? 'Payment Status' : 'पेमेंट स्टेटस'}</h3>
         <StatusTable rows={paymentStatuses} lang={lang} />
-        <h3 className="text-sm font-bold text-slate-800 mb-2 mt-5">{lang === 'en' ? 'Quotation Status' : 'कोटेशन स्थिति'}</h3>
+        <h3 className="text-sm font-bold text-slate-800 mb-2 mt-5">{lang === 'en' ? 'Quotation Status' : 'कोटेशन स्टेटस'}</h3>
         <StatusTable rows={quotationStatuses} lang={lang} />
       </Section>
 
@@ -205,7 +205,7 @@ export default function UserGuide() {
         <p className="text-sm text-slate-500">
           {lang === 'en'
             ? 'Open "My Orders" to see every order you\'ve placed. Tap an order to see its tracking timeline and current status. Every order — paid or not — has a "View Invoice" button to see its bill.'
-            : '"मेरे ऑर्डर" में अपने सभी ऑर्डर देखें। किसी ऑर्डर पर टैप करें तो ट्रैकिंग टाइमलाइन और मौजूदा स्थिति दिखेगी। हर ऑर्डर में — भुगतान हुआ हो या न हुआ हो — "इनवॉइस देखें" बटन से इनवॉइस देखा जा सकता है।'}
+            : '"मेरे ऑर्डर" में अपने सभी ऑर्डर देखें। किसी ऑर्डर पर टैप करें तो ट्रैकिंग टाइमलाइन और मौजूदा स्थिति दिखेगी। हर ऑर्डर में — पेमेंट हुआ हो या न हुआ हो — "इनवॉइस देखें" बटन से इनवॉइस देखा जा सकता है।'}
         </p>
       </Section>
 

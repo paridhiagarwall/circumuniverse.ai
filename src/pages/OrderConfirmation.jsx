@@ -15,7 +15,7 @@ function statusPresentation(order, lang) {
   if (order.paymentStatus === 'Paid') {
     return {
       tone: 'success',
-      label: lang === 'en' ? 'Payment Successful' : 'भुगतान सफल',
+      label: lang === 'en' ? 'Payment Successful' : 'पेमेंट सफल',
       body: lang === 'en'
         ? "You're all set. We'll notify you as soon as your order is dispatched."
         : 'सब तैयार है। ऑर्डर डिस्पैच होते ही हम आपको सूचित करेंगे।'
@@ -24,33 +24,33 @@ function statusPresentation(order, lang) {
   if (order.paymentStatus === 'Advance Paid') {
     return {
       tone: 'success',
-      label: lang === 'en' ? 'Advance Paid' : 'अग्रिम भुगतान हुआ',
+      label: lang === 'en' ? 'Advance Paid' : 'अग्रिम पेमेंट हुआ',
       body: lang === 'en'
         ? "Your 20% advance is paid. Pay the remaining amount any time before the dispatch date from Order Details — your order won't be dispatched until it's fully paid."
-        : '20% अग्रिम भुगतान हो गया। डिस्पैच तारीख से पहले किसी भी समय ऑर्डर विवरण से शेष राशि का भुगतान करें — पूरा भुगतान होने तक ऑर्डर डिस्पैच नहीं होगा।'
+        : '20% अग्रिम पेमेंट हो गया। डिस्पैच तारीख से पहले किसी भी समय ऑर्डर विवरण से बाकी अमाउंट का पेमेंट करें — पूरा पेमेंट होने तक ऑर्डर डिस्पैच नहीं होगा।'
     };
   }
   if (order.paymentStatus === 'Pending Quotation') {
     return {
       tone: 'pending',
-      label: lang === 'en' ? 'Pending Quotation' : 'कोटेशन लंबित',
+      label: lang === 'en' ? 'Pending Quotation' : 'कोटेशन पेंडिंग',
       body: lang === 'en'
         ? 'Our team will review your requirement and share pricing before anything is charged.'
-        : 'हमारी टीम आपकी ज़रूरत की समीक्षा कर कीमत भेजेगी — कुछ भी चार्ज होने से पहले।'
+        : 'हमारी टीम आपकी ज़रूरत की रिव्यू करके कीमत भेजेगी — कुछ भी चार्ज होने से पहले।'
     };
   }
   // Payment Due — either the customer hasn't paid yet, or the Razorpay attempt
   // at checkout failed/was cancelled. The order itself was still placed.
   return {
     tone: 'pending',
-    label: lang === 'en' ? 'Payment Pending' : 'भुगतान लंबित है',
+    label: lang === 'en' ? 'Payment Pending' : 'पेमेंट पेंडिंग है',
     body: lang === 'en'
       ? (isScheduled
         ? "Your order is placed, but the 20% advance hasn't gone through yet. Complete it any time from Order Details."
         : "Your order is placed, but payment hasn't gone through yet. Complete it any time from Order Details.")
       : (isScheduled
-        ? 'आपका ऑर्डर दर्ज है, पर 20% अग्रिम भुगतान अभी पूरा नहीं हुआ। ऑर्डर विवरण से कभी भी पूरा करें।'
-        : 'आपका ऑर्डर दर्ज है, पर भुगतान अभी पूरा नहीं हुआ। ऑर्डर विवरण से कभी भी पूरा करें।')
+        ? 'आपका ऑर्डर दर्ज है, पर 20% अग्रिम पेमेंट अभी पूरा नहीं हुआ। ऑर्डर विवरण से कभी भी पूरा करें।'
+        : 'आपका ऑर्डर दर्ज है, पर पेमेंट अभी पूरा नहीं हुआ। ऑर्डर विवरण से कभी भी पूरा करें।')
   };
 }
 
@@ -87,7 +87,7 @@ export default function OrderConfirmation() {
     ? {
         tone: 'pending',
         label: lang === 'en' ? 'Order Placed' : 'ऑर्डर दर्ज हुआ',
-        body: lang === 'en' ? 'Check My Orders for the latest status.' : 'नवीनतम स्थिति के लिए मेरे ऑर्डर देखें।'
+        body: lang === 'en' ? 'Check My Orders for the latest status.' : 'लेटेस्ट स्टेटस के लिए मेरे ऑर्डर देखें।'
       }
     : null;
 
@@ -102,7 +102,7 @@ export default function OrderConfirmation() {
       </div>
 
       <h1 className="text-3xl font-black text-slate-900 mb-2 tracking-tight">
-        {lang === 'en' ? 'Order Confirmed!' : 'ऑर्डर की पुष्टि हो गई!'}
+        {lang === 'en' ? 'Order Confirmed!' : 'ऑर्डर कन्फर्म हो गया!'}
       </h1>
 
       <p className="text-slate-500 text-base font-medium mb-8">
@@ -146,7 +146,7 @@ export default function OrderConfirmation() {
           ) : (
             <div className="flex items-center justify-center gap-2 text-slate-400 text-sm font-medium">
               <Clock3 className="h-4 w-4 animate-pulse" />
-              {lang === 'en' ? 'Checking order status…' : 'ऑर्डर स्थिति जाँची जा रही है…'}
+              {lang === 'en' ? 'Checking order status…' : 'ऑर्डर का स्टेटस चेक हो रहा है…'}
             </div>
           )}
         </div>

@@ -21,7 +21,7 @@ export default function RequirementCart() {
     try {
       await updateQty(id, type, newQty);
     } catch (err) {
-      alert(lang === 'en' ? 'Failed to update quantity.' : 'मात्रा अपडेट करने में विफल।');
+      alert(lang === 'en' ? 'Failed to update quantity.' : 'क्वांटिटी अपडेट नहीं हुई।');
     }
   };
 
@@ -29,7 +29,7 @@ export default function RequirementCart() {
     try {
       await removeFromCart(id, type);
     } catch (err) {
-      alert(lang === 'en' ? 'Failed to remove item.' : 'आइटम हटाने में विफल।');
+      alert(lang === 'en' ? 'Failed to remove item.' : 'आइटम नहीं हट पाया।');
     }
   };
 
@@ -39,7 +39,7 @@ export default function RequirementCart() {
         className="animate-in fade-in max-w-3xl mx-auto min-h-[60vh]"
         icon={ShoppingCart} iconBgClass="bg-white shadow-sm border border-slate-100" size="lg" titleAs="h1"
         title={lang === 'en' ? 'Your requirement list is empty' : 'आपकी ज़रूरत सूची खाली है'}
-        subtitle={lang === 'en' ? 'Add products from our catalogue or submit a custom requirement.' : 'कैटलॉग से उत्पाद जोड़ें या अपनी ज़रूरत बताएं।'}
+        subtitle={lang === 'en' ? 'Add products from our catalogue or submit a custom requirement.' : 'कैटलॉग से प्रोडक्ट जोड़ें या अपनी ज़रूरत बताएं।'}
       >
         <div className="flex flex-col sm:flex-row gap-3 w-full max-w-md mt-4">
           <Button className="flex-1 bg-[#0B5ED7] hover:bg-[#083B8A] text-white font-bold h-12 rounded-xl shadow-sm" onClick={() => navigate('/catalogue')}>
@@ -131,7 +131,7 @@ export default function RequirementCart() {
 
       {/* Add more button */}
       <button onClick={() => navigate('/catalogue')} className="w-full p-3 md:p-4 border-2 border-dashed border-slate-300 rounded-xl text-slate-600 font-bold mb-6 hover:bg-slate-50 hover:border-[#0B5ED7] hover:text-[#0B5ED7] transition-all flex items-center justify-center gap-2 text-sm md:text-base">
-        <PlusCircle className="w-5 h-5" /> {lang === 'en' ? 'Add more products' : 'और उत्पाद जोड़ें'}
+        <PlusCircle className="w-5 h-5" /> {lang === 'en' ? 'Add more products' : 'और प्रोडक्ट जोड़ें'}
       </button>
 
       {/* Order Summary — or, for an all-custom cart, a plain-language note that this
@@ -150,7 +150,7 @@ export default function RequirementCart() {
               <p className="text-sm text-slate-500 leading-relaxed m-0">
                 {lang === 'en'
                   ? "Our team will review it and try to arrange the product as soon as possible. We'll reach out to you with next steps."
-                  : 'हमारी टीम इसकी समीक्षा करेगी और जल्द से जल्द उत्पाद उपलब्ध कराने की कोशिश करेगी। हम आपसे जल्द संपर्क करेंगे।'}
+                  : 'हमारी टीम इसे रिव्यू करेगी और जल्द से जल्द प्रोडक्ट अरेंज करने की कोशिश करेगी। हम आपसे जल्द संपर्क करेंगे।'}
               </p>
             </div>
           </div>
@@ -161,7 +161,7 @@ export default function RequirementCart() {
       ) : (
         <Card className="p-5">
           <h3 className="font-bold text-lg text-slate-900 mb-4 pb-3 border-b border-slate-100">
-            {lang === 'en' ? 'Order Summary' : 'ऑर्डर सारांश'}
+            {lang === 'en' ? 'Order Summary' : 'ऑर्डर समरी'}
           </h3>
 
           <div className="space-y-3 mb-4">

@@ -77,7 +77,7 @@ export default function Invoice() {
             both print and PDF-save instead of a separate, previously-dead
             Download button with no handler wired to it at all. */}
         <button onClick={() => window.print()} className="bg-[#0B5ED7] hover:bg-[#083B8A] text-white px-5 py-2.5 rounded-xl flex items-center gap-2 font-bold text-sm shadow-sm transition-colors">
-          <Printer className="w-4 h-4" /> {lang === 'en' ? 'Print / Save as PDF' : 'प्रिंट / PDF के रूप में सहेजें'}
+          <Printer className="w-4 h-4" /> {lang === 'en' ? 'Print / Save as PDF' : 'प्रिंट / PDF के रूप में सेव करें'}
         </button>
       </div>
 
@@ -116,7 +116,7 @@ export default function Invoice() {
           <div>
             <p className="text-xs uppercase font-bold text-slate-400 tracking-wider mb-3">Order Info</p>
             <p className="text-sm mb-1.5"><span className="text-slate-500">Date:</span> <strong className="text-slate-900">{formatIST(order.createdAt)}</strong></p>
-            <p className="text-sm mb-1.5"><span className="text-slate-500">Delivery:</span> <strong className="text-slate-900">{order.deliveryDate ? formatDateDMY(order.deliveryDate) : (lang === 'en' ? 'Not specified' : 'निर्दिष्ट नहीं')}</strong></p>
+            <p className="text-sm mb-1.5"><span className="text-slate-500">Delivery:</span> <strong className="text-slate-900">{order.deliveryDate ? formatDateDMY(order.deliveryDate) : (lang === 'en' ? 'Not specified' : 'तय नहीं')}</strong></p>
             <p className="text-sm m-0"><span className="text-slate-500">Method:</span> <strong className="text-slate-900">{PAYMENT_METHOD_LABELS[order.paymentMethod] || order.paymentMethod}</strong></p>
           </div>
           <div>
@@ -159,7 +159,7 @@ export default function Invoice() {
         <div className="p-8 md:p-10 flex justify-end">
           <div className="w-full md:w-80 flex flex-col gap-3">
             <div className="flex justify-between text-sm">
-              <span className="text-slate-500 font-medium">{lang === 'en' ? 'Subtotal' : 'उप-कुल'}</span>
+              <span className="text-slate-500 font-medium">{lang === 'en' ? 'Subtotal' : 'सबटोटल'}</span>
               <span className="font-bold text-slate-900">₹{subtotal.toLocaleString('en-IN')}</span>
             </div>
 
@@ -171,13 +171,13 @@ export default function Invoice() {
             )}
 
             <div className="flex justify-between text-base font-bold border-t border-slate-200 pt-3 mt-1">
-              <span className="text-slate-900">{lang === 'en' ? 'Grand Total' : 'कुल योग'}</span>
+              <span className="text-slate-900">{lang === 'en' ? 'Grand Total' : 'ग्रैंड टोटल'}</span>
               <span className="text-slate-900">₹{grandTotal.toLocaleString('en-IN')}</span>
             </div>
 
             {order.advance > 0 && (
               <div className="flex justify-between text-sm text-[#16A34A]">
-                <span className="font-medium">{lang === 'en' ? 'Advance Paid' : 'अग्रिम भुगतान'}</span>
+                <span className="font-medium">{lang === 'en' ? 'Advance Paid' : 'अग्रिम पेमेंट'}</span>
                 <span className="font-bold">- ₹{order.advance.toLocaleString('en-IN')}</span>
               </div>
             )}
@@ -185,11 +185,11 @@ export default function Invoice() {
             {order.paymentStatus === 'Pending Quotation' ? (
               <div className="flex items-center gap-2 text-sm font-bold bg-amber-50 text-amber-700 border border-amber-200 p-4 rounded-xl mt-2">
                 <span>🟠</span>
-                <span>{lang === 'en' ? 'Pending Quotation — no amount due yet' : 'कोटेशन लंबित — अभी कोई राशि देय नहीं'}</span>
+                <span>{lang === 'en' ? 'Pending Quotation — no amount due yet' : 'कोटेशन पेंडिंग — अभी कोई पेमेंट ड्यू नहीं'}</span>
               </div>
             ) : (
               <div className="flex justify-between text-lg font-black bg-[#111111] text-white p-4 rounded-xl mt-2 shadow-sm">
-                <span>{lang === 'en' ? 'Balance Due' : 'शेष राशि'}</span>
+                <span>{lang === 'en' ? 'Balance Due' : 'बाकी अमाउंट'}</span>
                 <span>₹{balanceDue.toLocaleString('en-IN')}</span>
               </div>
             )}
@@ -198,7 +198,7 @@ export default function Invoice() {
               <div className="text-xs text-amber-700 font-semibold bg-amber-50 p-2 rounded-md border border-amber-200">
                 🟠 {lang === 'en'
                   ? `${order.pendingQuotationItemsCount} item(s) above are pending quotation and not yet included in this total.`
-                  : `ऊपर के ${order.pendingQuotationItemsCount} आइटम कोटेशन के लंबित हैं और अभी इस कुल राशि में शामिल नहीं हैं।`}
+                  : `ऊपर के ${order.pendingQuotationItemsCount} आइटम कोटेशन के पेंडिंग हैं और अभी इस टोटल अमाउंट में शामिल नहीं हैं।`}
               </div>
             )}
           </div>
@@ -207,7 +207,7 @@ export default function Invoice() {
         {/* Footer Note */}
         <div className="p-6 md:p-8 bg-slate-50 border-t border-slate-200 text-center">
           <p className="text-xs font-semibold text-slate-500 m-0 leading-relaxed">
-            {lang === 'en' ? 'Thank you for your business. For queries contact: support@sne.in | +91 88751 37569' : 'आपके व्यापार के लिए धन्यवाद। संपर्क: support@sne.in | +91 88751 37569'}
+            {lang === 'en' ? 'Thank you for your business. For queries contact: support@sne.in | +91 88751 37569' : 'आपके बिज़नेस के लिए धन्यवाद। संपर्क: support@sne.in | +91 88751 37569'}
           </p>
         </div>
 

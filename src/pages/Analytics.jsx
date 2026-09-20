@@ -176,23 +176,23 @@ export default function Analytics() {
 
       {/* ── 1. Money Cards (most important for a retailer) ── */}
       <div className="grid grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-3 mb-7">
-        <StatCard lang={lang} icon={IndianRupee} labelEn="Total Spent" labelHi="कुल खर्च" value={`₹${(d.totalSpent / 1000).toFixed(1)}k`} sub={lang === 'en' ? 'All orders combined' : 'सभी ऑर्डर मिलाकर'} color="#1a1a2e" bg="#f8fafc" onClick={() => navigate('/orders')} highlight />
-        <StatCard lang={lang} icon={AlertCircle} labelEn="Dues Pending" labelHi="बकाया राशि" value={`₹${(d.pendingDues / 1000).toFixed(1)}k`} sub={lang === 'en' ? 'Pay before delivery' : 'डिलीवरी से पहले चुकाएं'} color="#dc2626" bg="#fef2f2" onClick={() => navigate('/orders')} />
-        <StatCard lang={lang} icon={CheckCircle2} labelEn="Amount Paid" labelHi="भुगतान हुआ" value={`₹${(d.paidAmount / 1000).toFixed(1)}k`} sub={lang === 'en' ? 'Fully cleared' : 'पूरी तरह चुका दिया'} color="#16a34a" bg="#f0fdf4" />
-        <StatCard lang={lang} icon={TrendingUp} labelEn="Avg Order Value" labelHi="औसत ऑर्डर मूल्य" value={`₹${(d.avgOrderValue / 1000).toFixed(1)}k`} color="#7c3aed" bg="#f5f3ff" />
-        <StatCard lang={lang} icon={IndianRupee} labelEn="Advance Paid" labelHi="अग्रिम भुगतान" value={`₹${d.advancePaid.toLocaleString('en-IN')}`} color="#0891b2" bg="#ecfeff" />
-        <StatCard lang={lang} icon={IndianRupee} labelEn="GST Paid" labelHi="GST भुगतान" value={`₹${d.gstPaid.toLocaleString('en-IN')}`} sub="18% GST" color="#64748b" bg="#f8fafc" />
+        <StatCard lang={lang} icon={IndianRupee} labelEn="Total Spent" labelHi="टोटल खर्च" value={`₹${(d.totalSpent / 1000).toFixed(1)}k`} sub={lang === 'en' ? 'All orders combined' : 'सभी ऑर्डर मिलाकर'} color="#1a1a2e" bg="#f8fafc" onClick={() => navigate('/orders')} highlight />
+        <StatCard lang={lang} icon={AlertCircle} labelEn="Dues Pending" labelHi="बकाया अमाउंट" value={`₹${(d.pendingDues / 1000).toFixed(1)}k`} sub={lang === 'en' ? 'Pay before delivery' : 'डिलीवरी से पहले चुकाएं'} color="#dc2626" bg="#fef2f2" onClick={() => navigate('/orders')} />
+        <StatCard lang={lang} icon={CheckCircle2} labelEn="Amount Paid" labelHi="पेमेंट हुआ" value={`₹${(d.paidAmount / 1000).toFixed(1)}k`} sub={lang === 'en' ? 'Fully cleared' : 'पूरी तरह चुका दिया'} color="#16a34a" bg="#f0fdf4" />
+        <StatCard lang={lang} icon={TrendingUp} labelEn="Avg Order Value" labelHi="औसत ऑर्डर वैल्यू" value={`₹${(d.avgOrderValue / 1000).toFixed(1)}k`} color="#7c3aed" bg="#f5f3ff" />
+        <StatCard lang={lang} icon={IndianRupee} labelEn="Advance Paid" labelHi="एडवांस पेमेंट" value={`₹${d.advancePaid.toLocaleString('en-IN')}`} color="#0891b2" bg="#ecfeff" />
+        <StatCard lang={lang} icon={IndianRupee} labelEn="GST Paid" labelHi="GST पेमेंट" value={`₹${d.gstPaid.toLocaleString('en-IN')}`} sub="18% GST" color="#64748b" bg="#f8fafc" />
       </div>
 
       {/* ── 2. Order Status — Quick-Glance ──────────────── */}
       <div className="mb-7">
-        <SectionHeader lang={lang} titleEn="Order Status" titleHi="ऑर्डर स्थिति" action={lang === 'en' ? 'View all' : 'सभी देखें'} onAction={() => navigate('/orders')} />
+        <SectionHeader lang={lang} titleEn="Order Status" titleHi="ऑर्डर स्टेटस" action={lang === 'en' ? 'View all' : 'सभी देखें'} onAction={() => navigate('/orders')} />
         <div className="grid grid-cols-[repeat(auto-fit,minmax(140px,1fr))] gap-2.5">
           {[
-            { icon: Package, labelEn: 'Total Orders', labelHi: 'कुल ऑर्डर', value: d.totalOrders, color: '#1a1a2e', bg: '#f8fafc' },
-            { icon: Clock, labelEn: 'Active Now', labelHi: 'अभी सक्रिय', value: d.activeOrders, color: '#f97316', bg: '#fff7ed' },
+            { icon: Package, labelEn: 'Total Orders', labelHi: 'टोटल ऑर्डर', value: d.totalOrders, color: '#1a1a2e', bg: '#f8fafc' },
+            { icon: Clock, labelEn: 'Active Now', labelHi: 'अभी एक्टिव', value: d.activeOrders, color: '#f97316', bg: '#fff7ed' },
             { icon: CheckCircle2, labelEn: 'Delivered', labelHi: 'डिलीवर हुए', value: d.delivered, color: '#16a34a', bg: '#f0fdf4' },
-            { icon: XCircle, labelEn: 'Cancelled', labelHi: 'रद्द हुए', value: d.cancelled, color: '#6b7280', bg: '#f9fafb' },
+            { icon: XCircle, labelEn: 'Cancelled', labelHi: 'कैंसल हुए', value: d.cancelled, color: '#6b7280', bg: '#f9fafb' },
           ].map((c, i) => (
             <StatCard key={i} lang={lang} {...c} onClick={() => navigate('/orders')} />
           ))}
@@ -227,14 +227,14 @@ export default function Analytics() {
             })}
           </div>
           <div className="border-t border-[color:var(--border-color)] pt-3 mt-3 flex justify-between text-[0.8rem]">
-            <span className="text-[color:var(--text-muted)]">{lang === 'en' ? 'Total this year' : 'इस साल कुल'}</span>
+            <span className="text-[color:var(--text-muted)]">{lang === 'en' ? 'Total this year' : 'इस साल टोटल'}</span>
             <span className="font-bold text-[color:var(--text-main)]">₹{d.totalSpent.toLocaleString('en-IN')}</span>
           </div>
         </div>
 
         {/* Category Spend Breakdown */}
         <div className="bg-white border border-[color:var(--border-color)] rounded-[var(--radius-md)] p-[22px]">
-          <SectionHeader lang={lang} titleEn="Spending by Category" titleHi="श्रेणी अनुसार खर्च" />
+          <SectionHeader lang={lang} titleEn="Spending by Category" titleHi="कैटेगरी अनुसार खर्च" />
           <div className="flex flex-col gap-3.5">
             {d.categorySpend.map((c, i) => {
               const pct = totalCatSpend > 0 ? (c.spent / totalCatSpend) * 100 : 0;
@@ -313,13 +313,13 @@ export default function Analytics() {
 
         {/* Delivery Performance */}
         <div className="bg-white border border-[color:var(--border-color)] rounded-[var(--radius-md)] p-[22px]">
-          <SectionHeader lang={lang} titleEn="Delivery Performance" titleHi="डिलीवरी प्रदर्शन" />
+          <SectionHeader lang={lang} titleEn="Delivery Performance" titleHi="डिलीवरी परफॉर्मेंस" />
           <div className="grid grid-cols-2 gap-3 mb-5">
             {[
               { icon: '✅', labelEn: 'On-Time Deliveries', labelHi: 'समय पर डिलीवरी', value: d.onTimeDeliveries, textClass: 'text-green-600', bgClass: 'bg-green-50' },
               { icon: '⏰', labelEn: 'Late Deliveries', labelHi: 'देर से डिलीवरी', value: d.lateDeliveries, textClass: 'text-orange-500', bgClass: 'bg-orange-50' },
               { icon: '📅', labelEn: 'Avg. Delivery Days', labelHi: 'औसत डिलीवरी दिन', value: `${d.avgDeliveryDays}d`, textClass: 'text-blue-600', bgClass: 'bg-blue-50' },
-              { icon: '🚚', labelEn: 'Completed Orders', labelHi: 'पूर्ण ऑर्डर', value: d.delivered, textClass: 'text-violet-600', bgClass: 'bg-violet-50' },
+              { icon: '🚚', labelEn: 'Completed Orders', labelHi: 'कम्पलीट ऑर्डर', value: d.delivered, textClass: 'text-violet-600', bgClass: 'bg-violet-50' },
             ].map((item, i) => (
               <div key={i} className={`${item.bgClass} rounded-[var(--radius-sm)] p-3 text-center`}>
                 <div className="text-[1.3rem] mb-1">{item.icon}</div>
@@ -345,7 +345,7 @@ export default function Analytics() {
 
         {/* Recent Activity Feed */}
         <div className="bg-white border border-[color:var(--border-color)] rounded-[var(--radius-md)] p-[22px]">
-          <SectionHeader lang={lang} titleEn="Recent Activity" titleHi="हाल की गतिविधि" action={lang === 'en' ? 'My Orders' : 'मेरे ऑर्डर'} onAction={() => navigate('/orders')} />
+          <SectionHeader lang={lang} titleEn="Recent Activity" titleHi="हाल की एक्टिविटी" action={lang === 'en' ? 'My Orders' : 'मेरे ऑर्डर'} onAction={() => navigate('/orders')} />
           <div className="flex flex-col">
             {d.recentActivity.map((a, i) => (
               <div key={i} className={`relative flex gap-3 pb-3.5 mb-3.5 ${i < d.recentActivity.length - 1 ? 'border-b border-[color:var(--border-subtle)]' : ''}`}>

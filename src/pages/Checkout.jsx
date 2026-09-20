@@ -57,7 +57,7 @@ function makeValidators(countryIso) {
 function StepBar({ step, lang, onBack }) {
   const steps = lang === 'en'
     ? ['Delivery & Payment', 'Review & Confirm']
-    : ['डिलीवरी और भुगतान', 'समीक्षा और पुष्टि'];
+    : ['डिलीवरी और पेमेंट', 'रिव्यू और कन्फर्म'];
   return (
     <div className="mb-8">
       {/* Back arrow row */}
@@ -483,7 +483,7 @@ export default function Checkout() {
           console.error('Razorpay payment did not complete:', payErr);
           alert(lang === 'en'
             ? "Payment didn't go through. Your order was placed — you can pay from Order Details."
-            : 'भुगतान पूरा नहीं हुआ। आपका ऑर्डर दर्ज हो गया है — आप ऑर्डर विवरण से भुगतान कर सकते हैं।');
+            : 'पेमेंट पूरा नहीं हुआ। आपका ऑर्डर दर्ज हो गया है — आप ऑर्डर विवरण से पेमेंट कर सकते हैं।');
         }
       }
 
@@ -516,7 +516,7 @@ export default function Checkout() {
       >
         <div className="flex-1 overflow-y-auto md:overflow-visible md:flex-none px-4 pt-4 md:px-0 md:pt-0 max-w-xl mx-auto w-full">
         <StepBar step={2} lang={lang} onBack={() => goToStep(1)} />
-        <h1 className="text-2xl font-bold mb-2 text-slate-900">{lang === 'en' ? 'Review & Confirm' : 'समीक्षा और पुष्टि'}</h1>
+        <h1 className="text-2xl font-bold mb-2 text-slate-900">{lang === 'en' ? 'Review & Confirm' : 'रिव्यू और कन्फर्म'}</h1>
         <p className="text-slate-500 mb-6">{lang === 'en' ? 'Check all details before placing your order.' : 'ऑर्डर देने से पहले सभी विवरण जाँचें।'}</p>
 
         {/* Order type badge */}
@@ -569,7 +569,7 @@ export default function Checkout() {
           })}
           <div className="border-t border-slate-200 pt-4 mt-2">
             <div className="flex justify-between text-sm mb-2 text-slate-600">
-              <span>{lang === 'en' ? 'Subtotal' : 'उप-कुल'}</span><span className="font-semibold">₹{subtotal.toLocaleString('en-IN')}</span>
+              <span>{lang === 'en' ? 'Subtotal' : 'सबटोटल'}</span><span className="font-semibold">₹{subtotal.toLocaleString('en-IN')}</span>
             </div>
             {gstAmount > 0 && (
               <div className="flex justify-between text-sm mb-2 text-[#16A34A]">
@@ -577,7 +577,7 @@ export default function Checkout() {
               </div>
             )}
             <div className="flex justify-between font-black text-xl text-[#083B8A] pt-3 mt-2 border-t border-dashed border-slate-300">
-              <span>{lang === 'en' ? 'Grand Total' : 'कुल योग'}</span><span>₹{total.toLocaleString('en-IN')}</span>
+              <span>{lang === 'en' ? 'Grand Total' : 'ग्रैंड टोटल'}</span><span>₹{total.toLocaleString('en-IN')}</span>
             </div>
           </div>
         </Card>
@@ -591,7 +591,7 @@ export default function Checkout() {
                 {orderType === 'now' ? <Zap className="h-5 w-5 text-[#0B5ED7]" /> : <Clock className="h-5 w-5 text-[#0B5ED7]" />}
               </div>
             )}
-            <h3 className="m-0 text-slate-900 font-bold text-lg">{lang === 'en' ? 'Payment' : 'भुगतान'}</h3>
+            <h3 className="m-0 text-slate-900 font-bold text-lg">{lang === 'en' ? 'Payment' : 'पेमेंट'}</h3>
             {!isPendingQuotationOnly && (
               <Button variant="link" onClick={() => goToStep(1)} className="ml-auto text-sm font-bold text-[#0B5ED7] p-0 h-auto">✎ {lang === 'en' ? 'Change' : 'बदलें'}</Button>
             )}
@@ -602,45 +602,45 @@ export default function Checkout() {
               <p className="m-0 text-amber-700 font-medium leading-relaxed">
                 {lang === 'en'
                   ? "Pending Quotation — no payment needed now. We'll share pricing before anything is charged."
-                  : 'कोटेशन लंबित — अभी भुगतान की ज़रूरत नहीं। कुछ भी चार्ज होने से पहले हम कीमत भेजेंगे।'}
+                  : 'कोटेशन पेंडिंग — अभी पेमेंट की ज़रूरत नहीं। कुछ भी चार्ज होने से पहले हम कीमत भेजेंगे।'}
               </p>
             </div>
           ) : (
             <>
               <div className="flex justify-between text-sm mb-2">
-                <span className="text-slate-500">{lang === 'en' ? 'Payment Type' : 'भुगतान प्रकार'}</span>
+                <span className="text-slate-500">{lang === 'en' ? 'Payment Type' : 'पेमेंट प्रकार'}</span>
                 <span className="font-bold text-slate-900">
                   {orderType === 'now'
-                    ? (lang === 'en' ? 'Full Payment' : 'पूरा भुगतान')
-                    : (lang === 'en' ? 'Advance Payment' : 'अग्रिम भुगतान')}
+                    ? (lang === 'en' ? 'Full Payment' : 'पूरा पेमेंट')
+                    : (lang === 'en' ? 'Advance Payment' : 'अग्रिम पेमेंट')}
                 </span>
               </div>
               <div className="flex justify-between text-sm mb-2">
-                <span className="text-slate-500">{orderType === 'now' ? (lang === 'en' ? 'Amount Due' : 'देय राशि') : (lang === 'en' ? 'Mandatory Payment' : 'अनिवार्य भुगतान')}</span>
+                <span className="text-slate-500">{orderType === 'now' ? (lang === 'en' ? 'Amount Due' : 'बकाया अमाउंट') : (lang === 'en' ? 'Mandatory Payment' : 'ज़रूरी पेमेंट')}</span>
                 <span className="font-bold text-slate-900">{orderType === 'now' ? '100%' : '20%'}</span>
               </div>
               {orderType === 'later' && (
                 <div className="flex justify-between text-sm mb-2">
-                  <span className="text-slate-500">{lang === 'en' ? 'Remaining Amount' : 'शेष राशि'}</span>
+                  <span className="text-slate-500">{lang === 'en' ? 'Remaining Amount' : 'बाकी अमाउंट'}</span>
                   <span className="font-bold text-slate-900">80%</span>
                 </div>
               )}
               <div className="flex justify-between font-black text-lg mt-3 border-t border-dashed border-slate-200 pt-3 text-slate-900">
-                <span>{lang === 'en' ? 'Pay Now' : 'अभी भुगतान'}</span>
+                <span>{lang === 'en' ? 'Pay Now' : 'अभी पेमेंट'}</span>
                 <span>₹{payableNow.toLocaleString('en-IN')}</span>
               </div>
               {orderType === 'later' && (
                 <div className="text-xs text-slate-500 mt-2 font-medium bg-slate-50 p-2 rounded-md leading-relaxed">
                   {lang === 'en'
                     ? `The dispatch date is when we ship your order — not necessarily your delivery date. Pay the remaining ₹${(total - advance).toLocaleString('en-IN')} any time before ${formatDateDMY(formData.deliveryDate)}; your order won't be dispatched until it's fully paid.`
-                    : `डिस्पैच तारीख वह तारीख है जब हम आपका ऑर्डर भेजते हैं — यह ज़रूरी नहीं कि आपकी डिलीवरी तारीख हो। ${formatDateDMY(formData.deliveryDate)} से पहले किसी भी समय शेष ₹${(total - advance).toLocaleString('en-IN')} का भुगतान करें; पूरा भुगतान होने तक आपका ऑर्डर डिस्पैच नहीं होगा।`}
+                    : `डिस्पैच तारीख वह तारीख है जब हम आपका ऑर्डर भेजते हैं — यह ज़रूरी नहीं कि आपकी डिलीवरी तारीख हो। ${formatDateDMY(formData.deliveryDate)} से पहले किसी भी समय शेष ₹${(total - advance).toLocaleString('en-IN')} का पेमेंट करें; पूरा पेमेंट होने तक आपका ऑर्डर डिस्पैच नहीं होगा।`}
                 </div>
               )}
               {pendingQuotationCount > 0 && (
                 <div className="text-xs text-amber-700 mt-3 font-semibold bg-amber-50 p-2 rounded-md border border-amber-200">
                   🟠 {lang === 'en'
                     ? `${pendingQuotationCount} item(s) pending quotation — not included in this total yet.`
-                    : `${pendingQuotationCount} आइटम कोटेशन के लंबित — अभी इस कुल राशि में शामिल नहीं हैं।`}
+                    : `${pendingQuotationCount} आइटम कोटेशन के लिए पेंडिंग — अभी इस कुल राशि में शामिल नहीं हैं।`}
                 </div>
               )}
             </>
@@ -679,7 +679,7 @@ export default function Checkout() {
         <StepBar step={1} lang={lang} onBack={() => navigate(-1)} />
         <h1 className="text-2xl font-bold mb-2 text-slate-900">{t('checkout')}</h1>
         <p className="mb-6 text-slate-500 font-medium">
-          {activeCart.length} {lang === 'en' ? 'item(s)' : 'आइटम'} • {lang === 'en' ? 'Subtotal' : 'उप-कुल'}: <strong className="text-slate-900 font-bold">₹{subtotal.toLocaleString('en-IN')}</strong>
+          {activeCart.length} {lang === 'en' ? 'item(s)' : 'आइटम'} • {lang === 'en' ? 'Subtotal' : 'सबटोटल'}: <strong className="text-slate-900 font-bold">₹{subtotal.toLocaleString('en-IN')}</strong>
         </p>
       </div>
 
@@ -695,7 +695,7 @@ export default function Checkout() {
             icon={Zap}
             labelEn="Order Now" labelHi="अभी ऑर्डर करें"
             subEn="Immediate dispatch — pay 100% now"
-            subHi="तत्काल डिस्पैच — अभी 100% भुगतान करें"
+            subHi="तत्काल डिस्पैच — अभी 100% पेमेंट करें"
           />
           <OrderTypeCard value="later" lang={lang}
             selected={orderType === 'later'}
@@ -712,7 +712,7 @@ export default function Checkout() {
         <Card className="flex items-center justify-between p-4 mb-4">
           <div>
             <span className="font-bold block text-sm text-slate-900">{lang === 'en' ? 'I have a GST Number' : 'मेरे पास GST नंबर है'}</span>
-            <span className="text-xs text-slate-500 font-medium">{lang === 'en' ? '18% GST will be added to subtotal' : 'उप-कुल पर 18% GST जुड़ेगा'}</span>
+            <span className="text-xs text-slate-500 font-medium">{lang === 'en' ? '18% GST will be added to subtotal' : 'सबटोटल पर 18% GST जुड़ेगा'}</span>
           </div>
           <div onClick={() => setFormData(p => ({ ...p, applyGst: !p.applyGst }))} className={`w-14 h-8 rounded-full relative cursor-pointer transition-colors shrink-0 ${formData.applyGst ? 'bg-[#16A34A]' : 'bg-slate-200'}`}>
             <div className={`absolute top-1 w-6 h-6 rounded-full bg-white shadow transition-all ${formData.applyGst ? 'left-7' : 'left-1'}`} />
@@ -762,18 +762,18 @@ export default function Checkout() {
         )}
 
         {/* ── PAYMENT ──────────────────────────────────────────── */}
-        <SectionTitle>💳 {lang === 'en' ? 'Payment' : 'भुगतान'}</SectionTitle>
+        <SectionTitle>💳 {lang === 'en' ? 'Payment' : 'पेमेंट'}</SectionTitle>
         {isPendingQuotationOnly ? (
           <div className="flex items-start gap-3 px-4 py-4 bg-amber-50 border border-amber-200 rounded-xl mb-3 shadow-sm">
             <HelpCircle className="h-5 w-5 text-amber-600 shrink-0 mt-0.5" />
             <div>
               <p className="font-bold text-amber-800 text-sm mb-1">
-                🟠 {lang === 'en' ? 'Pending Quotation' : 'कोटेशन लंबित'}
+                🟠 {lang === 'en' ? 'Pending Quotation' : 'कोटेशन पेंडिंग'}
               </p>
               <p className="text-amber-700 text-xs font-medium m-0 leading-relaxed">
                 {lang === 'en'
                   ? "This requirement doesn't have a confirmed price yet, so no payment is needed now. Our team will review it and share a quotation — you'll be able to pay once it's ready."
-                  : 'इस ज़रूरत की कीमत अभी तय नहीं है, इसलिए अभी भुगतान की ज़रूरत नहीं है। हमारी टीम इसकी समीक्षा कर कोटेशन भेजेगी — कोटेशन मिलने के बाद आप भुगतान कर सकेंगे।'}
+                  : 'इस ज़रूरत की कीमत अभी तय नहीं है, इसलिए अभी पेमेंट की ज़रूरत नहीं है। हमारी टीम रिव्यू करके कोटेशन भेजेगी — कोटेशन मिलने के बाद आप पेमेंट कर सकेंगे।'}
               </p>
             </div>
           </div>
@@ -785,26 +785,26 @@ export default function Checkout() {
                 <span className="text-amber-700 font-semibold">
                   {lang === 'en'
                     ? `${pendingQuotationCount} item(s) still need a quotation — the amount below only covers priced items and your final total may increase.`
-                    : `${pendingQuotationCount} आइटम को अभी भी कोटेशन चाहिए — नीचे की राशि केवल कीमत वाले आइटम की है और अंतिम कुल राशि बढ़ सकती है।`}
+                    : `${pendingQuotationCount} आइटम को अभी भी कोटेशन चाहिए — नीचे की राशि केवल कीमत वाले आइटम की है और फाइनल टोटल बढ़ सकती है।`}
                 </span>
               </div>
             )}
             <Card className="p-4 mb-3">
               <div className="flex justify-between text-sm mb-2">
-                <span className="text-slate-500">{lang === 'en' ? 'Payment Type' : 'भुगतान प्रकार'}</span>
+                <span className="text-slate-500">{lang === 'en' ? 'Payment Type' : 'पेमेंट प्रकार'}</span>
                 <span className="font-bold text-slate-900">
                   {orderType === 'now'
-                    ? (lang === 'en' ? 'Full Payment' : 'पूरा भुगतान')
-                    : (lang === 'en' ? 'Advance Payment' : 'अग्रिम भुगतान')}
+                    ? (lang === 'en' ? 'Full Payment' : 'पूरा पेमेंट')
+                    : (lang === 'en' ? 'Advance Payment' : 'अग्रिम पेमेंट')}
                 </span>
               </div>
               <div className="flex justify-between text-sm mb-2">
-                <span className="text-slate-500">{orderType === 'now' ? (lang === 'en' ? 'Amount Due' : 'देय राशि') : (lang === 'en' ? 'Mandatory Payment' : 'अनिवार्य भुगतान')}</span>
-                <span className="font-bold text-slate-900">{orderType === 'now' ? '100%' : '20%'} {lang === 'en' ? 'of Order Total' : 'कुल का'}</span>
+                <span className="text-slate-500">{orderType === 'now' ? (lang === 'en' ? 'Amount Due' : 'बकाया अमाउंट') : (lang === 'en' ? 'Mandatory Payment' : 'ज़रूरी पेमेंट')}</span>
+                <span className="font-bold text-slate-900">{orderType === 'now' ? '100%' : '20%'} {lang === 'en' ? 'of Order Total' : 'टोटल का'}</span>
               </div>
               {orderType === 'later' && (
                 <div className="flex justify-between text-sm mb-2">
-                  <span className="text-slate-500">{lang === 'en' ? 'Remaining Amount' : 'शेष राशि'}</span>
+                  <span className="text-slate-500">{lang === 'en' ? 'Remaining Amount' : 'बाकी अमाउंट'}</span>
                   <span className="font-bold text-slate-900">80% {lang === 'en' ? 'before dispatch' : 'डिस्पैच से पहले'}</span>
                 </div>
               )}
@@ -812,14 +812,14 @@ export default function Checkout() {
                 <p className="text-xs text-slate-500 mt-2 mb-0 leading-relaxed bg-slate-50 p-2 rounded-md">
                   {lang === 'en'
                     ? "The dispatch date is when we ship your order, not necessarily your delivery date. Pay the remaining amount any time before then — your order won't be dispatched until it's fully paid."
-                    : 'डिस्पैच तारीख वह तारीख है जब हम आपका ऑर्डर भेजते हैं, ज़रूरी नहीं कि यह डिलीवरी तारीख हो। उससे पहले किसी भी समय शेष राशि का भुगतान करें — पूरा भुगतान होने तक आपका ऑर्डर डिस्पैच नहीं होगा।'}
+                    : 'डिस्पैच तारीख वह तारीख है जब हम आपका ऑर्डर भेजते हैं, ज़रूरी नहीं कि यह डिलीवरी तारीख हो। उससे पहले किसी भी समय बाकी अमाउंट का पेमेंट करें — पूरा पेमेंट होने तक आपका ऑर्डर डिस्पैच नहीं होगा।'}
                 </p>
               )}
             </Card>
             <div className="flex items-center gap-2 px-4 py-3 bg-[#F0FDF4] border border-[#BBF7D0] rounded-xl mb-2 text-sm shadow-sm">
               <CheckCircle2 className="h-4 w-4 text-[#16A34A] shrink-0" />
               <span className="text-[#15803D] font-bold">
-                {lang === 'en' ? 'Pay Now:' : 'अभी भुगतान:'} ₹{payableNow.toLocaleString('en-IN')}
+                {lang === 'en' ? 'Pay Now:' : 'अभी पेमेंट:'} ₹{payableNow.toLocaleString('en-IN')}
               </span>
             </div>
           </>

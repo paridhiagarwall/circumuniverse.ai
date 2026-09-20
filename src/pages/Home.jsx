@@ -138,8 +138,8 @@ export default function Home() {
   const howItWorks = [
     { icon: Search, labelEn: 'Browse', labelHi: 'खोजें', descEn: 'Search or browse categories', descHi: 'श्रेणियों में खोजें' },
     { icon: PlusCircle, labelEn: 'Add to Cart', labelHi: 'कार्ट में जोड़ें', descEn: 'Add items to your requirement', descHi: 'अपनी ज़रूरत में जोड़ें' },
-    { icon: ClipboardList, labelEn: 'Review', labelHi: 'समीक्षा करें', descEn: 'Check quantities and details', descHi: 'मात्रा और विवरण जांचें' },
-    { icon: FileCheck2, labelEn: 'Confirm', labelHi: 'पुष्टि करें', descEn: 'Choose payment and place order', descHi: 'भुगतान चुनें और ऑर्डर करें' },
+    { icon: ClipboardList, labelEn: 'Review', labelHi: 'चेक करें', descEn: 'Check quantities and details', descHi: 'मात्रा और डिटेल्स चेक करें' },
+    { icon: FileCheck2, labelEn: 'Confirm', labelHi: 'कन्फर्म करें', descEn: 'Choose payment and place order', descHi: 'पेमेंट चुनें और ऑर्डर करें' },
     { icon: Truck, labelEn: 'Track', labelHi: 'ट्रैक करें', descEn: 'Follow delivery in My Orders', descHi: 'मेरे ऑर्डर में ट्रैक करें' },
   ];
 
@@ -236,7 +236,7 @@ export default function Home() {
               </div>
               <div>
                 {[
-                  { icon: FileCheck2, textEn: 'Order confirmed', textHi: 'ऑर्डर की पुष्टि हुई' },
+                  { icon: FileCheck2, textEn: 'Order confirmed', textHi: 'ऑर्डर कन्फर्म हुआ' },
                   { icon: Truck, textEn: 'Out for delivery', textHi: 'डिलीवरी के लिए निकला' },
                   { icon: ShieldCheck, textEn: 'Delivered safely', textHi: 'सुरक्षित डिलीवर हुआ' },
                 ].map((s, i, arr) => {
@@ -345,7 +345,7 @@ export default function Home() {
                     <div className={`text-xs font-medium transition-colors ${
                       isExpanded ? 'text-white/80' : 'text-slate-500'
                     }`}>
-                      {cat.subcategories.length} {lang === 'en' ? 'subcategories' : 'उपश्रेणी'}
+                      {cat.subcategories.length} {lang === 'en' ? 'subcategories' : 'सब-कैटेगरी'}
                     </div>
                   </div>
                   <ChevronRight className={`h-5 w-5 shrink-0 transition-transform ${isExpanded ? 'rotate-90 text-white' : 'text-slate-400'}`} />
@@ -415,11 +415,11 @@ export default function Home() {
                     <p className="m-0 text-xs text-slate-500 font-medium mt-0.5">
                       {lang === 'en'
                         ? `Ordered by ${p.uniqueUserCount} customer${p.uniqueUserCount === 1 ? '' : 's'}`
-                        : `${p.uniqueUserCount} ग्राहकों द्वारा ऑर्डर किया गया`}
+                        : `${p.uniqueUserCount} ग्राहकों ने ऑर्डर किया`}
                     </p>
                   </div>
                   <span className="hidden sm:flex items-center gap-1 shrink-0 font-semibold text-sm text-[#0B5ED7]">
-                    {lang === 'en' ? 'View Product' : 'उत्पाद देखें'} <ChevronRight className="h-4 w-4" />
+                    {lang === 'en' ? 'View Product' : 'प्रोडक्ट देखें'} <ChevronRight className="h-4 w-4" />
                   </span>
                   <ChevronRight className="h-5 w-5 text-slate-400 shrink-0 sm:hidden" />
                 </button>
@@ -447,7 +447,7 @@ export default function Home() {
             <p className="text-sm text-slate-500 max-w-xl">
               {lang === 'en'
                 ? "Can't find it in the catalogue? Describe what you need and, if it isn't priced yet, our team will send you a quotation to accept before you pay."
-                : 'कैटलॉग में नहीं मिला? अपनी ज़रूरत बताएं — अगर कीमत तय नहीं है, तो हमारी टीम कोटेशन भेजेगी जिसे आप भुगतान से पहले स्वीकार कर सकते हैं।'}
+                : 'कैटलॉग में नहीं मिला? अपनी ज़रूरत बताएं — अगर कीमत तय नहीं है, तो हमारी टीम कोटेशन भेजेगी जिसे आप पेमेंट से पहले एक्सेप्ट कर सकते हैं।'}
             </p>
           </div>
           <Button onClick={() => navigate('/add-requirement')} className="font-bold h-12 bg-[#0B5ED7] hover:bg-[#083B8A] text-white px-6 shrink-0 w-full md:w-auto">
