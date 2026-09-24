@@ -24,7 +24,12 @@ sequelize.authenticate()
     });
   })
   .catch((err) => {
-    console.error('❌ Unable to connect to the database:', err);
+    console.error('❌ Startup failed (database connect/sync):', err);
+    // The keep-alive interval below would otherwise hold the process open with
+    // no listening port, so the host only reports "No open ports detected"
+    // minutes later instead of a clear failed deploy (and keeps the broken
+    // build in rotation instead of the previous healthy one).
+    process.exit(1);
   });
 
 // Keep event loop alive
