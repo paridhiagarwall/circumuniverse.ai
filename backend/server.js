@@ -4,8 +4,10 @@ import './instrument.js';
 import dotenv from 'dotenv';
 import { sequelize, syncDb } from './models/index.js';
 import app from './app.js';
+import { assertEnv } from './config/validateEnv.js';
 
 dotenv.config();
+assertEnv();
 
 const PORT = process.env.PORT || 5000;
 
