@@ -41,7 +41,10 @@ app.use(cors({
   },
   credentials: true,
 }));
-app.use(express.json());
+// Explicit rather than relying on Express's implicit default — every JSON
+// body in this app is small (auth, cart, order payloads); file uploads go
+// through multer, which enforces its own limit separately.
+app.use(express.json({ limit: '100kb' }));
 
 app.get('/', (req, res) => {
   res.send('SNE B2B API (Sequelize ORM Edition) is running...');
