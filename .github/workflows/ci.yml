@@ -55,3 +55,21 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run build
+
+  dependency-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Audit backend (production deps, fail on high or critical)
+        run: npm audit --omit=dev --audit-level=high
+        working-directory: backend
+      # Frontend gate is "critical" only, on purpose: xlsx has an unfixed
+      # high advisory on npm (prototype pollution / ReDoS when *parsing*
+      # untrusted files). The app only writes xlsx (AccountSettings export),
+      # never parses one, so it is not reachable. Tighten to "high" once xlsx
+      # moves to SheetJS's fixed build.
+      - name: Audit frontend (production deps, fail on critical)
+        run: npm audit --omit=dev --audit-level=critical
