@@ -4,7 +4,11 @@ on:
   schedule:
     # 20:00 UTC daily (~01:30 IST) — low-traffic window.
     - cron: '0 20 * * *'
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      keep:
+        description: Number of newest backups to keep (older ones are deleted)
+        default: '30'
 
 jobs:
   backup:
@@ -37,3 +41,4 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           SUPABASE_BACKUP_BUCKET: database-backups
+          BACKUP_KEEP: ${{ inputs.keep || '30' }}

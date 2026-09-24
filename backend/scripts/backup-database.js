@@ -16,6 +16,7 @@ import { promisify } from 'node:util';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import { selectBackupsToDelete } from './backupRetention.js';
 
 const execFileAsync = promisify(execFile);
 
@@ -61,6 +62,23 @@ const run = async () => {
 
   await fs.unlink(dumpPath);
   console.log('Backup complete.');
+
+  // Keep the newest BACKUP_KEEP dumps (default 30, about a month of nightlies).
+  // Runs only after a successful upload, and a failure here never fails the
+  // backup itself.
+  try {
+    const keep = Number(process.env.BACKUP_KEEP || 30);
+    const { data: files, error: listError } = await supabase.storage.from(bucket).list('backups', { limit: 1000 });
+    if (listError) throw listError;
+    const stale = selectBackupsToDelete(files.map((f) => f.name), keep);
+    if (stale.length) {
+      const { error: removeError } = await supabase.storage.from(bucket).remove(stale.map((name) => `backups/${name}`));
+      if (removeError) throw removeError;
+    }
+    console.log(`Retention: keeping the newest ${keep}, deleted ${stale.length}.`);
+  } catch (err) {
+    console.warn('Retention cleanup failed (the backup itself succeeded):', err.message || err);
+  }
 };
 
 run().catch((err) => {
