@@ -10,6 +10,7 @@ import productRoutes from './routes/productRoutes.js';
 import orderRoutes from './routes/orderRoutes.js';
 import cartRoutes from './routes/cartRoutes.js';
 import uploadRoutes from './routes/uploadRoutes.js';
+import { sequelize } from './models/index.js';
 import { notFound, errorHandler } from './middleware/errorMiddleware.js';
 
 const app = express();
@@ -48,6 +49,20 @@ app.use(express.json({ limit: '100kb' }));
 
 app.get('/', (req, res) => {
   res.send('SNE B2B API (Sequelize ORM Edition) is running...');
+});
+
+// Reports real DB connectivity (unlike '/', which only proves the process is
+// up). Deliberately separate from Render's healthCheckPath ('/'): pointing
+// that at a DB-dependent check would make Render restart the whole service on
+// every brief Supabase blip. Returns no error detail — just up/down.
+app.get('/health', async (req, res) => {
+  const uptime = Math.round(process.uptime());
+  try {
+    await sequelize.authenticate();
+    res.json({ status: 'ok', db: 'up', uptime });
+  } catch {
+    res.status(503).json({ status: 'degraded', db: 'down', uptime });
+  }
 });
 
 app.use('/api/auth', authRoutes);
