@@ -41,7 +41,13 @@ const run = async () => {
   // -Fc: pg_dump's own compressed "custom" format — smaller than plain SQL,
   // and pg_restore can select individual tables from it if a full restore
   // is ever more than what's needed.
-  await execFileAsync('pg_dump', ['-Fc', '-f', dumpPath, DATABASE_URL]);
+  try {
+    await execFileAsync('pg_dump', ['-Fc', '-f', dumpPath, DATABASE_URL]);
+  } catch (err) {
+    // execFile's own error message embeds the whole command line, which
+    // includes DATABASE_URL and therefore the DB password. Report stderr only.
+    throw new Error(`pg_dump failed: ${(err.stderr || 'unknown error').trim()}`);
+  }
 
   const buffer = await fs.readFile(dumpPath);
   const key = `backups/${timestamp}.dump`;

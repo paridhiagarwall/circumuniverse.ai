@@ -16,8 +16,18 @@ jobs:
           node-version: 20
           cache: npm
           cache-dependency-path: backend/package-lock.json
-      - name: Install postgresql-client
-        run: sudo apt-get update && sudo apt-get install --yes postgresql-client-16
+      # Supabase runs Postgres 17 and pg_dump refuses a server newer than
+      # itself, so the runner's default client 16 fails ("server version
+      # mismatch"). Install 17 from the official PGDG apt repo.
+      - name: Install postgresql-client 17
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsS -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client-17
+          echo "/usr/lib/postgresql/17/bin" >> "$GITHUB_PATH"
+      - run: pg_dump --version
       - run: npm ci
         working-directory: backend
       - run: node scripts/backup-database.js
