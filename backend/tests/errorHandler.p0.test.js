@@ -39,3 +39,20 @@ describe('SNE-TC-0944: errorHandler does not leak raw error messages in producti
     expect(res.body.message).toMatch(/not found/i);
   });
 });
+
+describe('SNE-TC-0959: JSON request bodies are size-limited', () => {
+  it('rejects a body over 100kb with 413', async () => {
+    const res = await request(app)
+      .post('/api/auth/login')
+      .set('Content-Type', 'application/json')
+      .send(JSON.stringify({ phone: '9999999999', password: 'x'.repeat(150 * 1024) }));
+    expect(res.status).toBe(413);
+  });
+
+  it('still accepts a normal-sized body', async () => {
+    const res = await request(app)
+      .post('/api/auth/login')
+      .send({ phone: '9999999999', password: 'wrong-password' });
+    expect(res.status).not.toBe(413);
+  });
+});
