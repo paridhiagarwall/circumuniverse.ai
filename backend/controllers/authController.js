@@ -382,8 +382,8 @@ export const resetPassword = async (req, res) => {
 export const getMe = async (req, res) => {
   // Whitelist explicitly rather than dumping req.user — it may carry internal fields
   // (e.g. tokenVersion) that authMiddleware needs but clients shouldn't see.
-  const { id, name, phone, phoneCountry, email, role, companyName, gstNumber, address, notificationPrefs, isVerified } = req.user;
-  res.status(200).json({ id, name, phone, phoneCountry, email, role, companyName, gstNumber, address, notificationPrefs, isVerified });
+  const { id, name, phone, phoneCountry, email, role, companyName, businessType, gstNumber, address, notificationPrefs, isVerified } = req.user;
+  res.status(200).json({ id, name, phone, phoneCountry, email, role, companyName, businessType, gstNumber, address, notificationPrefs, isVerified });
 };
 
 // @desc    Update user profile
@@ -391,13 +391,14 @@ export const getMe = async (req, res) => {
 // @access  Private
 export const updateProfile = async (req, res) => {
   try {
-    const { name, companyName, gstNumber, email, address, notificationPrefs } = req.body;
+    const { name, companyName, businessType, gstNumber, email, address, notificationPrefs } = req.body;
 
     const user = await User.findByPk(req.user.id);
 
     if (user) {
       if (name) user.name = name.trim();
       if (companyName !== undefined) user.companyName = companyName;
+      if (businessType !== undefined) user.businessType = String(businessType).trim().slice(0, 60);
       if (gstNumber !== undefined) user.gstNumber = gstNumber;
       if (address !== undefined) user.address = address;
       if (notificationPrefs !== undefined) user.notificationPrefs = notificationPrefs;
@@ -423,6 +424,7 @@ export const updateProfile = async (req, res) => {
         phoneCountry: user.phoneCountry,
         email: user.email,
         companyName: user.companyName,
+        businessType: user.businessType,
         gstNumber: user.gstNumber,
         address: user.address,
         notificationPrefs: user.notificationPrefs,

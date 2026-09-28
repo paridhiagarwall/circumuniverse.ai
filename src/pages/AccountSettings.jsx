@@ -53,6 +53,10 @@ function makeProfileValidators(countryIso) {
   };
 }
 
+// Keep in sync with BUSINESS_TYPES in backend/utils/profileFields.js (Circumly
+// onboarding saves one of these values).
+const BUSINESS_TYPES = ['Garage / Workshop', 'Dealer / Retailer', 'Fleet / Transport', 'Manufacturer', 'Distributor / Wholesaler', 'Other'];
+
 function Select({ label, value, onChange, onBlur, options, placeholder, error, touched, required, disabled, note }) {
   const isError = touched && error;
   return (
@@ -340,7 +344,7 @@ export default function AccountSettings() {
   const [saved, setSaved] = useState(false);
 
   const [profile, setProfile] = useState({
-    name: '', mobile: '', businessName: '', email: '', gstNumber: '', addressLine: '',
+    name: '', mobile: '', businessName: '', businessType: '', email: '', gstNumber: '', addressLine: '',
     village: '', district: '', country: 'IN', stateCode: '', city: '', pincode: ''
   });
   const [touched, setTouched] = useState({});
@@ -354,6 +358,7 @@ export default function AccountSettings() {
         name: user.name || '',
         mobile: user.phone || '',
         businessName: user.companyName || '',
+        businessType: user.businessType || '',
         email: user.email || '',
         gstNumber: user.gstNumber || '',
         addressLine: user.address?.addressLine || '',
@@ -522,6 +527,7 @@ export default function AccountSettings() {
         body: JSON.stringify({
           name: profile.name.trim(),
           companyName: profile.businessName,
+          businessType: profile.businessType,
           email: profile.email,
           gstNumber: profile.gstNumber,
           address: {
@@ -614,6 +620,13 @@ export default function AccountSettings() {
         />
         <Input type="tel" label={'Mobile Number'} value={profile.mobile} onChange={() => {}} disabled />
         <Input label={'Business / Shop Name'} value={profile.businessName} onChange={e => setProfile(p => ({...p, businessName: e.target.value}))} />
+        <Select
+          label={'Type of Business'}
+          value={profile.businessType}
+          onChange={e => setProfile(p => ({ ...p, businessType: e.target.value }))}
+          options={BUSINESS_TYPES.map(t => ({ value: t, label: t }))}
+          placeholder={'Select type of business'}
+        />
         <Input
           label={'GSTIN'}
           placeholder={'Optional — for GST-inclusive invoices'}

@@ -8,6 +8,7 @@ import TopBar from './components/layout/TopBar';
 import Footer from './components/layout/Footer';
 import BottomNav from './components/layout/BottomNav';
 import PrintGuard from './components/PrintGuard';
+import CircumlyWidget from './components/CircumlyWidget';
 
 // Pages
 import Auth from './pages/Auth';
@@ -75,6 +76,7 @@ function AppLayout() {
       {!isAuthPage && !isCheckoutPage && <Footer />}
       {hasStickyMobileBar && <div className="h-24 md:hidden" aria-hidden="true" />}
       <BottomNav />
+      <CircumlyWidget />
     </>
   );
 }
