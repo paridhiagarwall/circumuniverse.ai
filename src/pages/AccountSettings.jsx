@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Country, State, City } from 'country-state-city';
 import { useAuth } from '../contexts/AuthContext';
@@ -355,10 +355,15 @@ export default function AccountSettings() {
   const [errors, setErrors] = useState({});
   const [pincodeStatus, setPincodeStatus] = useState({ loading: false, message: '' });
 
+  // Profile values as last copied from `user`, so a later change to `user` (for
+  // example Circumly saving a detail from the chat widget) only replaces the
+  // fields the customer has not touched. Without this, the whole form reset to
+  // the server copy and any unsaved typing was lost.
+  const syncedProfile = useRef(null);
+
   useEffect(() => {
     if (user) {
-      setProfile(p => ({
-        ...p,
+      const fromUser = {
         name: user.name || '',
         mobile: user.phone || '',
         businessName: user.companyName || '',
@@ -372,7 +377,18 @@ export default function AccountSettings() {
         stateCode: user.address?.stateCode || '',
         city: user.address?.city || '',
         pincode: user.address?.pincode || ''
-      }));
+      };
+      const lastSynced = syncedProfile.current;
+      syncedProfile.current = fromUser;
+      setProfile(p => {
+        if (!lastSynced) return { ...p, ...fromUser };
+        const next = { ...p };
+        Object.keys(fromUser).forEach(k => {
+          // Untouched since the last sync -> take the newer server value.
+          if (p[k] === lastSynced[k]) next[k] = fromUser[k];
+        });
+        return next;
+      });
       // Was frontend-only local state with no backend persistence at all —
       // every toggle silently reset to these defaults on next login/reload.
       // Fall back to the same defaults for a user who never saved a
@@ -960,13 +976,13 @@ export default function AccountSettings() {
 
       <ConfirmDialog
         open={deleteConfirmOpen}
-        message={'Are you sure you want to delete your account? This cannot be undone.'}
-        confirmLabel={'Delete Account'}
+        message={'Accounts are deleted by our team so your order and GST invoice records stay intact. Continue to the Help page to request deletion.'}
+        confirmLabel={'Go to Help'}
         cancelLabel={'Cancel'}
         onCancel={() => setDeleteConfirmOpen(false)}
         onConfirm={() => {
           setDeleteConfirmOpen(false);
-          alert('Please contact support to delete your account.');
+          navigate('/help');
         }}
       />
 
