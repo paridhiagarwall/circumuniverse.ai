@@ -16,8 +16,6 @@ export const BUSINESS_TYPES = [
   'Other',
 ];
 
-const ADDRESS_KEYS = ['addressLine', 'village', 'district', 'country', 'stateCode', 'city', 'pincode'];
-
 const clean = (v, max) => (typeof v === 'string' ? v.trim().replace(/\s+/g, ' ').slice(0, max) : '');
 
 const resolveCountry = (value) => {
@@ -176,7 +174,9 @@ export const sanitizeUpdates = (raw, user) => {
     if (addressChanges.country && addressChanges.country !== existing.country && !addressChanges.stateCode) {
       delete merged.stateCode;
     }
-    changes.address = Object.fromEntries(ADDRESS_KEYS.filter((k) => merged[k] !== undefined).map((k) => [k, merged[k]]));
+    // Keep every existing key: only the whitelisted ones above can change, but
+    // nothing already saved may be dropped.
+    changes.address = merged;
   }
 
   return { changes, saved, rejected };

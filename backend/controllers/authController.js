@@ -400,7 +400,14 @@ export const updateProfile = async (req, res) => {
       if (companyName !== undefined) user.companyName = companyName;
       if (businessType !== undefined) user.businessType = String(businessType).trim().slice(0, 60);
       if (gstNumber !== undefined) user.gstNumber = gstNumber;
-      if (address !== undefined) user.address = address;
+      // Merge rather than replace: a client that sends only some address keys
+      // must not silently drop the rest. Sending '' still clears a field.
+      if (address !== undefined) {
+        if (address === null || typeof address !== 'object' || Array.isArray(address)) {
+          return res.status(400).json({ message: 'Address must be an object.' });
+        }
+        user.address = { ...(user.address || {}), ...address };
+      }
       if (notificationPrefs !== undefined) user.notificationPrefs = notificationPrefs;
       if (email !== undefined) {
         const cleanEmail = email.trim().toLowerCase();

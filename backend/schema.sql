@@ -16,7 +16,9 @@ CREATE TABLE "User" (
   "id" TEXT PRIMARY KEY DEFAULT uuid_generate_v4()::text,
   "name" TEXT NOT NULL,
   "phone" TEXT UNIQUE NOT NULL,
-  "email" TEXT UNIQUE,
+  -- ISO 3166-1 alpha-2 of the country `phone` was validated against.
+  "phoneCountry" TEXT NOT NULL DEFAULT 'IN',
+  "email" TEXT UNIQUE NOT NULL,
   "password" TEXT NOT NULL,
   "role" TEXT NOT NULL DEFAULT 'user',
   "companyName" TEXT,
