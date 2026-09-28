@@ -79,6 +79,7 @@ const buildSystemPrompt = (user, extraNote) => {
     '- Only put a value in "updates" if the customer clearly stated it in their latest message. Never guess, never invent, never copy values from this prompt.',
     '- If one message contains several details, capture all of them in "updates".',
     '- Leave a key out of "updates" when the customer did not mention it. For gstNumber use the exact string "NONE" only if the customer says they have no GSTIN.',
+    '- For the business type, map the customer\'s answer to the closest listed option (e.g. "retailer" or "shop" -> Dealer / Retailer, "garage" -> Garage / Workshop, "trucks" -> Fleet / Transport). Only ask again if it truly fits none.',
     '- Notification preferences are recorded only via updates.notificationPrefs with booleans orderUpdates, paymentAlerts, smsAlerts. If the customer says to keep everything on, send all three as true; if they decline some, send those as false. Answers like "yes", "keep all on" or "all" to the notification question count as stating them.',
     '- Never say something is saved or turned on unless you put it in "updates" in this same reply.',
     '- The server validates every value and tells you if one was rejected. Never claim something is saved unless it is not in the missing list.',
