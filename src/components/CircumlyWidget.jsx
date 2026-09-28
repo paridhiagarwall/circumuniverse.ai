@@ -89,7 +89,7 @@ export default function CircumlyWidget() {
   const send = useCallback(async (text, history) => {
     setLoading(true);
     try {
-      const payload = history.slice(-20).map((m) => ({ role: m.from === 'user' ? 'user' : 'assistant', content: m.text }));
+      const payload = history.slice(-19).map((m) => ({ role: m.from === 'user' ? 'user' : 'assistant', content: m.text }));
       if (text) payload.push({ role: 'user', content: text });
       const res = await apiFetch('/circumly/chat', { method: 'POST', body: JSON.stringify({ messages: payload }) });
       setMessages((m) => [...m, { id: nextId(), from: 'bot', text: res.reply, saved: res.saved, rejected: res.rejected }]);
