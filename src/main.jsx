@@ -3,6 +3,11 @@ import { createRoot } from 'react-dom/client'
 import * as Sentry from '@sentry/react'
 import './styles/index.css'
 import App from './App.jsx'
+import { applyTheme, getStoredTheme } from './lib/themes'
+
+// The inline script in index.html already set data-theme before first paint;
+// this validates the stored value and syncs the browser theme-color meta.
+applyTheme(getStoredTheme(), { persist: false })
 
 // No-ops entirely if VITE_SENTRY_DSN isn't set (unset locally is fine).
 if (import.meta.env.VITE_SENTRY_DSN) {
@@ -24,7 +29,7 @@ function ErrorFallback() {
         <p className="text-sm text-slate-500 mb-4">Please refresh the page. If this keeps happening, contact support.</p>
         <button
           onClick={() => window.location.reload()}
-          className="px-4 py-2 rounded-md bg-[#0B5ED7] text-white text-sm font-semibold"
+          className="px-4 py-2 rounded-md bg-primary text-white text-sm font-semibold"
         >
           Refresh
         </button>

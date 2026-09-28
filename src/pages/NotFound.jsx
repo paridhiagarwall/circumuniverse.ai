@@ -16,7 +16,7 @@ export default function NotFound() {
       <p className="text-slate-500 text-sm font-medium mb-6 max-w-sm">
         {"The page you're looking for doesn't exist or may have moved."}
       </p>
-      <Button className="bg-[#0B5ED7] hover:bg-[#083B8A] text-white rounded-xl px-6 h-11 font-bold" onClick={() => navigate('/')}>
+      <Button className="bg-primary hover:bg-primary-hover text-white rounded-xl px-6 h-11 font-bold" onClick={() => navigate('/')}>
         {'Go to Home'}
       </Button>
     </div>

@@ -1,51 +1,35 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+@import './themes.css';
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 :root {
-  /* ─── Brand Palette (SNE B2B Premium) ─── */
-  --bg-color: #F6F8FB;            /* Light Background */
-  --surface-color: #FFFFFF;       /* Pure white */
-  --primary-color: #0B5ED7;       /* Primary Blue */
-  --accent-color: #0B5ED7;        /* Primary Blue */
-  --accent-hover: #083B8A;        /* Deep Navy */
-  --accent-light: #eff6ff;
-  --secondary-color: #1F2937;     /* Secondary Dark */
-  --topbar-bg: #FFFFFF;           
+  /* ─── Brand palette ───
+     Colours come from the active theme (src/styles/themes.css, generated from
+     src/lib/themes.js) — the tokens below are the aliases that inline styles
+     and older CSS use, so they follow the theme too. */
+  --bg-color: rgb(var(--background));
+  --surface-color: #FFFFFF;
+  --primary-color: rgb(var(--primary));
+  --accent-color: rgb(var(--primary));
+  --accent-hover: rgb(var(--primary-hover));
+  --accent-light: rgb(var(--primary-tint));
+  --secondary-color: rgb(var(--secondary));
+  --topbar-bg: #FFFFFF;
 
-  /* Shadcn variables (HSL) */
-  --background: 216 33% 97%;      /* #F6F8FB */
-  --foreground: 0 0% 7%;          /* #111111 */
-  --card: 0 0% 100%;              /* #FFFFFF */
-  --card-foreground: 0 0% 7%;
-  --popover: 0 0% 100%;
-  --popover-foreground: 0 0% 7%;
-  --primary: 215 91% 44%;         /* #0B5ED7 */
-  --primary-foreground: 0 0% 100%;
-  --secondary: 215 28% 17%;       /* #1F2937 */
-  --secondary-foreground: 0 0% 100%;
-  --muted: 210 40% 96%;
-  --muted-foreground: 215 16% 47%;
-  --accent: 215 91% 44%;
-  --accent-foreground: 0 0% 100%;
-  --destructive: 0 72% 51%;       /* #DC2626 */
-  --destructive-foreground: 0 0% 100%;
-  --border: 214 32% 91%;          /* #E2E8F0 */
-  --input: 214 32% 91%;
-  --ring: 215 91% 44%;
   --radius: 12px;
 
   /* ─── Text ─── */
-  --text-main: #111111;           /* Dark Black */
-  --text-muted: #64748B;          
-  --text-light: #94A3B8;          
+  --text-main: rgb(var(--foreground));
+  --text-muted: rgb(var(--slate-500));
+  --text-light: rgb(var(--slate-400));
   --text-on-dark: #FFFFFF;
 
   /* ─── Border & Dividers ─── */
-  --border-color: #E2E8F0;        
-  --border-subtle: #F1F5F9;       
+  --border-color: rgb(var(--slate-200));
+  --border-subtle: rgb(var(--slate-100));
 
   /* ─── Status ─── */
   --danger-color: #DC2626;
@@ -157,7 +141,7 @@ p  { font-size: 0.95rem; color: var(--text-muted); line-height: 1.6; }
   position: fixed;
   inset: 0;
   z-index: -1;
-  background: radial-gradient(1100px circle at 50% 0%, #eaf1fd 0%, var(--bg-color) 55%);
+  background: radial-gradient(1100px circle at 50% 0%, rgb(var(--primary-wash)) 0%, var(--bg-color) 55%);
 }
 
 /* ─── Responsive Product Grid ────────────────────────────── */

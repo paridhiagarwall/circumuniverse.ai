@@ -7,7 +7,7 @@ import EmptyState from '../components/ui/EmptyState';
 import Card from '../components/ui/Card';
 
 const statusConfig = {
-  'Processing': { bg: 'bg-[#EFF6FF]', text: 'text-[#0B5ED7]' },
+  'Processing': { bg: 'bg-primary-tint', text: 'text-primary' },
   'Dispatched': { bg: 'bg-[#F0FDF4]', text: 'text-[#16A34A]' },
   'Delivered': { bg: 'bg-[#F0FDF4]', text: 'text-[#16A34A]' },
   'Pending': { bg: 'bg-amber-50', text: 'text-amber-700' },
@@ -70,7 +70,7 @@ export default function MyOrders() {
       {isAdmin && (
         <div className="flex gap-2 mb-6">
           <button onClick={() => { setNeedsQuotationOnly(false); setBusinessOnly(false); }}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors ${!needsQuotationOnly && !businessOnly ? 'bg-[#0B5ED7] border-[#0B5ED7] text-white' : 'bg-white border-slate-200 text-slate-600'}`}>
+            className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors ${!needsQuotationOnly && !businessOnly ? 'bg-primary border-primary text-white' : 'bg-white border-slate-200 text-slate-600'}`}>
             {'All'}
           </button>
           <button onClick={() => setNeedsQuotationOnly(true)}
@@ -102,7 +102,7 @@ export default function MyOrders() {
                 variant="subtle"
                 key={order.id}
                 onClick={() => navigate(`/order/${order.id}`)}
-                className="overflow-hidden cursor-pointer transition-all hover:shadow-md hover:border-[#0B5ED7] group"
+                className="overflow-hidden cursor-pointer transition-all hover:shadow-md hover:border-primary group"
               >
                 <div className="p-4 md:p-5 flex justify-between items-start">
                   <div className="flex gap-4 items-start">
@@ -142,7 +142,7 @@ export default function MyOrders() {
                       </div>
                     </div>
                   </div>
-                  <ChevronRight className="w-5 h-5 text-slate-400 group-hover:text-[#0B5ED7] transition-colors shrink-0 mt-1" />
+                  <ChevronRight className="w-5 h-5 text-slate-400 group-hover:text-primary transition-colors shrink-0 mt-1" />
                 </div>
 
                 {/* Mini Progress Bar */}

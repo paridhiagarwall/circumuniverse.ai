@@ -19,7 +19,7 @@ const TIMELINE_CAPTIONS = {
 
 const statusColors = {
   'Delivered': { bg: 'bg-[#F0FDF4]', text: 'text-[#16A34A]' },
-  'Processing': { bg: 'bg-[#EFF6FF]', text: 'text-[#0B5ED7]' },
+  'Processing': { bg: 'bg-primary-tint', text: 'text-primary' },
   'Pending': { bg: 'bg-amber-50', text: 'text-amber-700' },
   'Dispatched': { bg: 'bg-[#F0FDF4]', text: 'text-[#16A34A]' },
   'Cancelled': { bg: 'bg-slate-100', text: 'text-slate-600' }
@@ -175,14 +175,14 @@ function QuotationPanel({ item, order, isAdmin, isOwner, onChanged }) {
           <div className="flex gap-2">
             <input type="number" min="1" step="1" value={amount} onChange={e => setAmount(e.target.value)}
               placeholder={'Amount per unit (₹)'}
-              className="flex-1 px-3 py-2 text-sm border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-[#0B5ED7]/20 focus:border-[#0B5ED7]" />
-            <Button type="submit" size="sm" disabled={busy} className="bg-[#0B5ED7] hover:bg-[#083B8A] text-white font-bold text-xs h-auto px-4 rounded-lg">
+              className="flex-1 px-3 py-2 text-sm border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary" />
+            <Button type="submit" size="sm" disabled={busy} className="bg-primary hover:bg-primary-hover text-white font-bold text-xs h-auto px-4 rounded-lg">
               <Send className="w-3.5 h-3.5 mr-1.5" /> {'Send'}
             </Button>
           </div>
           <input type="text" value={note} onChange={e => setNote(e.target.value)}
             placeholder={'Note to customer (optional)'}
-            className="px-3 py-2 text-sm border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-[#0B5ED7]/20 focus:border-[#0B5ED7]" />
+            className="px-3 py-2 text-sm border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary" />
         </form>
       )}
 
@@ -382,7 +382,7 @@ export default function OrderDetails() {
                   {`Reschedules used: ${order.rescheduleCount ?? 0} of 2`}
                 </p>
                 {(order.rescheduleCount ?? 0) < 2 && !showRescheduleForm && (
-                  <Button variant="link" onClick={() => setShowRescheduleForm(true)} className="text-xs font-bold text-[#0B5ED7] p-0 h-auto">
+                  <Button variant="link" onClick={() => setShowRescheduleForm(true)} className="text-xs font-bold text-primary p-0 h-auto">
                     <CalendarClock className="w-3.5 h-3.5 mr-1 inline" /> {'Reschedule'}
                   </Button>
                 )}
@@ -391,8 +391,8 @@ export default function OrderDetails() {
                 <form onSubmit={handleReschedule} className="flex gap-2 mt-3">
                   <input type="date" required min={new Date(Date.now() + 86400000).toISOString().slice(0, 10)}
                     value={rescheduleDate} onChange={e => setRescheduleDate(e.target.value)}
-                    className="flex-1 px-3 py-2 text-sm border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-[#0B5ED7]/20 focus:border-[#0B5ED7]" />
-                  <Button type="submit" size="sm" disabled={rescheduling} className="bg-[#0B5ED7] hover:bg-[#083B8A] text-white font-bold text-xs h-auto px-4 rounded-lg">
+                    className="flex-1 px-3 py-2 text-sm border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary" />
+                  <Button type="submit" size="sm" disabled={rescheduling} className="bg-primary hover:bg-primary-hover text-white font-bold text-xs h-auto px-4 rounded-lg">
                     {rescheduling ? ('Saving…') : ('Confirm')}
                   </Button>
                   <Button type="button" variant="outline" size="sm" onClick={() => { setShowRescheduleForm(false); setRescheduleError(''); }} className="text-xs h-auto px-3 rounded-lg">
@@ -441,7 +441,7 @@ export default function OrderDetails() {
                       href={item.attachmentUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-xs font-semibold text-[#0B5ED7] hover:underline mt-1"
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline mt-1"
                     >
                       <Paperclip className="w-3 h-3" /> {'View attachment'}
                     </a>
@@ -483,7 +483,7 @@ export default function OrderDetails() {
             )}
             <div className="border-t border-dashed border-slate-200 pt-3 mt-1 flex justify-between items-center">
               <span className="font-bold text-slate-900">{'Balance Due'}</span>
-              <span className="font-black text-xl text-[#083B8A]">₹{(order.total - order.advance).toLocaleString('en-IN')}</span>
+              <span className="font-black text-xl text-primary-hover">₹{(order.total - order.advance).toLocaleString('en-IN')}</span>
             </div>
             <div className="flex justify-between items-center mt-2">
               <span className="text-xs font-semibold text-slate-500">{'Payment Method'}</span>
@@ -509,7 +509,7 @@ export default function OrderDetails() {
         const remaining = order.total - order.advance;
         const isScheduled = order.orderType === 'later';
         return (
-          <Card variant="elevated" className="border-[#BFDBFE] p-5 mb-6">
+          <Card variant="elevated" className="border-primary-soft p-5 mb-6">
             <h3 className="text-lg font-bold text-slate-900 mb-4 pb-3 border-b border-slate-100">
               {isScheduled && order.advance > 0
                 ? ('Pay Remaining Amount')
@@ -560,7 +560,7 @@ export default function OrderDetails() {
       )}
 
       <div className="flex flex-col md:flex-row gap-3">
-        <Button className="flex-1 h-14 text-base font-bold bg-[#0B5ED7] hover:bg-[#083B8A] text-white rounded-xl shadow-md" onClick={() => navigate(`/invoice/${order.id}`)}>
+        <Button className="flex-1 h-14 text-base font-bold bg-primary hover:bg-primary-hover text-white rounded-xl shadow-md" onClick={() => navigate(`/invoice/${order.id}`)}>
           <Receipt className="w-5 h-5 mr-2" /> {'View Invoice'}
         </Button>
         <Button variant="outline" onClick={() => navigate('/help')} className="flex-1 h-14 text-base font-bold bg-white hover:bg-slate-50 border-slate-300 text-slate-700 rounded-xl shadow-sm">

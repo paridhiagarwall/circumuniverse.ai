@@ -25,8 +25,8 @@ export default function Admin() {
     <div className="py-6 max-w-2xl mx-auto">
       <SectionHeader
         icon={Shield}
-        iconBgClass="bg-blue-100"
-        iconColorClass="text-[#0B5ED7]"
+        iconBgClass="bg-primary-tint-strong"
+        iconColorClass="text-primary"
         title={'Admin'}
       />
       <div className="grid sm:grid-cols-2 gap-4">
@@ -34,10 +34,10 @@ export default function Admin() {
           <Card
             key={path}
             variant="panel"
-            className="p-5 cursor-pointer hover:border-[#0B5ED7] transition-colors"
+            className="p-5 cursor-pointer hover:border-primary transition-colors"
             onClick={() => navigate(path)}
           >
-            <div className="w-10 h-10 rounded-full bg-blue-100 text-[#0B5ED7] flex items-center justify-center mb-3">
+            <div className="w-10 h-10 rounded-full bg-primary-tint-strong text-primary flex items-center justify-center mb-3">
               <Icon className="h-5 w-5" />
             </div>
             <h3 className="font-bold text-slate-900 mb-1">{title}</h3>

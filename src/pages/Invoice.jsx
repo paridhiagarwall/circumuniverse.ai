@@ -74,7 +74,7 @@ export default function Invoice() {
             offers "Save as PDF" as a destination — one working control covers
             both print and PDF-save instead of a separate, previously-dead
             Download button with no handler wired to it at all. */}
-        <button onClick={() => window.print()} className="bg-[#0B5ED7] hover:bg-[#083B8A] text-white px-5 py-2.5 rounded-xl flex items-center gap-2 font-bold text-sm shadow-sm transition-colors">
+        <button onClick={() => window.print()} className="bg-primary hover:bg-primary-hover text-white px-5 py-2.5 rounded-xl flex items-center gap-2 font-bold text-sm shadow-sm transition-colors">
           <Printer className="w-4 h-4" /> {'Print / Save as PDF'}
         </button>
       </div>
@@ -85,7 +85,7 @@ export default function Invoice() {
         {/* Header */}
         <div className="p-8 md:p-10 border-b border-slate-200 flex flex-col md:flex-row justify-between items-start gap-6">
           <div>
-            <h1 className="text-4xl md:text-5xl font-black text-[#0B5ED7] tracking-tighter leading-none m-0">SNE</h1>
+            <h1 className="text-4xl md:text-5xl font-black text-primary tracking-tighter leading-none m-0">SNE</h1>
             <p className="text-slate-500 mt-2 text-sm font-semibold tracking-wide">B2B Sourcing Platform · India</p>
           </div>
           <div className="text-left md:text-right w-full md:w-auto">

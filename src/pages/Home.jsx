@@ -146,7 +146,7 @@ export default function Home() {
     // instead of plain "Loading..." text.
     return (
       <div className="flex flex-col items-center justify-center gap-3 py-24">
-        <Settings className="h-10 w-10 text-[#0B5ED7] animate-[spin_2.5s_linear_infinite]" />
+        <Settings className="h-10 w-10 text-primary animate-[spin_2.5s_linear_infinite]" />
         <p className="text-sm font-medium text-slate-500">{'Loading...'}</p>
       </div>
     );
@@ -156,7 +156,7 @@ export default function Home() {
     <div className="animate-in pb-16">
 
       {/* ── Hero Section ─────────────────────────────────────── */}
-      <div className="bg-gradient-to-br from-[#0B5ED7] to-[#083B8A] rounded-2xl p-6 md:p-12 mb-8 shadow-lg relative">
+      <div className="bg-gradient-to-br from-primary to-primary-hover rounded-2xl p-6 md:p-12 mb-8 shadow-lg relative">
         {/* Clipped to the hero's own rounded corners in its own layer — the
             hero itself must NOT be overflow-hidden, or it also clips the
             search results dropdown below (a sibling descendant), cutting it
@@ -208,7 +208,7 @@ export default function Home() {
             <div className="flex flex-col sm:flex-row gap-3 mb-4">
               <button
                 onClick={() => navigate('/catalogue')}
-                className="h-12 px-6 rounded-lg shadow-md border border-white/20 bg-white text-[#083B8A] font-semibold text-sm flex items-center justify-center gap-2 hover:bg-white/90 transition-colors w-full sm:w-auto"
+                className="h-12 px-6 rounded-lg shadow-md border border-white/20 bg-white text-primary-hover font-semibold text-sm flex items-center justify-center gap-2 hover:bg-white/90 transition-colors w-full sm:w-auto"
               >
                 <Zap className="h-4 w-4" /> {'Browse Catalogue'}
               </button>
@@ -243,7 +243,7 @@ export default function Home() {
                     <div key={i}>
                       <div className="flex items-center gap-3">
                         <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 transition-all duration-500 ${
-                          reached ? 'bg-white text-[#083B8A]' : 'bg-white/15 text-white'
+                          reached ? 'bg-white text-primary-hover' : 'bg-white/15 text-white'
                         } ${isActive ? 'ring-4 ring-white/30 scale-110' : 'scale-100'}`}>
                           <Icon className="h-4 w-4" />
                         </div>
@@ -296,7 +296,7 @@ export default function Home() {
               {i < howItWorks.length - 1 && (
                 <div className="w-6 md:flex-1 h-px bg-slate-200 mt-3 shrink-0 overflow-hidden">
                   <div
-                    className={`h-full bg-[#0B5ED7] origin-left transition-transform duration-500 ${howVisible ? 'scale-x-100' : 'scale-x-0'}`}
+                    className={`h-full bg-primary origin-left transition-transform duration-500 ${howVisible ? 'scale-x-100' : 'scale-x-0'}`}
                     style={{ transitionDelay: `${i * 120 + 200}ms` }}
                   />
                 </div>
@@ -319,14 +319,14 @@ export default function Home() {
             const isExpanded = expandedCategory === cat.id;
             return (
               <div key={cat.id}
-                className={`rounded-xl overflow-hidden border transition-all ${isExpanded ? 'bg-white border-[#0B5ED7] shadow-sm' : 'bg-white border-slate-200'}`}
+                className={`rounded-xl overflow-hidden border transition-all ${isExpanded ? 'bg-white border-primary shadow-sm' : 'bg-white border-slate-200'}`}
               >
                 <button onClick={() => setExpandedCategory(isExpanded ? null : cat.id)}
                   aria-expanded={isExpanded}
                   className={`w-full p-4 flex items-center gap-3 text-left cursor-pointer transition-all duration-200 ease-in-out ${
                     isExpanded
-                      ? 'bg-[#0B5ED7] text-white hover:bg-[#0B5ED7] hover:text-white'
-                      : 'bg-transparent text-slate-900 hover:bg-[#0B5ED7] hover:text-white'
+                      ? 'bg-primary text-white hover:bg-primary hover:text-white'
+                      : 'bg-transparent text-slate-900 hover:bg-primary hover:text-white'
                   }`}
                 >
                   <div className={`w-10 h-10 rounded-lg flex items-center justify-center text-xl transition-colors ${
@@ -355,7 +355,7 @@ export default function Home() {
                       {cat.subcategories.map(sub => (
                         <button key={sub.id} type="button"
                           onClick={(e) => { e.stopPropagation(); navigate(`/catalogue?cat=${cat.slug}&sub=${sub.slug}`); }}
-                          className="min-h-[44px] px-4 py-2.5 bg-white border border-slate-300 rounded-lg text-sm font-semibold text-slate-700 shadow-sm cursor-pointer transition-all hover:border-[#0B5ED7] hover:text-[#0B5ED7] hover:shadow active:scale-95"
+                          className="min-h-[44px] px-4 py-2.5 bg-white border border-slate-300 rounded-lg text-sm font-semibold text-slate-700 shadow-sm cursor-pointer transition-all hover:border-primary hover:text-primary hover:shadow active:scale-95"
                         >
                           {sub.nameEn}
                         </button>
@@ -412,7 +412,7 @@ export default function Home() {
                       {`Ordered by ${p.uniqueUserCount} customer${p.uniqueUserCount === 1 ? '' : 's'}`}
                     </p>
                   </div>
-                  <span className="hidden sm:flex items-center gap-1 shrink-0 font-semibold text-sm text-[#0B5ED7]">
+                  <span className="hidden sm:flex items-center gap-1 shrink-0 font-semibold text-sm text-primary">
                     {'View Product'} <ChevronRight className="h-4 w-4" />
                   </span>
                   <ChevronRight className="h-5 w-5 text-slate-400 shrink-0 sm:hidden" />
@@ -431,7 +431,7 @@ export default function Home() {
           (team can revise and send a new one). No step here is invented. */}
       <div className="mb-8">
         <div className="bg-white border border-slate-200 rounded-2xl p-5 md:p-8 flex flex-col md:flex-row items-center gap-6">
-          <div className="w-16 h-16 rounded-2xl bg-[#EFF6FF] flex items-center justify-center text-[#0B5ED7] shrink-0">
+          <div className="w-16 h-16 rounded-2xl bg-primary-tint flex items-center justify-center text-primary shrink-0">
             <MessageSquareText size={28} strokeWidth={2} />
           </div>
           <div className="flex-1 text-center md:text-left">
@@ -442,7 +442,7 @@ export default function Home() {
               {"Can't find it in the catalogue? Describe what you need and, if it isn't priced yet, our team will send you a quotation to accept before you pay."}
             </p>
           </div>
-          <Button onClick={() => navigate('/add-requirement')} className="font-bold h-12 bg-[#0B5ED7] hover:bg-[#083B8A] text-white px-6 shrink-0 w-full md:w-auto">
+          <Button onClick={() => navigate('/add-requirement')} className="font-bold h-12 bg-cta hover:bg-cta-hover text-cta-foreground px-6 shrink-0 w-full md:w-auto">
             {'Submit Your Suggestion'} <ArrowRight className="h-4 w-4 ml-2" />
           </Button>
         </div>

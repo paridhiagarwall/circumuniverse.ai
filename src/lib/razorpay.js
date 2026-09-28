@@ -2,6 +2,8 @@
 // script) and wraps its callback-based API in a promise. Test-mode only: the
 // keyId passed in always comes from the backend's RAZORPAY_KEY_ID, which this
 // app only ever sets to a rzp_test_... key.
+import { getPrimaryHex } from './themes';
+
 let loadPromise = null;
 
 const loadCheckoutScript = () => {
@@ -31,7 +33,7 @@ export async function openRazorpayCheckout({ keyId, razorpayOrderId, amount, cur
       name: name || 'SNE Platform',
       description,
       prefill,
-      theme: { color: '#0B5ED7' },
+      theme: { color: getPrimaryHex() },
       handler: (response) => resolve(response),
       modal: {
         ondismiss: () => reject(new Error('Payment cancelled'))

@@ -60,7 +60,7 @@ function StepBar({ step, onBack }) {
       {/* Back arrow row */}
       <div className="flex items-center gap-2 mb-6">
         {step > 1 && (
-          <button onClick={onBack} className="flex items-center gap-1 text-slate-500 font-bold text-sm py-1 hover:text-[#0B5ED7] transition-colors">
+          <button onClick={onBack} className="flex items-center gap-1 text-slate-500 font-bold text-sm py-1 hover:text-primary transition-colors">
             <ArrowLeft className="h-4 w-4" /> {'Back'}
           </button>
         )}
@@ -75,12 +75,12 @@ function StepBar({ step, onBack }) {
             <div key={i} className={`flex items-center ${i < steps.length - 1 ? 'flex-1' : 'flex-none'}`}>
               <div className="flex flex-col items-center gap-2">
                 <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm transition-all shrink-0 ${
-                  done ? 'bg-[#16A34A] text-white shadow-md' : active ? 'bg-[#0B5ED7] text-white shadow-md' : 'bg-slate-100 text-slate-400 border border-slate-200'
+                  done ? 'bg-[#16A34A] text-white shadow-md' : active ? 'bg-primary text-white shadow-md' : 'bg-slate-100 text-slate-400 border border-slate-200'
                 }`}>
                   {done ? <CheckCircle2 className="h-5 w-5" /> : idx}
                 </div>
                 <span className={`text-[11px] font-bold whitespace-nowrap ${
-                  active ? 'text-[#0B5ED7]' : done ? 'text-[#16A34A]' : 'text-slate-400'
+                  active ? 'text-primary' : done ? 'text-[#16A34A]' : 'text-slate-400'
                 }`}>
                   {s}
                 </span>
@@ -131,7 +131,7 @@ function StyledSelect({ label, value, onChange, onBlur, options, placeholder, er
         onChange={onChange}
         onBlur={onBlur}
         className={`w-full px-4 py-3 rounded-xl text-sm font-medium border bg-white outline-none cursor-pointer transition-all ${
-          isError ? 'border-red-500 focus:ring-4 focus:ring-red-500/20' : isValid ? 'border-green-500 focus:ring-4 focus:ring-green-500/20' : 'border-slate-300 focus:border-[#0B5ED7] focus:ring-4 focus:ring-[#0B5ED7]/20'
+          isError ? 'border-red-500 focus:ring-4 focus:ring-red-500/20' : isValid ? 'border-green-500 focus:ring-4 focus:ring-green-500/20' : 'border-slate-300 focus:border-primary focus:ring-4 focus:ring-primary/20'
         }`}
       >
         <option value="">{placeholder}</option>
@@ -161,7 +161,7 @@ function Field({ label, value, onChange, onBlur, placeholder, error, touched, re
           name={name}
           value={value} onChange={onChange} onBlur={onBlur} placeholder={placeholder} maxLength={maxLength} rows={3}
           className={`w-full px-4 py-3 rounded-xl text-sm font-medium border bg-white outline-none resize-y transition-all ${
-            isError ? 'border-red-500 focus:ring-4 focus:ring-red-500/20' : isValid ? 'border-green-500 focus:ring-4 focus:ring-green-500/20' : 'border-slate-300 focus:border-[#0B5ED7] focus:ring-4 focus:ring-[#0B5ED7]/20'
+            isError ? 'border-red-500 focus:ring-4 focus:ring-red-500/20' : isValid ? 'border-green-500 focus:ring-4 focus:ring-green-500/20' : 'border-slate-300 focus:border-primary focus:ring-4 focus:ring-primary/20'
           } ${extraClassName || ''}`}
         />
       ) : (
@@ -170,7 +170,7 @@ function Field({ label, value, onChange, onBlur, placeholder, error, touched, re
           name={name}
           type={type} value={value} onChange={onChange} onBlur={onBlur} placeholder={placeholder} maxLength={maxLength} min={min}
           className={`w-full px-4 py-3 rounded-xl text-sm font-medium border bg-white outline-none transition-all ${
-            isError ? 'border-red-500 focus:ring-4 focus:ring-red-500/20' : isValid ? 'border-green-500 focus:ring-4 focus:ring-green-500/20' : 'border-slate-300 focus:border-[#0B5ED7] focus:ring-4 focus:ring-[#0B5ED7]/20'
+            isError ? 'border-red-500 focus:ring-4 focus:ring-red-500/20' : isValid ? 'border-green-500 focus:ring-4 focus:ring-green-500/20' : 'border-slate-300 focus:border-primary focus:ring-4 focus:ring-primary/20'
           } ${extraClassName || ''}`}
         />
       )}
@@ -190,19 +190,19 @@ function OrderTypeCard({ value, selected, onSelect, icon: Icon, label, sub }) {
   return (
     <button type="button" onClick={() => onSelect(value)} className={`
       w-full text-left cursor-pointer p-4 rounded-xl transition-all relative overflow-hidden border
-      ${selected ? 'bg-[#EFF6FF] border-[#0B5ED7] shadow-sm' : 'bg-white border-slate-200 hover:border-[#0B5ED7]'}
+      ${selected ? 'bg-primary-tint border-primary shadow-sm' : 'bg-white border-slate-200 hover:border-primary'}
     `}>
       <div className="flex items-start gap-3">
-        <div className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 transition-colors ${selected ? 'bg-[#0B5ED7]' : 'bg-slate-100'}`}>
+        <div className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 transition-colors ${selected ? 'bg-primary' : 'bg-slate-100'}`}>
           <Icon className={`h-5 w-5 ${selected ? 'text-white' : 'text-slate-500'}`} />
         </div>
         <div className="flex-1">
-          <div className={`font-bold text-sm mb-1 ${selected ? 'text-[#083B8A]' : 'text-slate-900'}`}>
+          <div className={`font-bold text-sm mb-1 ${selected ? 'text-primary-hover' : 'text-slate-900'}`}>
             {label}
           </div>
           <div className="text-xs text-slate-500 font-medium">{sub}</div>
         </div>
-        <div className={`w-5 h-5 rounded-full shrink-0 border-2 flex items-center justify-center transition-all ${selected ? 'bg-[#0B5ED7] border-[#0B5ED7]' : 'bg-transparent border-slate-300'}`}>
+        <div className={`w-5 h-5 rounded-full shrink-0 border-2 flex items-center justify-center transition-all ${selected ? 'bg-primary border-primary' : 'bg-transparent border-slate-300'}`}>
           {selected && <CheckCircle2 className="h-3 w-3 text-white" />}
         </div>
       </div>
@@ -514,15 +514,15 @@ export default function Checkout() {
         <p className="text-slate-500 mb-6">{'Check all details before placing your order.'}</p>
 
         {/* Order type badge */}
-        <div className={`flex items-start gap-3 p-4 rounded-xl mb-6 border shadow-sm ${orderType === 'now' ? 'bg-[#FFFBEB] border-[#FDE68A]' : 'bg-[#EFF6FF] border-[#BFDBFE]'}`}>
+        <div className={`flex items-start gap-3 p-4 rounded-xl mb-6 border shadow-sm ${orderType === 'now' ? 'bg-[#FFFBEB] border-[#FDE68A]' : 'bg-primary-tint border-primary-soft'}`}>
           <div className="mt-0.5">
-            {orderType === 'now' ? <Zap className="w-5 h-5 text-amber-600" /> : <Clock className="w-5 h-5 text-blue-600" />}
+            {orderType === 'now' ? <Zap className="w-5 h-5 text-amber-600" /> : <Clock className="w-5 h-5 text-primary" />}
           </div>
           <div>
-            <div className={`font-bold ${orderType === 'now' ? 'text-amber-800' : 'text-[#1E40AF]'}`}>
+            <div className={`font-bold ${orderType === 'now' ? 'text-amber-800' : 'text-primary-ink'}`}>
               {orderType === 'now' ? ('Order Now — Immediate Dispatch') : ('Schedule for Later')}
             </div>
-            {orderType === 'later' && <div className="text-sm text-blue-700 font-semibold mt-1">{'Dispatch Date:'} {formatDateDMY(formData.deliveryDate)}</div>}
+            {orderType === 'later' && <div className="text-sm text-primary font-semibold mt-1">{'Dispatch Date:'} {formatDateDMY(formData.deliveryDate)}</div>}
           </div>
         </div>
 
@@ -530,7 +530,7 @@ export default function Checkout() {
         <Card className="p-5 mb-6">
           <div className="flex justify-between items-center mb-4 pb-3 border-b border-slate-100">
             <h3 className="m-0 font-bold text-slate-900 text-lg">{'Delivery Details'}</h3>
-            <Button variant="link" onClick={() => goToStep(1)} className="text-sm font-bold text-[#0B5ED7] p-0 h-auto">✎ {'Edit'}</Button>
+            <Button variant="link" onClick={() => goToStep(1)} className="text-sm font-bold text-primary p-0 h-auto">✎ {'Edit'}</Button>
           </div>
           {[
             ['Full Name', formData.name],
@@ -570,7 +570,7 @@ export default function Checkout() {
                 <span>GST 18% ({formData.gstNumber.toUpperCase()})</span><span className="font-bold">+ ₹{gstAmount.toLocaleString('en-IN')}</span>
               </div>
             )}
-            <div className="flex justify-between font-black text-xl text-[#083B8A] pt-3 mt-2 border-t border-dashed border-slate-300">
+            <div className="flex justify-between font-black text-xl text-primary-hover pt-3 mt-2 border-t border-dashed border-slate-300">
               <span>{'Grand Total'}</span><span>₹{total.toLocaleString('en-IN')}</span>
             </div>
           </div>
@@ -581,13 +581,13 @@ export default function Checkout() {
         <Card className="p-5 mb-8">
           <div className="flex items-center gap-3 mb-4 pb-3 border-b border-slate-100">
             {!isPendingQuotationOnly && (
-              <div className="bg-[#EFF6FF] p-2 rounded-lg">
-                {orderType === 'now' ? <Zap className="h-5 w-5 text-[#0B5ED7]" /> : <Clock className="h-5 w-5 text-[#0B5ED7]" />}
+              <div className="bg-primary-tint p-2 rounded-lg">
+                {orderType === 'now' ? <Zap className="h-5 w-5 text-primary" /> : <Clock className="h-5 w-5 text-primary" />}
               </div>
             )}
             <h3 className="m-0 text-slate-900 font-bold text-lg">{'Payment'}</h3>
             {!isPendingQuotationOnly && (
-              <Button variant="link" onClick={() => goToStep(1)} className="ml-auto text-sm font-bold text-[#0B5ED7] p-0 h-auto">✎ {'Change'}</Button>
+              <Button variant="link" onClick={() => goToStep(1)} className="ml-auto text-sm font-bold text-primary p-0 h-auto">✎ {'Change'}</Button>
             )}
           </div>
           {isPendingQuotationOnly ? (
@@ -649,7 +649,7 @@ export default function Checkout() {
           <Button variant="outline" size="lg" onClick={() => goToStep(1)} className="font-bold shrink-0 h-14 rounded-xl border-slate-300 text-slate-700 hover:bg-slate-50">
             <ChevronLeft className="mr-1 h-5 w-5" /> {'Edit'}
           </Button>
-          <Button size="lg" onClick={handlePlaceOrder} disabled={isProcessing} className="flex-1 font-bold h-14 rounded-xl bg-[#0B5ED7] hover:bg-[#083B8A] text-white">
+          <Button size="lg" onClick={handlePlaceOrder} disabled={isProcessing} className="flex-1 font-bold h-14 rounded-xl bg-cta hover:bg-cta-hover text-cta-foreground">
             {isProcessing ? <span className="animate-pulse">{'Processing...'}</span> : <><CheckCircle2 className="mr-2 h-5 w-5" /> {'Place Order'} <ChevronRight className="ml-1 h-5 w-5" /></>}
           </Button>
         </div>
@@ -829,7 +829,7 @@ export default function Checkout() {
             </span>
           </label>
           <div className={`flex rounded-xl overflow-hidden bg-white focus-within:ring-4 transition-all border ${
-            touched.mobile && errors.mobile ? 'border-red-500 focus-within:ring-red-500/20' : touched.mobile && formData.mobile && !errors.mobile ? 'border-green-500 focus-within:ring-green-500/20' : 'border-slate-300 focus-within:border-[#0B5ED7] focus-within:ring-[#0B5ED7]/20'
+            touched.mobile && errors.mobile ? 'border-red-500 focus-within:ring-red-500/20' : touched.mobile && formData.mobile && !errors.mobile ? 'border-green-500 focus-within:ring-green-500/20' : 'border-slate-300 focus-within:border-primary focus-within:ring-primary/20'
           }`}>
             <div className="px-4 py-3 bg-slate-50 border-r border-slate-200 flex items-center gap-1.5 text-slate-700 text-sm font-bold shrink-0">
               <span>{selectedCountry?.flag || '🇮🇳'}</span>
@@ -943,7 +943,7 @@ export default function Checkout() {
           <Button type="button" variant="outline" size="lg" onClick={() => navigate(-1)} className="font-bold shrink-0 h-14 px-4 rounded-xl border-slate-300 text-slate-700 hover:bg-slate-50">
             <ChevronLeft className="mr-1 h-5 w-5" /> {'Back'}
           </Button>
-          <Button type="submit" size="lg" className="flex-1 font-bold h-14 rounded-xl bg-[#0B5ED7] hover:bg-[#083B8A] text-white whitespace-normal leading-tight px-3">
+          <Button type="submit" size="lg" className="flex-1 font-bold h-14 rounded-xl bg-cta hover:bg-cta-hover text-cta-foreground whitespace-normal leading-tight px-3">
             {'Save & Review Order'} <ChevronRight className="ml-1 h-5 w-5 inline shrink-0" />
           </Button>
         </div>

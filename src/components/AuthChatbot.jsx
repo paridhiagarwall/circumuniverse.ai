@@ -366,14 +366,14 @@ export default function AuthChatbot() {
         {messages.map((m) => (
           <div key={m.id} className={`flex items-end gap-2 ${m.from === 'user' ? 'justify-end' : 'justify-start'}`}>
             {m.from === 'bot' && (
-              <div className="w-7 h-7 rounded-full bg-[#0B5ED7] text-white flex items-center justify-center shrink-0">
+              <div className="w-7 h-7 rounded-full bg-primary text-white flex items-center justify-center shrink-0">
                 <Bot className="h-4 w-4" />
               </div>
             )}
             <div
               className={`max-w-[75%] px-4 py-2.5 rounded-2xl text-sm leading-relaxed ${
                 m.from === 'user'
-                  ? 'bg-[#0B5ED7] text-white rounded-br-sm'
+                  ? 'bg-primary text-white rounded-br-sm'
                   : 'bg-gray-100 text-gray-800 rounded-bl-sm'
               }`}
             >
@@ -388,7 +388,7 @@ export default function AuthChatbot() {
         ))}
         {loading && (
           <div className="flex items-center gap-2 justify-start">
-            <div className="w-7 h-7 rounded-full bg-[#0B5ED7] text-white flex items-center justify-center shrink-0">
+            <div className="w-7 h-7 rounded-full bg-primary text-white flex items-center justify-center shrink-0">
               <Bot className="h-4 w-4" />
             </div>
             <div className="bg-gray-100 text-gray-500 px-4 py-2.5 rounded-2xl rounded-bl-sm text-sm">Typing...</div>
@@ -402,13 +402,13 @@ export default function AuthChatbot() {
           <div className="flex gap-2">
             <button
               onClick={() => chooseIntent('login')}
-              className="flex-1 py-2.5 rounded-lg border border-[#0B5ED7] text-[#0B5ED7] font-semibold hover:bg-blue-50 transition-colors"
+              className="flex-1 py-2.5 rounded-lg border border-primary text-primary font-semibold hover:bg-primary-tint transition-colors"
             >
               Sign In
             </button>
             <button
               onClick={() => chooseIntent('register')}
-              className="flex-1 py-2.5 rounded-lg bg-[#0B5ED7] text-white font-semibold hover:bg-[#083B8A] transition-colors"
+              className="flex-1 py-2.5 rounded-lg bg-primary text-white font-semibold hover:bg-primary-hover transition-colors"
             >
               Create Account
             </button>
@@ -421,7 +421,7 @@ export default function AuthChatbot() {
               <button
                 type="button"
                 onClick={startForgotPassword}
-                className="text-xs font-medium text-[#0B5ED7] hover:underline mb-2"
+                className="text-xs font-medium text-primary hover:underline mb-2"
               >
                 Forgot password?
               </button>
@@ -438,7 +438,7 @@ export default function AuthChatbot() {
                   onKeyDown={handleKeyDown}
                   disabled={loading}
                   placeholder={placeholderFor()}
-                  className="w-full px-4 py-2.5 pr-10 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#0B5ED7] focus:border-transparent outline-none transition-all disabled:bg-gray-50"
+                  className="w-full px-4 py-2.5 pr-10 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all disabled:bg-gray-50"
                 />
                 {isPasswordStep && (
                   <button
@@ -455,7 +455,7 @@ export default function AuthChatbot() {
                 onClick={submitInput}
                 disabled={loading || !input.trim()}
                 aria-label="Send"
-                className="w-10 h-10 shrink-0 flex items-center justify-center rounded-lg bg-[#0B5ED7] text-white disabled:bg-gray-300 hover:bg-[#083B8A] transition-colors"
+                className="w-10 h-10 shrink-0 flex items-center justify-center rounded-lg bg-primary text-white disabled:bg-gray-300 hover:bg-primary-hover transition-colors"
               >
                 <Send className="h-4 w-4" />
               </button>

@@ -4,7 +4,18 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>paridhi-project</title>
+    <meta name="theme-color" content="#1F3A5F" />
+    <meta name="description" content="SNE Platform: bulk ordering of automotive and industrial supplies for businesses." />
+    <title>SNE Platform</title>
+    <script>
+      // Apply the saved colour theme before first paint so there is no flash of
+      // the default palette. Unknown values match no theme and fall back to the
+      // default. Kept in step with src/lib/themes.js (THEME_STORAGE_KEY).
+      try {
+        var t = localStorage.getItem('sne_theme');
+        if (t && /^[a-z]+$/.test(t)) document.documentElement.setAttribute('data-theme', t);
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>
