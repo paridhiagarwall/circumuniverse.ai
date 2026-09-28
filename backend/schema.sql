@@ -1,5 +1,6 @@
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 
+DROP TABLE IF EXISTS "CircumlyFeedback" CASCADE;
 DROP TABLE IF EXISTS "Session" CASCADE;
 DROP TABLE IF EXISTS "CartItem" CASCADE;
 DROP TABLE IF EXISTS "Timeline" CASCADE;
@@ -179,5 +180,14 @@ CREATE TABLE "Session" (
   "ip" TEXT,
   "lastActiveAt" TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   "revokedAt" TIMESTAMPTZ,
+  "createdAt" TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- Circumly thumbs up/down feedback (see CircumlyFeedback.js).
+CREATE TABLE "CircumlyFeedback" (
+  "id" TEXT PRIMARY KEY DEFAULT uuid_generate_v4()::text,
+  "userId" TEXT NOT NULL REFERENCES "User"("id") ON DELETE CASCADE,
+  "rating" TEXT NOT NULL,
+  "comment" TEXT,
   "createdAt" TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );

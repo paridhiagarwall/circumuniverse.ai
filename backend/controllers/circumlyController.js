@@ -1,4 +1,5 @@
-import { User } from '../models/index.js';
+import { User, CircumlyFeedback } from '../models/index.js';
+import { sendEmail } from '../utils/sendEmail.js';
 import { ollamaChat, isOllamaConfigured, OllamaError } from '../utils/ollama.js';
 import { BUSINESS_TYPES, effectiveCountry, getMissingFields, sanitizeUpdates } from '../utils/profileFields.js';
 
@@ -218,6 +219,87 @@ export const chat = async (req, res) => {
     if (error instanceof OllamaError) {
       return res.status(502).json({ message: 'Circumly is having trouble right now. Please try again in a moment.' });
     }
+    res.status(500).json({ message: 'Server error' });
+  }
+};
+
+const MAX_COMMENT_CHARS = 500;
+const MAX_TRANSCRIPT_MESSAGES = 100;
+const MAX_TRANSCRIPT_CHARS = 1500;
+
+// @desc    Record a thumbs up/down on the assistant
+// @route   POST /api/circumly/feedback
+// @access  Private
+export const submitFeedback = async (req, res) => {
+  try {
+    const { rating } = req.body;
+    if (rating !== 'good' && rating !== 'bad') {
+      return res.status(400).json({ message: 'Rating must be "good" or "bad".' });
+    }
+    const feedback = await CircumlyFeedback.create({ userId: req.user.id, rating });
+    res.status(201).json({ id: feedback.id, rating: feedback.rating });
+  } catch (error) {
+    console.error('Circumly Feedback Error:', error);
+    res.status(500).json({ message: 'Server error' });
+  }
+};
+
+// @desc    Attach a comment to the caller's own feedback row
+// @route   PATCH /api/circumly/feedback/:id
+// @access  Private
+export const addFeedbackComment = async (req, res) => {
+  try {
+    const comment = typeof req.body.comment === 'string' ? req.body.comment.trim() : '';
+    if (!comment || comment.length > MAX_COMMENT_CHARS) {
+      return res.status(400).json({ message: `Comment must be 1-${MAX_COMMENT_CHARS} characters.` });
+    }
+    // Scoped to the caller: another user's id looks exactly like a missing one.
+    const feedback = await CircumlyFeedback.findOne({ where: { id: req.params.id, userId: req.user.id } });
+    if (!feedback) {
+      return res.status(404).json({ message: 'Feedback not found.' });
+    }
+    feedback.comment = comment;
+    await feedback.save();
+    res.json({ id: feedback.id, rating: feedback.rating, comment: feedback.comment });
+  } catch (error) {
+    console.error('Circumly Feedback Comment Error:', error);
+    res.status(500).json({ message: 'Server error' });
+  }
+};
+
+// @desc    Email the caller a plain-text copy of their chat. Only ever sent to
+//          the account's own address — the recipient is never taken from the request.
+// @route   POST /api/circumly/transcript
+// @access  Private
+export const sendTranscript = async (req, res) => {
+  try {
+    const { messages } = req.body;
+    if (!Array.isArray(messages) || messages.length === 0 || messages.length > MAX_TRANSCRIPT_MESSAGES) {
+      return res.status(400).json({ message: 'Invalid transcript.' });
+    }
+    const lines = [];
+    for (const m of messages) {
+      const text = typeof m?.text === 'string' ? m.text.trim() : '';
+      if ((m?.from !== 'user' && m?.from !== 'bot') || !text || text.length > MAX_TRANSCRIPT_CHARS) {
+        return res.status(400).json({ message: 'Invalid transcript.' });
+      }
+      lines.push(`${m.from === 'user' ? 'You' : 'Circumly'}: ${text}`);
+    }
+
+    const user = await User.findByPk(req.user.id);
+    try {
+      await sendEmail({
+        to: user.email,
+        subject: 'Your Circumly chat transcript',
+        text: `Here is a copy of your chat with Circumly on SNE Platform.\n\n${lines.join('\n\n')}`,
+      });
+    } catch (emailErr) {
+      console.error('Circumly Transcript Email Error:', emailErr.message);
+      return res.status(503).json({ message: "We couldn't send the email right now. Please try again later." });
+    }
+    res.json({ message: `Transcript sent to ${user.email}.` });
+  } catch (error) {
+    console.error('Circumly Transcript Error:', error);
     res.status(500).json({ message: 'Server error' });
   }
 };

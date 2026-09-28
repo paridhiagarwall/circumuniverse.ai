@@ -10,6 +10,7 @@ import Timeline from './Timeline.js';
 import CartItem from './CartItem.js';
 import Quotation from './Quotation.js';
 import Session from './Session.js';
+import CircumlyFeedback from './CircumlyFeedback.js';
 
 // Relationships
 
@@ -60,6 +61,10 @@ Quotation.belongsTo(User, { foreignKey: 'quotedByUserId', as: 'quotedBy' });
 User.hasMany(Session, { foreignKey: 'userId', as: 'sessions', onDelete: 'CASCADE' });
 Session.belongsTo(User, { foreignKey: 'userId', as: 'user' });
 
+// User -> CircumlyFeedback (thumbs up/down on the assistant)
+User.hasMany(CircumlyFeedback, { foreignKey: 'userId', as: 'circumlyFeedback', onDelete: 'CASCADE' });
+CircumlyFeedback.belongsTo(User, { foreignKey: 'userId', as: 'user' });
+
 // Sync wrapper function if needed
 export const syncDb = async () => {
   await sequelize.sync({ alter: false });
@@ -77,5 +82,6 @@ export {
   Timeline,
   CartItem,
   Quotation,
-  Session
+  Session,
+  CircumlyFeedback
 };
