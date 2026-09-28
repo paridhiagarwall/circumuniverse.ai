@@ -8,7 +8,7 @@
 // warning, danger) are deliberately NOT themed, so "paid" is always green and
 // "failed" is always red whichever palette is active.
 
-export const DEFAULT_THEME = 'steel';
+export const DEFAULT_THEME = 'sage';
 export const THEME_STORAGE_KEY = 'sne_theme';
 
 

@@ -2,8 +2,63 @@
    Run `npm run themes` after changing a palette. Values are space-separated RGB
    channels so Tailwind can apply opacity modifiers (bg-primary/90). */
 
-/* Steel Navy */
+/* Sage Studio */
 :root,
+[data-theme='sage'] {
+  --background: 245 241 234;
+  --foreground: 31 36 33;
+  --card: 255 255 255;
+  --card-foreground: 31 36 33;
+  --popover: 255 255 255;
+  --popover-foreground: 31 36 33;
+  --primary: 74 107 87;
+  --primary-foreground: 255 255 255;
+  --primary-hover: 56 83 63;
+  --primary-glow: 56 83 63;
+  --primary-tint: 237 240 238;
+  --primary-tint-strong: 219 225 221;
+  --primary-soft: 186 199 191;
+  --primary-ink: 56 83 63;
+  --primary-wash: 233 232 224;
+  --secondary: 41 37 36;
+  --secondary-foreground: 255 255 255;
+  --muted: 245 245 244;
+  --muted-foreground: 113 107 102;
+  --accent: 74 107 87;
+  --accent-foreground: 255 255 255;
+  --destructive: 220 38 38;
+  --destructive-foreground: 255 255 255;
+  --border: 231 229 228;
+  --input: 231 229 228;
+  --ring: 74 107 87;
+  --cta: 41 37 36;
+  --cta-foreground: 255 255 255;
+  --cta-hover: 28 25 23;
+  --slate-50: 250 250 249;
+  --slate-100: 245 245 244;
+  --slate-200: 231 229 228;
+  --slate-300: 214 211 209;
+  --slate-400: 168 162 158;
+  --slate-500: 113 107 102;
+  --slate-600: 87 83 78;
+  --slate-700: 68 64 60;
+  --slate-800: 41 37 36;
+  --slate-900: 28 25 23;
+  --slate-950: 12 10 9;
+  --gray-50: 250 250 249;
+  --gray-100: 245 245 244;
+  --gray-200: 231 229 228;
+  --gray-300: 214 211 209;
+  --gray-400: 168 162 158;
+  --gray-500: 113 107 102;
+  --gray-600: 87 83 78;
+  --gray-700: 68 64 60;
+  --gray-800: 41 37 36;
+  --gray-900: 28 25 23;
+  --gray-950: 12 10 9;
+}
+
+/* Steel Navy */
 [data-theme='steel'] {
   --background: 244 246 248;
   --foreground: 22 32 43;
@@ -381,61 +436,6 @@
   --gray-300: 214 211 209;
   --gray-400: 168 162 158;
   --gray-500: 120 113 108;
-  --gray-600: 87 83 78;
-  --gray-700: 68 64 60;
-  --gray-800: 41 37 36;
-  --gray-900: 28 25 23;
-  --gray-950: 12 10 9;
-}
-
-/* Sage Studio */
-[data-theme='sage'] {
-  --background: 245 241 234;
-  --foreground: 31 36 33;
-  --card: 255 255 255;
-  --card-foreground: 31 36 33;
-  --popover: 255 255 255;
-  --popover-foreground: 31 36 33;
-  --primary: 74 107 87;
-  --primary-foreground: 255 255 255;
-  --primary-hover: 56 83 63;
-  --primary-glow: 56 83 63;
-  --primary-tint: 237 240 238;
-  --primary-tint-strong: 219 225 221;
-  --primary-soft: 186 199 191;
-  --primary-ink: 56 83 63;
-  --primary-wash: 233 232 224;
-  --secondary: 41 37 36;
-  --secondary-foreground: 255 255 255;
-  --muted: 245 245 244;
-  --muted-foreground: 113 107 102;
-  --accent: 74 107 87;
-  --accent-foreground: 255 255 255;
-  --destructive: 220 38 38;
-  --destructive-foreground: 255 255 255;
-  --border: 231 229 228;
-  --input: 231 229 228;
-  --ring: 74 107 87;
-  --cta: 41 37 36;
-  --cta-foreground: 255 255 255;
-  --cta-hover: 28 25 23;
-  --slate-50: 250 250 249;
-  --slate-100: 245 245 244;
-  --slate-200: 231 229 228;
-  --slate-300: 214 211 209;
-  --slate-400: 168 162 158;
-  --slate-500: 113 107 102;
-  --slate-600: 87 83 78;
-  --slate-700: 68 64 60;
-  --slate-800: 41 37 36;
-  --slate-900: 28 25 23;
-  --slate-950: 12 10 9;
-  --gray-50: 250 250 249;
-  --gray-100: 245 245 244;
-  --gray-200: 231 229 228;
-  --gray-300: 214 211 209;
-  --gray-400: 168 162 158;
-  --gray-500: 113 107 102;
   --gray-600: 87 83 78;
   --gray-700: 68 64 60;
   --gray-800: 41 37 36;
