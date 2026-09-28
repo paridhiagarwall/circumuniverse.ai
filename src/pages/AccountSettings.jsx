@@ -12,6 +12,8 @@ import Input from '../components/ui/Input';
 import Button from '../components/ui/Button';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
 
+const THEME_GROUPS = [...new Set(THEMES.map((t) => t.group || 'Professional'))];
+
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 // Mirrors the shape of Checkout.jsx's makeValidators — same rules, same
@@ -782,8 +784,12 @@ export default function AccountSettings() {
         <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginBottom: '16px' }}>
           {`Choose from ${THEMES.length} colour themes. It applies instantly and is remembered on this device.`}
         </p>
-        <div role="radiogroup" aria-label="Colour theme" className="grid grid-cols-2 md:grid-cols-3 gap-3">
-          {THEMES.map((t) => {
+        <div role="radiogroup" aria-label="Colour theme">
+          {THEME_GROUPS.map((group) => (
+            <section key={group} className="mb-6">
+              <h3 style={{ fontSize: '0.8rem', textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-muted)', margin: '0 0 10px' }}>{group}</h3>
+              <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+          {THEMES.filter((t) => (t.group || 'Professional') === group).map((t) => {
             const selected = t.id === theme;
             return (
               <button
@@ -816,6 +822,9 @@ export default function AccountSettings() {
               </button>
             );
           })}
+              </div>
+            </section>
+          ))}
         </div>
       </div>
     );

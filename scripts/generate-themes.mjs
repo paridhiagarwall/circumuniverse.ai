@@ -53,6 +53,7 @@ const assertReadable = (theme) => {
     ['CTA text on CTA', rgb(c.ctaForeground), rgb(c.cta)],
     ['ink on tint', rgb(c.ink), rgb(c.tint)],
     ['foreground on background', rgb(c.foreground), rgb(c.background)],
+    ['white on glow (gradient end)', white, rgb(c.glow ?? c.hover)],
   ];
   const failures = checks
     .map(([name, a, b]) => [name, contrast(a, b)])
@@ -79,6 +80,7 @@ const block = (theme) => {
     `  --primary: ${ch(rgb(c.primary))};`,
     '  --primary-foreground: 255 255 255;',
     `  --primary-hover: ${ch(rgb(c.hover))};`,
+    `  --primary-glow: ${ch(rgb(c.glow ?? c.hover))};`,
     `  --primary-tint: ${ch(rgb(c.tint))};`,
     `  --primary-tint-strong: ${ch(rgb(c.tintStrong))};`,
     `  --primary-soft: ${ch(rgb(c.soft))};`,
@@ -108,7 +110,10 @@ const out = [
   '   Run `npm run themes` after changing a palette. Values are space-separated RGB',
   '   channels so Tailwind can apply opacity modifiers (bg-primary/90). */',
   '',
-  ...THEMES.map((theme) => {
+  // The default theme is also `:root`, which has the same specificity as
+  // [data-theme], so it must come FIRST or it would override every theme that
+  // appears before it in the list.
+  ...[...THEMES].sort((a, b) => (b.id === DEFAULT_THEME) - (a.id === DEFAULT_THEME)).map((theme) => {
     const selector = theme.id === DEFAULT_THEME ? `:root,\n[data-theme='${theme.id}']` : `[data-theme='${theme.id}']`;
     return `/* ${theme.label} */\n${selector} {\n${block(theme)}\n}\n`;
   }),

@@ -156,7 +156,7 @@ export default function Home() {
     <div className="animate-in pb-16">
 
       {/* ── Hero Section ─────────────────────────────────────── */}
-      <div className="bg-gradient-to-br from-primary to-primary-hover rounded-2xl p-6 md:p-12 mb-8 shadow-lg relative">
+      <div className="bg-gradient-to-br from-primary to-primary-glow rounded-2xl p-6 md:p-12 mb-8 shadow-lg relative">
         {/* Clipped to the hero's own rounded corners in its own layer — the
             hero itself must NOT be overflow-hidden, or it also clips the
             search results dropdown below (a sibling descendant), cutting it
