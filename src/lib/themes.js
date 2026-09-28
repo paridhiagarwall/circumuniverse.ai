@@ -20,14 +20,16 @@ const mix = (a, b, amount) => {
   const [x, y] = [parse(a), parse(b)];
   return `#${x.map((v, i) => Math.round(v + (y[i] - v) * amount).toString(16).padStart(2, '0')).join('').toUpperCase()}`;
 };
-const palette = ({ id, label, description, neutral, background, foreground, primary, hover, secondary, cta, ctaForeground, ctaHover }) => ({
+const palette = ({ id, label, description, group, neutral, background, foreground, primary, hover, glow, secondary, cta, ctaForeground, ctaHover }) => ({
   id,
   label,
   description,
+  group,
   neutral,
   colors: {
     background, foreground,
     primary, hover,
+    glow: glow ?? hover,
     tint: mix(primary, '#FFFFFF', 0.9),
     tintStrong: mix(primary, '#FFFFFF', 0.8),
     soft: mix(primary, '#FFFFFF', 0.62),
@@ -161,6 +163,71 @@ export const THEMES = [
     id: 'denim', label: 'Denim & Sand', description: 'Denim blue on sand with terracotta. Warm and grounded.', neutral: 'stone',
     background: '#F7F3EC', foreground: '#1A2129', primary: '#2F5D8A', hover: '#234668', secondary: '#1C2733',
     cta: '#C2410C', ctaForeground: '#FFFFFF', ctaHover: '#9A3412',
+  }),
+  // ── Vivid palettes, inspired by multi-hue pastel-and-saturated palette boards:
+  // the hero and sign-in panel blend two hues (primary → glow), backgrounds carry
+  // a tint of the palette, and the accent is a bright colour. Pale source colours
+  // become backgrounds, tints and accents; primary and glow are deepened so white
+  // text on them still passes WCAG AA.
+  palette({
+    id: 'coral', label: 'Coral Reef', group: 'Vivid', description: 'Deep teal to ocean blue with a coral accent. Lively and fresh.', neutral: 'slate',
+    background: '#F3FBFA', foreground: '#0B2A2C', primary: '#075F63', hover: '#054A4D', glow: '#226089', secondary: '#063B3E',
+    cta: '#FF5959', ctaForeground: '#2B0808', ctaHover: '#F04545',
+  }),
+  palette({
+    id: 'lagoon', label: 'Lagoon Cream', group: 'Vivid', description: 'Petrol blue to emerald on warm cream with a mint accent. Calm and inviting.', neutral: 'stone',
+    background: '#FAF5E9', foreground: '#0E2A33', primary: '#114B5F', hover: '#0C3A4A', glow: '#16805F', secondary: '#0C3A4A',
+    cta: '#88D398', ctaForeground: '#0E2A1B', ctaHover: '#74C285',
+  }),
+  palette({
+    id: 'lilac', label: 'Lilac Sky', group: 'Vivid', description: 'Orchid purple to periwinkle with an aqua accent. Dreamy and modern.', neutral: 'slate',
+    background: '#F8F4FC', foreground: '#221533', primary: '#7B3FA0', hover: '#5F2E85', glow: '#4F5BB5', secondary: '#2E1A4A',
+    cta: '#ACE7EF', ctaForeground: '#0F2A33', ctaHover: '#8DD8E3',
+  }),
+  palette({
+    id: 'peach', label: 'Peach Sage', group: 'Vivid', description: 'Sage green to teal with a soft peach accent. Warm and natural.', neutral: 'stone',
+    background: '#FDF6EF', foreground: '#1F2A22', primary: '#4E6E46', hover: '#3B5535', glow: '#3F7F6E', secondary: '#2B3A2A',
+    cta: '#F8CFAF', ctaForeground: '#3A1D0A', ctaHover: '#F0BC92',
+  }),
+  palette({
+    id: 'plum', label: 'Plum Blossom', group: 'Vivid', description: 'Plum to rose with a coral accent. Elegant and warm.', neutral: 'stone',
+    background: '#FCF6F7', foreground: '#2A1428', primary: '#61305D', hover: '#4A2247', glow: '#A6485C', secondary: '#3A1D38',
+    cta: '#F68679', ctaForeground: '#3A0F0B', ctaHover: '#EE7466',
+  }),
+  palette({
+    id: 'sunset', label: 'Sunset Market', group: 'Vivid', description: 'Navy to crimson with a golden accent. Bold and energetic.', neutral: 'stone',
+    background: '#FFF9EE', foreground: '#1B2433', primary: '#2C4059', hover: '#1F3045', glow: '#B8434A', secondary: '#1F3045',
+    cta: '#FFD461', ctaForeground: '#2C2200', ctaHover: '#F2C24B',
+  }),
+  palette({
+    id: 'violet', label: 'Royal Violet', group: 'Vivid', description: 'Deep plum to periwinkle with a salmon accent. Rich and playful.', neutral: 'slate',
+    background: '#F8F4FB', foreground: '#22102B', primary: '#6B3779', hover: '#552B61', glow: '#6C5FA7', secondary: '#2E1638',
+    cta: '#FA8573', ctaForeground: '#3B0E08', ctaHover: '#F27260',
+  }),
+  palette({
+    id: 'lime', label: 'Indigo Lime', group: 'Vivid', description: 'Deep indigo to green with a lime accent. Electric and fresh.', neutral: 'slate',
+    background: '#F3F8F5', foreground: '#0F1230', primary: '#0E117A', hover: '#0A0D5E', glow: '#1D7F58', secondary: '#0A0D5E',
+    cta: '#DCF516', ctaForeground: '#1A2000', ctaHover: '#C8E010',
+  }),
+  palette({
+    id: 'peony', label: 'Blush Peony', group: 'Vivid', description: 'Deep mulberry to raspberry with a pink accent. Romantic and confident.', neutral: 'stone',
+    background: '#FFF7F7', foreground: '#2B1020', primary: '#833861', hover: '#692C4E', glow: '#C0455F', secondary: '#4A1D38',
+    cta: '#FF8997', ctaForeground: '#3B0A14', ctaHover: '#F57686',
+  }),
+  palette({
+    id: 'azure', label: 'Azure Sky', group: 'Vivid', description: 'Bright blue to deep cyan with a cyan accent. Clear and optimistic.', neutral: 'slate',
+    background: '#F4F9FE', foreground: '#0E1E33', primary: '#345FAE', hover: '#284B8C', glow: '#0B7285', secondary: '#1B2F52',
+    cta: '#01D1FF', ctaForeground: '#002733', ctaHover: '#00B9E3',
+  }),
+  palette({
+    id: 'meadow', label: 'Golden Meadow', group: 'Vivid', description: 'Teal to deep blue on soft yellow with a butter accent. Sunny and calm.', neutral: 'stone',
+    background: '#FFFCEB', foreground: '#12292B', primary: '#23797B', hover: '#1B6062', glow: '#226089', secondary: '#154547',
+    cta: '#FDF4A9', ctaForeground: '#2A2600', ctaHover: '#F5E97F',
+  }),
+  palette({
+    id: 'cherry', label: 'Cherry Noir', group: 'Vivid', description: 'Near-black plum to wine with a cherry accent. Dramatic and refined.', neutral: 'stone',
+    background: '#FEF6EE', foreground: '#231620', primary: '#34222E', hover: '#241720', glow: '#7A2E48', secondary: '#241720',
+    cta: '#C62E36', ctaForeground: '#FFFFFF', ctaHover: '#A9242B',
   }),
   {
     id: 'classic',

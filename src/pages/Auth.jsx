@@ -179,7 +179,7 @@ export default function Auth() {
           Content is top-anchored (not vertically centered) so it always renders
           immediately regardless of window height, instead of depending on
           100vh math that can leave a blank gap on short windows. */}
-      <div className="hidden md:flex flex-col bg-gradient-to-br from-primary to-primary-hover text-white px-12 lg:px-20 py-16 relative overflow-hidden">
+      <div className="hidden md:flex flex-col bg-gradient-to-br from-primary to-primary-glow text-white px-12 lg:px-20 py-16 relative overflow-hidden">
         <div className="absolute top-0 right-0 w-96 h-96 bg-white opacity-5 rounded-full blur-3xl -translate-y-1/3 translate-x-1/4 pointer-events-none" />
         {/* The panel's lower half is otherwise empty (content above is
             top-anchored) — a low-opacity brand motif fills that whitespace

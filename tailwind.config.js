@@ -25,6 +25,7 @@ export default {
           DEFAULT: c('primary'),
           foreground: c('primary-foreground'),
           hover: c('primary-hover'),
+          glow: c('primary-glow'),
           tint: c('primary-tint'),
           'tint-strong': c('primary-tint-strong'),
           soft: c('primary-soft'),

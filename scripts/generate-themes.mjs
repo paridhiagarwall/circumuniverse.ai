@@ -53,6 +53,7 @@ const assertReadable = (theme) => {
     ['CTA text on CTA', rgb(c.ctaForeground), rgb(c.cta)],
     ['ink on tint', rgb(c.ink), rgb(c.tint)],
     ['foreground on background', rgb(c.foreground), rgb(c.background)],
+    ['white on glow (gradient end)', white, rgb(c.glow ?? c.hover)],
   ];
   const failures = checks
     .map(([name, a, b]) => [name, contrast(a, b)])
@@ -79,6 +80,7 @@ const block = (theme) => {
     `  --primary: ${ch(rgb(c.primary))};`,
     '  --primary-foreground: 255 255 255;',
     `  --primary-hover: ${ch(rgb(c.hover))};`,
+    `  --primary-glow: ${ch(rgb(c.glow ?? c.hover))};`,
     `  --primary-tint: ${ch(rgb(c.tint))};`,
     `  --primary-tint-strong: ${ch(rgb(c.tintStrong))};`,
     `  --primary-soft: ${ch(rgb(c.soft))};`,
