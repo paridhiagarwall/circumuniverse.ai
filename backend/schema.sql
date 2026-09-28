@@ -20,6 +20,7 @@ CREATE TABLE "User" (
   "role" TEXT NOT NULL DEFAULT 'user',
   "companyName" TEXT,
   "gstNumber" TEXT,
+  "businessType" TEXT,
   "address" JSONB,
   "notificationPrefs" JSONB,
   "isVerified" BOOLEAN NOT NULL DEFAULT false,
