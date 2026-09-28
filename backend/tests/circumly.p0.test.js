@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import request from 'supertest';
 import { app, createUser, authed } from './helpers.js';
-import { User } from '../models/index.js';
+import { User, CircumlyFeedback } from '../models/index.js';
 import { getMissingFields, sanitizeUpdates } from '../utils/profileFields.js';
 
 // Never call a real model in tests — each test scripts exactly what "Circumly"
@@ -225,5 +225,83 @@ describe('SNE-TC-1105: profile field rules match Account Settings', () => {
   it('an empty-string gstNumber on the account counts as answered, null does not', () => {
     expect(getMissingFields({ ...base, gstNumber: '' })).not.toContain('gstNumber');
     expect(getMissingFields({ ...base, gstNumber: null })).toContain('gstNumber');
+  });
+});
+
+describe('SNE-TC-1107: Circumly feedback ratings', () => {
+  const post = (user, body) => authed(user.token)(request(app).post('/api/circumly/feedback')).send(body);
+  const patch = (user, id, body) => authed(user.token)(request(app).patch(`/api/circumly/feedback/${id}`)).send(body);
+
+  it('requires authentication', async () => {
+    expect((await request(app).post('/api/circumly/feedback').send({ rating: 'good' })).status).toBe(401);
+  });
+
+  it('rejects anything other than good or bad', async () => {
+    const user = await createUser();
+    for (const rating of [undefined, 'great', 5, '']) {
+      expect((await post(user, { rating })).status).toBe(400);
+    }
+  });
+
+  it('stores a rating for the caller, then a comment on it', async () => {
+    const user = await createUser();
+    const created = await post(user, { rating: 'good' });
+    expect(created.status).toBe(201);
+
+    const commented = await patch(user, created.body.id, { comment: '  Very helpful  ' });
+    expect(commented.status).toBe(200);
+
+    const row = await CircumlyFeedback.findByPk(created.body.id);
+    expect(row).toMatchObject({ userId: user.id, rating: 'good', comment: 'Very helpful' });
+  });
+
+  it('rejects empty and oversized comments', async () => {
+    const user = await createUser();
+    const { body } = await post(user, { rating: 'bad' });
+    expect((await patch(user, body.id, { comment: '   ' })).status).toBe(400);
+    expect((await patch(user, body.id, { comment: 'a'.repeat(501) })).status).toBe(400);
+  });
+
+  it("cannot comment on another user's feedback", async () => {
+    const owner = await createUser();
+    const other = await createUser();
+    const { body } = await post(owner, { rating: 'good' });
+    expect((await patch(other, body.id, { comment: 'hijack' })).status).toBe(404);
+    expect((await CircumlyFeedback.findByPk(body.id)).comment).toBeNull();
+  });
+});
+
+describe('SNE-TC-1108: emailing a chat transcript', () => {
+  const send = (user, body) => authed(user.token)(request(app).post('/api/circumly/transcript')).send(body);
+  const turns = [{ from: 'bot', text: 'Hi! Company name?' }, { from: 'user', text: 'Sharma Motors' }];
+
+  it('requires authentication', async () => {
+    expect((await request(app).post('/api/circumly/transcript').send({ messages: turns })).status).toBe(401);
+  });
+
+  it("emails the transcript to the account's own address only", async () => {
+    const user = await createUser();
+    globalThis.__sentEmails.length = 0;
+    // A recipient in the body must be ignored.
+    const res = await send(user, { messages: turns, to: 'attacker@example.com', email: 'attacker@example.com' });
+    expect(res.status).toBe(200);
+    expect(globalThis.__sentEmails).toHaveLength(1);
+    const mail = globalThis.__sentEmails[0];
+    expect(mail.to).toBe(user.email);
+    expect(mail.text).toContain('Circumly: Hi! Company name?');
+    expect(mail.text).toContain('You: Sharma Motors');
+  });
+
+  it.each([
+    ['no messages', { messages: [] }],
+    ['not an array', { messages: 'hi' }],
+    ['unknown speaker', { messages: [{ from: 'system', text: 'x' }] }],
+    ['oversized message', { messages: [{ from: 'user', text: 'a'.repeat(1501) }] }],
+    ['too many messages', { messages: Array.from({ length: 101 }, () => ({ from: 'user', text: 'hi' })) }],
+  ])('400 for %s', async (_label, body) => {
+    const user = await createUser();
+    globalThis.__sentEmails.length = 0;
+    expect((await send(user, body)).status).toBe(400);
+    expect(globalThis.__sentEmails).toHaveLength(0);
   });
 });
