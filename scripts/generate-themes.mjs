@@ -110,7 +110,10 @@ const out = [
   '   Run `npm run themes` after changing a palette. Values are space-separated RGB',
   '   channels so Tailwind can apply opacity modifiers (bg-primary/90). */',
   '',
-  ...THEMES.map((theme) => {
+  // The default theme is also `:root`, which has the same specificity as
+  // [data-theme], so it must come FIRST or it would override every theme that
+  // appears before it in the list.
+  ...[...THEMES].sort((a, b) => (b.id === DEFAULT_THEME) - (a.id === DEFAULT_THEME)).map((theme) => {
     const selector = theme.id === DEFAULT_THEME ? `:root,\n[data-theme='${theme.id}']` : `[data-theme='${theme.id}']`;
     return `/* ${theme.label} */\n${selector} {\n${block(theme)}\n}\n`;
   }),
