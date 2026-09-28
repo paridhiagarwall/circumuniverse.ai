@@ -41,7 +41,28 @@ const withReadableGrey500 = (ramp, background) => {
   return next;
 };
 
+// A palette that can't be read is a bug, so refuse to generate one. Classic is
+// exempt: it is the original blue, kept exactly as it shipped.
+const assertReadable = (theme) => {
+  const c = theme.colors;
+  const white = [255, 255, 255];
+  const checks = [
+    ['white on primary', white, rgb(c.primary)],
+    ['primary on background', rgb(c.primary), rgb(c.background)],
+    ['white on hover', white, rgb(c.hover)],
+    ['CTA text on CTA', rgb(c.ctaForeground), rgb(c.cta)],
+    ['ink on tint', rgb(c.ink), rgb(c.tint)],
+    ['foreground on background', rgb(c.foreground), rgb(c.background)],
+  ];
+  const failures = checks
+    .map(([name, a, b]) => [name, contrast(a, b)])
+    .filter(([, ratio]) => ratio < 4.5)
+    .map(([name, ratio]) => `${name} ${ratio.toFixed(2)}:1`);
+  if (failures.length) throw new Error(`Theme "${theme.id}" fails WCAG AA (4.5:1): ${failures.join(', ')}`);
+};
+
 const block = (theme) => {
+  if (theme.neutral !== 'classic') assertReadable(theme);
   const c = theme.colors;
   const bg = rgb(c.background);
   const slate = theme.neutral === 'classic' ? RAMPS.slate : withReadableGrey500(RAMPS[theme.neutral], bg);
