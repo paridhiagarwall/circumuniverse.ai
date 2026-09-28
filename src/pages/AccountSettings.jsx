@@ -774,15 +774,15 @@ export default function AccountSettings() {
 
   if (activeSection === 'appearance') {
     return (
-      <div className="animate-fade-in" style={{ maxWidth: '600px', margin: '0 auto', paddingBottom: '48px' }}>
+      <div className="animate-fade-in" style={{ maxWidth: '820px', margin: '0 auto', paddingBottom: '48px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '24px' }}>
           <button onClick={() => setActiveSection(null)} style={{ fontWeight: '600', color: 'var(--text-muted)' }}>← {'Back'}</button>
           <h2>{'Appearance'}</h2>
         </div>
         <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginBottom: '16px' }}>
-          {'Choose the colour theme for this browser. It applies instantly and is remembered on this device.'}
+          {`Choose from ${THEMES.length} colour themes. It applies instantly and is remembered on this device.`}
         </p>
-        <div role="radiogroup" aria-label="Colour theme" className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div role="radiogroup" aria-label="Colour theme" className="grid grid-cols-2 md:grid-cols-3 gap-3">
           {THEMES.map((t) => {
             const selected = t.id === theme;
             return (
