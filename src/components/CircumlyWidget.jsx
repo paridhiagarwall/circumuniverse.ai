@@ -514,24 +514,29 @@ export default function CircumlyWidget() {
               <ArrowUp className="h-4 w-4" />
             </button>
           </div>
+          <div className="flex justify-between mt-3 text-xs">
+            <button type="button" onClick={() => setRating((r) => ({ ...r, stage: 'pick' }))} className="text-gray-500 hover:text-gray-900 hover:underline">
+              Change rating
+            </button>
+            <button type="button" onClick={() => { setRating((r) => ({ ...r, stage: 'done' })); setComment(''); setPopover(null); }} className="text-gray-500 hover:text-gray-900 hover:underline">
+              Skip
+            </button>
+          </div>
         </>
       ) : (
         <>
           <Avatar size={56} online className="mx-auto" />
           <div className="font-semibold text-gray-900 mt-2">Circumly</div>
           <div className="text-sm text-gray-500">AI assistant</div>
-          {rating?.stage === 'done' ? (
-            <p className="text-sm text-gray-600 mt-4">Thanks for your feedback!</p>
-          ) : (
-            <div className="flex justify-center gap-6 mt-4">
-              <button type="button" onClick={() => rate('good')} disabled={busy} aria-label="Good answers" className="p-2 rounded-full text-gray-900 hover:bg-gray-100 disabled:opacity-50">
-                <ThumbsUp className="h-6 w-6" />
-              </button>
-              <button type="button" onClick={() => rate('bad')} disabled={busy} aria-label="Poor answers" className="p-2 rounded-full text-gray-900 hover:bg-gray-100 disabled:opacity-50">
-                <ThumbsDown className="h-6 w-6" />
-              </button>
-            </div>
-          )}
+          <div className="flex justify-center gap-6 mt-4">
+            <button type="button" onClick={() => rate('good')} disabled={busy} aria-label="Good answers" aria-pressed={rating?.value === 'good'} className="p-2 rounded-full text-gray-900 hover:bg-gray-100 disabled:opacity-50">
+              <ThumbsUp className={`h-6 w-6 ${rating?.value === 'good' ? 'fill-current' : ''}`} />
+            </button>
+            <button type="button" onClick={() => rate('bad')} disabled={busy} aria-label="Poor answers" aria-pressed={rating?.value === 'bad'} className="p-2 rounded-full text-gray-900 hover:bg-gray-100 disabled:opacity-50">
+              <ThumbsDown className={`h-6 w-6 ${rating?.value === 'bad' ? 'fill-current' : ''}`} />
+            </button>
+          </div>
+          {rating?.stage === 'done' && <p className="text-sm text-gray-600 mt-3">Thanks for your feedback!</p>}
         </>
       )}
     </div>
