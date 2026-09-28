@@ -3,8 +3,9 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Country, State, City } from 'country-state-city';
 import { useAuth } from '../contexts/AuthContext';
 import { apiFetch } from '../lib/api';
+import { THEMES, getStoredTheme, applyTheme } from '../lib/themes';
 import { isStrongPassword, PASSWORD_POLICY_MESSAGE } from '../lib/passwordRules';
-import { User, Lock, Bell, ChevronRight, Eye, EyeOff, CheckCircle2, ClipboardList, Paperclip, Download, X as XIcon, Smartphone, ShieldCheck } from 'lucide-react';
+import { User, Lock, Bell, ChevronRight, Eye, EyeOff, CheckCircle2, ClipboardList, Paperclip, Download, X as XIcon, Smartphone, ShieldCheck, Palette, Check } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import { formatIST, getISTDateString } from '../lib/dateFormat';
 import Input from '../components/ui/Input';
@@ -337,6 +338,7 @@ export default function AccountSettings() {
   // main settings list.
   const [searchParams, setSearchParams] = useSearchParams();
   const activeSection = searchParams.get('section');
+  const [theme, setTheme] = useState(getStoredTheme);
   const setActiveSection = (section) => {
     setSearchParams(section ? { section } : {}, { replace: true });
   };
@@ -770,6 +772,55 @@ export default function AccountSettings() {
     );
   }
 
+  if (activeSection === 'appearance') {
+    return (
+      <div className="animate-fade-in" style={{ maxWidth: '600px', margin: '0 auto', paddingBottom: '48px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '24px' }}>
+          <button onClick={() => setActiveSection(null)} style={{ fontWeight: '600', color: 'var(--text-muted)' }}>← {'Back'}</button>
+          <h2>{'Appearance'}</h2>
+        </div>
+        <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginBottom: '16px' }}>
+          {'Choose the colour theme for this browser. It applies instantly and is remembered on this device.'}
+        </p>
+        <div role="radiogroup" aria-label="Colour theme" className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          {THEMES.map((t) => {
+            const selected = t.id === theme;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                role="radio"
+                aria-checked={selected}
+                onClick={() => setTheme(applyTheme(t.id))}
+                className={`text-left rounded-xl border bg-white p-3 transition-shadow hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary ${selected ? 'border-primary ring-2 ring-primary' : 'border-slate-200'}`}
+              >
+                {/* Mini preview drawn from the theme's own colours, not the active theme's */}
+                <div className="rounded-lg p-3 mb-3 border border-black/5" style={{ backgroundColor: t.colors.background }}>
+                  <div className="flex items-center gap-2 mb-3">
+                    <span className="h-6 w-16 rounded-md" style={{ backgroundColor: t.colors.primary }} />
+                    <span className="h-6 w-10 rounded-md" style={{ backgroundColor: t.colors.cta }} />
+                    <span className="h-6 w-6 rounded-md" style={{ backgroundColor: t.colors.tint, border: `1px solid ${t.colors.soft}` }} />
+                  </div>
+                  <div className="h-2 rounded bg-black/10 mb-1.5 w-11/12" />
+                  <div className="h-2 rounded bg-black/10 w-7/12" />
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-semibold text-sm text-slate-900">{t.label}</span>
+                  {selected && (
+                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-primary">
+                      <Check size={14} />{'Active'}
+                    </span>
+                  )}
+                </div>
+                <p style={{ margin: '2px 0 0', fontSize: '0.8rem', lineHeight: 1.4 }}>{t.description}</p>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+
   if (activeSection === 'sessions') {
     return (
       <div className="animate-fade-in" style={{ maxWidth: '600px', margin: '0 auto', paddingBottom: '48px' }}>
@@ -859,6 +910,7 @@ export default function AccountSettings() {
         <RowItem icon={Lock} label={'Change Password'} onClick={() => setActiveSection('password')} />
         <RowItem icon={ClipboardList} label={'My Submitted Requirements'} onClick={() => setActiveSection('requirements')} />
         <RowItem icon={Smartphone} label={'Active Sessions'} onClick={() => setActiveSection('sessions')} />
+        <RowItem icon={Palette} label={'Appearance'} value={THEMES.find(t => t.id === theme)?.label} onClick={() => setActiveSection('appearance')} />
       </Section>
 
       {/* Notifications */}
