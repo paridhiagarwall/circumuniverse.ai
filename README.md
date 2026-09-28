@@ -1,6 +1,6 @@
 # SNE B2B Platform
 
-A B2B sourcing and ordering platform for auto parts and automotive lubricants, built for local shopkeepers and small businesses in rural and semi-urban India — product catalogue, cart-based checkout with GST handling, and a lightweight quotation flow for products not in the catalogue.
+A B2B sourcing and ordering platform for auto parts and automotive lubricants, built for local shopkeepers and small businesses in rural and semi-urban India — product catalogue, cart-based checkout with GST handling, and a lightweight quotation flow for products not in the catalogue. New customers are onboarded by **Circumly**, an in-app AI assistant, and can choose from 30 colour themes.
 
 **Live:** [sne-platform-nu.vercel.app](https://sne-platform-nu.vercel.app) · API: [sne-platform-api.onrender.com](https://sne-platform-api.onrender.com) *(repo is private — request access for a demo login)*
 
@@ -25,6 +25,10 @@ These are decisions actually made and reasoned through during development — no
 - **The custom-requirement flow skips cart/checkout entirely** rather than reusing the catalogue's add-to-cart pattern — it's a request for the team to price, not a priced order, and forcing it through checkout would misrepresent what's actually happening (nothing has a price yet).
 - **The Hindi UI targets standard, neutral app Hindi** (e.g. "पुष्टि" not "पक्का", "इनवॉइस" not "बिल"/"बिल"), not literal village-register translation — matching how mainstream Indian e-commerce apps localize, not a word-for-word dictionary pass.
 - **Real merge-gating (required CI status checks) isn't enabled** — GitHub only allows this on a public repo or a paid plan; this repo is private free-tier. CI runs and reports on every PR regardless, but doesn't yet block a merge on failure. Documented as a known limitation, not silently absent.
+- **The AI assistant proposes; the server decides.** Circumly can only *suggest* profile values. Every value is validated server-side with the same rules as Account Settings, and only whitelisted profile fields can be written, so a model mistake or a prompt-injection attempt cannot touch a role, email or password.
+- **Profile writes merge, they never replace.** A client that sends only some address fields cannot drop the rest, and the Account Settings form keeps a customer's unsaved typing when Circumly saves a detail in the background.
+- **Themes are tokens, and contrast is enforced at build time.** Every palette is generated from one spec and the generator refuses any palette whose text would fall below WCAG AA (4.5:1), so a new theme cannot ship unreadable.
+- **schema.sql is checked against the models in CI.** A fresh database built from it must match what the app expects; drift fails a build instead of surfacing in production.
 
 ## Architecture
 
@@ -33,6 +37,7 @@ React (Vite) ──▶ Express API ──▶ PostgreSQL (Supabase)
      │                │
      │                ├──▶ Razorpay (test-mode payments)
      │                ├──▶ Supabase Storage (attachments, DB backups)
+     │                ├──▶ Ollama Cloud (Circumly assistant, optional)
      │                └──▶ Gmail SMTP (OTP email, dev-console fallback)
      │
      └──▶ Sentry (frontend errors)      Backend also reports to Sentry
@@ -42,8 +47,9 @@ React (Vite) ──▶ Express API ──▶ PostgreSQL (Supabase)
 - **Backend:** Node.js + Express, Sequelize ORM, Multer (uploads). Deployed to Render as a free web service.
 - **Database:** PostgreSQL, hosted on Supabase (also backs file storage and DB backups).
 - **Auth:** JWT, bcrypt-hashed passwords, per-device session tracking with revoke, email-OTP verification (real random codes, hashed, rate-limited), admin login requires a second OTP factor.
-- **Testing:** Vitest + Supertest (backend, 170 tests across 13 files), Playwright (frontend E2E, ~110 tests across 21 spec files).
-- **CI:** GitHub Actions on every PR — backend suite against a real Postgres service container, frontend lint + build.
+- **Testing:** Vitest + Supertest (backend, 264 tests across 21 files), Playwright (frontend E2E, 21 spec files).
+- **CI:** GitHub Actions on every PR — backend suite against a real Postgres service container, frontend lint + build, and a dependency audit.
+- **Hardening:** `helmet` security headers, an explicit CORS allowlist, a 100 kb JSON body limit, per-IP rate limits (auth, cart, orders, quotations, uploads, Circumly), a `GET /health` endpoint that checks the real database connection, and env-var validation at boot.
 - **Error monitoring:** Sentry (backend + frontend), opt-in via DSN env vars — safe no-op without one.
 
 ## Features
@@ -58,6 +64,8 @@ React (Vite) ──▶ Express API ──▶ PostgreSQL (Supabase)
 - Order tracking with real status/payment history
 - Analytics dashboard
 - Admin: Product and Category/Subcategory CRUD, per-device session management, email-OTP two-factor login
+- **Circumly, an AI onboarding assistant** — collects a new customer's profile through a short chat, so they never need support to finish setup (see [Circumly](#circumly-ai-onboarding-assistant))
+- **30 colour themes** with a picker under Account Settings → Appearance (see [Colour themes](#colour-themes))
 - Hindi/English language toggle
 - Role-based access for admin operations
 
@@ -80,14 +88,42 @@ Every priced order pays through Razorpay's test-mode Checkout — create an orde
 
 **Current limitation, stated plainly:** Razorpay integration is test-mode only (no live keys configured) — the payment flow, signature verification, and partial-payment logic are real and tested, but this is not yet processing real money. Going live only needs real Razorpay keys swapped in; no code change.
 
+## Circumly (AI onboarding assistant)
+
+A floating chat widget on every page except sign-in, checkout and invoice. While a verified customer's profile is incomplete it asks, one question at a time, for their name, company, business type, GSTIN (or none), address, state, city, PIN code and notification preferences, and it can answer short questions about orders and quotations. It runs on Ollama Cloud (`gpt-oss:120b` by default).
+
+- **The server validates everything.** `POST /api/circumly/chat` returns the model's reply plus proposed values; `backend/utils/profileFields.js` checks each one (same GSTIN and PIN rules as Account Settings, state resolved through `country-state-city`) and saves only whitelisted profile fields. If a value is rejected, the model gets one retry so its reply never contradicts what was saved. A transient Ollama error is also retried once.
+- **Endpoints** (all require login and are rate limited): `GET /api/circumly/status`, `POST /api/circumly/chat`, `POST` and `PATCH /api/circumly/feedback` (thumbs rating plus an optional comment, stored in the `CircumlyFeedback` table), and `POST /api/circumly/transcript` (emails a copy of the chat, always to the account's own address, never one supplied in the request).
+- **Widget:** compact and expanded layouts, drag-to-resize (keyboard accessible, remembered), quick-reply buttons for the current question, emoji picker, optional sound, and a dismissible privacy notice.
+- **Configuration:** set `OLLAMA_API_KEY` (optionally `OLLAMA_MODEL`, or `OLLAMA_BASE_URL` to use a local Ollama server). Without a key Circumly hides itself and nothing else changes. Note that a customer's name, company, GSTIN and address are sent to Ollama with each chat turn; the widget says so.
+
+## Colour themes
+
+30 themes in two groups, Professional and Vivid, chosen under Account Settings → Appearance. The choice applies instantly and is remembered per browser; an inline script in `index.html` applies it before first paint so there is no flash. The default is Sage Studio.
+
+- `src/lib/themes.js` is the single source of truth; `npm run themes` (`scripts/generate-themes.mjs`) regenerates `src/styles/themes.css`. Commit both after editing a palette.
+- Colours are RGB channel CSS variables that Tailwind reads (`bg-primary`, `bg-cta`, `to-primary-glow`, and themed `slate-*`/`gray-*` ramps), so opacity modifiers keep working. Status colours (success, warning, danger) are deliberately not themed.
+- The generator refuses to build a palette where white text on the primary, the primary on the background, CTA text on the CTA, or white text on the gradient end falls below 4.5:1.
+- To add a theme: add a `palette({...})` entry in `themes.js`, run `npm run themes`, and check it in the picker.
+
+## Database schema and migrations
+
+`backend/schema.sql` bootstraps a fresh database, while the app itself runs on the Sequelize models. Production runs `sequelize.sync({ alter: false })`, which creates missing *tables* but never alters existing ones, so a new *column* needs its script from `backend/scripts/*.sql` run against production first (Supabase SQL Editor, or `supabase db query`). Scripts are idempotent.
+
+- A CI test (`backend/tests/schemaSync.p0.test.js`) fails if any model and `schema.sql` disagree on columns, or if the database would be looser than the model about `NOT NULL`.
+- `node backend/scripts/print-schema-check-sql.js` prints a read-only SQL query, generated from the models, that lists any table or column a live database is missing. An empty result means the database matches the app.
+
 ## Project structure
 
 ```
 backend/    Express API (routes, controllers, models, middleware)
-  scripts/  One-off/ops scripts (migrations, DB backup, demo seeding)
+  scripts/  Migrations, DB backup and retention, schema check, demo seeding
   uploads/  Uploaded custom-requirement attachments (gitignored)
   tests/    Vitest + Supertest API tests
 src/        React frontend (pages, components, contexts)
+  lib/      API client, validation, themes.js (colour palettes)
+  styles/   index.css and generated themes.css
+scripts/    generate-themes.mjs (palette spec -> themes.css)
 tests/      Playwright end-to-end tests
 .github/workflows/  CI (every PR) and scheduled DB backup
 ```
@@ -107,7 +143,7 @@ npm install
 npm run dev
 ```
 
-See `backend/.env.example` for required environment variables and `backend/config/database.js` for database connection setup.
+See `backend/.env.example` for required environment variables (Circumly, SMTP and Razorpay are all optional locally) and `backend/config/database.js` for database connection setup. After editing a colour palette, run `npm run themes` from the project root.
 
 ## Error monitoring
 
@@ -134,14 +170,17 @@ cd backend
 npm test
 ```
 
-170 backend tests, ~110 Playwright E2E tests. CI (`.github/workflows/ci.yml`) runs both on every pull request against a real Postgres service container — not currently required to merge (see [Known limitations](#known-limitations)).
+264 backend tests across 21 files, plus the Playwright E2E suite (21 spec files). CI (`.github/workflows/ci.yml`) runs the backend suite (against a real Postgres service container), frontend lint and build, and a dependency audit on every pull request — not currently required to merge (see [Known limitations](#known-limitations)).
+
+The end-to-end tests need the backend, frontend and database to be running.
 
 ## Database backups
 
 `.github/workflows/backup.yml` runs `backend/scripts/backup-database.js` daily
-(and on-demand via the Actions tab's "Run workflow" button), dumping the
-database with `pg_dump` and uploading it to a private Supabase Storage
-bucket. One-time setup:
+at 20:00 UTC (and on-demand via the Actions tab's "Run workflow" button),
+dumping the database with `pg_dump` and uploading it to a private Supabase
+Storage bucket. After each upload it prunes old dumps, keeping the newest 30
+(`BACKUP_KEEP`, adjustable when run manually). One-time setup:
 
 1. In the Supabase dashboard, create a **private** Storage bucket named
    `database-backups` (Storage → New bucket — leave "Public bucket" off,
@@ -157,10 +196,8 @@ Restore a dump:
 pg_restore --clean --if-exists --no-owner -d "$DATABASE_URL" the-file.dump
 ```
 
-Not yet handled: pruning old backups (the bucket grows unbounded) — a
-follow-up item, not a blocker for having backups exist at all.
-
-Both require the backend, frontend, and database to be running.
+Only files this script created are ever pruned. Nothing alerts anyone if a
+nightly run fails; check the Actions tab.
 
 ## Deployment
 
@@ -177,7 +214,7 @@ Free-tier stack — no paid plan on any service:
    - Project Settings → Database → Connection string (URI) → this is `DATABASE_URL`.
    - Project Settings → API → Project URL is `SUPABASE_URL`, `service_role` secret key is `SUPABASE_SERVICE_ROLE_KEY`.
    - Storage → New bucket → name it `requirement-attachments`, make it **public** (attachments are already gated only by their unguessable UUID filename, same as the local-disk behavior).
-2. **Render** — New → Blueprint → this repo (uses `render.yaml`). Fill in the `sync: false` env vars (`JWT_SECRET`, `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`) in the dashboard. Note the deployed URL (`https://sne-platform-api.onrender.com` or similar).
+2. **Render** — New → Blueprint → this repo (uses `render.yaml`). Fill in the `sync: false` env vars (`JWT_SECRET`, `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`) in the dashboard. Also set the Razorpay keys, the SMTP variables (OTP and transcript email) and, for Circumly, `OLLAMA_API_KEY`; all are listed in `backend/.env.example`. Use Supabase's IPv4 pooler connection string for `DATABASE_URL` — Render cannot reach the direct IPv6-only host. Note the deployed URL (`https://sne-platform-api.onrender.com` or similar).
 3. **Vercel** — New Project → this repo. Set env var `VITE_API_URL` to `https://<your-render-url>/api`. Deploy.
 
 Free-tier tradeoff: Render's free web service spins down after ~15 min idle, so the first request after a gap takes ~30-50s to wake up.
@@ -188,18 +225,21 @@ Stated plainly, not hidden:
 
 - **No merge-gating.** CI reports pass/fail on every PR but can't block a merge — GitHub requires a public repo or paid plan for required status checks, and this repo is private free-tier.
 - **Razorpay is test-mode only.** Real payment flow and signature verification, no live keys configured.
-- **No rate limiting beyond auth routes.** Every other endpoint is currently unthrottled — tracked as an open issue.
-- **A few known data-integrity gaps**, tracked as open issues rather than silently left unfixed: orphaned `Quotation` rows on repeated dev/seed runs (the FK doesn't cascade the way `schema.sql` claims), and a hard-deleted product leaving a dangling `productId` reference on its historical order items.
-- **Backup pruning isn't implemented** — the backup bucket grows unbounded until that's addressed.
+- **No admin UI for order status.** The backend endpoints exist (`PUT /api/orders/:id`, enforcing that an order cannot be dispatched until it is paid), but no screen calls them yet.
+- **Accounts are deleted by the support team**, not self-serve, because a customer's orders and GST invoices must be retained. The Delete Account screen explains this and links to Help.
+- **Circumly depends on Ollama Cloud, and email on Gmail SMTP.** Ollama errors are retried once; SMTP failures are not, so a transcript email can occasionally need a second try.
+- **Rate limits are per IP**, not per account.
+- **Theme choice is per browser**, not saved to the customer's account.
+- **Backup failures are silent** — nothing alerts anyone if a nightly run fails.
 
 ## Roadmap
 
 Grouped from an ongoing product/engineering audit (tracked as GitHub Issues, labeled by category) — not a committed timeline, a prioritized backlog:
 
-- **Reliability:** rate limiting, structured logging, dependency-vulnerability scanning, database index review, env-var validation at boot
+- **Reliability:** structured logging, database index review, an alert when a nightly backup fails, per-account rate limits
 - **Compliance:** sequential invoice numbering, CGST/SGST vs IGST split, HSN/SAC codes, PDF invoice generation, Terms of Service/Privacy Policy
-- **Growth/UX:** one-click reorder, wishlist, product reviews, server-side catalogue pagination, bulk-quantity price breaks
-- **Admin tooling:** bulk product import, admin action audit log, CRM-lite customer view, order-status bulk update
+- **Growth/UX:** cart and order actions through Circumly, theme preference saved to the account, one-click reorder, wishlist, product reviews, server-side catalogue pagination, bulk-quantity price breaks
+- **Admin tooling:** an order-status screen (the API exists), bulk product import, admin action audit log, CRM-lite customer view, order-status bulk update
 - **Notifications:** WhatsApp order/payment/dispatch confirmations (the primary channel this audience actually uses, ahead of email)
 - **Multi-vendor:** vendor data model, per-vendor inventory and payouts — the largest single architectural shift under consideration, deliberately not started until the single-vendor flow is solid
 
