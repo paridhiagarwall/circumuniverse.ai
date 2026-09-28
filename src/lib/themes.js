@@ -11,6 +11,33 @@
 export const DEFAULT_THEME = 'steel';
 export const THEME_STORAGE_KEY = 'sne_theme';
 
+
+// Builds a palette from the handful of values a designer actually chooses. The
+// tints, soft border colour and backdrop wash are mixed from the primary, so a
+// new theme needs about a dozen values instead of seventeen.
+const mix = (a, b, amount) => {
+  const parse = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const [x, y] = [parse(a), parse(b)];
+  return `#${x.map((v, i) => Math.round(v + (y[i] - v) * amount).toString(16).padStart(2, '0')).join('').toUpperCase()}`;
+};
+const palette = ({ id, label, description, neutral, background, foreground, primary, hover, secondary, cta, ctaForeground, ctaHover }) => ({
+  id,
+  label,
+  description,
+  neutral,
+  colors: {
+    background, foreground,
+    primary, hover,
+    tint: mix(primary, '#FFFFFF', 0.9),
+    tintStrong: mix(primary, '#FFFFFF', 0.8),
+    soft: mix(primary, '#FFFFFF', 0.62),
+    ink: hover,
+    wash: mix(background, primary, 0.07),
+    secondary,
+    cta, ctaForeground, ctaHover,
+  },
+});
+
 // `neutral` names the grey ramp (see NEUTRAL_RAMPS in the generator) that
 // backs every slate-*/gray-* utility under that theme — cool greys for the blue
 // and teal palettes, warm or graphite greys for the others.
@@ -67,6 +94,74 @@ export const THEMES = [
       cta: '#E8A317', ctaForeground: '#17262B', ctaHover: '#D19212',
     },
   },
+  // ── More palettes, inspired by current B2B/SaaS palette guidance. Where a
+  // reference primary was too light for white text, the shade is deepened so it
+  // still passes WCAG AA (the generator refuses to build a palette that doesn't).
+  palette({
+    id: 'midnight', label: 'Midnight Indigo', description: 'Deep indigo with amber. Focused and technical.', neutral: 'slate',
+    background: '#F5F6FD', foreground: '#14152B', primary: '#4338CA', hover: '#3730A3', secondary: '#1E1B4B',
+    cta: '#F59E0B', ctaForeground: '#1E1B4B', ctaHover: '#D98706',
+  }),
+  palette({
+    id: 'amethyst', label: 'Amethyst', description: 'Royal purple with orange. Bold but polished.', neutral: 'slate',
+    background: '#F8F6FC', foreground: '#1B1330', primary: '#6D28D9', hover: '#5B21B6', secondary: '#2E1065',
+    cta: '#F97316', ctaForeground: '#2B1200', ctaHover: '#E5650A',
+  }),
+  palette({
+    id: 'burgundy', label: 'Burgundy & Cream', description: 'Burgundy on warm cream. Editorial and premium.', neutral: 'stone',
+    background: '#FDFBF7', foreground: '#1B1A17', primary: '#7A1F2B', hover: '#5E1621', secondary: '#1B263B',
+    cta: '#1B263B', ctaForeground: '#FFFFFF', ctaHover: '#111A2B',
+  }),
+  palette({
+    id: 'sage', label: 'Sage Studio', description: 'Soft sage with charcoal on beige. Calm and understated.', neutral: 'stone',
+    background: '#F5F1EA', foreground: '#1F2421', primary: '#4A6B57', hover: '#38533F', secondary: '#292524',
+    cta: '#292524', ctaForeground: '#FFFFFF', ctaHover: '#1C1917',
+  }),
+  palette({
+    id: 'ocean', label: 'Ocean Cyan', description: 'Crisp cyan with a warm orange. Clear and modern.', neutral: 'slate',
+    background: '#F2F9FB', foreground: '#0F2027', primary: '#0E7490', hover: '#155E75', secondary: '#0C3B4D',
+    cta: '#F28C28', ctaForeground: '#2A1500', ctaHover: '#DB7A18',
+  }),
+  palette({
+    id: 'terracotta', label: 'Terracotta', description: 'Terracotta and charcoal. Warm and earthy.', neutral: 'stone',
+    background: '#FBF7F3', foreground: '#211A16', primary: '#C2410C', hover: '#9A3412', secondary: '#292524',
+    cta: '#292524', ctaForeground: '#FFFFFF', ctaHover: '#1C1917',
+  }),
+  palette({
+    id: 'emerald', label: 'Emerald & Navy', description: 'Fresh emerald with deep navy. Financial and trusted.', neutral: 'slate',
+    background: '#F3FAF6', foreground: '#0F1F19', primary: '#047857', hover: '#065F46', secondary: '#0B2545',
+    cta: '#0B2545', ctaForeground: '#FFFFFF', ctaHover: '#071A33',
+  }),
+  palette({
+    id: 'ink', label: 'Ink & Electric', description: 'Near-black with electric blue. Minimal and sharp.', neutral: 'gray',
+    background: '#F6F7F9', foreground: '#0B0F19', primary: '#111827', hover: '#030712', secondary: '#111827',
+    cta: '#2563EB', ctaForeground: '#FFFFFF', ctaHover: '#1D4ED8',
+  }),
+  palette({
+    id: 'espresso', label: 'Espresso & Gold', description: 'Deep espresso brown with gold. Rich and confident.', neutral: 'stone',
+    background: '#FAF6F1', foreground: '#221A15', primary: '#5C3D2E', hover: '#43291D', secondary: '#3A2A20',
+    cta: '#D4A017', ctaForeground: '#2B1F00', ctaHover: '#B8890F',
+  }),
+  palette({
+    id: 'berry', label: 'Berry & Teal', description: 'Berry pink with a deep teal accent. Friendly and distinctive.', neutral: 'stone',
+    background: '#FDF7F9', foreground: '#24121A', primary: '#BE185D', hover: '#9D174D', secondary: '#4A0D26',
+    cta: '#0F766E', ctaForeground: '#FFFFFF', ctaHover: '#115E59',
+  }),
+  palette({
+    id: 'copper', label: 'Slate & Copper', description: 'Cool slate with a copper accent. Refined and steady.', neutral: 'slate',
+    background: '#F6F7F9', foreground: '#0F172A', primary: '#334155', hover: '#1E293B', secondary: '#1E293B',
+    cta: '#B45309', ctaForeground: '#FFFFFF', ctaHover: '#92400E',
+  }),
+  palette({
+    id: 'olive', label: 'Olive & Brass', description: 'Workwear olive with brass. Rugged and practical.', neutral: 'stone',
+    background: '#F7F6EF', foreground: '#1C1E12', primary: '#4B5320', hover: '#363C17', secondary: '#2A2D17',
+    cta: '#C9A227', ctaForeground: '#262100', ctaHover: '#B08D1C',
+  }),
+  palette({
+    id: 'denim', label: 'Denim & Sand', description: 'Denim blue on sand with terracotta. Warm and grounded.', neutral: 'stone',
+    background: '#F7F3EC', foreground: '#1A2129', primary: '#2F5D8A', hover: '#234668', secondary: '#1C2733',
+    cta: '#C2410C', ctaForeground: '#FFFFFF', ctaHover: '#9A3412',
+  }),
   {
     id: 'classic',
     label: 'Classic Blue',
