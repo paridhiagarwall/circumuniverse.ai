@@ -26,8 +26,8 @@ function FilterChip({ label, active, onClick }) {
       onClick={onClick}
       className={`px-4 py-1.5 rounded-full text-sm font-bold border-2 transition-all duration-200 ease-in-out cursor-pointer whitespace-nowrap ${
         active 
-          ? 'bg-[#0B5ED7] border-[#0B5ED7] text-white hover:bg-[#0B5ED7] hover:text-white' 
-          : 'bg-white border-slate-200 text-slate-600 hover:bg-[#0B5ED7] hover:border-[#0B5ED7] hover:text-white'
+          ? 'bg-primary border-primary text-white hover:bg-primary hover:text-white' 
+          : 'bg-white border-slate-200 text-slate-600 hover:bg-primary hover:border-primary hover:text-white'
       }`}
     >
       {label}
@@ -276,7 +276,7 @@ export default function ProductCatalogue() {
             )}
             <button
               onClick={() => navigate('/add-requirement')}
-              className="px-5 py-2.5 rounded-lg font-bold text-sm bg-[#0B5ED7] hover:bg-[#083B8A] text-white shadow-sm transition-colors"
+              className="px-5 py-2.5 rounded-lg font-bold text-sm bg-primary hover:bg-primary-hover text-white shadow-sm transition-colors"
             >
               + {'Submit Your Suggestion'}
             </button>

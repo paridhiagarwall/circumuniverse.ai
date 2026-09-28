@@ -100,7 +100,7 @@ export default function ProductDetails() {
           {name}
         </h1>
         <div className="flex items-baseline gap-2 flex-wrap">
-          <span className="text-3xl font-extrabold text-[#083B8A]">
+          <span className="text-3xl font-extrabold text-primary-hover">
             ₹{product.price.toLocaleString('en-IN')}
           </span>
           {product.mrp > product.price && (
@@ -204,7 +204,7 @@ export default function ProductDetails() {
             size="lg"
             onClick={handleAdd}
             disabled={!product.inStock}
-            className="flex-1 font-bold h-12 md:h-14 rounded-xl shadow-md transition-all bg-[#0B5ED7] hover:bg-[#083B8A] text-white border-transparent"
+            className="flex-1 font-bold h-12 md:h-14 rounded-xl shadow-md transition-all bg-cta hover:bg-cta-hover text-cta-foreground border-transparent"
           >
             <Plus className="mr-2 h-5 w-5" />
             {product.inStock ? ('Add to Cart') : ('Out of Stock')}

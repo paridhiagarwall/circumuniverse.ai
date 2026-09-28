@@ -390,7 +390,7 @@ export default function CircumlyWidget() {
   const quickReplies = !loading && lastMessage?.from === 'bot' && !lastMessage.error ? quickRepliesFor(missing) : [];
   const lastUserIndex = messages.reduce((acc, m, i) => (m.from === 'user' ? i : acc), -1);
   const chipClass = (q) => `px-4 py-2 rounded-full text-sm font-semibold text-white transition-colors ${
-    q.primary ? 'bg-[#0B5ED7] hover:bg-[#083B8A]' : 'bg-gray-900 hover:bg-black'
+    q.primary ? 'bg-primary hover:bg-primary-hover' : 'bg-gray-900 hover:bg-black'
   }`;
 
   if (!open) {
@@ -399,7 +399,7 @@ export default function CircumlyWidget() {
         type="button"
         onClick={() => setOpen(true)}
         aria-label="Chat with Circumly"
-        className="fixed z-[60] bottom-[80px] right-4 md:bottom-6 md:right-6 w-14 h-14 rounded-full bg-[#0B5ED7] text-white shadow-lg hover:bg-[#083B8A] transition-colors flex items-center justify-center"
+        className="fixed z-[60] bottom-[80px] right-4 md:bottom-6 md:right-6 w-14 h-14 rounded-full bg-primary text-white shadow-lg hover:bg-primary-hover transition-colors flex items-center justify-center"
       >
         <Sparkles className="h-6 w-6" />
         {!complete && missing !== null && (
@@ -509,7 +509,7 @@ export default function CircumlyWidget() {
               onClick={submitComment}
               disabled={busy || !comment.trim()}
               aria-label="Send comment"
-              className="absolute right-2 bottom-2 w-8 h-8 rounded-full bg-[#0B5ED7] text-white disabled:bg-gray-200 disabled:text-gray-500 flex items-center justify-center"
+              className="absolute right-2 bottom-2 w-8 h-8 rounded-full bg-primary text-white disabled:bg-gray-200 disabled:text-gray-500 flex items-center justify-center"
             >
               <ArrowUp className="h-4 w-4" />
             </button>
@@ -551,7 +551,7 @@ export default function CircumlyWidget() {
       const read = i === lastUserIndex && messages.slice(i + 1).some((x) => x.from === 'bot');
       return (
         <div key={m.id} className="flex flex-col items-end gap-1">
-          <div className={`${expanded ? 'max-w-[70%]' : 'max-w-[88%]'} px-4 py-3 rounded-2xl rounded-br-md bg-[#0B5ED7] text-white text-[15px] leading-relaxed whitespace-pre-wrap`}>
+          <div className={`${expanded ? 'max-w-[70%]' : 'max-w-[88%]'} px-4 py-3 rounded-2xl rounded-br-md bg-primary text-white text-[15px] leading-relaxed whitespace-pre-wrap`}>
             {m.text}
           </div>
           {read && <span className="text-xs text-gray-500 pr-1">Read</span>}
@@ -667,7 +667,7 @@ export default function CircumlyWidget() {
             aria-label="Resize chat window. Drag, or use the arrow keys."
             onPointerDown={startResize}
             onKeyDown={resizeWithKeys}
-            className="absolute top-0 left-0 z-20 w-6 h-6 cursor-nwse-resize rounded-br-lg text-gray-300 hover:text-gray-500 hover:bg-gray-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#0B5ED7] flex items-center justify-center touch-none"
+            className="absolute top-0 left-0 z-20 w-6 h-6 cursor-nwse-resize rounded-br-lg text-gray-300 hover:text-gray-500 hover:bg-gray-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary flex items-center justify-center touch-none"
           >
             <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
               <path d="M1 9 L9 1 M1 5 L5 1" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" fill="none" />
@@ -678,8 +678,8 @@ export default function CircumlyWidget() {
         {topBar}
 
         {!complete && missing !== null && (
-          <div className="h-1 bg-blue-50 shrink-0" aria-hidden="true">
-            <div className="h-1 bg-[#0B5ED7] transition-all" style={{ width: `${(done / TOTAL_STEPS) * 100}%` }} />
+          <div className="h-1 bg-primary-tint shrink-0" aria-hidden="true">
+            <div className="h-1 bg-primary transition-all" style={{ width: `${(done / TOTAL_STEPS) * 100}%` }} />
           </div>
         )}
 
@@ -717,7 +717,7 @@ export default function CircumlyWidget() {
             </div>
           )}
           {complete && (
-            <Link to="/account" onClick={() => setOpen(false)} className="block text-center text-xs font-medium text-[#0B5ED7] hover:underline mb-2">
+            <Link to="/account" onClick={() => setOpen(false)} className="block text-center text-xs font-medium text-primary hover:underline mb-2">
               Review or edit your details in Account Settings
             </Link>
           )}
@@ -767,7 +767,7 @@ export default function CircumlyWidget() {
               onClick={() => sendText(input)}
               disabled={loading || !input.trim()}
               aria-label="Send message"
-              className="w-10 h-10 shrink-0 flex items-center justify-center rounded-full bg-[#0B5ED7] text-white hover:bg-[#083B8A] disabled:bg-gray-200 disabled:text-gray-500 transition-colors"
+              className="w-10 h-10 shrink-0 flex items-center justify-center rounded-full bg-primary text-white hover:bg-primary-hover disabled:bg-gray-200 disabled:text-gray-500 transition-colors"
             >
               <ArrowUp className="h-5 w-5" />
             </button>

@@ -40,7 +40,7 @@ export default function RequirementCart() {
         subtitle={'Add products from our catalogue or submit a custom requirement.'}
       >
         <div className="flex flex-col sm:flex-row gap-3 w-full max-w-md mt-4">
-          <Button className="flex-1 bg-[#0B5ED7] hover:bg-[#083B8A] text-white font-bold h-12 rounded-xl shadow-sm" onClick={() => navigate('/catalogue')}>
+          <Button className="flex-1 bg-cta hover:bg-cta-hover text-cta-foreground font-bold h-12 rounded-xl shadow-sm" onClick={() => navigate('/catalogue')}>
             {'Browse Products'}
           </Button>
           <Button variant="outline" className="flex-1 h-12 rounded-xl border-slate-300 font-bold text-slate-700 bg-white hover:bg-slate-50 shadow-sm" onClick={() => navigate('/add-requirement')}>
@@ -63,7 +63,7 @@ export default function RequirementCart() {
           const name = item.type === 'custom' ? (item.name || item.nameEn) : item.nameEn;
           const itemTotal = (item.price || 0) * item.qty;
           return (
-            <Card variant="subtle" key={`${item.id}-${idx}`} className="p-3 md:p-4 flex gap-3 md:gap-4 items-start hover:border-[#0B5ED7] transition-colors">
+            <Card variant="subtle" key={`${item.id}-${idx}`} className="p-3 md:p-4 flex gap-3 md:gap-4 items-start hover:border-primary transition-colors">
               {item.image ? (
                 <img src={item.image} alt={name} className="w-16 h-16 md:w-20 md:h-20 rounded-lg object-cover bg-slate-50 border border-slate-100 flex-shrink-0 mix-blend-multiply" />
               ) : (
@@ -91,7 +91,7 @@ export default function RequirementCart() {
                           href={item.attachmentUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 text-xs font-semibold text-[#0B5ED7] hover:underline"
+                          className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
                         >
                           <Paperclip className="w-3 h-3" /> {'View attachment'}
                         </a>
@@ -128,7 +128,7 @@ export default function RequirementCart() {
       </div>
 
       {/* Add more button */}
-      <button onClick={() => navigate('/catalogue')} className="w-full p-3 md:p-4 border-2 border-dashed border-slate-300 rounded-xl text-slate-600 font-bold mb-6 hover:bg-slate-50 hover:border-[#0B5ED7] hover:text-[#0B5ED7] transition-all flex items-center justify-center gap-2 text-sm md:text-base">
+      <button onClick={() => navigate('/catalogue')} className="w-full p-3 md:p-4 border-2 border-dashed border-slate-300 rounded-xl text-slate-600 font-bold mb-6 hover:bg-slate-50 hover:border-primary hover:text-primary transition-all flex items-center justify-center gap-2 text-sm md:text-base">
         <PlusCircle className="w-5 h-5" /> {'Add more products'}
       </button>
 
@@ -138,7 +138,7 @@ export default function RequirementCart() {
       {isOnlyCustom ? (
         <Card className="p-5">
           <div className="flex items-start gap-3 mb-5">
-            <div className="w-10 h-10 rounded-full bg-[#EFF6FF] flex items-center justify-center text-[#0B5ED7] shrink-0">
+            <div className="w-10 h-10 rounded-full bg-primary-tint flex items-center justify-center text-primary shrink-0">
               <MessageSquareText className="w-5 h-5" />
             </div>
             <div>
@@ -150,7 +150,7 @@ export default function RequirementCart() {
               </p>
             </div>
           </div>
-          <Button className="w-full h-14 text-base font-bold bg-[#0B5ED7] hover:bg-[#083B8A] text-white rounded-xl shadow-md" onClick={() => navigate('/checkout')}>
+          <Button className="w-full h-14 text-base font-bold bg-cta hover:bg-cta-hover text-cta-foreground rounded-xl shadow-md" onClick={() => navigate('/checkout')}>
             {'Submit Your Suggestion'} <ArrowRight className="w-5 h-5 ml-2" />
           </Button>
         </Card>
@@ -174,14 +174,14 @@ export default function RequirementCart() {
 
           <div className="border-t border-slate-200 pt-4 mb-2 flex justify-between items-center">
             <span className="font-bold text-slate-900">{'Estimated Total'}</span>
-            <span className="font-black text-2xl text-[#083B8A]">₹{total.toLocaleString('en-IN')}</span>
+            <span className="font-black text-2xl text-primary-hover">₹{total.toLocaleString('en-IN')}</span>
           </div>
 
           <p className="text-xs text-slate-500 font-medium mb-6">
             {'* Final price confirmed after sourcing'}
           </p>
 
-          <Button className="w-full h-14 text-base font-bold bg-[#0B5ED7] hover:bg-[#083B8A] text-white rounded-xl shadow-md" onClick={() => navigate('/checkout')}>
+          <Button className="w-full h-14 text-base font-bold bg-cta hover:bg-cta-hover text-cta-foreground rounded-xl shadow-md" onClick={() => navigate('/checkout')}>
             {'Continue to Checkout'} <ArrowRight className="w-5 h-5 ml-2" />
           </Button>
         </Card>

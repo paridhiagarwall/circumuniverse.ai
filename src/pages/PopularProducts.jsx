@@ -98,7 +98,7 @@ export default function PopularProducts() {
                       {`Ordered by ${p.uniqueUserCount} customer${p.uniqueUserCount === 1 ? '' : 's'}`}
                     </p>
                   </div>
-                  <span className="hidden sm:flex items-center gap-1 shrink-0 font-semibold text-sm text-[#0B5ED7]">
+                  <span className="hidden sm:flex items-center gap-1 shrink-0 font-semibold text-sm text-primary">
                     {'View Product'} <ChevronRight className="h-4 w-4" />
                   </span>
                   <ChevronRight className="h-5 w-5 text-slate-400 shrink-0 sm:hidden" />
@@ -115,7 +115,7 @@ export default function PopularProducts() {
           {'Full Catalogue'}
         </h2>
 
-        <div className="flex items-center bg-white rounded-lg px-4 py-3 shadow-sm border border-slate-200 mb-4 focus-within:ring-2 focus-within:ring-[#0B5ED7]/20">
+        <div className="flex items-center bg-white rounded-lg px-4 py-3 shadow-sm border border-slate-200 mb-4 focus-within:ring-2 focus-within:ring-primary/20">
           <Search className="h-5 w-5 text-slate-400 shrink-0" />
           <input
             type="text"

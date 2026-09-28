@@ -101,10 +101,10 @@ export default function OrderConfirmation() {
         <div className="flex flex-col items-center justify-center mb-6">
           <p className="text-slate-500 font-semibold text-sm mb-2 uppercase tracking-widest">Order ID</p>
           <div className="flex items-center justify-center gap-3 bg-slate-50 py-3 px-6 rounded-xl border border-slate-200 w-full">
-            <h2 className="text-2xl font-black tracking-widest text-[#083B8A] m-0">{orderId}</h2>
+            <h2 className="text-2xl font-black tracking-widest text-primary-hover m-0">{orderId}</h2>
             <button
               onClick={handleCopy}
-              className={`p-2 rounded-lg transition-colors ${copied ? 'bg-[#16A34A] text-white' : 'bg-white text-slate-400 hover:text-[#0B5ED7] border border-slate-200 shadow-sm'}`}
+              className={`p-2 rounded-lg transition-colors ${copied ? 'bg-[#16A34A] text-white' : 'bg-white text-slate-400 hover:text-primary border border-slate-200 shadow-sm'}`}
             >
               {copied ? <CheckCircle2 className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
             </button>
@@ -139,7 +139,7 @@ export default function OrderConfirmation() {
       </div>
 
       <div className="w-full flex flex-col gap-3">
-        <Button className="w-full h-14 text-base font-bold bg-[#0B5ED7] hover:bg-[#083B8A] text-white rounded-xl shadow-md" onClick={() => navigate('/orders')}>
+        <Button className="w-full h-14 text-base font-bold bg-primary hover:bg-primary-hover text-white rounded-xl shadow-md" onClick={() => navigate('/orders')}>
           <PackageOpen className="w-5 h-5 mr-2" /> {'Track My Order'}
         </Button>
         <Button variant="outline" className="w-full h-14 text-base font-bold bg-transparent border-none text-slate-500 hover:text-slate-900 hover:bg-slate-50" onClick={() => navigate('/')}>

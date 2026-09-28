@@ -66,7 +66,7 @@ function Section({ icon: Icon, title, children }) {
   return (
     <div className="bg-white border border-slate-200 rounded-2xl p-5 md:p-6 mb-5">
       <div className="flex items-center gap-3 mb-4">
-        <div className="w-9 h-9 rounded-lg bg-[#EFF6FF] flex items-center justify-center text-[#0B5ED7] shrink-0">
+        <div className="w-9 h-9 rounded-lg bg-primary-tint flex items-center justify-center text-primary shrink-0">
           <Icon size={18} strokeWidth={2.25} />
         </div>
         <h2 className="text-base md:text-lg font-bold text-slate-900 m-0">
@@ -106,7 +106,7 @@ export default function UserGuide() {
     <div className="animate-in pb-16 max-w-3xl mx-auto">
       <button
         onClick={() => navigate('/')}
-        className="flex items-center gap-1.5 text-sm font-semibold text-slate-500 hover:text-[#0B5ED7] mb-4 cursor-pointer"
+        className="flex items-center gap-1.5 text-sm font-semibold text-slate-500 hover:text-primary mb-4 cursor-pointer"
       >
         <ArrowLeft className="h-4 w-4" /> {'Back to Home'}
       </button>
@@ -124,7 +124,7 @@ export default function UserGuide() {
             const Icon = s.icon;
             return (
               <div key={i} className="flex gap-3">
-                <div className="w-8 h-8 rounded-full bg-slate-50 border border-slate-200 flex items-center justify-center text-[#0B5ED7] shrink-0">
+                <div className="w-8 h-8 rounded-full bg-slate-50 border border-slate-200 flex items-center justify-center text-primary shrink-0">
                   <Icon size={15} strokeWidth={2.25} />
                 </div>
                 <div>
@@ -162,7 +162,7 @@ export default function UserGuide() {
             </div>
           ))}
         </div>
-        <button onClick={() => navigate('/account')} className="text-sm font-bold text-[#0B5ED7] hover:underline">
+        <button onClick={() => navigate('/account')} className="text-sm font-bold text-primary hover:underline">
           {'Go to Account Settings →'}
         </button>
       </Section>
@@ -176,7 +176,7 @@ export default function UserGuide() {
         </p>
         <button
           onClick={() => navigate('/add-requirement')}
-          className="text-sm font-bold text-[#0B5ED7] hover:underline"
+          className="text-sm font-bold text-primary hover:underline"
         >
           {'Go to Submit Your Suggestion →'}
         </button>
@@ -202,7 +202,7 @@ export default function UserGuide() {
           {'The Help page has FAQs and delivery/returns info. Or reach us directly:'}
         </p>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
-          <a href="tel:+918875137569" className="flex items-center gap-3 border border-slate-200 rounded-xl p-3 hover:border-[#0B5ED7] transition-colors">
+          <a href="tel:+918875137569" className="flex items-center gap-3 border border-slate-200 rounded-xl p-3 hover:border-primary transition-colors">
             <PhoneCall className="h-5 w-5 text-slate-500 shrink-0" />
             <span className="text-sm font-semibold text-slate-800">+91 88751 37569</span>
           </a>
@@ -211,7 +211,7 @@ export default function UserGuide() {
             <span className="text-sm font-semibold text-slate-800">{'WhatsApp'}</span>
           </a>
         </div>
-        <button onClick={() => navigate('/help')} className="text-sm font-bold text-[#0B5ED7] hover:underline">
+        <button onClick={() => navigate('/help')} className="text-sm font-bold text-primary hover:underline">
           {'Go to Help →'}
         </button>
       </Section>

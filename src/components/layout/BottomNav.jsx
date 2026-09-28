@@ -40,8 +40,8 @@ export default function BottomNav() {
           className={({ isActive }) =>
             `flex flex-col items-center justify-center h-[90%] w-full min-w-0 px-0.5 py-1 mx-0.5 rounded-xl transition-all duration-200 ease-in-out ${
               isActive
-                ? 'bg-[#0B5ED7] text-white shadow-sm hover:bg-[#0B5ED7] hover:text-white'
-                : 'bg-transparent text-slate-500 hover:bg-[#0B5ED7] hover:text-white'
+                ? 'bg-primary text-white shadow-sm hover:bg-primary hover:text-white'
+                : 'bg-transparent text-slate-500 hover:bg-primary hover:text-white'
             }`
           }
         >

@@ -22,7 +22,7 @@ export default function SectionHeader({
         <h2 className="text-lg md:text-xl font-bold text-slate-900">{title}</h2>
       </div>
       {action && (
-        <Button variant="link" onClick={onAction} className="font-semibold text-[#0B5ED7] p-0 h-auto">
+        <Button variant="link" onClick={onAction} className="font-semibold text-primary p-0 h-auto">
           {action} <ArrowRight className="h-4 w-4 ml-1" />
         </Button>
       )}

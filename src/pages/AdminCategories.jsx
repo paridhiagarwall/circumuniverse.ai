@@ -123,7 +123,7 @@ export default function AdminCategories() {
       </Button>
 
       <div className="flex items-center justify-between mb-4">
-        <SectionHeader icon={Layers} iconBgClass="bg-blue-100" iconColorClass="text-[#0B5ED7]"
+        <SectionHeader icon={Layers} iconBgClass="bg-primary-tint-strong" iconColorClass="text-primary"
           title={'Categories'} />
         <Button onClick={openCategoryCreate}>
           <Plus className="h-4 w-4 mr-1" /> {'New Category'}

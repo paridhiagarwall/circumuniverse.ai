@@ -96,8 +96,8 @@ export default function TopBar() {
                 onClick={() => navigate(link.path)}
                 className={`px-4 py-2 font-bold rounded-xl transition-all duration-200 ease-in-out ${
                   isActive(link.path)
-                    ? 'bg-[#0B5ED7] text-white shadow-sm hover:bg-[#0B5ED7] hover:text-white'
-                    : 'text-slate-600 bg-transparent hover:bg-[#0B5ED7] hover:text-white'
+                    ? 'bg-primary text-white shadow-sm hover:bg-primary hover:text-white'
+                    : 'text-slate-600 bg-transparent hover:bg-primary hover:text-white'
                 }`}
               >
                 {link.label}
@@ -145,12 +145,12 @@ export default function TopBar() {
                         <button
                           key={item.path}
                           onClick={() => navigate(item.path)}
-                          className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 hover:text-[#0B5ED7] transition-colors text-left"
+                          className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 hover:text-primary transition-colors text-left"
                         >
                           <ItemIcon className="h-4 w-4 shrink-0" />
                           <span className="flex-1">{item.label}</span>
                           {item.badge > 0 && (
-                            <span className="text-[10px] font-bold bg-[#EFF6FF] text-[#0B5ED7] rounded-full px-1.5 py-0.5">{item.badge}</span>
+                            <span className="text-[10px] font-bold bg-primary-tint text-primary rounded-full px-1.5 py-0.5">{item.badge}</span>
                           )}
                         </button>
                       );
@@ -193,12 +193,12 @@ export default function TopBar() {
                         <button
                           key={item.path}
                           onClick={() => { navigate(item.path); setMobileMenuOpen(false); }}
-                          className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 hover:text-[#0B5ED7] transition-colors text-left"
+                          className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 hover:text-primary transition-colors text-left"
                         >
                           <ItemIcon className="h-4 w-4 shrink-0" />
                           <span className="flex-1">{item.label}</span>
                           {item.badge > 0 && (
-                            <span className="text-[10px] font-bold bg-[#EFF6FF] text-[#0B5ED7] rounded-full px-1.5 py-0.5">{item.badge}</span>
+                            <span className="text-[10px] font-bold bg-primary-tint text-primary rounded-full px-1.5 py-0.5">{item.badge}</span>
                           )}
                         </button>
                       );

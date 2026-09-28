@@ -316,7 +316,7 @@ export default function Analytics() {
             {[
               { icon: '✅', labelEn: 'On-Time Deliveries', value: d.onTimeDeliveries, textClass: 'text-green-600', bgClass: 'bg-green-50' },
               { icon: '⏰', labelEn: 'Late Deliveries', value: d.lateDeliveries, textClass: 'text-orange-500', bgClass: 'bg-orange-50' },
-              { icon: '📅', labelEn: 'Avg. Delivery Days', value: `${d.avgDeliveryDays}d`, textClass: 'text-blue-600', bgClass: 'bg-blue-50' },
+              { icon: '📅', labelEn: 'Avg. Delivery Days', value: `${d.avgDeliveryDays}d`, textClass: 'text-primary', bgClass: 'bg-primary-tint' },
               { icon: '🚚', labelEn: 'Completed Orders', value: d.delivered, textClass: 'text-violet-600', bgClass: 'bg-violet-50' },
             ].map((item, i) => (
               <div key={i} className={`${item.bgClass} rounded-[var(--radius-sm)] p-3 text-center`}>

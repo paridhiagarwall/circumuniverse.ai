@@ -46,7 +46,7 @@ export default function ProductCard({ product, onClick }) {
     <div
       onClick={onClick}
       data-testid="product-card"
-      className="bg-white rounded-xl border border-slate-200 overflow-hidden cursor-pointer flex flex-col transition-all hover:shadow-md hover:border-[#0B5ED7]"
+      className="bg-white rounded-xl border border-slate-200 overflow-hidden cursor-pointer flex flex-col transition-all hover:shadow-md hover:border-primary"
     >
       {/* Image */}
       <div className="relative h-[140px] md:h-[160px] bg-slate-50 overflow-hidden border-b border-slate-100">
@@ -111,7 +111,7 @@ export default function ProductCard({ product, onClick }) {
               onClick={handleAdd}
               disabled={!product.inStock}
               variant="default"
-              className={`w-full h-10 text-xs font-bold rounded-lg shadow-sm ${product.inStock ? 'bg-[#0B5ED7] hover:bg-[#083B8A] text-white' : 'bg-slate-100 text-slate-400'}`}
+              className={`w-full h-10 text-xs font-bold rounded-lg shadow-sm ${product.inStock ? 'bg-cta hover:bg-cta-hover text-cta-foreground' : 'bg-slate-100 text-slate-400'}`}
             >
               {product.inStock ? `+ ${'Add to Cart'}` : ('Unavailable')}
             </Button>

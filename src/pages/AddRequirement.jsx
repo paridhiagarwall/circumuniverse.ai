@@ -146,10 +146,10 @@ export default function AddRequirement() {
           {!file ? (
             <div
               onClick={() => fileInputRef.current?.click()}
-              className="bg-white border-2 border-dashed border-slate-300 hover:border-[#0B5ED7] transition-colors rounded-2xl p-8 text-center cursor-pointer group"
+              className="bg-white border-2 border-dashed border-slate-300 hover:border-primary transition-colors rounded-2xl p-8 text-center cursor-pointer group"
             >
-              <div className="w-16 h-16 bg-slate-50 group-hover:bg-[#EFF6FF] rounded-full flex items-center justify-center mx-auto mb-4 transition-colors">
-                <ImageIcon className="w-8 h-8 text-slate-400 group-hover:text-[#0B5ED7]" />
+              <div className="w-16 h-16 bg-slate-50 group-hover:bg-primary-tint rounded-full flex items-center justify-center mx-auto mb-4 transition-colors">
+                <ImageIcon className="w-8 h-8 text-slate-400 group-hover:text-primary" />
               </div>
               <h3 className="text-lg font-bold text-slate-700 mb-1">
                 {'Upload Product Photo'}
@@ -166,8 +166,8 @@ export default function AddRequirement() {
               {filePreview ? (
                 <img src={filePreview} alt="" className="w-16 h-16 rounded-xl object-cover border border-slate-100 shrink-0" />
               ) : (
-                <div className="w-16 h-16 rounded-xl bg-[#EFF6FF] flex items-center justify-center shrink-0">
-                  <FileText className="w-7 h-7 text-[#0B5ED7]" />
+                <div className="w-16 h-16 rounded-xl bg-primary-tint flex items-center justify-center shrink-0">
+                  <FileText className="w-7 h-7 text-primary" />
                 </div>
               )}
               <div className="flex-1 min-w-0">
@@ -211,7 +211,7 @@ export default function AddRequirement() {
               placeholder={'E.g., 200 bags of Ambuja Cement'}
               required
               rows={3}
-              className="w-full px-4 py-3 bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0B5ED7]/20 focus:border-[#0B5ED7] transition-all resize-none text-slate-900"
+              className="w-full px-4 py-3 bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all resize-none text-slate-900"
             />
           </div>
 
@@ -225,7 +225,7 @@ export default function AddRequirement() {
               onChange={(e) => setQty(e.target.value)}
               required
               min="1"
-              className="w-full px-4 py-3 bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0B5ED7]/20 focus:border-[#0B5ED7] transition-all text-slate-900"
+              className="w-full px-4 py-3 bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all text-slate-900"
             />
           </div>
         </Card>
@@ -236,7 +236,7 @@ export default function AddRequirement() {
           </p>
         )}
 
-        <Button type="submit" disabled={submitting} className="w-full h-14 text-lg font-bold bg-[#0B5ED7] hover:bg-[#083B8A] text-white rounded-xl shadow-md disabled:opacity-70">
+        <Button type="submit" disabled={submitting} className="w-full h-14 text-lg font-bold bg-cta hover:bg-cta-hover text-cta-foreground rounded-xl shadow-md disabled:opacity-70">
           {submitting
             ? <span className="flex items-center justify-center gap-2"><Loader2 className="w-5 h-5 animate-spin" /> {'Submitting...'}</span>
             : 'Submit Your Suggestion'}

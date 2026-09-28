@@ -148,7 +148,7 @@ export default function AdminProducts() {
       </Button>
 
       <div className="flex items-center justify-between mb-4">
-        <SectionHeader icon={Package} iconBgClass="bg-blue-100" iconColorClass="text-[#0B5ED7]"
+        <SectionHeader icon={Package} iconBgClass="bg-primary-tint-strong" iconColorClass="text-primary"
           title={'Products'} />
         <Button onClick={openCreate}>
           <Plus className="h-4 w-4 mr-1" /> {'New Product'}
