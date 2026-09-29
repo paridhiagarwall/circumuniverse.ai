@@ -3,10 +3,11 @@ import { apiFetch } from '../lib/api';
 import { openRazorpayCheckout } from '../lib/razorpay';
 import { formatIST, formatDateDMY } from '../lib/dateFormat';
 import { useAuth } from '../contexts/AuthContext';
+import { useCart } from '../contexts/CartContext';
 import { Button } from '../components/ui/Button';
 import Card from '../components/ui/Card';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
-import { Receipt, PhoneCall, Calendar, CheckCircle2, Circle, Send, ThumbsUp, ThumbsDown, Clock3, AlertCircle, Paperclip, CalendarClock, Undo2 } from 'lucide-react';
+import { Receipt, PhoneCall, Calendar, CheckCircle2, Circle, Send, ThumbsUp, ThumbsDown, Clock3, AlertCircle, Paperclip, CalendarClock, Undo2, RotateCcw } from 'lucide-react';
 import { useState, useEffect } from 'react';
 
 // Short explainer shown under a not-yet-done "what's next" tracking step —
@@ -199,6 +200,7 @@ export default function OrderDetails() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { addToCart } = useCart();
 
   const [order, setOrder] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -215,6 +217,9 @@ export default function OrderDetails() {
   const [refunding, setRefunding] = useState(false);
   const [refundError, setRefundError] = useState('');
   const [confirmRefundOpen, setConfirmRefundOpen] = useState(false);
+
+  // Reorder state
+  const [reordering, setReordering] = useState(false);
 
   const loadOrder = async () => {
     try {
@@ -241,6 +246,53 @@ export default function OrderDetails() {
   const sc = statusColors[order.status] || statusColors['Pending'];
   const isAdmin = user?.role === 'admin';
   const isOwner = order.userId === user?.id;
+
+  // Only ever re-adds real catalogue products (type 'product'), never a
+  // 'custom' item — those had no fixed product to begin with, they were
+  // priced through the quotation flow, and re-adding a stale quotation
+  // wouldn't mean anything. Re-fetches each product fresh rather than
+  // trusting the order's own price/image snapshot, which is a point-in-time
+  // record and may no longer match what's actually for sale.
+  const reorderableItems = (order.items || []).filter(i => i.type === 'product' && i.productId);
+
+  const handleReorder = async () => {
+    setReordering(true);
+    try {
+      const results = await Promise.allSettled(
+        reorderableItems.map(item => apiFetch(`/products/${item.productId}`))
+      );
+      let added = 0;
+      let unavailable = 0;
+      let outOfStock = 0;
+      for (let i = 0; i < results.length; i++) {
+        const result = results[i];
+        const orderQty = reorderableItems[i].qty;
+        if (result.status !== 'fulfilled') { unavailable += 1; continue; }
+        const product = result.value;
+        if (!product.inStock) { outOfStock += 1; continue; }
+        // eslint-disable-next-line no-await-in-loop
+        await addToCart({
+          id: product.id, type: 'catalog',
+          nameEn: product.nameEn, nameHi: product.nameHi,
+          price: product.price, unitEn: product.unitEn, unitHi: product.unitHi,
+          image: product.image, qty: orderQty
+        });
+        added += 1;
+      }
+      const skippedParts = [];
+      if (unavailable) skippedParts.push(`${unavailable} no longer available`);
+      if (outOfStock) skippedParts.push(`${outOfStock} out of stock`);
+      const skippedMsg = skippedParts.length ? ` ${skippedParts.join(', ')}, skipped.` : '';
+      if (added > 0) {
+        alert(`${added} item${added === 1 ? '' : 's'} added to your cart.${skippedMsg}`);
+        navigate('/cart');
+      } else {
+        alert(`Couldn't reorder — every item from this order is unavailable.${skippedMsg}`);
+      }
+    } finally {
+      setReordering(false);
+    }
+  };
 
   // Payment method is no longer a user choice here — it's a direct consequence
   // of the order's own orderType, same as at checkout. An 'now' order still
@@ -557,6 +609,17 @@ export default function OrderDetails() {
             onCancel={() => setConfirmRefundOpen(false)}
           />
         </Card>
+      )}
+
+      {isOwner && reorderableItems.length > 0 && (
+        <Button
+          variant="outline"
+          disabled={reordering}
+          onClick={handleReorder}
+          className="w-full h-14 text-base font-bold bg-white hover:bg-slate-50 border-slate-300 text-slate-700 rounded-xl shadow-sm mb-3"
+        >
+          <RotateCcw className="w-5 h-5 mr-2" /> {reordering ? ('Adding to cart…') : ('Reorder')}
+        </Button>
       )}
 
       <div className="flex flex-col md:flex-row gap-3">
