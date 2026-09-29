@@ -1,13 +1,14 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { apiFetch } from '../lib/api';
 import {
   Search, ChevronRight, PlusCircle, Package, ArrowRight,
   Zap, ClipboardList, MessageSquareText, FileCheck2, Truck,
-  Star, BookOpen, ShieldCheck, Settings
+  Star, BookOpen, ShieldCheck, Settings, Clock
 } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import SectionHeader from '../components/ui/SectionHeader';
+import { getRecentlyViewedIds } from '../lib/recentlyViewed';
 
 const HOME_POPULAR_LIMIT = 4;
 
@@ -17,6 +18,9 @@ export default function Home() {
   const [categories, setCategories] = useState([]);
   const [products, setProducts] = useState([]);
   const [popularProducts, setPopularProducts] = useState([]);
+  // Read once per Home mount — Home unmounts/remounts on navigation away and
+  // back, which is when this should reflect anything viewed in between.
+  const [recentlyViewedIds] = useState(getRecentlyViewedIds);
   const [morePopularAvailable, setMorePopularAvailable] = useState(false);
   const [expandedCategory, setExpandedCategory] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
@@ -120,6 +124,16 @@ export default function Home() {
     }
     loadData();
   }, []);
+
+  // Derived from the full catalogue already loaded for this page's own
+  // search box (see loadData above) — no extra request, and a since-deleted
+  // or now-unavailable product simply won't be in `products` to match against.
+  // Order follows recentlyViewedIds (most recent first), not `products`' own order.
+  const recentlyViewed = useMemo(() => {
+    if (!recentlyViewedIds.length || !products.length) return [];
+    const byId = new Map(products.map(p => [p.id, p]));
+    return recentlyViewedIds.map(id => byId.get(id)).filter(Boolean);
+  }, [recentlyViewedIds, products]);
 
   const handleSearch = (e) => {
     const q = e.target.value;
@@ -410,6 +424,49 @@ export default function Home() {
                     </p>
                     <p className="m-0 text-xs text-slate-500 font-medium mt-0.5">
                       {`Ordered by ${p.uniqueUserCount} customer${p.uniqueUserCount === 1 ? '' : 's'}`}
+                    </p>
+                  </div>
+                  <span className="hidden sm:flex items-center gap-1 shrink-0 font-semibold text-sm text-primary">
+                    {'View Product'} <ChevronRight className="h-4 w-4" />
+                  </span>
+                  <ChevronRight className="h-5 w-5 text-slate-400 shrink-0 sm:hidden" />
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── Recently Viewed (issue #104) ──────────────────────────────
+          Ids come from this browser's own localStorage (src/lib/recentlyViewed.js),
+          product data from the catalogue already loaded above — no ranking, no
+          server involvement, just "what you looked at, most recent first". */}
+      {recentlyViewed.length > 0 && (
+        <div className="mb-8">
+          <SectionHeader
+            title={'Recently Viewed'}
+            icon={Clock}
+            iconBgClass="bg-slate-100" iconColorClass="text-slate-600"
+          />
+          <div className="w-full bg-white border border-slate-200 rounded-2xl p-2 md:p-3">
+            <div className="flex flex-col divide-y divide-slate-100">
+              {recentlyViewed.map(p => (
+                <button
+                  key={p.id}
+                  onClick={() => navigate(`/product/${p.id}`)}
+                  className="w-full flex items-center gap-3 md:gap-4 p-3 text-left hover:bg-slate-50 rounded-xl transition-colors"
+                >
+                  <img
+                    src={p.image}
+                    alt=""
+                    className="w-14 h-14 md:w-16 md:h-16 rounded-lg object-cover border border-slate-100 bg-white mix-blend-multiply shrink-0"
+                  />
+                  <div className="flex-1 min-w-0">
+                    <p className="m-0 font-bold text-slate-900 text-sm md:text-base line-clamp-1">
+                      {p.nameEn}
+                    </p>
+                    <p className="m-0 text-sm text-slate-600">
+                      ₹{p.price.toLocaleString('en-IN')} <span className="text-slate-400">/ {p.unitEn}</span>
                     </p>
                   </div>
                   <span className="hidden sm:flex items-center gap-1 shrink-0 font-semibold text-sm text-primary">

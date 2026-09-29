@@ -5,6 +5,7 @@ import { Button } from '../components/ui/Button';
 import Card from '../components/ui/Card';
 import { Plus, Minus, CheckCircle2, AlertCircle, ArrowRight, Package, ClipboardList } from 'lucide-react';
 import { useState, useEffect } from 'react';
+import { recordProductView } from '../lib/recentlyViewed';
 
 export default function ProductDetails() {
   const { id } = useParams();
@@ -19,6 +20,8 @@ export default function ProductDetails() {
       try {
         const data = await apiFetch(`/products/${id}`);
         setProduct(data);
+        // Only after a confirmed, real product — never records a 404/failed id.
+        recordProductView(data.id);
       } catch (err) {
         console.error(err);
         setError(true);
