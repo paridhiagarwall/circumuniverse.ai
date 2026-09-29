@@ -76,10 +76,10 @@ jobs:
       - name: Audit backend (production deps, fail on high or critical)
         run: npm audit --omit=dev --audit-level=high
         working-directory: backend
-      # Frontend gate is "critical" only, on purpose: xlsx has an unfixed
-      # high advisory on npm (prototype pollution / ReDoS when *parsing*
-      # untrusted files). The app only writes xlsx (AccountSettings export),
-      # never parses one, so it is not reachable. Tighten to "high" once xlsx
-      # moves to SheetJS's fixed build.
-      - name: Audit frontend (production deps, fail on critical)
-        run: npm audit --omit=dev --audit-level=critical
+      # Was "critical" only: xlsx had an unfixed high advisory on npm
+      # (prototype pollution / ReDoS when *parsing* untrusted files —
+      # unreachable here since the app only writes xlsx, never parses one).
+      # Tightened to "high" now that xlsx moved to SheetJS's fixed build
+      # (0.20.3 from cdn.sheetjs.com) — see issue #218.
+      - name: Audit frontend (production deps, fail on high or critical)
+        run: npm audit --omit=dev --audit-level=high
