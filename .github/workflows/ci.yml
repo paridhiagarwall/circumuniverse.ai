@@ -62,6 +62,9 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run build
+      # Fails if the bundle regresses past the budgets in
+      # scripts/check-bundle-budget.mjs — see #142.
+      - run: npm run perf-budget
 
   dependency-audit:
     runs-on: ubuntu-latest
