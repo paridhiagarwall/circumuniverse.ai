@@ -13,6 +13,7 @@ import uploadRoutes from './routes/uploadRoutes.js';
 import circumlyRoutes from './routes/circumlyRoutes.js';
 import { sequelize } from './models/index.js';
 import { notFound, errorHandler } from './middleware/errorMiddleware.js';
+import { httpLogger } from './utils/logger.js';
 
 const app = express();
 
@@ -21,6 +22,10 @@ const app = express();
 // address off X-Forwarded-For instead of the real client IP (seen live as
 // express-rate-limit's ERR_ERL_UNEXPECTED_X_FORWARDED_FOR warning).
 app.set('trust proxy', 1);
+
+// First, so every request is logged — including one CORS or helmet itself
+// rejects further down the chain.
+app.use(httpLogger);
 
 // Explicit allowlist instead of the wide-open default (which reflects any
 // Origin) — the deployed frontend plus local Vite dev ports. FRONTEND_URL
