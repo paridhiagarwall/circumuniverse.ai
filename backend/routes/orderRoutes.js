@@ -4,7 +4,6 @@ import {
   getOrders,
   getOrderById,
   updateOrder,
-  deleteOrder,
   getAnalytics,
   payOrder,
   createRazorpayOrder,
@@ -30,8 +29,7 @@ router.get('/analytics/summary', protect, getAnalytics);
 
 router.route('/:id')
   .get(protect, getOrderById)
-  .put(protect, admin, updateOrder)
-  .delete(protect, admin, deleteOrder);
+  .put(protect, admin, updateOrder);
 
 router.post('/:id/pay', protect, payOrder);
 router.post('/:id/razorpay/create', protect, createRazorpayOrder);
