@@ -21,11 +21,15 @@ export const errorHandler = (err, req, res, next) => {
   const safeMessage = !isProd || statusCode === 404 ? err.message : 'Something went wrong. Please try again.';
 
   if (isProd && statusCode !== 404) {
-    console.error('Unhandled error:', err);
+    // req.log comes from pino-http (see utils/logger.js) — already tagged
+    // with this request's correlation id, the same one echoed back as
+    // X-Request-Id, so a report of "it failed" can be traced to one log line.
+    (req.log || console).error({ err }, 'Unhandled error');
   }
 
   res.json({
     message: safeMessage,
+    requestId: req.id,
     stack: isProd ? null : err.stack,
   });
 };
