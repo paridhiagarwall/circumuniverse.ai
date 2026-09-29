@@ -1,5 +1,6 @@
 import { Op, QueryTypes } from 'sequelize';
 import { Product, ProductSpec, sequelize } from '../models/index.js';
+import { uniqueSlug } from '../utils/slug.js';
 
 // @desc    Fetch all products with pagination, search, and filtering
 // @route   GET /api/products
@@ -217,7 +218,10 @@ export const createProduct = async (req, res) => {
         return res.status(400).json({ message: 'MRP must be a number at least equal to the price' });
     }
 
-    const slug = nameEn.toLowerCase().replace(/ /g, '-');
+    // Was nameEn.toLowerCase().replace(/ /g, '-') — threw an unhandled
+    // SequelizeUniqueConstraintError (500) on two same-named products, and
+    // never stripped punctuation. uniqueSlug() fixes both.
+    const slug = await uniqueSlug(Product, nameEn);
 
     const product = await Product.create({
       slug,
