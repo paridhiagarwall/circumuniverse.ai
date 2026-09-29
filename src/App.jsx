@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, lazy, Suspense } from 'react';
 import { BrowserRouter as Router, Routes, Route, Outlet, useLocation } from 'react-router-dom';
 import { AuthProvider } from './contexts/AuthContext';
 import { CartProvider } from './contexts/CartContext';
@@ -10,27 +10,46 @@ import BottomNav from './components/layout/BottomNav';
 import PrintGuard from './components/PrintGuard';
 import CircumlyWidget from './components/CircumlyWidget';
 
-// Pages
+// Pages. Auth and Home are the two actual entry points (logged-out and
+// logged-in respectively) and stay in the main bundle so the first screen a
+// visitor sees never waits on a network round-trip. Every other page is
+// route-split (issue #123: a single ~9.6MB bundle, chunkSizeWarningLimit
+// raised specifically to silence Vite's warning about it rather than fix it)
+// so a customer placing an order downloads Checkout's code, not Admin's.
 import Auth from './pages/Auth';
 import Home from './pages/Home';
-import ProductCatalogue from './pages/ProductCatalogue';
-import PopularProducts from './pages/PopularProducts';
-import ProductDetails from './pages/ProductDetails';
-import RequirementCart from './pages/RequirementCart';
-import AddRequirement from './pages/AddRequirement';
-import Checkout from './pages/Checkout';
-import OrderConfirmation from './pages/OrderConfirmation';
-import MyOrders from './pages/MyOrders';
-import OrderDetails from './pages/OrderDetails';
-import Invoice from './pages/Invoice';
-import Help from './pages/Help';
-import UserGuide from './pages/UserGuide';
-import Analytics from './pages/Analytics';
-import AccountSettings from './pages/AccountSettings';
-import Admin from './pages/Admin';
-import AdminProducts from './pages/AdminProducts';
-import AdminCategories from './pages/AdminCategories';
-import NotFound from './pages/NotFound';
+const ProductCatalogue = lazy(() => import('./pages/ProductCatalogue'));
+const PopularProducts = lazy(() => import('./pages/PopularProducts'));
+const ProductDetails = lazy(() => import('./pages/ProductDetails'));
+const RequirementCart = lazy(() => import('./pages/RequirementCart'));
+const AddRequirement = lazy(() => import('./pages/AddRequirement'));
+const Checkout = lazy(() => import('./pages/Checkout'));
+const OrderConfirmation = lazy(() => import('./pages/OrderConfirmation'));
+const MyOrders = lazy(() => import('./pages/MyOrders'));
+const OrderDetails = lazy(() => import('./pages/OrderDetails'));
+const Invoice = lazy(() => import('./pages/Invoice'));
+const Help = lazy(() => import('./pages/Help'));
+const UserGuide = lazy(() => import('./pages/UserGuide'));
+const Analytics = lazy(() => import('./pages/Analytics'));
+const AccountSettings = lazy(() => import('./pages/AccountSettings'));
+const Admin = lazy(() => import('./pages/Admin'));
+const AdminProducts = lazy(() => import('./pages/AdminProducts'));
+const AdminCategories = lazy(() => import('./pages/AdminCategories'));
+const NotFound = lazy(() => import('./pages/NotFound'));
+
+// Same loading state ProtectedRoute already shows while auth is resolving —
+// reused here so a lazy chunk downloading looks identical, not like a second,
+// different kind of loading state.
+function RouteFallback() {
+  return (
+    <div className="flex items-center justify-center min-h-[60vh]">
+      <div className="text-center">
+        <div className="w-8 h-8 border-4 border-slate-200 border-t-primary rounded-full animate-spin mx-auto mb-4" />
+        <p className="text-slate-500 text-sm font-medium">Loading...</p>
+      </div>
+    </div>
+  );
+}
 
 function AppLayout() {
   // The auth page now has its own branding panel (logo, tagline, "Why SNE"
@@ -71,7 +90,9 @@ function AppLayout() {
       <PrintGuard />
       <TopBar />
       <main className="page-container">
-        <Outlet />
+        <Suspense fallback={<RouteFallback />}>
+          <Outlet />
+        </Suspense>
       </main>
       {!isAuthPage && !isCheckoutPage && <Footer />}
       {hasStickyMobileBar && <div className="h-24 md:hidden" aria-hidden="true" />}
