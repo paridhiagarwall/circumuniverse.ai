@@ -11,6 +11,7 @@ import { formatIST, getISTDateString } from '../lib/dateFormat';
 import Input from '../components/ui/Input';
 import Button from '../components/ui/Button';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
+import PasswordStrengthMeter from '../components/ui/PasswordStrengthMeter';
 
 const THEME_GROUPS = [...new Set(THEMES.map((t) => t.group || 'Professional'))];
 
@@ -762,6 +763,7 @@ export default function AccountSettings() {
             required
             endAdornment={<EyeToggle shown={showPw.newPw} onClick={() => setShowPw(p => ({...p, newPw: !p.newPw}))} label={'Toggle new password visibility'} />}
           />
+          <PasswordStrengthMeter password={passwords.newPw} />
           <Input
             type={showPw.confirm ? 'text' : 'password'}
             label={'Confirm New Password'}

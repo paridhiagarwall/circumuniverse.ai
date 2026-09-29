@@ -8,6 +8,7 @@ import { Eye, EyeOff } from 'lucide-react';
 import Card from '../components/ui/Card';
 import BrandMotif from '../components/ui/BrandMotif';
 import AuthChatbot from '../components/AuthChatbot';
+import PasswordStrengthMeter from '../components/ui/PasswordStrengthMeter';
 import { MessageCircle, FileText } from 'lucide-react';
 
 // Same list Checkout.jsx already uses for the shipping mobile field.
@@ -401,9 +402,7 @@ export default function Auth() {
                 </button>
               </div>
               {(view === 'REGISTER' || view === 'RESET_PASSWORD') && (
-                <p className="text-xs text-gray-400 mt-1.5">
-                  8+ characters, with uppercase, lowercase, a number, and a special character.
-                </p>
+                <PasswordStrengthMeter password={password} />
               )}
             </div>
           )}
