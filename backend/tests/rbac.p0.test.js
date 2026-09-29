@@ -25,7 +25,7 @@ describe('SNE-TC-0681: Every protected route rejects an invalid JWT signature', 
 });
 
 describe('SNE-TC-0682: All admin-only routes reject role=user with 403', () => {
-  it('rejects createProduct/updateProduct/deleteProduct/updateOrder/deleteOrder/createQuotation', async () => {
+  it('rejects createProduct/updateProduct/deleteProduct/updateOrder/createQuotation', async () => {
     const user = await createUser();
     const product = await seedProduct();
     const order = await request(app).post('/api/orders').set('Authorization', `Bearer ${user.token}`)
@@ -37,12 +37,21 @@ describe('SNE-TC-0682: All admin-only routes reject role=user with 403', () => {
       request(app).put(`/api/products/${product.id}`).set('Authorization', `Bearer ${user.token}`).send({}),
       request(app).delete(`/api/products/${product.id}`).set('Authorization', `Bearer ${user.token}`),
       request(app).put(`/api/orders/${order.body.id}`).set('Authorization', `Bearer ${user.token}`).send({ status: 'Processing' }),
-      request(app).delete(`/api/orders/${order.body.id}`).set('Authorization', `Bearer ${user.token}`),
       request(app).post(`/api/orders/${order.body.id}/items/${orderItemId}/quotations`).set('Authorization', `Bearer ${user.token}`).send({ quotedAmount: 100 })
     ]);
     for (const res of results) {
       expect(res.status).toBe(403);
     }
+  });
+
+  // DELETE /api/orders/:id was removed (issue #78) — no route exists to
+  // reject at all now, admin or not.
+  it('DELETE /api/orders/:id no longer exists for anyone, admin included', async () => {
+    const admin = await createUser({ role: 'admin' });
+    const order = await request(app).post('/api/orders').set('Authorization', `Bearer ${admin.token}`)
+      .send({ orderType: 'now', items: [{ type: 'custom', nameEn: 'X', qty: 1 }] });
+    const res = await request(app).delete(`/api/orders/${order.body.id}`).set('Authorization', `Bearer ${admin.token}`);
+    expect(res.status).toBe(404);
   });
 });
 

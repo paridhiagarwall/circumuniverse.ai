@@ -1044,20 +1044,8 @@ export const getAnalytics = async (req, res) => {
   }
 };
 
-// @desc    Delete order
-// @route   DELETE /api/orders/:id
-// @access  Private/Admin
-export const deleteOrder = async (req, res) => {
-  try {
-    const order = await Order.findByPk(req.params.id);
-
-    if (order) {
-      await order.destroy();
-      res.json({ message: 'Order removed' });
-    } else {
-      res.status(404).json({ message: 'Order not found' });
-    }
-  } catch (error) {
-    res.status(500).json({ message: 'Server Error' });
-  }
-};
+// deleteOrder was removed (issue #78): admin-gated DELETE /api/orders/:id was
+// routed but had zero frontend caller, and hard-deleting an Order cascades to
+// wipe its OrderItem/Timeline/Quotation rows with no confirmation and no
+// audit trail — a financial/GST record, and orders are meant to be retained
+// (see the Delete Account dialog in AccountSettings.jsx, PR #251).
