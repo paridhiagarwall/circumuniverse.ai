@@ -3,9 +3,13 @@ import { useCart } from '../contexts/CartContext';
 import { apiFetch } from '../lib/api';
 import { Button } from '../components/ui/Button';
 import Card from '../components/ui/Card';
-import { Plus, Minus, CheckCircle2, AlertCircle, ArrowRight, Package, ClipboardList } from 'lucide-react';
+import { Plus, Minus, CheckCircle2, AlertCircle, ArrowRight, Package, ClipboardList, Sparkles } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { recordProductView } from '../lib/recentlyViewed';
+import ProductCard from '../components/ui/ProductCard';
+import SectionHeader from '../components/ui/SectionHeader';
+
+const RELATED_LIMIT = 4;
 
 export default function ProductDetails() {
   const { id } = useParams();
@@ -14,6 +18,7 @@ export default function ProductDetails() {
   const [product, setProduct] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
+  const [related, setRelated] = useState([]);
 
   useEffect(() => {
     async function fetchProduct() {
@@ -31,6 +36,23 @@ export default function ProductDetails() {
     }
     fetchProduct();
   }, [id]);
+
+  // Same subcategory, current product excluded — a real relevance signal
+  // (same subcategory), not "same category" (too broad) or a client-side
+  // guess. Fetches one extra so excluding the current product (which is
+  // always in its own subcategory's list) still leaves a full row when
+  // there's enough inventory.
+  useEffect(() => {
+    if (!product?.subcategoryId) { setRelated([]); return; }
+    let cancelled = false;
+    apiFetch(`/products?subcategory=${product.subcategoryId}&pageSize=${RELATED_LIMIT + 1}`)
+      .then(data => {
+        if (cancelled) return;
+        setRelated((data.products || []).filter(p => p.id !== product.id).slice(0, RELATED_LIMIT));
+      })
+      .catch(() => { if (!cancelled) setRelated([]); });
+    return () => { cancelled = true; };
+  }, [product?.id, product?.subcategoryId]);
 
   if (loading) return <div className="p-12 text-center text-slate-500">Loading product details...</div>;
   if (error || !product) return <div className="p-12 text-center text-slate-500 font-medium">Product not found</div>;
@@ -178,6 +200,18 @@ export default function ProductDetails() {
             ))}
           </div>
         </Card>
+      )}
+
+      {/* Related Products — same subcategory, current product excluded. */}
+      {related.length > 0 && (
+        <div className="mb-8">
+          <SectionHeader title={'You May Also Like'} icon={Sparkles} iconBgClass="bg-primary-tint" iconColorClass="text-primary" />
+          <div className="grid-cols-responsive">
+            {related.map(p => (
+              <ProductCard key={p.id} product={p} onClick={() => navigate(`/product/${p.id}`)} />
+            ))}
+          </div>
+        </div>
       )}
 
       </div>

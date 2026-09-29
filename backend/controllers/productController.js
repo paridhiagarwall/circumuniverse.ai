@@ -12,6 +12,7 @@ export const getProducts = async (req, res) => {
     const offset = (page - 1) * pageSize;
     const keyword = req.query.keyword || '';
     const categoryId = req.query.category || '';
+    const subcategoryId = req.query.subcategory || '';
     const sort = req.query.sort || 'newest';
 
     const where = { deletedAt: null };
@@ -24,6 +25,12 @@ export const getProducts = async (req, res) => {
     }
     if (categoryId) {
       where.categoryId = categoryId;
+    }
+    // Tighter than category alone — used by ProductDetails' related-products
+    // section (issue #103) to stay within the same subcategory, not the
+    // whole broader category.
+    if (subcategoryId) {
+      where.subcategoryId = subcategoryId;
     }
 
     let order = [['createdAt', 'DESC']];
