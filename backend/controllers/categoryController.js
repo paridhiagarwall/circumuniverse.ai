@@ -1,6 +1,5 @@
 import { Category, Subcategory, Product } from '../models/index.js';
-
-const slugify = (name) => name.toLowerCase().trim().replace(/\s+/g, '-');
+import { uniqueSlug } from '../utils/slug.js';
 
 // @desc    Fetch all categories with subcategories
 // @route   GET /api/categories
@@ -49,7 +48,7 @@ export const createCategory = async (req, res) => {
       return res.status(400).json({ message: 'Missing required fields' });
     }
 
-    const category = await Category.create({ slug: slugify(nameEn), nameEn, nameHi, icon: icon || null });
+    const category = await Category.create({ slug: await uniqueSlug(Category, nameEn), nameEn, nameHi, icon: icon || null });
     res.status(201).json(category);
   } catch (error) {
     console.error('Error creating category:', error);
@@ -73,7 +72,7 @@ export const updateCategory = async (req, res) => {
       nameEn: nameEn || category.nameEn,
       nameHi: nameHi || category.nameHi,
       icon: icon !== undefined ? icon : category.icon,
-      slug: nameEn ? slugify(nameEn) : category.slug
+      slug: nameEn ? await uniqueSlug(Category, nameEn, category.id) : category.slug
     });
     res.json(category);
   } catch (error) {
@@ -123,7 +122,7 @@ export const createSubcategory = async (req, res) => {
       return res.status(404).json({ message: 'Category not found' });
     }
 
-    const subcategory = await Subcategory.create({ slug: slugify(nameEn), nameEn, nameHi, categoryId });
+    const subcategory = await Subcategory.create({ slug: await uniqueSlug(Subcategory, nameEn), nameEn, nameHi, categoryId });
     res.status(201).json(subcategory);
   } catch (error) {
     console.error('Error creating subcategory:', error);
@@ -146,7 +145,7 @@ export const updateSubcategory = async (req, res) => {
     await subcategory.update({
       nameEn: nameEn || subcategory.nameEn,
       nameHi: nameHi || subcategory.nameHi,
-      slug: nameEn ? slugify(nameEn) : subcategory.slug
+      slug: nameEn ? await uniqueSlug(Subcategory, nameEn, subcategory.id) : subcategory.slug
     });
     res.json(subcategory);
   } catch (error) {
