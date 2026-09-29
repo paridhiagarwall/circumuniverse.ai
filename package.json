@@ -8,6 +8,7 @@
     "build": "vite build",
     "lint": "oxlint",
     "themes": "node scripts/generate-themes.mjs",
+    "perf-budget": "node scripts/check-bundle-budget.mjs",
     "preview": "vite preview"
   },
   "dependencies": {
