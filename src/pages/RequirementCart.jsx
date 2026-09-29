@@ -1,13 +1,32 @@
 import { useNavigate } from 'react-router-dom';
+import { useState, useEffect } from 'react';
 import { useCart } from '../contexts/CartContext';
+import { apiFetch } from '../lib/api';
 import { Button } from '../components/ui/Button';
 import EmptyState from '../components/ui/EmptyState';
 import Card from '../components/ui/Card';
-import { Minus, Plus, Trash2, ArrowRight, ShoppingCart, PlusCircle, Package, Paperclip, MessageSquareText } from 'lucide-react';
+import { Minus, Plus, Trash2, ArrowRight, ShoppingCart, PlusCircle, Package, Paperclip, MessageSquareText, Star } from 'lucide-react';
+import ProductCard from '../components/ui/ProductCard';
+import SectionHeader from '../components/ui/SectionHeader';
+
+const EMPTY_CART_POPULAR_LIMIT = 4;
 
 export default function RequirementCart() {
   const { cart, updateQty, removeFromCart, getEstimatedTotal } = useCart();
   const navigate = useNavigate();
+
+  // Only fetched once the cart is actually empty — no reason to spend a
+  // request on it otherwise (issue #114: the empty-cart state didn't
+  // surface popular products as a next action).
+  const [popularProducts, setPopularProducts] = useState([]);
+  useEffect(() => {
+    if (cart.length > 0) return;
+    let cancelled = false;
+    apiFetch(`/products/popular-list?limit=${EMPTY_CART_POPULAR_LIMIT}`)
+      .then(data => { if (!cancelled) setPopularProducts(data.products || []); })
+      .catch(() => { if (!cancelled) setPopularProducts([]); });
+    return () => { cancelled = true; };
+  }, [cart.length]);
 
   const total = getEstimatedTotal();
   // A cart made entirely of custom/requirement items has no real priced order to
@@ -48,6 +67,17 @@ export default function RequirementCart() {
             {'Submit Your Suggestion'}
           </Button>
         </div>
+
+        {popularProducts.length > 0 && (
+          <div className="w-full max-w-3xl mt-10 text-left">
+            <SectionHeader title={'Popular Products'} icon={Star} iconFill />
+            <div className="grid-cols-responsive">
+              {popularProducts.map(p => (
+                <ProductCard key={p.id} product={p} onClick={() => navigate(`/product/${p.id}`)} />
+              ))}
+            </div>
+          </div>
+        )}
       </EmptyState>
     );
   }
