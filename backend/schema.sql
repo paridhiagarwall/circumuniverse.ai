@@ -1,4 +1,8 @@
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
+-- Trigram matching, for GIN indexes on Product's search columns (see the
+-- indexes right after that table below) — speeds up ILIKE '%keyword%' in
+-- productController.js's getProducts, which a plain btree can't help with.
+CREATE EXTENSION IF NOT EXISTS pg_trgm;
 
 DROP TABLE IF EXISTS "CircumlyFeedback" CASCADE;
 DROP TABLE IF EXISTS "Session" CASCADE;
@@ -80,6 +84,12 @@ CREATE TABLE "Product" (
   "createdAt" TIMESTAMP NOT NULL DEFAULT NOW(),
   "updatedAt" TIMESTAMP NOT NULL DEFAULT NOW()
 );
+
+-- See backend/scripts/add-product-search-trigram-indexes.sql — same indexes,
+-- kept here too so a fresh database built from this file has them from the start.
+CREATE INDEX "product_name_en_trgm_idx" ON "Product" USING gin ("nameEn" gin_trgm_ops);
+CREATE INDEX "product_name_hi_trgm_idx" ON "Product" USING gin ("nameHi" gin_trgm_ops);
+CREATE INDEX "product_brand_trgm_idx" ON "Product" USING gin ("brand" gin_trgm_ops);
 
 CREATE TABLE "ProductSpec" (
   "id" TEXT PRIMARY KEY DEFAULT uuid_generate_v4()::text,
