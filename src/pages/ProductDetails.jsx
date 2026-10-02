@@ -3,7 +3,7 @@ import { useCart } from '../contexts/CartContext';
 import { apiFetch } from '../lib/api';
 import { Button } from '../components/ui/Button';
 import Card from '../components/ui/Card';
-import { Plus, Minus, CheckCircle2, AlertCircle, ArrowRight, Package, ClipboardList, Sparkles } from 'lucide-react';
+import { Plus, Minus, CheckCircle2, AlertCircle, ArrowRight, Package, ClipboardList, Sparkles, Heart } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { recordProductView } from '../lib/recentlyViewed';
 import ProductCard from '../components/ui/ProductCard';
@@ -19,6 +19,24 @@ export default function ProductDetails() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [related, setRelated] = useState([]);
+  const [saved, setSaved] = useState(false);
+
+  useEffect(() => {
+    apiFetch('/wishlist')
+      .then((items) => setSaved(items.some((i) => i.productId === id)))
+      .catch(() => setSaved(false));
+  }, [id]);
+
+  const toggleSaved = async () => {
+    const next = !saved;
+    setSaved(next);
+    try {
+      if (next) await apiFetch('/wishlist', { method: 'POST', body: JSON.stringify({ productId: id }) });
+      else await apiFetch(`/wishlist/${id}`, { method: 'DELETE' });
+    } catch {
+      setSaved(!next);
+    }
+  };
 
   useEffect(() => {
     async function fetchProduct() {
@@ -121,9 +139,19 @@ export default function ProductDetails() {
 
       {/* Title & Price */}
       <div className="mb-6">
-        <h1 className="text-2xl md:text-3xl font-bold text-slate-900 mb-2 leading-tight tracking-tight">
-          {name}
-        </h1>
+        <div className="flex items-start justify-between gap-3">
+          <h1 className="text-2xl md:text-3xl font-bold text-slate-900 mb-2 leading-tight tracking-tight">
+            {name}
+          </h1>
+          <button
+            onClick={toggleSaved}
+            aria-label={saved ? 'Remove from wishlist' : 'Save to wishlist'}
+            aria-pressed={saved}
+            className="shrink-0 p-2 rounded-full border border-slate-200 hover:border-primary transition-colors"
+          >
+            <Heart className={`h-5 w-5 ${saved ? 'fill-red-500 text-red-500' : 'text-slate-400'}`} />
+          </button>
+        </div>
         <div className="flex items-baseline gap-2 flex-wrap">
           <span className="text-3xl font-extrabold text-primary-hover">
             ₹{product.price.toLocaleString('en-IN')}

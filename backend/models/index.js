@@ -8,6 +8,7 @@ import Order from './Order.js';
 import OrderItem from './OrderItem.js';
 import Timeline from './Timeline.js';
 import CartItem from './CartItem.js';
+import WishlistItem from './WishlistItem.js';
 import Quotation from './Quotation.js';
 import Session from './Session.js';
 import CircumlyFeedback from './CircumlyFeedback.js';
@@ -51,6 +52,12 @@ CartItem.belongsTo(User, { foreignKey: 'userId', as: 'user' });
 Product.hasMany(CartItem, { foreignKey: 'productId', as: 'cartItems' });
 CartItem.belongsTo(Product, { foreignKey: 'productId', as: 'product' });
 
+// User/Product -> WishlistItems (saved for later, separate from the cart)
+User.hasMany(WishlistItem, { foreignKey: 'userId', as: 'wishlistItems', onDelete: 'CASCADE' });
+WishlistItem.belongsTo(User, { foreignKey: 'userId', as: 'user' });
+Product.hasMany(WishlistItem, { foreignKey: 'productId', as: 'wishlistItems', onDelete: 'CASCADE' });
+WishlistItem.belongsTo(Product, { foreignKey: 'productId', as: 'product' });
+
 // OrderItem -> Quotations (version history for custom-item pricing)
 OrderItem.hasMany(Quotation, { foreignKey: 'orderItemId', as: 'quotations', onDelete: 'CASCADE' });
 Quotation.belongsTo(OrderItem, { foreignKey: 'orderItemId', as: 'orderItem' });
@@ -87,6 +94,7 @@ export {
   OrderItem,
   Timeline,
   CartItem,
+  WishlistItem,
   Quotation,
   Session,
   CircumlyFeedback,

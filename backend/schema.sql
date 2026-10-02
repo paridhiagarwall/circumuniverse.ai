@@ -8,6 +8,7 @@ DROP TABLE IF EXISTS "AdminAuditLog" CASCADE;
 DROP TABLE IF EXISTS "CircumlyFeedback" CASCADE;
 DROP TABLE IF EXISTS "Session" CASCADE;
 DROP TABLE IF EXISTS "CartItem" CASCADE;
+DROP TABLE IF EXISTS "WishlistItem" CASCADE;
 DROP TABLE IF EXISTS "Timeline" CASCADE;
 DROP TABLE IF EXISTS "OrderItem" CASCADE;
 DROP TABLE IF EXISTS "Order" CASCADE;
@@ -217,6 +218,14 @@ CREATE TABLE "AdminAuditLog" (
   "details" JSONB,
   "createdAt" TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+CREATE TABLE "WishlistItem" (
+  "id" TEXT PRIMARY KEY DEFAULT uuid_generate_v4()::text,
+  "userId" TEXT NOT NULL REFERENCES "User"("id") ON DELETE CASCADE,
+  "productId" TEXT NOT NULL REFERENCES "Product"("id") ON DELETE CASCADE,
+  "createdAt" TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE ("userId", "productId")
+);
+
 CREATE INDEX "adminauditlog_created_idx" ON "AdminAuditLog" ("createdAt" DESC);
 
 -- See backend/scripts/add-missing-foreign-key-indexes.sql — same indexes,
