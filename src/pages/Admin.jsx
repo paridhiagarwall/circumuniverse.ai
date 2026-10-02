@@ -45,6 +45,12 @@ export default function Admin() {
       desc: 'Promote or demote admins.',
     },
     {
+      path: '/admin/out-of-stock',
+      icon: PackageX,
+      title: 'Out of Stock',
+      desc: 'Products to restock.',
+    },
+    {
       path: '/admin/customers',
       icon: Users,
       title: 'Customers',
