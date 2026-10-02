@@ -4,6 +4,7 @@ CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 -- productController.js's getProducts, which a plain btree can't help with.
 CREATE EXTENSION IF NOT EXISTS pg_trgm;
 
+DROP TABLE IF EXISTS "AdminAuditLog" CASCADE;
 DROP TABLE IF EXISTS "CircumlyFeedback" CASCADE;
 DROP TABLE IF EXISTS "Session" CASCADE;
 DROP TABLE IF EXISTS "CartItem" CASCADE;
@@ -203,6 +204,20 @@ CREATE TABLE "CircumlyFeedback" (
   "comment" TEXT,
   "createdAt" TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+-- Records every destructive admin action (see AdminAuditLog.js). No
+-- ON DELETE CASCADE on adminId on purpose — the log must survive even if the
+-- admin account that performed the action is later removed.
+CREATE TABLE "AdminAuditLog" (
+  "id" TEXT PRIMARY KEY DEFAULT uuid_generate_v4()::text,
+  "adminId" TEXT NOT NULL REFERENCES "User"("id"),
+  "action" TEXT NOT NULL,
+  "targetType" TEXT NOT NULL,
+  "targetId" TEXT NOT NULL,
+  "details" JSONB,
+  "createdAt" TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX "adminauditlog_created_idx" ON "AdminAuditLog" ("createdAt" DESC);
 
 -- See backend/scripts/add-missing-foreign-key-indexes.sql — same indexes,
 -- kept here too so a fresh database built from this file has them from the
