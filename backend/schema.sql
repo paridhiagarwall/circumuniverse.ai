@@ -9,6 +9,9 @@ DROP TABLE IF EXISTS "CircumlyFeedback" CASCADE;
 DROP TABLE IF EXISTS "Session" CASCADE;
 DROP TABLE IF EXISTS "CartItem" CASCADE;
 DROP TABLE IF EXISTS "OrderMessage" CASCADE;
+DROP TABLE IF EXISTS "ProductTax" CASCADE;
+DROP TABLE IF EXISTS "Invoice" CASCADE;
+DROP TABLE IF EXISTS "InvoiceCounter" CASCADE;
 DROP TABLE IF EXISTS "AppSetting" CASCADE;
 DROP TABLE IF EXISTS "WishlistItem" CASCADE;
 DROP TABLE IF EXISTS "SavedAddress" CASCADE;
@@ -274,6 +277,29 @@ CREATE TABLE "AppSetting" (
   "value" JSONB NOT NULL,
   "updatedBy" TEXT,
   "updatedAt" TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE "ProductTax" (
+  "productId" TEXT PRIMARY KEY REFERENCES "Product"("id") ON DELETE CASCADE,
+  "hsnCode" TEXT NOT NULL
+);
+
+CREATE TABLE "InvoiceCounter" (
+  "kind" TEXT NOT NULL,
+  "fy" TEXT NOT NULL,
+  "last" INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY ("kind", "fy")
+);
+
+CREATE TABLE "Invoice" (
+  "id" TEXT PRIMARY KEY DEFAULT uuid_generate_v4()::text,
+  "orderId" TEXT NOT NULL UNIQUE REFERENCES "Order"("id") ON DELETE CASCADE,
+  "number" TEXT NOT NULL UNIQUE,
+  "issuedAt" TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  "seller" JSONB NOT NULL,
+  "buyer" JSONB NOT NULL,
+  "lines" JSONB NOT NULL,
+  "tax" JSONB NOT NULL
 );
 
 CREATE INDEX "adminauditlog_created_idx" ON "AdminAuditLog" ("createdAt" DESC);

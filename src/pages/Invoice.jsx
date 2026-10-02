@@ -32,6 +32,10 @@ export default function Invoice() {
   const [order, setOrder] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  // Numbered GST tax invoice (issues #90/#91/#92/#93). Absent until the order is
+  // fully paid and the owner has configured seller details; the page then falls
+  // back to the plain order bill below.
+  const [taxInvoice, setTaxInvoice] = useState(null);
 
   useEffect(() => {
     if (!user) {
@@ -43,6 +47,7 @@ export default function Invoice() {
       try {
         const data = await apiFetch(`/orders/${id}`);
         setOrder(data);
+        apiFetch(`/orders/${id}/invoice`).then(setTaxInvoice).catch(() => setTaxInvoice(null));
       } catch (err) {
         setError(err.message);
       } finally {
@@ -61,6 +66,11 @@ export default function Invoice() {
   const grandTotal = order.total;
   const balanceDue = grandTotal - order.advance;
   const billToAddress = order.shippingAddress;
+  // Lines are snapshotted from the same order items; only trust positional
+  // matching when the counts agree.
+  const hsnByIndex = taxInvoice && taxInvoice.lines.length === order.items.length && taxInvoice.lines.some((l) => l.hsn)
+    ? taxInvoice.lines.map((l) => l.hsn) : null;
+  const tax = taxInvoice?.tax;
 
   return (
     <div className="animate-in fade-in bg-slate-50 print:bg-white min-h-screen pb-16 pt-4 print:pb-0 print:pt-0">
@@ -89,13 +99,23 @@ export default function Invoice() {
             <p className="text-slate-500 mt-2 text-sm font-semibold tracking-wide">B2B Sourcing Platform · India</p>
           </div>
           <div className="text-left md:text-right w-full md:w-auto">
-            <p className="text-xs text-slate-400 font-bold tracking-widest uppercase mb-1">Invoice</p>
-            <h2 className="text-2xl font-black text-slate-900 mb-2">{order.id}</h2>
+            <p className="text-xs text-slate-400 font-bold tracking-widest uppercase mb-1">{taxInvoice ? 'Tax Invoice' : 'Invoice'}</p>
+            <h2 className="text-2xl font-black text-slate-900 mb-2">{taxInvoice ? taxInvoice.number : order.id}</h2>
+            {taxInvoice && <p className="text-xs text-slate-500 mb-2 mt-0">Order {order.id} · {formatIST(taxInvoice.issuedAt)}</p>}
             <span className={`${paymentCfg.bg} ${paymentCfg.text} px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider inline-block`}>
               {order.paymentStatus}
             </span>
           </div>
         </div>
+
+        {taxInvoice && (
+          <div className="px-8 md:px-10 py-5 border-b border-slate-200 text-sm" data-testid="seller-block">
+            <p className="text-xs uppercase font-bold text-slate-400 tracking-wider mb-2">Sold By</p>
+            <p className="font-bold text-slate-900 m-0">{taxInvoice.seller.legalName}</p>
+            <p className="text-slate-600 m-0 whitespace-pre-line">{taxInvoice.seller.address}</p>
+            <p className="text-slate-600 m-0">GSTIN: <strong>{taxInvoice.seller.gstin}</strong></p>
+          </div>
+        )}
 
         {/* Meta Grid */}
         <div className="p-8 md:p-10 grid grid-cols-1 md:grid-cols-3 gap-8 bg-slate-50 border-b border-slate-200">
@@ -132,6 +152,7 @@ export default function Invoice() {
             <thead>
               <tr className="bg-slate-50">
                 <th className="text-left p-3 text-xs font-bold uppercase tracking-wider text-slate-500 rounded-l-lg">Description</th>
+                {hsnByIndex && <th className="text-center p-3 text-xs font-bold uppercase tracking-wider text-slate-500">HSN</th>}
                 <th className="text-center p-3 text-xs font-bold uppercase tracking-wider text-slate-500">Qty</th>
                 <th className="text-right p-3 text-xs font-bold uppercase tracking-wider text-slate-500">Unit ₹</th>
                 <th className="text-right p-3 text-xs font-bold uppercase tracking-wider text-slate-500 rounded-r-lg">Total</th>
@@ -144,6 +165,7 @@ export default function Invoice() {
                     <p className="font-bold text-slate-900 mb-1">{item.nameEn}</p>
                     {item.catName && <p className="text-xs text-slate-500 m-0">{item.catName} › {item.subcatName}</p>}
                   </td>
+                  {hsnByIndex && <td className="py-4 px-3 text-center text-slate-600">{hsnByIndex[idx] || '—'}</td>}
                   <td className="py-4 px-3 text-center font-semibold text-slate-700">{item.qty}</td>
                   <td className="py-4 px-3 text-right text-slate-600">₹{(item.price || 0).toLocaleString('en-IN')}</td>
                   <td className="py-4 px-3 text-right font-bold text-slate-900">₹{((item.price || 0) * item.qty).toLocaleString('en-IN')}</td>
@@ -161,7 +183,25 @@ export default function Invoice() {
               <span className="font-bold text-slate-900">₹{subtotal.toLocaleString('en-IN')}</span>
             </div>
 
-            {gstAmount > 0 && (
+            {gstAmount > 0 && tax && tax.supply === 'intra' && (
+              <>
+                <div className="flex justify-between text-sm">
+                  <span className="text-slate-500 font-medium">CGST @ {tax.rate / 2}%</span>
+                  <span className="font-bold text-slate-600">₹{tax.cgst.toLocaleString('en-IN')}</span>
+                </div>
+                <div className="flex justify-between text-sm">
+                  <span className="text-slate-500 font-medium">SGST @ {tax.rate / 2}%</span>
+                  <span className="font-bold text-slate-600">₹{tax.sgst.toLocaleString('en-IN')}</span>
+                </div>
+              </>
+            )}
+            {gstAmount > 0 && tax && tax.supply === 'inter' && (
+              <div className="flex justify-between text-sm">
+                <span className="text-slate-500 font-medium">IGST @ {tax.rate}%</span>
+                <span className="font-bold text-slate-600">₹{tax.igst.toLocaleString('en-IN')}</span>
+              </div>
+            )}
+            {gstAmount > 0 && !tax && (
               <div className="flex justify-between text-sm">
                 <span className="text-slate-500 font-medium">GST @ 18%</span>
                 <span className="font-bold text-slate-600">₹{gstAmount.toLocaleString('en-IN')}</span>

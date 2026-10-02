@@ -37,7 +37,7 @@ function Select({ label, value, onChange, options, placeholder, required, disabl
 
 const emptyForm = {
   nameEn: '', nameHi: '', categoryId: '', subcategoryId: '',
-  price: '', mrp: '', sku: '', brand: '', image: '',
+  price: '', mrp: '', sku: '', brand: '', image: '', hsnCode: '',
   detailsEn: '', detailsHi: '', inStock: true,
 };
 
@@ -54,6 +54,8 @@ export default function AdminProducts() {
   const [formOpen, setFormOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState(emptyForm);
+  // productId -> HSN code, kept in its own table (see backend ProductTax).
+  const [hsnMap, setHsnMap] = useState({});
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState('');
   const [uploadingImage, setUploadingImage] = useState(false);
@@ -98,6 +100,7 @@ export default function AdminProducts() {
   useEffect(() => {
     loadCategories();
     loadProducts(1);
+    apiFetch('/admin/hsn').then(setHsnMap).catch(() => {});
   }, [loadCategories, loadProducts]);
 
   const subcategoriesFor = (categoryId) =>
@@ -118,7 +121,7 @@ export default function AdminProducts() {
       price: product.price, mrp: product.mrp ?? '', sku: product.sku ?? '',
       brand: product.brand ?? '', image: product.image ?? '',
       detailsEn: product.detailsEn ?? '', detailsHi: product.detailsHi ?? '',
-      inStock: product.inStock,
+      inStock: product.inStock, hsnCode: hsnMap[product.id] ?? '',
     });
     setFormError('');
     setFormOpen(true);
@@ -129,15 +132,27 @@ export default function AdminProducts() {
     setSaving(true);
     setFormError('');
     try {
+      const { hsnCode, ...productFields } = form;
       const payload = {
-        ...form,
+        ...productFields,
         price: Number(form.price),
         mrp: form.mrp === '' ? null : Number(form.mrp),
       };
+      let savedId = editingId;
       if (editingId) {
         await apiFetch(`/products/${editingId}`, { method: 'PUT', body: JSON.stringify(payload) });
       } else {
-        await apiFetch('/products', { method: 'POST', body: JSON.stringify(payload) });
+        const created = await apiFetch('/products', { method: 'POST', body: JSON.stringify(payload) });
+        savedId = created.id;
+      }
+      const wanted = hsnCode.trim();
+      if ((hsnMap[savedId] || '') !== wanted) {
+        await apiFetch(`/admin/hsn/${savedId}`, { method: 'PUT', body: JSON.stringify({ hsnCode: wanted }) });
+        setHsnMap(m => {
+          const next = { ...m };
+          if (wanted) next[savedId] = wanted; else delete next[savedId];
+          return next;
+        });
       }
       setFormOpen(false);
       await loadProducts(page);
@@ -241,6 +256,8 @@ export default function AdminProducts() {
               <Input label={'MRP'} type="number"
                 value={form.mrp} onChange={e => setForm(f => ({ ...f, mrp: e.target.value }))} />
               <Input label="SKU" value={form.sku} onChange={e => setForm(f => ({ ...f, sku: e.target.value }))} />
+              <Input label="HSN code" value={form.hsnCode} note="(4, 6 or 8 digits; printed on invoices)"
+                onChange={e => setForm(f => ({ ...f, hsnCode: e.target.value }))} />
               <Input label={'Brand'} value={form.brand}
                 onChange={e => setForm(f => ({ ...f, brand: e.target.value }))} />
               <Input label={'Image URL'} value={form.image}

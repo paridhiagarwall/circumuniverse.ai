@@ -13,6 +13,7 @@ import {
   refundOrder
 } from '../controllers/orderController.js';
 import { getOrderMessages, postOrderMessage } from '../controllers/orderMessageController.js';
+import { getOrderInvoice } from '../controllers/invoiceController.js';
 import { protect, admin } from '../middleware/authMiddleware.js';
 import { createLimiter } from '../middleware/rateLimiter.js';
 import quotationRoutes from './quotationRoutes.js';
@@ -37,6 +38,8 @@ router.route('/:id')
 router.route('/:id/messages')
   .get(protect, getOrderMessages)
   .post(protect, createLimiter(60), postOrderMessage);
+
+router.get('/:id/invoice', protect, getOrderInvoice);
 
 router.post('/:id/pay', protect, payOrder);
 router.post('/:id/razorpay/create', protect, createRazorpayOrder);

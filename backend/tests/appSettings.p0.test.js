@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import request from 'supertest';
 import { app, createUser, authed } from './helpers.js';
 import { AppSetting, AdminAuditLog } from '../models/index.js';
-import { defaultsFor, SETTINGS } from '../utils/settings.js';
+import { defaultsFor, SETTINGS, validateSetting } from '../utils/settings.js';
 
 const reset = (key) => AppSetting.destroy({ where: { key } });
 
@@ -46,34 +46,30 @@ describe('SNE-TC-1510: owner-configurable settings', () => {
     const badRate = await authed(admin.token)(request(app).put('/api/admin/settings/loyalty')).send({ enabled: true, afterDeliveredOrders: 3, discountPercent: 90 });
     expect(badRate.status).toBe(400);
     expect(badRate.body.message).toMatch(/Discount/);
-    const badGstin = await authed(admin.token)(request(app).put('/api/admin/settings/seller')).send({ gstin: '12345' });
-    expect(badGstin.status).toBe(400);
-    const badState = await authed(admin.token)(request(app).put('/api/admin/settings/seller')).send({ stateCode: 'UP' });
-    expect(badState.status).toBe(400);
+    expect(validateSetting('seller', { gstin: '12345' }).error).toMatch(/GSTIN/);
+    expect(validateSetting('seller', { stateCode: 'UP' }).error).toMatch(/State code/);
+    expect(validateSetting('seller', { invoicePrefix: 'TOOLONG' }).error).toMatch(/prefix/);
   });
 
-  it('normalises a valid GSTIN to upper case', async () => {
-    const admin = await createUser({ role: 'admin' });
-    await reset('seller');
-    const res = await authed(admin.token)(request(app).put('/api/admin/settings/seller')).send({ legalName: 'SNE Traders', gstin: '09abcde1234f1z5', address: 'Noida', stateCode: '09' });
-    expect(res.status).toBe(200);
-    expect(res.body.value.gstin).toBe('09ABCDE1234F1Z5');
-    await reset('seller');
+  it('normalises a valid GSTIN and invoice prefix to upper case', () => {
+    // Unit-level on purpose: the invoicing tests own the shared "seller" row.
+    const { value } = validateSetting('seller', { legalName: 'SNE Traders', gstin: '09abcde1234f1z5', address: 'Noida', stateCode: '09', invoicePrefix: 'sne' });
+    expect(value.gstin).toBe('09ABCDE1234F1Z5');
+    expect(value.invoicePrefix).toBe('SNE');
   });
 
   it('public settings never expose seller details or retention rules, and reduce legal text to published flags', async () => {
     const admin = await createUser({ role: 'admin' });
-    await authed(admin.token)(request(app).put('/api/admin/settings/seller')).send({ legalName: 'Secret Co', gstin: '09ABCDE1234F1Z5', address: 'x', stateCode: '09' });
+    await authed(admin.token)(request(app).put('/api/admin/settings/retention')).send({ orderRecordYears: 8 });
     await authed(admin.token)(request(app).put('/api/admin/settings/legal')).send({ terms: 'Long terms text', privacy: '' });
 
     const res = await request(app).get('/api/settings/public');
     expect(res.status).toBe(200);
     expect(res.body.seller).toBeUndefined();
     expect(res.body.retention).toBeUndefined();
-    expect(JSON.stringify(res.body)).not.toContain('Secret Co');
     expect(res.body.legal).toEqual({ terms: true, privacy: false });
     expect(res.body.freight).toBeDefined();
-    await reset('seller'); await reset('legal');
+    await reset('retention'); await reset('legal');
   });
 
   it('serves a published legal document to anyone and 404s unknown documents', async () => {

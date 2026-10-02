@@ -12,6 +12,9 @@ import WishlistItem from './WishlistItem.js';
 import SavedAddress from './SavedAddress.js';
 import OrderMessage from './OrderMessage.js';
 import AppSetting from './AppSetting.js';
+import Invoice from './Invoice.js';
+import ProductTax from './ProductTax.js';
+import InvoiceCounter from './InvoiceCounter.js';
 import Review from './Review.js';
 import Quotation from './Quotation.js';
 import Session from './Session.js';
@@ -76,6 +79,10 @@ Order.hasMany(OrderMessage, { foreignKey: 'orderId', as: 'messages', onDelete: '
 OrderMessage.belongsTo(Order, { foreignKey: 'orderId', as: 'order' });
 OrderMessage.belongsTo(User, { foreignKey: 'senderId', as: 'sender' });
 
+// Order -> Invoice (one tax invoice per order)
+Order.hasOne(Invoice, { foreignKey: 'orderId', as: 'invoice', onDelete: 'CASCADE' });
+Invoice.belongsTo(Order, { foreignKey: 'orderId', as: 'order' });
+
 // OrderItem -> Quotations (version history for custom-item pricing)
 OrderItem.hasMany(Quotation, { foreignKey: 'orderItemId', as: 'quotations', onDelete: 'CASCADE' });
 Quotation.belongsTo(OrderItem, { foreignKey: 'orderItemId', as: 'orderItem' });
@@ -116,6 +123,9 @@ export {
   SavedAddress,
   OrderMessage,
   AppSetting,
+  Invoice,
+  ProductTax,
+  InvoiceCounter,
   Review,
   Quotation,
   Session,
