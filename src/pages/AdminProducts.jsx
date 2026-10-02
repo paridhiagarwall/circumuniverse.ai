@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Plus, Pencil, Trash2, Package } from 'lucide-react';
-import { apiFetch } from '../lib/api';
+import { apiFetch, uploadProductImage } from '../lib/api';
 import Card from '../components/ui/Card';
 import SectionHeader from '../components/ui/SectionHeader';
 import EmptyState from '../components/ui/EmptyState';
@@ -56,6 +56,24 @@ export default function AdminProducts() {
   const [form, setForm] = useState(emptyForm);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState('');
+  const [uploadingImage, setUploadingImage] = useState(false);
+  const [imageError, setImageError] = useState('');
+
+  const handleImageUpload = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setImageError('');
+    setUploadingImage(true);
+    try {
+      const { url } = await uploadProductImage(file);
+      setForm(f => ({ ...f, image: url }));
+    } catch (err) {
+      setImageError(err.message || 'Upload failed.');
+    } finally {
+      setUploadingImage(false);
+    }
+  };
   const [deleteTarget, setDeleteTarget] = useState(null);
 
   const loadCategories = useCallback(async () => {
@@ -227,6 +245,20 @@ export default function AdminProducts() {
                 onChange={e => setForm(f => ({ ...f, brand: e.target.value }))} />
               <Input label={'Image URL'} value={form.image}
                 onChange={e => setForm(f => ({ ...f, image: e.target.value }))} />
+              <div className="mb-4 -mt-2">
+                <label className="text-xs font-semibold text-slate-600 block mb-1">Or upload a photo (JPG or PNG, max 10 MB)</label>
+                <input
+                  type="file"
+                  accept=".jpg,.jpeg,.png,image/jpeg,image/png"
+                  aria-label="Upload product photo"
+                  disabled={uploadingImage}
+                  onChange={handleImageUpload}
+                  className="text-xs"
+                />
+                {uploadingImage && <p className="text-xs text-slate-500 mt-1 m-0">Uploading...</p>}
+                {imageError && <p className="text-xs text-red-600 mt-1 m-0">{imageError}</p>}
+                {form.image && <img src={form.image} alt="Product preview" className="mt-2 h-20 w-20 object-cover rounded-lg border border-slate-200" />}
+              </div>
               <Input label={'Details (English)'} multiline
                 value={form.detailsEn} onChange={e => setForm(f => ({ ...f, detailsEn: e.target.value }))} />
               <Input label={'Details (Hindi)'} multiline

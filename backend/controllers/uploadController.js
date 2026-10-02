@@ -4,14 +4,20 @@ import fs from 'node:fs/promises';
 import { uploadAttachmentBuffer } from '../config/supabaseStorage.js';
 import { matchesFileSignature, readFileHead } from '../utils/fileSignature.js';
 
-// @desc    Upload a custom-requirement attachment (photo or PDF)
-// @route   POST /api/uploads/requirement
-// @access  Private
-export const uploadRequirementFile = async (req, res) => {
+// Product photos are rendered by every customer's browser, so only formats
+// browsers display natively (the requirement flow also takes HEIC/MPO/PDF).
+const PRODUCT_IMAGE_EXTENSIONS = new Set(['.jpg', '.jpeg', '.png']);
+
+const handleUpload = async (req, res, { allowedExtensions } = {}) => {
   if (!req.file) {
     return res.status(400).json({ message: 'No file uploaded' });
   }
   const ext = path.extname(req.file.originalname).toLowerCase();
+
+  if (allowedExtensions && !allowedExtensions.has(ext)) {
+    if (req.file.path) await fs.unlink(req.file.path).catch(() => {});
+    return res.status(400).json({ message: 'Unsupported file type. Allowed: JPG, JPEG, PNG.' });
+  }
 
   if (process.env.NODE_ENV === 'production') {
     // uploadMiddleware.js's fileFilter only checked the client-declared
@@ -40,3 +46,14 @@ export const uploadRequirementFile = async (req, res) => {
     size: req.file.size,
   });
 };
+
+// @desc    Upload a custom-requirement attachment (photo or PDF)
+// @route   POST /api/uploads/requirement
+// @access  Private
+export const uploadRequirementFile = (req, res) => handleUpload(req, res);
+
+// @desc    Upload a product photo (issue #75: Product.image was a raw URL
+//          text field with no upload flow)
+// @route   POST /api/uploads/product-image
+// @access  Private/Admin
+export const uploadProductImage = (req, res) => handleUpload(req, res, { allowedExtensions: PRODUCT_IMAGE_EXTENSIONS });

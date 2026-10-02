@@ -1,9 +1,9 @@
 import express from 'express';
 import multer from 'multer';
-import { protect } from '../middleware/authMiddleware.js';
+import { protect, admin } from '../middleware/authMiddleware.js';
 import { createLimiter } from '../middleware/rateLimiter.js';
 import { uploadRequirementAttachment, MAX_ATTACHMENT_BYTES } from '../middleware/uploadMiddleware.js';
-import { uploadRequirementFile } from '../controllers/uploadController.js';
+import { uploadRequirementFile, uploadProductImage } from '../controllers/uploadController.js';
 
 const router = express.Router();
 
@@ -29,5 +29,6 @@ const handleUpload = (req, res, next) => {
 };
 
 router.post('/requirement', protect, uploadLimiter, handleUpload, uploadRequirementFile);
+router.post('/product-image', protect, admin, uploadLimiter, handleUpload, uploadProductImage);
 
 export default router;
