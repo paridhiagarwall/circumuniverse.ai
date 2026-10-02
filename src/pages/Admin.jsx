@@ -33,6 +33,12 @@ export default function Admin() {
       desc: 'Manage categories and subcategories.',
     },
     {
+      path: '/admin/products/import',
+      icon: FileUp,
+      title: 'Import Products',
+      desc: 'Bulk add products from a CSV or Excel file.',
+    },
+    {
       path: '/admin/audit-log',
       icon: ClipboardList,
       title: 'Audit Log',
