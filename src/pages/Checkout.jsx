@@ -5,6 +5,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { apiFetch } from '../lib/api';
 import { openRazorpayCheckout } from '../lib/razorpay';
 import { Button } from '../components/ui/Button';
+import SavedAddressPicker from '../components/SavedAddressPicker';
 import Card from '../components/ui/Card';
 import { Country, State, City } from 'country-state-city';
 import { normalizeNationalNumber, isValidMobileNumber, mobilePlaceholder, mobileErrorMessage } from '../lib/phoneValidation';
@@ -805,6 +806,14 @@ export default function Checkout() {
 
         {/* ── DELIVERY DETAILS ─────────────────────────────────── */}
         <SectionTitle>📍 {'Delivery Details'}</SectionTitle>
+
+        <SavedAddressPicker
+          formData={formData}
+          onApply={(a) => {
+            setFormData(p => ({ ...p, ...a }));
+            setErrors({});
+          }}
+        />
 
         <Field label={'Full Name'} required name="name" value={formData.name}
           onChange={e => set('name', e.target.value)} onBlur={() => blur('name')}
