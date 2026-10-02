@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { apiFetch } from '../lib/api';
 import { useAuth } from '../contexts/AuthContext';
-import { Package, ChevronRight, CheckCircle2 } from 'lucide-react';
+import { Package, ChevronRight, CheckCircle2, Square, CheckSquare } from 'lucide-react';
 import EmptyState from '../components/ui/EmptyState';
 import Card from '../components/ui/Card';
 
@@ -21,6 +21,10 @@ export default function MyOrders() {
   const [loading, setLoading] = useState(true);
   const [needsQuotationOnly, setNeedsQuotationOnly] = useState(false);
   const [businessOnly, setBusinessOnly] = useState(false);
+  const [selectedIds, setSelectedIds] = useState(() => new Set());
+  const [bulkStatus, setBulkStatus] = useState('Processing');
+  const [bulkApplying, setBulkApplying] = useState(false);
+  const [bulkMessage, setBulkMessage] = useState('');
   const isAdmin = user?.role === 'admin';
 
   useEffect(() => {
@@ -43,6 +47,37 @@ export default function MyOrders() {
     }
     loadOrders();
   }, [user, authLoading, navigate]);
+
+  const toggleSelect = (id, e) => {
+    e.stopPropagation();
+    setBulkMessage('');
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
+  };
+
+  const applyBulkStatus = async () => {
+    setBulkApplying(true);
+    setBulkMessage('');
+    try {
+      const result = await apiFetch('/orders/bulk/status', {
+        method: 'PUT',
+        body: JSON.stringify({ orderIds: Array.from(selectedIds), status: bulkStatus })
+      });
+      setBulkMessage(result.failed > 0
+        ? `Updated ${result.updated}, ${result.failed} failed (${result.results.filter(r => !r.ok).map(r => r.message).join('; ')})`
+        : `Updated ${result.updated} order(s) to ${bulkStatus}.`);
+      const data = await apiFetch('/orders');
+      setOrders(data);
+      setSelectedIds(new Set());
+    } catch (err) {
+      setBulkMessage(err.message || 'Bulk update failed.');
+    } finally {
+      setBulkApplying(false);
+    }
+  };
 
   if (loading) return <div className="text-center py-12 text-slate-500">Loading orders...</div>;
 
@@ -84,6 +119,40 @@ export default function MyOrders() {
         </div>
       )}
 
+      {isAdmin && (selectedIds.size > 0 || bulkMessage) && (
+        <Card variant="panel" className="p-3 mb-4 flex items-center gap-3 flex-wrap">
+          {selectedIds.size > 0 && (
+            <>
+              <span className="text-sm font-semibold text-slate-700">{selectedIds.size} selected</span>
+              <select
+                value={bulkStatus}
+                onChange={(e) => setBulkStatus(e.target.value)}
+                className="text-sm border border-slate-200 rounded-lg px-2 py-1.5"
+              >
+                <option value="Processing">Processing</option>
+                <option value="Dispatched">Dispatched</option>
+                <option value="Delivered">Delivered</option>
+                <option value="Cancelled">Cancelled</option>
+              </select>
+              <button
+                onClick={applyBulkStatus}
+                disabled={bulkApplying}
+                className="px-3 py-1.5 rounded-lg text-xs font-bold bg-primary text-white disabled:opacity-50"
+              >
+                {bulkApplying ? 'Applying...' : 'Apply'}
+              </button>
+              <button
+                onClick={() => { setSelectedIds(new Set()); setBulkMessage(''); }}
+                className="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-500"
+              >
+                Clear
+              </button>
+            </>
+          )}
+          {bulkMessage && <span className="text-xs text-slate-500 basis-full">{bulkMessage}</span>}
+        </Card>
+      )}
+
       {visibleOrders.length === 0 ? (
         <EmptyState
           className="min-h-[50vh] bg-white border border-slate-200 rounded-xl shadow-sm"
@@ -106,6 +175,17 @@ export default function MyOrders() {
               >
                 <div className="p-4 md:p-5 flex justify-between items-start">
                   <div className="flex gap-4 items-start">
+                    {isAdmin && (
+                      <button
+                        onClick={(e) => toggleSelect(order.id, e)}
+                        className="shrink-0 text-slate-300 hover:text-primary transition-colors mt-1"
+                        aria-label={selectedIds.has(order.id) ? 'Deselect order' : 'Select order'}
+                      >
+                        {selectedIds.has(order.id)
+                          ? <CheckSquare className="w-5 h-5 text-primary" />
+                          : <Square className="w-5 h-5" />}
+                      </button>
+                    )}
                     <div className={`w-12 h-12 rounded-xl flex items-center justify-center shrink-0 ${cfg.bg}`}>
                       {allDone ? <CheckCircle2 className={`w-6 h-6 ${cfg.text}`} /> : <Package className={`w-6 h-6 ${cfg.text}`} />}
                     </div>
