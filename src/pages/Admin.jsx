@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom';
-import { Package, Layers, Shield } from 'lucide-react';
+import { Package, Layers, Shield, ClipboardList } from 'lucide-react';
 import Card from '../components/ui/Card';
 import SectionHeader from '../components/ui/SectionHeader';
 
@@ -18,6 +18,12 @@ export default function Admin() {
       icon: Layers,
       title: 'Categories',
       desc: 'Manage categories and subcategories.',
+    },
+    {
+      path: '/admin/audit-log',
+      icon: ClipboardList,
+      title: 'Audit Log',
+      desc: 'See who deleted what, and when.',
     },
   ];
 

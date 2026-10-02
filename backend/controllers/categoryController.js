@@ -1,5 +1,6 @@
 import { Category, Subcategory, Product } from '../models/index.js';
 import { uniqueSlug } from '../utils/slug.js';
+import { recordAdminAction } from '../utils/auditLog.js';
 
 // @desc    Fetch all categories with subcategories
 // @route   GET /api/categories
@@ -97,6 +98,12 @@ export const deleteCategory = async (req, res) => {
       return res.status(400).json({ message: 'Cannot delete a category that still has subcategories. Delete or reassign them first.' });
     }
 
+    // Recorded before destroy() — the row (and its name) won't exist to look
+    // up afterward (issue #171: no audit trail on a destructive admin action).
+    await recordAdminAction({
+      adminId: req.user.id, action: 'delete_category', targetType: 'Category', targetId: category.id,
+      details: { nameEn: category.nameEn, nameHi: category.nameHi, slug: category.slug }
+    });
     await category.destroy();
     res.json({ message: 'Category removed' });
   } catch (error) {
@@ -170,6 +177,10 @@ export const deleteSubcategory = async (req, res) => {
       return res.status(400).json({ message: 'Cannot delete a subcategory that still has products. Reassign or delete them first.' });
     }
 
+    await recordAdminAction({
+      adminId: req.user.id, action: 'delete_subcategory', targetType: 'Subcategory', targetId: subcategory.id,
+      details: { nameEn: subcategory.nameEn, nameHi: subcategory.nameHi, slug: subcategory.slug, categoryId: subcategory.categoryId }
+    });
     await subcategory.destroy();
     res.json({ message: 'Subcategory removed' });
   } catch (error) {

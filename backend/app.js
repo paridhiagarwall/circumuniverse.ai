@@ -11,6 +11,7 @@ import orderRoutes from './routes/orderRoutes.js';
 import cartRoutes from './routes/cartRoutes.js';
 import uploadRoutes from './routes/uploadRoutes.js';
 import circumlyRoutes from './routes/circumlyRoutes.js';
+import adminRoutes from './routes/adminRoutes.js';
 import { sequelize } from './models/index.js';
 import { notFound, errorHandler } from './middleware/errorMiddleware.js';
 import { httpLogger } from './utils/logger.js';
@@ -77,6 +78,7 @@ app.use('/api/products', productRoutes);
 app.use('/api/orders', orderRoutes);
 app.use('/api/cart', cartRoutes);
 app.use('/api/circumly', circumlyRoutes);
+app.use('/api/admin', adminRoutes);
 // Serving uploaded files (GET) needs no auth — the URL itself (a random UUID
 // filename) is the only thing gating access, same tradeoff as any other
 // unguessable-link file host. Uploading (POST, below) does require auth.

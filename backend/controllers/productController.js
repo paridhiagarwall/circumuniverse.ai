@@ -1,6 +1,7 @@
 import { Op, QueryTypes } from 'sequelize';
 import { Product, ProductSpec, sequelize } from '../models/index.js';
 import { uniqueSlug } from '../utils/slug.js';
+import { recordAdminAction } from '../utils/auditLog.js';
 
 // @desc    Fetch all products with pagination, search, and filtering
 // @route   GET /api/products
@@ -342,6 +343,10 @@ export const deleteProduct = async (req, res) => {
 
     if (product && !product.deletedAt) {
       await product.update({ deletedAt: new Date() });
+      await recordAdminAction({
+        adminId: req.user.id, action: 'delete_product', targetType: 'Product', targetId: product.id,
+        details: { nameEn: product.nameEn, nameHi: product.nameHi, slug: product.slug, sku: product.sku }
+      });
       res.json({ message: 'Product removed' });
     } else {
       res.status(404).json({ message: 'Product not found' });

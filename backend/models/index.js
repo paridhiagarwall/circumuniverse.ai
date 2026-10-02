@@ -11,6 +11,7 @@ import CartItem from './CartItem.js';
 import Quotation from './Quotation.js';
 import Session from './Session.js';
 import CircumlyFeedback from './CircumlyFeedback.js';
+import AdminAuditLog from './AdminAuditLog.js';
 
 // Relationships
 
@@ -65,6 +66,11 @@ Session.belongsTo(User, { foreignKey: 'userId', as: 'user' });
 User.hasMany(CircumlyFeedback, { foreignKey: 'userId', as: 'circumlyFeedback', onDelete: 'CASCADE' });
 CircumlyFeedback.belongsTo(User, { foreignKey: 'userId', as: 'user' });
 
+// User (admin) -> AdminAuditLog — never cascaded: the log must survive even
+// if the admin account that performed the action is later removed.
+User.hasMany(AdminAuditLog, { foreignKey: 'adminId', as: 'adminAuditLogs' });
+AdminAuditLog.belongsTo(User, { foreignKey: 'adminId', as: 'admin' });
+
 // Sync wrapper function if needed
 export const syncDb = async () => {
   await sequelize.sync({ alter: false });
@@ -83,5 +89,6 @@ export {
   CartItem,
   Quotation,
   Session,
-  CircumlyFeedback
+  CircumlyFeedback,
+  AdminAuditLog
 };
