@@ -2,7 +2,7 @@ import { useCart } from '../../contexts/CartContext';
 import { Plus, Minus } from 'lucide-react';
 import { Button } from './Button';
 
-export default function ProductCard({ product, onClick }) {
+export default function ProductCard({ product, onClick, compareMode = false, compareSelected = false, onToggleCompare }) {
   const { addToCart, updateQty, cart } = useCart();
 
   const name = product.nameEn;
@@ -44,12 +44,28 @@ export default function ProductCard({ product, onClick }) {
 
   return (
     <div
-      onClick={onClick}
+      onClick={compareMode ? undefined : onClick}
       data-testid="product-card"
-      className="bg-white rounded-xl border border-slate-200 overflow-hidden cursor-pointer flex flex-col transition-all hover:shadow-md hover:border-primary"
+      className={`bg-white rounded-xl border overflow-hidden flex flex-col transition-all ${
+        compareMode
+          ? `cursor-default ${compareSelected ? 'border-primary ring-2 ring-primary' : 'border-slate-200'}`
+          : 'cursor-pointer border-slate-200 hover:shadow-md hover:border-primary'
+      }`}
     >
       {/* Image */}
       <div className="relative h-[140px] md:h-[160px] bg-slate-50 overflow-hidden border-b border-slate-100">
+        {compareMode && (
+          <label className="absolute top-2 left-2 z-10 flex items-center justify-center w-6 h-6 rounded-md bg-white/95 border border-slate-300 shadow-sm cursor-pointer">
+            <input
+              type="checkbox"
+              checked={compareSelected}
+              onChange={(e) => { e.stopPropagation(); onToggleCompare?.(product.id); }}
+              onClick={(e) => e.stopPropagation()}
+              className="w-4 h-4 accent-primary cursor-pointer"
+              aria-label={`Compare ${product.nameEn}`}
+            />
+          </label>
+        )}
         <img
           src={product.image}
           alt={name}
