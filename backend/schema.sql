@@ -9,6 +9,7 @@ DROP TABLE IF EXISTS "CircumlyFeedback" CASCADE;
 DROP TABLE IF EXISTS "Session" CASCADE;
 DROP TABLE IF EXISTS "CartItem" CASCADE;
 DROP TABLE IF EXISTS "WishlistItem" CASCADE;
+DROP TABLE IF EXISTS "SavedAddress" CASCADE;
 DROP TABLE IF EXISTS "Timeline" CASCADE;
 DROP TABLE IF EXISTS "OrderItem" CASCADE;
 DROP TABLE IF EXISTS "Order" CASCADE;
@@ -225,6 +226,22 @@ CREATE TABLE "WishlistItem" (
   "createdAt" TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   UNIQUE ("userId", "productId")
 );
+
+CREATE TABLE "SavedAddress" (
+  "id" TEXT PRIMARY KEY DEFAULT uuid_generate_v4()::text,
+  "userId" TEXT NOT NULL REFERENCES "User"("id") ON DELETE CASCADE,
+  "label" TEXT,
+  "name" TEXT NOT NULL,
+  "mobile" TEXT NOT NULL,
+  "country" TEXT NOT NULL,
+  "stateCode" TEXT,
+  "city" TEXT NOT NULL,
+  "pincode" TEXT NOT NULL,
+  "address" TEXT NOT NULL,
+  "createdAt" TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX "savedaddress_user_idx" ON "SavedAddress" ("userId");
 
 CREATE INDEX "adminauditlog_created_idx" ON "AdminAuditLog" ("createdAt" DESC);
 
