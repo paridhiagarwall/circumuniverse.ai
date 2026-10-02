@@ -4,6 +4,7 @@ import { Order, OrderItem, Timeline, Product, User, Category, Subcategory, Quota
 import { isValidMobileForCountry, mobileValidationMessage, normalizeNationalNumber } from '../utils/phoneValidation.js';
 import { isOwnUploadUrl } from '../config/supabaseStorage.js';
 import getRazorpayClient from '../config/razorpay.js';
+import { notifyOrderPlaced, notifyOrderStatusChanged, notifyPaymentReceived } from '../utils/orderNotifications.js';
 
 const CATEGORY_COLORS = ['#2563eb', '#f97316', '#7c3aed', '#0891b2', '#16a34a', '#dc2626'];
 
@@ -327,6 +328,10 @@ export const addOrderItems = async (req, res) => {
       order: TIMELINE_ORDER
     });
 
+    // Gated by the customer's own notificationPrefs.orderUpdates (#129, #152) —
+    // never allowed to fail order creation itself (see notifyOrderPlaced).
+    await notifyOrderPlaced(req.user.id, createdOrder);
+
     res.status(201).json(attachQuotationInfo(createdOrder));
   } catch (error) {
     if (transaction) await transaction.rollback();
@@ -485,6 +490,10 @@ const finalizeOrderPayment = async (order, { paymentMethod, advance, paymentStat
     await transaction.rollback();
     throw error;
   }
+
+  // Gated by notificationPrefs.paymentAlerts (#129, #152) — never allowed to
+  // fail the payment itself, which has already been committed above.
+  await notifyPaymentReceived(order.userId, order, { fullyPaid });
 
   return Order.findByPk(order.id, {
     include: [
@@ -874,6 +883,10 @@ export const updateOrder = async (req, res) => {
           date: new Date().toISOString(),
           orderId: order.id
         });
+
+        // Gated by notificationPrefs.orderUpdates (#129, #152) — never allowed
+        // to fail the admin's status update itself.
+        await notifyOrderStatusChanged(order.userId, status);
       }
 
       const updatedOrder = await Order.findByPk(order.id, {
