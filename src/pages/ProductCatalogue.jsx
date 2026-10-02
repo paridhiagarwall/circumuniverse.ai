@@ -58,6 +58,16 @@ export default function ProductCatalogue() {
   const [selectedBrands, setSelectedBrands] = useState([]);
   const [showFilters, setShowFilters] = useState(false);
 
+  // Typo-tolerant fallback (issue #105): the search box above is a plain
+  // client-side substring filter over the already-loaded catalogue, and a
+  // misspelling just finds nothing there — the server's own fuzzy match
+  // (pg_trgm, same productController.js change) is only consulted once that
+  // exact filter has already drawn a blank, so a search that works today
+  // never waits on an extra request.
+  const [fuzzyResults, setFuzzyResults] = useState([]);
+  const [fuzzyQuery, setFuzzyQuery] = useState('');
+  const [fuzzySearching, setFuzzySearching] = useState(false);
+
   // Product comparison (issue #111): selection lives only in this page's own
   // state, not persisted — a compare tray is a short-lived task, and the
   // selected ids travel to /compare in the URL itself, so the result is
@@ -171,6 +181,27 @@ export default function ProductCatalogue() {
 
     return list;
   }, [catId, subId, debouncedSearchQuery, selectedBrands, stockFilter, sortBy, products]);
+
+  useEffect(() => {
+    const q = debouncedSearchQuery.trim();
+    if (!q || filteredProducts.length > 0) { setFuzzyResults([]); setFuzzyQuery(''); return; }
+    let cancelled = false;
+    setFuzzySearching(true);
+    const params = new URLSearchParams({ keyword: q });
+    if (catId) params.set('category', catId);
+    if (subId) params.set('subcategory', subId);
+    apiFetch(`/products?${params.toString()}`)
+      .then(data => {
+        if (cancelled) return;
+        setFuzzyResults(data.fuzzyMatch ? (data.products || []) : []);
+        setFuzzyQuery(q);
+      })
+      .catch(() => { if (!cancelled) { setFuzzyResults([]); setFuzzyQuery(q); } })
+      .finally(() => { if (!cancelled) setFuzzySearching(false); });
+    return () => { cancelled = true; };
+  }, [debouncedSearchQuery, filteredProducts.length, catId, subId]);
+
+  const showFuzzyResults = fuzzyQuery === debouncedSearchQuery.trim() && fuzzyResults.length > 0;
 
   const clearFilters = () => {
     setSortBy('default'); setStockFilter('all'); setSelectedBrands([]);
@@ -292,29 +323,42 @@ export default function ProductCatalogue() {
         <div className="text-center py-12 text-slate-500 animate-pulse">
           {'Searching products...'}
         </div>
+      ) : filteredProducts.length === 0 && showFuzzyResults ? (
+        <div className="mt-4">
+          <p className="text-sm text-slate-500 mb-3">
+            {`No exact match for "${debouncedSearchQuery.trim()}" — showing similar products:`}
+          </p>
+          <div className="grid-cols-responsive">
+            {fuzzyResults.map(product => (
+              <ProductCard key={product.id} product={product} onClick={() => navigate(`/product/${product.id}`)} />
+            ))}
+          </div>
+        </div>
       ) : filteredProducts.length === 0 ? (
         <EmptyState
           className="py-16 bg-white rounded-xl border border-slate-200 shadow-sm mt-4"
           emoji="🔍" size="sm"
-          title={'No products found'}
-          subtitle="Try adjusting your filters, or request a custom product."
+          title={fuzzySearching ? 'Searching...' : 'No products found'}
+          subtitle={fuzzySearching ? 'Checking for similar products.' : 'Try adjusting your filters, or request a custom product.'}
         >
-          <div className="flex gap-3 mt-4">
-            {(activeFilterCount > 0 || debouncedSearchQuery) && (
+          {!fuzzySearching && (
+            <div className="flex gap-3 mt-4">
+              {(activeFilterCount > 0 || debouncedSearchQuery) && (
+                <button
+                  onClick={() => { clearFilters(); setSearchQuery(''); }}
+                  className="px-5 py-2.5 rounded-lg font-bold text-sm bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors"
+                >
+                  {'Clear Filters'}
+                </button>
+              )}
               <button
-                onClick={() => { clearFilters(); setSearchQuery(''); }}
-                className="px-5 py-2.5 rounded-lg font-bold text-sm bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors"
+                onClick={() => navigate('/add-requirement')}
+                className="px-5 py-2.5 rounded-lg font-bold text-sm bg-primary hover:bg-primary-hover text-white shadow-sm transition-colors"
               >
-                {'Clear Filters'}
+                + {'Submit Your Suggestion'}
               </button>
-            )}
-            <button
-              onClick={() => navigate('/add-requirement')}
-              className="px-5 py-2.5 rounded-lg font-bold text-sm bg-primary hover:bg-primary-hover text-white shadow-sm transition-colors"
-            >
-              + {'Submit Your Suggestion'}
-            </button>
-          </div>
+            </div>
+          )}
         </EmptyState>
       ) : (
         <div className="grid-cols-responsive">
