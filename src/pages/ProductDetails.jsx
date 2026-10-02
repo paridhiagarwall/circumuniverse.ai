@@ -1,5 +1,6 @@
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
+import LeadTimeNote from '../components/LeadTimeNote';
 import { useCart } from '../contexts/CartContext';
 import { apiFetch } from '../lib/api';
 import { Button } from '../components/ui/Button';
@@ -176,6 +177,7 @@ export default function ProductDetails() {
           <span className="w-2 h-2 rounded-full bg-green-500 inline-block" />
           {'Price includes standard taxes'}
         </p>
+        <LeadTimeNote className="mt-1" />
         {product.sku && (
           <p className="text-xs text-slate-400 mt-1">
             {'SKU'}: {product.sku}

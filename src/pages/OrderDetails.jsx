@@ -8,6 +8,7 @@ import { Button } from '../components/ui/Button';
 import Card from '../components/ui/Card';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
 import OrderSupportThread from '../components/OrderSupportThread';
+import { loadPublicSettings } from '../lib/publicSettings';
 import { Receipt, PhoneCall, Calendar, CheckCircle2, Circle, Send, ThumbsUp, ThumbsDown, Clock3, AlertCircle, Paperclip, CalendarClock, Undo2, RotateCcw } from 'lucide-react';
 import { useState, useEffect } from 'react';
 
@@ -219,6 +220,15 @@ export default function OrderDetails() {
   const [refundError, setRefundError] = useState('');
   const [confirmRefundOpen, setConfirmRefundOpen] = useState(false);
 
+  // Customer self-cancellation (issue #98) — only offered when the owner has set a window
+  const [cancelWindowHours, setCancelWindowHours] = useState(null);
+  const [confirmCancelOpen, setConfirmCancelOpen] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
+  const [cancelError, setCancelError] = useState('');
+  useEffect(() => {
+    loadPublicSettings().then((s) => setCancelWindowHours(s?.cancellation?.windowHours ?? null));
+  }, []);
+
   // Reorder state
   const [reordering, setReordering] = useState(false);
 
@@ -361,6 +371,25 @@ export default function OrderDetails() {
       setRefunding(false);
     }
   };
+
+  const handleCancelOrder = async () => {
+    setConfirmCancelOpen(false);
+    setCancelling(true);
+    setCancelError('');
+    try {
+      await apiFetch(`/orders/${order.id}/cancel`, { method: 'POST', body: JSON.stringify({}) });
+      await loadOrder();
+    } catch (err) {
+      setCancelError(err.message);
+    } finally {
+      setCancelling(false);
+    }
+  };
+
+  // The server enforces the window; this only decides whether to show the button.
+  const canCancel = isOwner && cancelWindowHours !== null
+    && ['Pending', 'Processing'].includes(order.status)
+    && (Date.now() - new Date(order.createdAt).getTime()) / 3600000 <= cancelWindowHours;
 
   return (
     <div className="animate-in fade-in max-w-3xl mx-auto pb-20">
@@ -610,6 +639,30 @@ export default function OrderDetails() {
             onCancel={() => setConfirmRefundOpen(false)}
           />
         </Card>
+      )}
+
+      {canCancel && (
+        <div className="mb-3">
+          {cancelError && (
+            <div className="flex items-center gap-1.5 text-red-600 text-xs mb-2 font-semibold">
+              <AlertCircle className="w-3.5 h-3.5 shrink-0" /> {cancelError}
+            </div>
+          )}
+          <Button onClick={() => setConfirmCancelOpen(true)} disabled={cancelling} variant="outline" className="w-full h-12 border-red-200 text-red-600 hover:bg-red-50 font-bold rounded-xl">
+            {cancelling ? 'Cancelling…' : 'Cancel order'}
+          </Button>
+          <ConfirmDialog
+            open={confirmCancelOpen}
+            title={'Cancel this order?'}
+            message={order.advance > 0
+              ? 'Your order will be cancelled. Any payment already made will be refunded by our team after review.'
+              : 'Your order will be cancelled. This cannot be undone.'}
+            confirmLabel={'Cancel order'}
+            cancelLabel={'Keep order'}
+            onConfirm={handleCancelOrder}
+            onCancel={() => setConfirmCancelOpen(false)}
+          />
+        </div>
       )}
 
       {isOwner && reorderableItems.length > 0 && (

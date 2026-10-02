@@ -5,6 +5,7 @@ import { isValidMobileForCountry, mobileValidationMessage, normalizeNationalNumb
 import { isOwnUploadUrl } from '../config/supabaseStorage.js';
 import getRazorpayClient from '../config/razorpay.js';
 import { recordAdminAction } from '../utils/auditLog.js';
+import { getSetting } from '../utils/settings.js';
 import { notifyOrderPlaced, notifyOrderStatusChanged, notifyPaymentReceived } from '../utils/orderNotifications.js';
 
 const CATEGORY_COLORS = ['#2563eb', '#f97316', '#7c3aed', '#0891b2', '#16a34a', '#dc2626'];
@@ -893,7 +894,7 @@ const applyOrderStatusUpdate = async (order, { status, statusHi, paymentStatus }
   });
 
   // Issue #82: Timeline entries never said which admin made the change.
-  if (statusChanged || paymentChanged) {
+  if ((statusChanged || paymentChanged) && adminId) {
     await recordAdminAction({
       adminId,
       action: 'update_order',
@@ -1160,3 +1161,35 @@ export const getAnalytics = async (req, res) => {
 // wipe its OrderItem/Timeline/Quotation rows with no confirmation and no
 // audit trail — a financial/GST record, and orders are meant to be retained
 // (see the Delete Account dialog in AccountSettings.jsx, PR #251).
+
+// @desc    Customer cancels their own order inside the owner-configured window
+//          (issue #98). Disabled until the window is set; never after dispatch.
+//          Refunds stay admin case-by-case, exactly as for an admin cancel.
+// @route   POST /api/orders/:id/cancel
+// @access  Private (order owner)
+export const cancelOwnOrder = async (req, res) => {
+  try {
+    const order = await Order.findByPk(req.params.id);
+    if (!order) return res.status(404).json({ message: 'Order not found' });
+    if (order.userId !== req.user.id) return res.status(403).json({ message: 'Not authorized to cancel this order' });
+
+    const { windowHours } = await getSetting('cancellation');
+    if (windowHours === null || windowHours === undefined) {
+      return res.status(403).json({ message: 'Online cancellation is not available. Please contact support.' });
+    }
+    if (!['Pending', 'Processing'].includes(order.status)) {
+      return res.status(400).json({ message: `This order is ${order.status} and can no longer be cancelled.` });
+    }
+    const ageHours = (Date.now() - new Date(order.createdAt).getTime()) / (60 * 60 * 1000);
+    if (ageHours > windowHours) {
+      return res.status(400).json({ message: `The ${windowHours}-hour cancellation window for this order has passed. Please contact support.` });
+    }
+
+    const result = await applyOrderStatusUpdate(order, { status: 'Cancelled', statusHi: 'रद्द' }, null);
+    if (!result.ok) return res.status(result.status).json({ message: result.message });
+    res.json(attachQuotationInfo(result.order));
+  } catch (error) {
+    console.error('Error cancelling order:', error);
+    res.status(500).json({ message: 'Server Error' });
+  }
+};

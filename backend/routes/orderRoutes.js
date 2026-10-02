@@ -10,6 +10,7 @@ import {
   createRazorpayOrder,
   verifyRazorpayPayment,
   rescheduleOrder,
+  cancelOwnOrder,
   refundOrder
 } from '../controllers/orderController.js';
 import { getOrderMessages, postOrderMessage } from '../controllers/orderMessageController.js';
@@ -45,6 +46,7 @@ router.post('/:id/pay', protect, payOrder);
 router.post('/:id/razorpay/create', protect, createRazorpayOrder);
 router.post('/:id/razorpay/verify', protect, verifyRazorpayPayment);
 router.put('/:id/reschedule', protect, rescheduleOrder);
+router.post('/:id/cancel', protect, cancelOwnOrder);
 router.post('/:id/refund', protect, admin, refundOrder);
 
 // Quotation lifecycle for a custom item on an order — see quotationRoutes.js
