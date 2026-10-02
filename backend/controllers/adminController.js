@@ -1,5 +1,5 @@
 import { Op } from 'sequelize';
-import { AdminAuditLog, User, Order, OrderItem } from '../models/index.js';
+import { AdminAuditLog, User, Order, OrderItem, Product, Category } from '../models/index.js';
 import { recordAdminAction } from '../utils/auditLog.js';
 
 // Same IST-anchoring convention getAnalytics uses — deliveryDate is stored as
@@ -188,6 +188,26 @@ export const updateUserRole = async (req, res) => {
     res.json({ id: target.id, name: target.name, email: target.email, role: target.role });
   } catch (error) {
     console.error('Error updating user role:', error);
+    res.status(500).json({ message: 'Server Error' });
+  }
+};
+
+// @desc    All products currently marked out of stock, for restocking decisions
+//          (issue #84: inStock is a manual per-product flag with no view that
+//          surfaces every out-of-stock product together)
+// @route   GET /api/admin/out-of-stock
+// @access  Private/Admin
+export const getOutOfStock = async (req, res) => {
+  try {
+    const products = await Product.findAll({
+      where: { inStock: false, deletedAt: null },
+      attributes: ['id', 'nameEn', 'sku', 'brand', 'price', 'updatedAt'],
+      include: [{ model: Category, as: 'category', attributes: ['nameEn'] }],
+      order: [['updatedAt', 'ASC']]
+    });
+    res.json({ products, total: products.length });
+  } catch (error) {
+    console.error('Error fetching out-of-stock products:', error);
     res.status(500).json({ message: 'Server Error' });
   }
 };
