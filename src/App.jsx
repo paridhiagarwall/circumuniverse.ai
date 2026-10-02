@@ -21,6 +21,7 @@ import Home from './pages/Home';
 const ProductCatalogue = lazy(() => import('./pages/ProductCatalogue'));
 const PopularProducts = lazy(() => import('./pages/PopularProducts'));
 const ProductDetails = lazy(() => import('./pages/ProductDetails'));
+const CompareProducts = lazy(() => import('./pages/CompareProducts'));
 const RequirementCart = lazy(() => import('./pages/RequirementCart'));
 const AddRequirement = lazy(() => import('./pages/AddRequirement'));
 const Checkout = lazy(() => import('./pages/Checkout'));
@@ -121,6 +122,7 @@ function App() {
               <Route path="/catalogue/:categoryId" element={P(<ProductCatalogue />)} />
               <Route path="/popular-products" element={P(<PopularProducts />)} />
               <Route path="/product/:id" element={P(<ProductDetails />)} />
+              <Route path="/compare" element={P(<CompareProducts />)} />
               <Route path="/cart" element={P(<RequirementCart />)} />
               <Route path="/add-requirement" element={P(<AddRequirement />)} />
               <Route path="/checkout" element={P(<Checkout />)} />

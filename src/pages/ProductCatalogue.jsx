@@ -3,7 +3,9 @@ import { useSearchParams, useNavigate } from 'react-router-dom';
 import { apiFetch } from '../lib/api';
 import ProductCard from '../components/ui/ProductCard';
 import EmptyState from '../components/ui/EmptyState';
-import { Search, SlidersHorizontal, X } from 'lucide-react';
+import { Search, SlidersHorizontal, X, Columns3, ArrowRight } from 'lucide-react';
+
+const COMPARE_LIMIT = 4;
 
 const SORT_OPTIONS = [
   { value: 'default', label: 'Default' },
@@ -55,6 +57,29 @@ export default function ProductCatalogue() {
   const [stockFilter, setStockFilter] = useState('all');
   const [selectedBrands, setSelectedBrands] = useState([]);
   const [showFilters, setShowFilters] = useState(false);
+
+  // Product comparison (issue #111): selection lives only in this page's own
+  // state, not persisted — a compare tray is a short-lived task, and the
+  // selected ids travel to /compare in the URL itself, so the result is
+  // shareable/linkable without needing any storage plumbing.
+  const [compareMode, setCompareMode] = useState(false);
+  const [compareIds, setCompareIds] = useState([]);
+
+  const toggleCompare = (id) => {
+    setCompareIds(prev => {
+      if (prev.includes(id)) return prev.filter(x => x !== id);
+      if (prev.length >= COMPARE_LIMIT) {
+        alert(`You can compare up to ${COMPARE_LIMIT} products at a time.`);
+        return prev;
+      }
+      return [...prev, id];
+    });
+  };
+
+  const exitCompareMode = () => {
+    setCompareMode(false);
+    setCompareIds([]);
+  };
 
   useEffect(() => {
     setIsFiltering(true);
@@ -187,6 +212,15 @@ export default function ProductCatalogue() {
               </span>
             )}
           </button>
+          <button
+            onClick={() => (compareMode ? exitCompareMode() : setCompareMode(true))}
+            className={`flex items-center gap-1.5 py-2.5 px-4 rounded-[var(--radius-md)] border border-[color:var(--border-color)] font-semibold cursor-pointer whitespace-nowrap text-[0.9rem] shadow-[0_2px_4px_rgba(0,0,0,0.02)] ${
+              compareMode ? 'bg-[color:var(--primary-color)] text-white' : 'bg-white text-[color:var(--text-main)]'
+            }`}
+          >
+            <Columns3 size={18} />
+            {compareMode ? ('Cancel') : ('Compare')}
+          </button>
         </div>
       </div>
 
@@ -285,8 +319,31 @@ export default function ProductCatalogue() {
       ) : (
         <div className="grid-cols-responsive">
           {filteredProducts.map(product => (
-            <ProductCard key={product.id} product={product} onClick={() => navigate(`/product/${product.id}`)} />
+            <ProductCard
+              key={product.id}
+              product={product}
+              onClick={() => navigate(`/product/${product.id}`)}
+              compareMode={compareMode}
+              compareSelected={compareIds.includes(product.id)}
+              onToggleCompare={toggleCompare}
+            />
           ))}
+        </div>
+      )}
+
+      {/* Floating compare tray — only once at least one product is picked. */}
+      {compareMode && compareIds.length > 0 && (
+        <div className="fixed bottom-[76px] md:bottom-6 left-1/2 -translate-x-1/2 z-40 flex items-center gap-3 bg-slate-900 text-white pl-5 pr-2 py-2 rounded-full shadow-xl">
+          <span className="font-semibold text-sm whitespace-nowrap">
+            {compareIds.length} {compareIds.length === 1 ? 'product' : 'products'} selected
+          </span>
+          <button
+            onClick={() => navigate(`/compare?ids=${compareIds.join(',')}`)}
+            disabled={compareIds.length < 2}
+            className="flex items-center gap-1.5 bg-primary hover:bg-primary-hover disabled:bg-slate-600 disabled:cursor-not-allowed text-white font-bold text-sm px-4 py-2 rounded-full transition-colors whitespace-nowrap"
+          >
+            {'Compare'} <ArrowRight className="h-4 w-4" />
+          </button>
         </div>
       )}
     </div>
