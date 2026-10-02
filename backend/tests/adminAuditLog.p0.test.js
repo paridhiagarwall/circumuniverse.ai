@@ -81,12 +81,22 @@ describe('SNE-TC-1351: GET /api/admin/audit-log lists recent actions, admin only
 
   it('lists an entry just recorded, newest first, with the admin who did it', async () => {
     const admin = await createUser({ role: 'admin' });
-    await recordAdminAction({ adminId: admin.id, action: 'delete_product', targetType: 'Product', targetId: 'p-old', details: { nameEn: 'Old One' } });
-    await recordAdminAction({ adminId: admin.id, action: 'delete_product', targetType: 'Product', targetId: 'p-new', details: { nameEn: 'New One' } });
+    const tag = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    const oldId = `p-old-${tag}`;
+    const newId = `p-new-${tag}`;
+    await recordAdminAction({ adminId: admin.id, action: 'delete_product', targetType: 'Product', targetId: oldId, details: { nameEn: 'Old One' } });
+    // createdAt has millisecond resolution; two back-to-back writes can tie.
+    await new Promise((resolve) => setTimeout(resolve, 15));
+    await recordAdminAction({ adminId: admin.id, action: 'delete_product', targetType: 'Product', targetId: newId, details: { nameEn: 'New One' } });
 
-    const res = await authed(admin.token)(request(app).get('/api/admin/audit-log'));
+    // Other test files write audit entries concurrently into the same DB, so
+    // "newest overall" is not guaranteed — assert relative order of ours.
+    const res = await authed(admin.token)(request(app).get('/api/admin/audit-log?pageSize=200'));
     expect(res.status).toBe(200);
-    expect(res.body.entries[0].targetId).toBe('p-new');
-    expect(res.body.entries[0].admin.email).toBe(admin.email);
+    const ids = res.body.entries.map((e) => e.targetId);
+    expect(ids).toContain(newId);
+    expect(ids).toContain(oldId);
+    expect(ids.indexOf(newId)).toBeLessThan(ids.indexOf(oldId));
+    expect(res.body.entries[ids.indexOf(newId)].admin.email).toBe(admin.email);
   });
 });
