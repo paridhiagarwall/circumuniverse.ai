@@ -10,6 +10,7 @@ import Timeline from './Timeline.js';
 import CartItem from './CartItem.js';
 import WishlistItem from './WishlistItem.js';
 import SavedAddress from './SavedAddress.js';
+import OrderMessage from './OrderMessage.js';
 import Review from './Review.js';
 import Quotation from './Quotation.js';
 import Session from './Session.js';
@@ -69,6 +70,11 @@ Review.belongsTo(User, { foreignKey: 'userId', as: 'user' });
 Product.hasMany(Review, { foreignKey: 'productId', as: 'reviews', onDelete: 'CASCADE' });
 Review.belongsTo(Product, { foreignKey: 'productId', as: 'product' });
 
+// Order -> OrderMessages (per-order support thread)
+Order.hasMany(OrderMessage, { foreignKey: 'orderId', as: 'messages', onDelete: 'CASCADE' });
+OrderMessage.belongsTo(Order, { foreignKey: 'orderId', as: 'order' });
+OrderMessage.belongsTo(User, { foreignKey: 'senderId', as: 'sender' });
+
 // OrderItem -> Quotations (version history for custom-item pricing)
 OrderItem.hasMany(Quotation, { foreignKey: 'orderItemId', as: 'quotations', onDelete: 'CASCADE' });
 Quotation.belongsTo(OrderItem, { foreignKey: 'orderItemId', as: 'orderItem' });
@@ -107,6 +113,7 @@ export {
   CartItem,
   WishlistItem,
   SavedAddress,
+  OrderMessage,
   Review,
   Quotation,
   Session,

@@ -8,6 +8,7 @@ DROP TABLE IF EXISTS "AdminAuditLog" CASCADE;
 DROP TABLE IF EXISTS "CircumlyFeedback" CASCADE;
 DROP TABLE IF EXISTS "Session" CASCADE;
 DROP TABLE IF EXISTS "CartItem" CASCADE;
+DROP TABLE IF EXISTS "OrderMessage" CASCADE;
 DROP TABLE IF EXISTS "WishlistItem" CASCADE;
 DROP TABLE IF EXISTS "SavedAddress" CASCADE;
 DROP TABLE IF EXISTS "Review" CASCADE;
@@ -255,6 +256,17 @@ CREATE TABLE "Review" (
 );
 
 CREATE INDEX "review_product_idx" ON "Review" ("productId");
+
+CREATE TABLE "OrderMessage" (
+  "id" TEXT PRIMARY KEY DEFAULT uuid_generate_v4()::text,
+  "orderId" TEXT NOT NULL REFERENCES "Order"("id") ON DELETE CASCADE,
+  "senderId" TEXT NOT NULL REFERENCES "User"("id"),
+  "senderRole" TEXT NOT NULL,
+  "body" TEXT NOT NULL,
+  "createdAt" TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX "ordermessage_order_idx" ON "OrderMessage" ("orderId", "createdAt");
 
 CREATE INDEX "adminauditlog_created_idx" ON "AdminAuditLog" ("createdAt" DESC);
 
