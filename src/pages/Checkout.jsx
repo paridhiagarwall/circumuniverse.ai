@@ -6,6 +6,7 @@ import { apiFetch } from '../lib/api';
 import { openRazorpayCheckout } from '../lib/razorpay';
 import { Button } from '../components/ui/Button';
 import SavedAddressPicker from '../components/SavedAddressPicker';
+import LeadTimeNote from '../components/LeadTimeNote';
 import Card from '../components/ui/Card';
 import { Country, State, City } from 'country-state-city';
 import { normalizeNationalNumber, isValidMobileNumber, mobilePlaceholder, mobileErrorMessage } from '../lib/phoneValidation';
@@ -677,6 +678,7 @@ export default function Checkout() {
 
         {/* ── ORDER TYPE ──────────────────────────────────────── */}
         <SectionTitle>📦 {'When should we dispatch this order?'}</SectionTitle>
+        <LeadTimeNote className="mb-3" />
         <div className="flex flex-col gap-3 mb-2">
           <OrderTypeCard value="now"
             selected={orderType === 'now'}
