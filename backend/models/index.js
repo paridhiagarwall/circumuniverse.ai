@@ -10,6 +10,7 @@ import Timeline from './Timeline.js';
 import CartItem from './CartItem.js';
 import WishlistItem from './WishlistItem.js';
 import SavedAddress from './SavedAddress.js';
+import Review from './Review.js';
 import Quotation from './Quotation.js';
 import Session from './Session.js';
 import CircumlyFeedback from './CircumlyFeedback.js';
@@ -62,6 +63,11 @@ WishlistItem.belongsTo(Product, { foreignKey: 'productId', as: 'product' });
 // User -> SavedAddresses (address book offered at checkout)
 User.hasMany(SavedAddress, { foreignKey: 'userId', as: 'savedAddresses', onDelete: 'CASCADE' });
 SavedAddress.belongsTo(User, { foreignKey: 'userId', as: 'user' });
+// User/Product -> Reviews (one per user per product, verified purchase only)
+User.hasMany(Review, { foreignKey: 'userId', as: 'reviews', onDelete: 'CASCADE' });
+Review.belongsTo(User, { foreignKey: 'userId', as: 'user' });
+Product.hasMany(Review, { foreignKey: 'productId', as: 'reviews', onDelete: 'CASCADE' });
+Review.belongsTo(Product, { foreignKey: 'productId', as: 'product' });
 
 // OrderItem -> Quotations (version history for custom-item pricing)
 OrderItem.hasMany(Quotation, { foreignKey: 'orderItemId', as: 'quotations', onDelete: 'CASCADE' });
@@ -101,6 +107,7 @@ export {
   CartItem,
   WishlistItem,
   SavedAddress,
+  Review,
   Quotation,
   Session,
   CircumlyFeedback,

@@ -8,6 +8,7 @@ import { useState, useEffect } from 'react';
 import { recordProductView } from '../lib/recentlyViewed';
 import ProductCard from '../components/ui/ProductCard';
 import SectionHeader from '../components/ui/SectionHeader';
+import ProductReviews from '../components/ProductReviews';
 
 const RELATED_LIMIT = 4;
 
@@ -229,6 +230,8 @@ export default function ProductDetails() {
           </div>
         </Card>
       )}
+
+      <ProductReviews productId={id} />
 
       {/* Related Products — same subcategory, current product excluded. */}
       {related.length > 0 && (

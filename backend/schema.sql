@@ -10,6 +10,7 @@ DROP TABLE IF EXISTS "Session" CASCADE;
 DROP TABLE IF EXISTS "CartItem" CASCADE;
 DROP TABLE IF EXISTS "WishlistItem" CASCADE;
 DROP TABLE IF EXISTS "SavedAddress" CASCADE;
+DROP TABLE IF EXISTS "Review" CASCADE;
 DROP TABLE IF EXISTS "Timeline" CASCADE;
 DROP TABLE IF EXISTS "OrderItem" CASCADE;
 DROP TABLE IF EXISTS "Order" CASCADE;
@@ -242,6 +243,18 @@ CREATE TABLE "SavedAddress" (
 );
 
 CREATE INDEX "savedaddress_user_idx" ON "SavedAddress" ("userId");
+CREATE TABLE "Review" (
+  "id" TEXT PRIMARY KEY DEFAULT uuid_generate_v4()::text,
+  "userId" TEXT NOT NULL REFERENCES "User"("id") ON DELETE CASCADE,
+  "productId" TEXT NOT NULL REFERENCES "Product"("id") ON DELETE CASCADE,
+  "rating" INTEGER NOT NULL CHECK ("rating" BETWEEN 1 AND 5),
+  "comment" TEXT,
+  "createdAt" TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  "updatedAt" TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE ("userId", "productId")
+);
+
+CREATE INDEX "review_product_idx" ON "Review" ("productId");
 
 CREATE INDEX "adminauditlog_created_idx" ON "AdminAuditLog" ("createdAt" DESC);
 
