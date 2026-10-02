@@ -7,6 +7,7 @@ import { useCart } from '../contexts/CartContext';
 import { Button } from '../components/ui/Button';
 import Card from '../components/ui/Card';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
+import OrderSupportThread from '../components/OrderSupportThread';
 import { Receipt, PhoneCall, Calendar, CheckCircle2, Circle, Send, ThumbsUp, ThumbsDown, Clock3, AlertCircle, Paperclip, CalendarClock, Undo2, RotateCcw } from 'lucide-react';
 import { useState, useEffect } from 'react';
 
@@ -621,6 +622,8 @@ export default function OrderDetails() {
           <RotateCcw className="w-5 h-5 mr-2" /> {reordering ? ('Adding to cart…') : ('Reorder')}
         </Button>
       )}
+
+      {(isAdmin || isOwner) && <OrderSupportThread orderId={order.id} />}
 
       <div className="flex flex-col md:flex-row gap-3">
         <Button className="flex-1 h-14 text-base font-bold bg-primary hover:bg-primary-hover text-white rounded-xl shadow-md" onClick={() => navigate(`/invoice/${order.id}`)}>

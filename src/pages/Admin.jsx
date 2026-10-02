@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Package, Layers, Shield, ClipboardList, Users } from 'lucide-react';
+import { Package, Layers, Shield, ClipboardList, MessageSquare, Users } from 'lucide-react';
 import { apiFetch } from '../lib/api';
 import Card from '../components/ui/Card';
 import SectionHeader from '../components/ui/SectionHeader';
@@ -49,6 +49,12 @@ export default function Admin() {
       icon: UserCog,
       title: 'User Roles',
       desc: 'Promote or demote admins.',
+    },
+    {
+      path: '/admin/support',
+      icon: MessageSquare,
+      title: 'Support',
+      desc: 'Orders where a customer is waiting for a reply.',
     },
     {
       path: '/admin/quotations',

@@ -54,3 +54,13 @@ export const notifyPaymentReceived = async (userId, order, { fullyPaid }) => {
     `Hi ${user.name},\n\nWe have received ${fullyPaid ? 'your full payment' : 'your advance payment'} of Rs. ${order.advance.toLocaleString('en-IN')} for your order.\n\nTrack it anytime in My Orders.`
   );
 };
+
+export const notifySupportReply = async (userId, orderId) => {
+  const user = await User.findByPk(userId);
+  if (!user || user.notificationPrefs?.orderUpdates === false) return;
+  await send(
+    user,
+    'SNE Platform support replied about your order',
+    `Hi ${user.name},\n\nOur team replied to your question about order ${orderId}.\n\nOpen the order in My Orders to read it and reply.`
+  );
+};
