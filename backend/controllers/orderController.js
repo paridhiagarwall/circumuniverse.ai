@@ -838,6 +838,61 @@ export const refundOrder = async (req, res) => {
   }
 };
 
+// Shared by updateOrder and bulkUpdateOrderStatus — never let an order ship
+// before it's actually fully paid (the server-side enforcement of "hold the
+// order until the remaining balance is paid" for scheduled orders; the UI is
+// a suggestion only, this is the real gate). Cancelling is always allowed
+// regardless of payment state. Returns { ok: false, status, message } on a
+// rejected transition, or { ok: true, order } with the fully reloaded order.
+const applyOrderStatusUpdate = async (order, { status, statusHi, paymentStatus }) => {
+  const dispatchingStatuses = ['Dispatched', 'Delivered'];
+  const effectivePaymentStatus = paymentStatus || order.paymentStatus;
+  if (status && dispatchingStatuses.includes(status) && effectivePaymentStatus !== 'Paid') {
+    return { ok: false, status: 400, message: `Cannot mark an order ${status} until it is fully paid (currently ${effectivePaymentStatus}).` };
+  }
+
+  const statusChanged = status && status !== order.status;
+
+  await order.update({
+    status: status || order.status,
+    statusHi: statusHi || order.statusHi,
+    paymentStatus: paymentStatus || order.paymentStatus
+  });
+
+  // Keep the customer-facing Timeline in sync with the status the admin just set —
+  // without this, an order could show status: 'Delivered' while its own progress
+  // timeline still says the second step never happened.
+  if (statusChanged) {
+    if (status === 'Dispatched') {
+      // Supersedes the "what's next" placeholder written once payment
+      // completed — otherwise it lingers after the real Dispatched entry.
+      await clearPendingTimelineStep(order.id, 'ready_to_dispatch', null);
+    }
+    await Timeline.create({
+      status: status.toLowerCase(),
+      label: status,
+      labelHi: statusHi || status,
+      done: true,
+      date: new Date().toISOString(),
+      orderId: order.id
+    });
+
+    // Gated by notificationPrefs.orderUpdates (#129, #152) — never allowed
+    // to fail the admin's status update itself.
+    await notifyOrderStatusChanged(order.userId, status);
+  }
+
+  const updatedOrder = await Order.findByPk(order.id, {
+    include: [
+      { model: OrderItem, as: 'items' },
+      { model: Timeline, as: 'timeline' }
+    ],
+    order: TIMELINE_ORDER
+  });
+
+  return { ok: true, order: updatedOrder };
+};
+
 // @desc    Update order status
 // @route   PUT /api/orders/:id
 // @access  Private/Admin
@@ -846,61 +901,57 @@ export const updateOrder = async (req, res) => {
     const { status, statusHi, paymentStatus } = req.body;
 
     const order = await Order.findByPk(req.params.id);
-    if (order) {
-      // Never let an order ship before it's actually fully paid — this is
-      // the server-side enforcement of "hold the order until the remaining
-      // balance is paid" for scheduled orders (the UI is a suggestion only;
-      // this is the real gate). Cancelling is always allowed regardless of
-      // payment state.
-      const dispatchingStatuses = ['Dispatched', 'Delivered'];
-      const effectivePaymentStatus = paymentStatus || order.paymentStatus;
-      if (status && dispatchingStatuses.includes(status) && effectivePaymentStatus !== 'Paid') {
-        return res.status(400).json({ message: `Cannot mark an order ${status} until it is fully paid (currently ${effectivePaymentStatus}).` });
-      }
-
-      const statusChanged = status && status !== order.status;
-
-      await order.update({
-        status: status || order.status,
-        statusHi: statusHi || order.statusHi,
-        paymentStatus: paymentStatus || order.paymentStatus
-      });
-
-      // Keep the customer-facing Timeline in sync with the status the admin just set —
-      // without this, an order could show status: 'Delivered' while its own progress
-      // timeline still says the second step never happened.
-      if (statusChanged) {
-        if (status === 'Dispatched') {
-          // Supersedes the "what's next" placeholder written once payment
-          // completed — otherwise it lingers after the real Dispatched entry.
-          await clearPendingTimelineStep(order.id, 'ready_to_dispatch', null);
-        }
-        await Timeline.create({
-          status: status.toLowerCase(),
-          label: status,
-          labelHi: statusHi || status,
-          done: true,
-          date: new Date().toISOString(),
-          orderId: order.id
-        });
-
-        // Gated by notificationPrefs.orderUpdates (#129, #152) — never allowed
-        // to fail the admin's status update itself.
-        await notifyOrderStatusChanged(order.userId, status);
-      }
-
-      const updatedOrder = await Order.findByPk(order.id, {
-        include: [
-          { model: OrderItem, as: 'items' },
-          { model: Timeline, as: 'timeline' }
-        ],
-        order: TIMELINE_ORDER
-      });
-
-      res.json(attachQuotationInfo(updatedOrder));
-    } else {
-      res.status(404).json({ message: 'Order not found' });
+    if (!order) {
+      return res.status(404).json({ message: 'Order not found' });
     }
+
+    const result = await applyOrderStatusUpdate(order, { status, statusHi, paymentStatus });
+    if (!result.ok) {
+      return res.status(result.status).json({ message: result.message });
+    }
+    res.json(attachQuotationInfo(result.order));
+  } catch (error) {
+    res.status(500).json({ message: 'Server Error' });
+  }
+};
+
+// @desc    Update status on several orders at once (issue #79: every status
+//          change was one order at a time via OrderDetails, no bulk action
+//          existed on the admin order list)
+// @route   PUT /api/orders/bulk/status
+// @access  Private/Admin
+export const bulkUpdateOrderStatus = async (req, res) => {
+  try {
+    const { orderIds, status, statusHi } = req.body;
+
+    if (!Array.isArray(orderIds) || orderIds.length === 0) {
+      return res.status(400).json({ message: 'orderIds must be a non-empty array' });
+    }
+    if (orderIds.length > 100) {
+      return res.status(400).json({ message: 'Cannot update more than 100 orders at once' });
+    }
+    if (!status) {
+      return res.status(400).json({ message: 'status is required' });
+    }
+
+    const orders = await Order.findAll({ where: { id: { [Op.in]: orderIds } } });
+    const foundIds = new Set(orders.map((o) => o.id));
+
+    const results = await Promise.all(orders.map(async (order) => {
+      const outcome = await applyOrderStatusUpdate(order, { status, statusHi });
+      return outcome.ok
+        ? { id: order.id, ok: true }
+        : { id: order.id, ok: false, message: outcome.message };
+    }));
+
+    for (const id of orderIds) {
+      if (!foundIds.has(id)) {
+        results.push({ id, ok: false, message: 'Order not found' });
+      }
+    }
+
+    const updated = results.filter((r) => r.ok).length;
+    res.json({ updated, failed: results.length - updated, results });
   } catch (error) {
     res.status(500).json({ message: 'Server Error' });
   }

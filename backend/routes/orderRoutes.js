@@ -4,6 +4,7 @@ import {
   getOrders,
   getOrderById,
   updateOrder,
+  bulkUpdateOrderStatus,
   getAnalytics,
   payOrder,
   createRazorpayOrder,
@@ -26,6 +27,7 @@ router.route('/')
   .get(protect, getOrders);
 
 router.get('/analytics/summary', protect, getAnalytics);
+router.put('/bulk/status', protect, admin, bulkUpdateOrderStatus);
 
 router.route('/:id')
   .get(protect, getOrderById)
