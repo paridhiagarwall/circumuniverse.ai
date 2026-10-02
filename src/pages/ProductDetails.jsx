@@ -1,4 +1,5 @@
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useLocation } from 'react-router-dom';
+import { useAuth } from '../contexts/AuthContext';
 import { useCart } from '../contexts/CartContext';
 import { apiFetch } from '../lib/api';
 import { Button } from '../components/ui/Button';
@@ -15,6 +16,8 @@ const RELATED_LIMIT = 4;
 export default function ProductDetails() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
+  const { user } = useAuth();
   const { addToCart, updateQty, cart } = useCart();
   const [product, setProduct] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -22,13 +25,17 @@ export default function ProductDetails() {
   const [related, setRelated] = useState([]);
   const [saved, setSaved] = useState(false);
 
+  const goSignIn = () => navigate('/auth', { state: { from: location } });
+
   useEffect(() => {
+    if (!user) return;
     apiFetch('/wishlist')
       .then((items) => setSaved(items.some((i) => i.productId === id)))
       .catch(() => setSaved(false));
-  }, [id]);
+  }, [id, user]);
 
   const toggleSaved = async () => {
+    if (!user) { goSignIn(); return; }
     const next = !saved;
     setSaved(next);
     try {
@@ -85,6 +92,7 @@ export default function ProductDetails() {
   const inCart = cart.find(i => i.productId === product.id || i.id === product.id);
 
   const handleAdd = async () => {
+    if (!user) { goSignIn(); return; }
     try {
       await addToCart({
         id: product.id, type: 'catalog',
@@ -231,7 +239,7 @@ export default function ProductDetails() {
         </Card>
       )}
 
-      <ProductReviews productId={id} />
+      {user && <ProductReviews productId={id} />}
 
       {/* Related Products — same subcategory, current product excluded. */}
       {related.length > 0 && (

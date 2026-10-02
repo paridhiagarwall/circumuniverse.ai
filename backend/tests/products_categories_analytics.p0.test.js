@@ -77,12 +77,16 @@ describe('SNE-TC-0639: Non-admin cannot create, update, or delete a product', ()
   });
 });
 
-describe('SNE-TC-0642: Category endpoints require authentication', () => {
-  it('rejects unauthenticated requests', async () => {
+describe('SNE-TC-0642: Category reads are public (#106), writes still require authentication', () => {
+  it('lets a guest read, but rejects unauthenticated create/update/delete', async () => {
     const list = await request(app).get('/api/categories');
+    expect(list.status).toBe(200);
     const byId = await request(app).get('/api/categories/some-id');
-    expect(list.status).toBe(401);
-    expect(byId.status).toBe(401);
+    expect(byId.status).toBe(404);
+
+    expect((await request(app).post('/api/categories').send({ nameEn: 'x', nameHi: 'x' })).status).toBe(401);
+    expect((await request(app).put('/api/categories/some-id').send({ nameEn: 'x' })).status).toBe(401);
+    expect((await request(app).delete('/api/categories/some-id')).status).toBe(401);
   });
 });
 

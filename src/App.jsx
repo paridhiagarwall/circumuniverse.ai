@@ -124,12 +124,13 @@ function App() {
               {/* Public route */}
               <Route path="/auth" element={<Auth />} />
 
+              {/* Public: catalogue browsing for guests (issue #106) */}
               {/* Protected routes */}
               <Route path="/" element={P(<Home />)} />
-              <Route path="/catalogue" element={P(<ProductCatalogue />)} />
-              <Route path="/catalogue/:categoryId" element={P(<ProductCatalogue />)} />
-              <Route path="/popular-products" element={P(<PopularProducts />)} />
-              <Route path="/product/:id" element={P(<ProductDetails />)} />
+              <Route path="/catalogue" element={<ProductCatalogue />} />
+              <Route path="/catalogue/:categoryId" element={<ProductCatalogue />} />
+              <Route path="/popular-products" element={<PopularProducts />} />
+              <Route path="/product/:id" element={<ProductDetails />} />
               <Route path="/compare" element={P(<CompareProducts />)} />
               <Route path="/cart" element={P(<RequirementCart />)} />
               <Route path="/add-requirement" element={P(<AddRequirement />)} />

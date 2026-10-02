@@ -5,13 +5,24 @@ import { app, createUser, seedProduct } from './helpers.js';
 import { User } from '../models/index.js';
 
 describe('SNE-TC-0680: Every protected route rejects requests with no Authorization header', () => {
-  it('rejects across cart/orders/products/categories', async () => {
+  it('rejects customer and admin routes (catalogue reads are public since #106)', async () => {
     const routes = [
-      ['get', '/api/cart'], ['get', '/api/orders'], ['get', '/api/products'], ['get', '/api/categories']
+      ['get', '/api/cart'], ['get', '/api/orders'], ['get', '/api/wishlist'], ['get', '/api/addresses'],
+      ['get', '/api/orders/some-id/messages'], ['get', '/api/products/some-id/reviews'],
+      ['post', '/api/products'], ['put', '/api/products/some-id'], ['delete', '/api/products/some-id'],
+      ['post', '/api/products/bulk'], ['get', '/api/admin/audit-log'], ['get', '/api/admin/customers'],
+      ['get', '/api/orders/analytics/summary']
     ];
     for (const [method, url] of routes) {
       const res = await request(app)[method](url);
-      expect(res.status).toBe(401);
+      expect(res.status, `${method} ${url}`).toBe(401);
+    }
+  });
+
+  it('serves the public catalogue reads to a guest without exposing anything customer-specific', async () => {
+    for (const url of ['/api/products', '/api/products/popular-list', '/api/categories']) {
+      const res = await request(app).get(url);
+      expect(res.status, url).toBe(200);
     }
   });
 });

@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { isStrongPassword, PASSWORD_POLICY_MESSAGE } from '../lib/passwordRules';
 import { normalizeNationalNumber, isValidMobileNumber, mobilePlaceholder, mobileErrorMessage } from '../lib/phoneValidation';
@@ -34,6 +34,7 @@ export default function Auth() {
   
   const { login, verifyLoginOtp, register, verifyEmail, forgotPassword, resetPassword, user } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
 
   // If user is logged in but not verified, force verify view
   useEffect(() => {
@@ -43,9 +44,13 @@ export default function Auth() {
       // Admin landed on the same customer Home page as everyone else — nothing
       // summarized pending work (issue #80), and the dashboard existed but was
       // only reachable by typing the URL.
-      navigate(user.role === 'admin' ? '/admin' : '/');
+      // A guest sent here from the catalogue (e.g. to add to cart) goes back
+      // to what they were looking at (issue #106).
+      const from = location.state?.from;
+      const back = from?.pathname && from.pathname !== '/auth' ? `${from.pathname}${from.search || ''}` : null;
+      navigate(user.role === 'admin' ? '/admin' : (back || '/'));
     }
-  }, [user, navigate]);
+  }, [user, navigate, location.state]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -496,6 +501,13 @@ export default function Auth() {
               </button>
             </p>
           ) : null}
+          {(view === 'LOGIN' || view === 'REGISTER') && (
+            <p className="mt-4 mb-0">
+              <Link to="/catalogue" className="text-sm font-semibold text-slate-600 hover:text-primary hover:underline">
+                Just browsing? View the catalogue
+              </Link>
+            </p>
+          )}
         </div>
         </>
         )}
