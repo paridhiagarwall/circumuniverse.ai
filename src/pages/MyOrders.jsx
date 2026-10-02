@@ -2,7 +2,8 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { apiFetch } from '../lib/api';
 import { useAuth } from '../contexts/AuthContext';
-import { Package, ChevronRight, CheckCircle2, Square, CheckSquare } from 'lucide-react';
+import { Package, ChevronRight, CheckCircle2, Square, CheckSquare, Download } from 'lucide-react';
+import { formatIST, getISTDateString } from '../lib/dateFormat';
 import EmptyState from '../components/ui/EmptyState';
 import Card from '../components/ui/Card';
 
@@ -68,6 +69,30 @@ export default function MyOrders() {
     loadOrders();
   }, [user, authLoading, navigate, ordersUrl]);
 
+  // Exports exactly what the admin is looking at (current search/date/quick
+  // filters). xlsx is loaded on click so it stays out of this page's chunk.
+  const exportOrders = async () => {
+    const XLSX = await import('xlsx');
+    const rows = visibleOrders.map(o => ({
+      'Order ID': o.id,
+      Date: formatIST(o.createdAt),
+      Customer: o.user?.name || '',
+      Phone: o.user?.phone || '',
+      Status: o.status,
+      'Payment status': o.paymentStatus,
+      Type: o.orderType === 'now' ? 'Immediate' : 'Scheduled',
+      Items: (o.items || []).length,
+      Total: o.total,
+      Paid: o.advance || 0,
+      GSTIN: o.gstNumber || ''
+    }));
+    const ws = XLSX.utils.json_to_sheet(rows);
+    ws['!cols'] = [{ wch: 38 }, { wch: 22 }, { wch: 22 }, { wch: 14 }, { wch: 12 }, { wch: 16 }, { wch: 11 }, { wch: 7 }, { wch: 10 }, { wch: 10 }, { wch: 18 }];
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Orders');
+    XLSX.writeFile(wb, `orders-${getISTDateString()}.xlsx`);
+  };
+
   const toggleSelect = (id, e) => {
     e.stopPropagation();
     setBulkMessage('');
@@ -117,9 +142,16 @@ export default function MyOrders() {
     <div className="animate-in fade-in max-w-3xl mx-auto pb-16">
       <div className="flex justify-between items-center mb-6">
         <h1 className="text-2xl md:text-3xl font-bold text-slate-900 m-0">{isAdmin ? 'All Orders' : 'My Orders'}</h1>
-        <span className="text-slate-500 font-semibold text-sm">
-          {visibleOrders.length} {'orders'}
-        </span>
+        <div className="flex items-center gap-3">
+          {isAdmin && visibleOrders.length > 0 && (
+            <button onClick={exportOrders} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-200 text-slate-700 hover:border-primary">
+              <Download className="w-4 h-4" /> Export to Excel
+            </button>
+          )}
+          <span className="text-slate-500 font-semibold text-sm">
+            {visibleOrders.length} {'orders'}
+          </span>
+        </div>
       </div>
 
       {isAdmin && (
