@@ -2,6 +2,7 @@ import express from 'express';
 import { getAuditLog, searchCustomers, getCustomerDetail, getDashboardSummary, getOutOfStock, getQuotationAging, searchUsers, updateUserRole } from '../controllers/adminController.js';
 import { getUnansweredThreads } from '../controllers/orderMessageController.js';
 import { getAdminSettings, updateSetting } from '../controllers/settingsController.js';
+import { getHsnMap, setHsn } from '../controllers/hsnController.js';
 import { protect, admin } from '../middleware/authMiddleware.js';
 
 const router = express.Router();
@@ -12,6 +13,8 @@ router.get('/customers/:id', protect, admin, getCustomerDetail);
 router.get('/users', protect, admin, searchUsers);
 router.put('/users/:id/role', protect, admin, updateUserRole);
 router.get('/dashboard-summary', protect, admin, getDashboardSummary);
+router.get('/hsn', protect, admin, getHsnMap);
+router.put('/hsn/:productId', protect, admin, setHsn);
 router.get('/settings', protect, admin, getAdminSettings);
 router.put('/settings/:key', protect, admin, updateSetting);
 router.get('/support/unanswered', protect, admin, getUnansweredThreads);

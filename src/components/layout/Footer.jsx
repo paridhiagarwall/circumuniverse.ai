@@ -10,7 +10,9 @@ export default function Footer() {
   // (Business Settings); they used to be dead "#" placeholders.
   const [legal, setLegal] = useState({ terms: false, privacy: false });
   useEffect(() => {
-    apiFetch('/settings/public').then((d) => setLegal(d.legal)).catch(() => {});
+    apiFetch('/settings/public')
+      .then((d) => setLegal({ terms: !!d?.legal?.terms, privacy: !!d?.legal?.privacy }))
+      .catch(() => {});
   }, []);
   const legalLinks = [
     legal.privacy && { to: '/privacy', label: 'Privacy' },

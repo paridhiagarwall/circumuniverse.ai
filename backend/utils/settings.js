@@ -21,6 +21,7 @@ export const SETTINGS = {
       legalName: { label: 'Legal name', type: 'text', parse: str(150), default: '' },
       gstin: { label: 'GSTIN', type: 'text', parse: (v) => { const s = str(15)(v); return s === undefined || s === '' || /^[0-9]{2}[A-Z0-9]{10}[0-9A-Z]{3}$/.test(s.toUpperCase()) ? (s ? s.toUpperCase() : s) : undefined; }, default: '' },
       address: { label: 'Registered address', type: 'textarea', parse: str(400), default: '' },
+      invoicePrefix: { label: 'Invoice number prefix (1-3 letters/digits, e.g. SNE; GST caps the full number at 16 characters)', type: 'text', parse: (v) => { const s = str(3)(v); return s === undefined || s === '' || /^[A-Za-z0-9]{1,3}$/.test(s) ? (s ? s.toUpperCase() : s) : undefined; }, default: '' },
       stateCode: { label: 'State code (2 digits, e.g. 09)', type: 'text', parse: (v) => { const s = str(2)(v); return s === undefined || s === '' || /^[0-9]{2}$/.test(s) ? s : undefined; }, default: '' },
     },
   },
