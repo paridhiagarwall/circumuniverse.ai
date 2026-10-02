@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom';
-import { Package, Layers, Shield, ClipboardList } from 'lucide-react';
+import { Package, Layers, Shield, ClipboardList, Users } from 'lucide-react';
 import Card from '../components/ui/Card';
 import SectionHeader from '../components/ui/SectionHeader';
 
@@ -24,6 +24,12 @@ export default function Admin() {
       icon: ClipboardList,
       title: 'Audit Log',
       desc: 'See who deleted what, and when.',
+    },
+    {
+      path: '/admin/customers',
+      icon: Users,
+      title: 'Customers',
+      desc: 'Search a customer and see their full order history.',
     },
   ];
 

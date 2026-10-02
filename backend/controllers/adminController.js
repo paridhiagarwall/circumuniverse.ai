@@ -1,4 +1,5 @@
-import { AdminAuditLog, User } from '../models/index.js';
+import { Op } from 'sequelize';
+import { AdminAuditLog, User, Order } from '../models/index.js';
 
 // @desc    List recent destructive admin actions (issue #171)
 // @route   GET /api/admin/audit-log
@@ -18,6 +19,77 @@ export const getAuditLog = async (req, res) => {
     res.json({ entries: rows, page, pages: Math.ceil(count / pageSize), total: count });
   } catch (error) {
     console.error('Error fetching audit log:', error);
+    res.status(500).json({ message: 'Server Error' });
+  }
+};
+
+// @desc    Search customers by name/email/phone (issue #93: "no single screen
+//          shows one customer's full profile + order history + lifetime
+//          value; admin has to filter the shared order list manually")
+// @route   GET /api/admin/customers?search=...
+// @access  Private/Admin
+export const searchCustomers = async (req, res) => {
+  try {
+    const search = (req.query.search || '').trim();
+    if (search.length < 2) {
+      return res.json({ customers: [] });
+    }
+    const customers = await User.findAll({
+      where: {
+        role: 'user',
+        [Op.or]: [
+          { name: { [Op.iLike]: `%${search}%` } },
+          { email: { [Op.iLike]: `%${search}%` } },
+          { phone: { [Op.iLike]: `%${search}%` } },
+          { companyName: { [Op.iLike]: `%${search}%` } }
+        ]
+      },
+      attributes: ['id', 'name', 'email', 'phone', 'companyName'],
+      limit: 20,
+      order: [['name', 'ASC']]
+    });
+    res.json({ customers });
+  } catch (error) {
+    console.error('Error searching customers:', error);
+    res.status(500).json({ message: 'Server Error' });
+  }
+};
+
+// @desc    One customer's full profile + order history + lifetime value
+// @route   GET /api/admin/customers/:id
+// @access  Private/Admin
+export const getCustomerDetail = async (req, res) => {
+  try {
+    const customer = await User.findOne({
+      where: { id: req.params.id, role: 'user' },
+      attributes: ['id', 'name', 'email', 'phone', 'phoneCountry', 'companyName', 'businessType', 'gstNumber', 'address', 'createdAt']
+    });
+    if (!customer) {
+      return res.status(404).json({ message: 'Customer not found' });
+    }
+
+    const orders = await Order.findAll({
+      where: { userId: customer.id },
+      attributes: ['id', 'status', 'paymentStatus', 'orderType', 'total', 'advance', 'createdAt'],
+      order: [['createdAt', 'DESC']]
+    });
+
+    // advance is the real amount actually collected on an order at any point
+    // in its lifecycle (set to the full total once paymentMethod is pay_now,
+    // to Razorpay's own amount_paid for a scheduled order — see
+    // applyPaymentMethod/finalizeOrderPayment) — unlike `total`, which is
+    // only ever a price, summing it would count unpaid orders as if they
+    // were real revenue.
+    const lifetimeValue = orders.reduce((sum, o) => sum + o.advance, 0);
+
+    res.json({
+      customer,
+      orders,
+      orderCount: orders.length,
+      lifetimeValue
+    });
+  } catch (error) {
+    console.error('Error fetching customer detail:', error);
     res.status(500).json({ message: 'Server Error' });
   }
 };
