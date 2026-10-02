@@ -1,5 +1,35 @@
 import { Op } from 'sequelize';
-import { AdminAuditLog, User, Order } from '../models/index.js';
+import { AdminAuditLog, User, Order, OrderItem } from '../models/index.js';
+
+// Same IST-anchoring convention getAnalytics uses — deliveryDate is stored as
+// a plain YYYY-MM-DD string (see Checkout's date input), so today's IST date
+// in that same format is all that's needed to match it.
+const todayIST = () => new Date(Date.now() + 5.5 * 60 * 60 * 1000).toISOString().slice(0, 10);
+
+// @desc    Counts for the admin dashboard landing page (issue #80: admin had
+//          no summary of pending quotations, orders needing action, or
+//          today's dispatch queue — just the same customer Home page)
+// @route   GET /api/admin/dashboard-summary
+// @access  Private/Admin
+export const getDashboardSummary = async (req, res) => {
+  try {
+    const orders = await Order.findAll({ include: [{ model: OrderItem, as: 'items' }] });
+    const today = todayIST();
+
+    const pendingQuotations = orders.filter((o) => (o.items || []).some((i) => i.price === null)).length;
+    const needsDispatch = orders.filter((o) =>
+      o.paymentStatus === 'Paid' && !['Dispatched', 'Delivered', 'Cancelled'].includes(o.status)
+    ).length;
+    const todayDispatchQueue = orders.filter((o) =>
+      o.deliveryDate === today && !['Dispatched', 'Delivered', 'Cancelled'].includes(o.status)
+    ).length;
+
+    res.json({ pendingQuotations, needsDispatch, todayDispatchQueue });
+  } catch (error) {
+    console.error('Error fetching admin dashboard summary:', error);
+    res.status(500).json({ message: 'Server Error' });
+  }
+};
 
 // @desc    List recent destructive admin actions (issue #171)
 // @route   GET /api/admin/audit-log
