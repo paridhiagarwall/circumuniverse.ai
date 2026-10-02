@@ -2,7 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useCart } from '../../contexts/CartContext';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { User, BarChart2, Package, HelpCircle, Home, ArrowLeft, LogIn, LogOut, ShoppingCart, Shield } from 'lucide-react';
+import { User, BarChart2, Package, HelpCircle, Home, ArrowLeft, LogIn, LogOut, ShoppingCart, Shield, Heart } from 'lucide-react';
 import { Button } from '../ui/Button';
 import ConfirmDialog from '../ui/ConfirmDialog';
 
@@ -51,6 +51,7 @@ export default function TopBar() {
   const profileMenuItems = [
     { path: '/account', label: 'Account', icon: User },
     { path: '/orders', label: 'Orders', icon: Package },
+    { path: '/wishlist', label: 'Wishlist', icon: Heart },
     { path: '/add-requirement', label: 'Requirements', icon: ShoppingCart },
     { path: '/help', label: 'Help', icon: HelpCircle },
     ...(user?.role === 'admin' ? [{ path: '/admin', label: 'Admin', icon: Shield }] : []),

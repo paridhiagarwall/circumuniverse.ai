@@ -38,6 +38,7 @@ const AdminProducts = lazy(() => import('./pages/AdminProducts'));
 const AdminCategories = lazy(() => import('./pages/AdminCategories'));
 const AdminAuditLog = lazy(() => import('./pages/AdminAuditLog'));
 const AdminCustomers = lazy(() => import('./pages/AdminCustomers'));
+const Wishlist = lazy(() => import('./pages/Wishlist'));
 const NotFound = lazy(() => import('./pages/NotFound'));
 
 // Same loading state ProtectedRoute already shows while auth is resolving —
@@ -136,6 +137,7 @@ function App() {
               <Route path="/user-guide" element={P(<UserGuide />)} />
               <Route path="/analytics" element={P(<Analytics />)} />
               <Route path="/account" element={P(<AccountSettings />)} />
+              <Route path="/wishlist" element={P(<Wishlist />)} />
               <Route path="/admin" element={<AdminRoute><Admin /></AdminRoute>} />
               <Route path="/admin/products" element={<AdminRoute><AdminProducts /></AdminRoute>} />
               <Route path="/admin/categories" element={<AdminRoute><AdminCategories /></AdminRoute>} />
