@@ -45,6 +45,12 @@ export default function Admin() {
       desc: 'Promote or demote admins.',
     },
     {
+      path: '/admin/quotations',
+      icon: Clock,
+      title: 'Quotations',
+      desc: 'Unquoted items and quotes nearing expiry.',
+    },
+    {
       path: '/admin/customers',
       icon: Users,
       title: 'Customers',

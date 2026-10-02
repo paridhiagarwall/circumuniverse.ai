@@ -1,5 +1,5 @@
 import express from 'express';
-import { getAuditLog, searchCustomers, getCustomerDetail, getDashboardSummary, searchUsers, updateUserRole } from '../controllers/adminController.js';
+import { getAuditLog, searchCustomers, getCustomerDetail, getDashboardSummary, getQuotationAging, searchUsers, updateUserRole } from '../controllers/adminController.js';
 import { protect, admin } from '../middleware/authMiddleware.js';
 
 const router = express.Router();
@@ -10,5 +10,6 @@ router.get('/customers/:id', protect, admin, getCustomerDetail);
 router.get('/users', protect, admin, searchUsers);
 router.put('/users/:id/role', protect, admin, updateUserRole);
 router.get('/dashboard-summary', protect, admin, getDashboardSummary);
+router.get('/quotations/aging', protect, admin, getQuotationAging);
 
 export default router;

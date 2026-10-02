@@ -1,5 +1,5 @@
 import { Op } from 'sequelize';
-import { AdminAuditLog, User, Order, OrderItem } from '../models/index.js';
+import { AdminAuditLog, User, Order, OrderItem, Quotation } from '../models/index.js';
 import { recordAdminAction } from '../utils/auditLog.js';
 
 // Same IST-anchoring convention getAnalytics uses — deliveryDate is stored as
@@ -188,6 +188,73 @@ export const updateUserRole = async (req, res) => {
     res.json({ id: target.id, name: target.name, email: target.email, role: target.role });
   } catch (error) {
     console.error('Error updating user role:', error);
+    res.status(500).json({ message: 'Server Error' });
+  }
+};
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+// @desc    Quotation SLA / aging across all customers (issue #85: validity
+//          existed but there was no admin view of quotations nearing expiry)
+//          - awaitingQuote: custom items with no quote yet, oldest order first
+//          - expiring: quotations given to a customer and still unanswered,
+//            soonest expiry first; `lapsed` ones passed expiresAt but have not
+//            yet been marked Expired by the next customer-side read
+// @route   GET /api/admin/quotations/aging
+// @access  Private/Admin
+export const getQuotationAging = async (req, res) => {
+  try {
+    const now = Date.now();
+
+    const pendingItems = await OrderItem.findAll({
+      where: { price: null },
+      attributes: ['id', 'nameEn', 'qty'],
+      include: [{
+        model: Order, as: 'order', required: true,
+        where: { status: { [Op.ne]: 'Cancelled' } },
+        attributes: ['id', 'createdAt'],
+        include: [{ model: User, as: 'user', attributes: ['name'] }]
+      }]
+    });
+    const awaitingQuote = pendingItems
+      .map((i) => ({
+        orderItemId: i.id,
+        orderId: i.order.id,
+        item: i.nameEn,
+        qty: i.qty,
+        customer: i.order.user?.name || null,
+        orderedAt: i.order.createdAt,
+        ageDays: Math.floor((now - new Date(i.order.createdAt).getTime()) / DAY_MS)
+      }))
+      .sort((a, b) => new Date(a.orderedAt) - new Date(b.orderedAt));
+
+    const provided = await Quotation.findAll({
+      where: { status: 'Provided' },
+      attributes: ['id', 'orderId', 'quotedAmount', 'version', 'expiresAt', 'createdAt'],
+      include: [
+        { model: OrderItem, as: 'orderItem', attributes: ['nameEn'] },
+        { model: Order, as: 'order', attributes: ['id'], include: [{ model: User, as: 'user', attributes: ['name'] }] }
+      ],
+      order: [['expiresAt', 'ASC']]
+    });
+    const expiring = provided.map((q) => {
+      const msLeft = new Date(q.expiresAt).getTime() - now;
+      return {
+        quotationId: q.id,
+        orderId: q.orderId,
+        item: q.orderItem?.nameEn || null,
+        customer: q.order?.user?.name || null,
+        quotedAmount: q.quotedAmount,
+        version: q.version,
+        expiresAt: q.expiresAt,
+        daysLeft: Math.ceil(msLeft / DAY_MS),
+        lapsed: msLeft <= 0
+      };
+    });
+
+    res.json({ awaitingQuote, expiring });
+  } catch (error) {
+    console.error('Error fetching quotation aging:', error);
     res.status(500).json({ message: 'Server Error' });
   }
 };
