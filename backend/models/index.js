@@ -11,6 +11,7 @@ import CartItem from './CartItem.js';
 import WishlistItem from './WishlistItem.js';
 import SavedAddress from './SavedAddress.js';
 import OrderMessage from './OrderMessage.js';
+import AppSetting from './AppSetting.js';
 import Review from './Review.js';
 import Quotation from './Quotation.js';
 import Session from './Session.js';
@@ -114,6 +115,7 @@ export {
   WishlistItem,
   SavedAddress,
   OrderMessage,
+  AppSetting,
   Review,
   Quotation,
   Session,

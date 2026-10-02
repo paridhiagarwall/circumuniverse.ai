@@ -1,8 +1,21 @@
+import { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
+import { apiFetch } from '../../lib/api';
 import { Mail, Phone, MapPin } from 'lucide-react';
 
 export default function Footer() {
   const { user } = useAuth();
+  // Legal links only appear once the owner has published that document
+  // (Business Settings); they used to be dead "#" placeholders.
+  const [legal, setLegal] = useState({ terms: false, privacy: false });
+  useEffect(() => {
+    apiFetch('/settings/public').then((d) => setLegal(d.legal)).catch(() => {});
+  }, []);
+  const legalLinks = [
+    legal.privacy && { to: '/privacy', label: 'Privacy' },
+    legal.terms && { to: '/terms', label: 'Terms' },
+  ].filter(Boolean);
 
   return (
     <footer style={{
@@ -113,12 +126,12 @@ export default function Footer() {
           © {new Date().getFullYear()} SNE Platform. {'All rights reserved.'}
         </p>
         <div style={{ display: 'flex', gap: '16px' }}>
-          {['Privacy', 'Terms', 'Refund Policy'].map(l => (
-            <a key={l} href="#" style={{ color: 'rgba(255,255,255,0.35)', fontSize: '0.8rem', transition: 'color 0.15s' }}
+          {legalLinks.map(l => (
+            <Link key={l.to} to={l.to} style={{ color: 'rgba(255,255,255,0.35)', fontSize: '0.8rem', transition: 'color 0.15s' }}
               onMouseOver={e => e.currentTarget.style.color = 'rgba(255,255,255,0.7)'}
               onMouseOut={e => e.currentTarget.style.color = 'rgba(255,255,255,0.35)'}>
-              {l}
-            </a>
+              {l.label}
+            </Link>
           ))}
         </div>
       </div>
