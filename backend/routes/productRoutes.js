@@ -15,14 +15,19 @@ import { createLimiter } from '../middleware/rateLimiter.js';
 
 const router = express.Router();
 
+// Catalogue reads are public so a first-time visitor can browse before
+// registering (issue #106). Everything customer- or admin-specific stays
+// behind protect; a per-IP limit stands in for the auth wall against scraping.
+const publicReadLimiter = createLimiter(300);
+
 router.route('/')
-  .get(protect, getProducts)
+  .get(publicReadLimiter, getProducts)
   .post(protect, admin, createProduct);
 
 // Must come before /:id — otherwise Express would match "popular"/"popular-list" as an :id param.
 router.post('/bulk', protect, admin, createLimiter(20), bulkImportProducts);
-router.get('/popular', protect, getPopularProduct);
-router.get('/popular-list', protect, getPopularProducts);
+router.get('/popular', publicReadLimiter, getPopularProduct);
+router.get('/popular-list', publicReadLimiter, getPopularProducts);
 
 const reviewMutateLimiter = createLimiter(30);
 router.route('/:id/reviews')
@@ -31,7 +36,7 @@ router.route('/:id/reviews')
   .delete(protect, reviewMutateLimiter, deleteMyReview);
 
 router.route('/:id')
-  .get(protect, getProductById)
+  .get(publicReadLimiter, getProductById)
   .put(protect, admin, updateProduct)
   .delete(protect, admin, deleteProduct);
 

@@ -10,11 +10,15 @@ import {
   deleteSubcategory
 } from '../controllers/categoryController.js';
 import { protect, admin } from '../middleware/authMiddleware.js';
+import { createLimiter } from '../middleware/rateLimiter.js';
 
 const router = express.Router();
 
+// Public read so guests can browse the catalogue (issue #106).
+const publicReadLimiter = createLimiter(300);
+
 router.route('/')
-  .get(protect, getCategories)
+  .get(publicReadLimiter, getCategories)
   .post(protect, admin, createCategory);
 
 router.post('/:categoryId/subcategories', protect, admin, createSubcategory);
@@ -23,7 +27,7 @@ router.route('/subcategories/:id')
   .delete(protect, admin, deleteSubcategory);
 
 router.route('/:id')
-  .get(protect, getCategoryById)
+  .get(publicReadLimiter, getCategoryById)
   .put(protect, admin, updateCategory)
   .delete(protect, admin, deleteCategory);
 
