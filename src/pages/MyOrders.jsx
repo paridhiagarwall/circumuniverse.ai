@@ -25,7 +25,27 @@ export default function MyOrders() {
   const [bulkStatus, setBulkStatus] = useState('Processing');
   const [bulkApplying, setBulkApplying] = useState(false);
   const [bulkMessage, setBulkMessage] = useState('');
+  const [searchInput, setSearchInput] = useState('');
+  const [search, setSearch] = useState('');
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
   const isAdmin = user?.role === 'admin';
+
+  // Admin-only server-side filters (issue #83); a customer's list is never filtered.
+  const ordersUrl = (() => {
+    if (!isAdmin) return '/orders';
+    const params = new URLSearchParams();
+    if (search.trim()) params.set('search', search.trim());
+    if (from) params.set('from', from);
+    if (to) params.set('to', to);
+    const qs = params.toString();
+    return qs ? `/orders?${qs}` : '/orders';
+  })();
+
+  useEffect(() => {
+    const t = setTimeout(() => setSearch(searchInput), 300);
+    return () => clearTimeout(t);
+  }, [searchInput]);
 
   useEffect(() => {
     if (!authLoading && !user) {
@@ -37,7 +57,7 @@ export default function MyOrders() {
     
     async function loadOrders() {
       try {
-        const data = await apiFetch('/orders');
+        const data = await apiFetch(ordersUrl);
         setOrders(data);
       } catch (err) {
         console.error(err);
@@ -46,7 +66,7 @@ export default function MyOrders() {
       }
     }
     loadOrders();
-  }, [user, authLoading, navigate]);
+  }, [user, authLoading, navigate, ordersUrl]);
 
   const toggleSelect = (id, e) => {
     e.stopPropagation();
@@ -69,7 +89,7 @@ export default function MyOrders() {
       setBulkMessage(result.failed > 0
         ? `Updated ${result.updated}, ${result.failed} failed (${result.results.filter(r => !r.ok).map(r => r.message).join('; ')})`
         : `Updated ${result.updated} order(s) to ${bulkStatus}.`);
-      const data = await apiFetch('/orders');
+      const data = await apiFetch(ordersUrl);
       setOrders(data);
       setSelectedIds(new Set());
     } catch (err) {
@@ -116,6 +136,21 @@ export default function MyOrders() {
             className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors flex items-center gap-1.5 ${businessOnly ? 'bg-[#7c3aed] border-[#7c3aed] text-white' : 'bg-white border-slate-200 text-[#7c3aed]'}`}>
             🏢 {'Business'} ({businessCount})
           </button>
+        </div>
+      )}
+
+      {isAdmin && (
+        <div className="flex gap-2 mb-4 flex-wrap items-center">
+          <input
+            type="search"
+            value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)}
+            placeholder="Search order id, customer name, email, phone"
+            aria-label="Search orders"
+            className="flex-1 min-w-[220px] text-sm border border-slate-200 rounded-lg px-3 py-2"
+          />
+          <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} aria-label="From date" className="text-sm border border-slate-200 rounded-lg px-2 py-2" />
+          <input type="date" value={to} onChange={(e) => setTo(e.target.value)} aria-label="To date" className="text-sm border border-slate-200 rounded-lg px-2 py-2" />
         </div>
       )}
 

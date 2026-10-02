@@ -360,14 +360,37 @@ export const addOrderItems = async (req, res) => {
 // @access  Private
 export const getOrders = async (req, res) => {
   try {
-    const where = req.user.role === 'admin' ? {} : { userId: req.user.id };
-    
+    const isAdmin = req.user.role === 'admin';
+    const where = isAdmin ? {} : { userId: req.user.id };
+
+    // Admin-only filters (issue #83: the admin list had no search by customer,
+    // order id, or date range). Customers only ever see their own orders, so
+    // these are ignored for them rather than changing that behavior.
+    if (isAdmin) {
+      const search = (req.query.search || '').trim();
+      if (search) {
+        const like = { [Op.iLike]: `%${search}%` };
+        where[Op.or] = [
+          { id: like },
+          { '$user.name$': like },
+          { '$user.email$': like },
+          { '$user.phone$': like }
+        ];
+      }
+      const { from, to } = req.query;
+      if (from || to) {
+        where.createdAt = {};
+        if (from) where.createdAt[Op.gte] = new Date(`${from}T00:00:00.000+05:30`);
+        if (to) where.createdAt[Op.lte] = new Date(`${to}T23:59:59.999+05:30`);
+      }
+    }
+
     const orders = await Order.findAll({
       where,
       include: [
         { model: OrderItem, as: 'items' },
         { model: Timeline, as: 'timeline' },
-        { model: User, as: 'user', attributes: ['name', 'phone'] }
+        { model: User, as: 'user', attributes: ['name', 'phone', 'email'] }
       ],
       order: [['createdAt', 'DESC'], ...TIMELINE_ORDER]
     });
