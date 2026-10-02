@@ -8,7 +8,9 @@ import {
   getPopularProduct,
   getPopularProducts
 } from '../controllers/productController.js';
+import { getProductReviews, upsertReview, deleteMyReview } from '../controllers/reviewController.js';
 import { protect, admin } from '../middleware/authMiddleware.js';
+import { createLimiter } from '../middleware/rateLimiter.js';
 
 const router = express.Router();
 
@@ -19,6 +21,12 @@ router.route('/')
 // Must come before /:id — otherwise Express would match "popular"/"popular-list" as an :id param.
 router.get('/popular', protect, getPopularProduct);
 router.get('/popular-list', protect, getPopularProducts);
+
+const reviewMutateLimiter = createLimiter(30);
+router.route('/:id/reviews')
+  .get(protect, getProductReviews)
+  .put(protect, reviewMutateLimiter, upsertReview)
+  .delete(protect, reviewMutateLimiter, deleteMyReview);
 
 router.route('/:id')
   .get(protect, getProductById)
