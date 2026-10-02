@@ -45,3 +45,14 @@ createRoot(document.getElementById('root')).render(
     </Sentry.ErrorBoundary>
   </StrictMode>,
 )
+
+// Registered only in production — in dev this would cache Vite's own dev
+// assets and serve stale modules back on reload (issue #118: no
+// manifest/service worker despite a mobile-heavy audience).
+if ('serviceWorker' in navigator && import.meta.env.PROD) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch((err) => {
+      console.error('Service worker registration failed:', err)
+    })
+  })
+}
