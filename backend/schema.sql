@@ -203,3 +203,19 @@ CREATE TABLE "CircumlyFeedback" (
   "comment" TEXT,
   "createdAt" TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+-- See backend/scripts/add-missing-foreign-key-indexes.sql — same indexes,
+-- kept here too so a fresh database built from this file has them from the
+-- start. Postgres never auto-indexes a foreign key column; every one here is
+-- backed by a real query in the controllers (see that script's comment).
+CREATE INDEX "order_user_created_idx" ON "Order" ("userId", "createdAt" DESC);
+CREATE INDEX "cartitem_user_created_idx" ON "CartItem" ("userId", "createdAt" DESC);
+CREATE INDEX "orderitem_order_idx" ON "OrderItem" ("orderId");
+CREATE INDEX "timeline_order_idx" ON "Timeline" ("orderId");
+CREATE INDEX "quotation_order_idx" ON "Quotation" ("orderId");
+CREATE INDEX "quotation_orderitem_idx" ON "Quotation" ("orderItemId");
+CREATE INDEX "session_user_idx" ON "Session" ("userId");
+CREATE INDEX "circumlyfeedback_user_idx" ON "CircumlyFeedback" ("userId");
+CREATE INDEX "product_category_idx" ON "Product" ("categoryId");
+CREATE INDEX "product_subcategory_idx" ON "Product" ("subcategoryId");
+CREATE INDEX "subcategory_category_idx" ON "Subcategory" ("categoryId");
