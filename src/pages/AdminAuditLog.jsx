@@ -15,6 +15,7 @@ const ACTION_LABELS = {
   delete_category: 'Deleted category',
   delete_subcategory: 'Deleted subcategory',
   delete_product: 'Deleted product',
+  change_user_role: 'Changed user role',
 };
 
 export default function AdminAuditLog() {
@@ -68,7 +69,7 @@ export default function AdminAuditLog() {
             <div key={entry.id} className="p-4 flex items-start justify-between gap-4">
               <div className="min-w-0">
                 <p className="font-bold text-sm text-slate-900 m-0">
-                  {ACTION_LABELS[entry.action] || entry.action}: {entry.details?.nameEn || entry.targetId}
+                  {ACTION_LABELS[entry.action] || entry.action}: {entry.details?.nameEn || entry.details?.email || entry.targetId}
                 </p>
                 <p className="text-xs text-slate-500 mt-1 m-0">
                   {entry.admin?.name || 'Unknown admin'} ({entry.admin?.email || 'unknown'})

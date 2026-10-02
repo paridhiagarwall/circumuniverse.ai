@@ -26,6 +26,12 @@ export default function Admin() {
       desc: 'See who deleted what, and when.',
     },
     {
+      path: '/admin/users',
+      icon: UserCog,
+      title: 'User Roles',
+      desc: 'Promote or demote admins.',
+    },
+    {
       path: '/admin/customers',
       icon: Users,
       title: 'Customers',
