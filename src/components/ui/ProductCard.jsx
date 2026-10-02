@@ -1,9 +1,14 @@
+import { useNavigate, useLocation } from 'react-router-dom';
 import { useCart } from '../../contexts/CartContext';
+import { useAuth } from '../../contexts/AuthContext';
 import { Plus, Minus } from 'lucide-react';
 import { Button } from './Button';
 
 export default function ProductCard({ product, onClick, compareMode = false, compareSelected = false, onToggleCompare }) {
   const { addToCart, updateQty, cart } = useCart();
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
 
   const name = product.nameEn;
   const unit = product.unitEn;
@@ -19,6 +24,11 @@ export default function ProductCard({ product, onClick, compareMode = false, com
 
   const handleAdd = async (e) => {
     e.stopPropagation();
+    // Guests can browse but a cart needs an account (issue #106).
+    if (!user) {
+      navigate('/auth', { state: { from: location } });
+      return;
+    }
     try {
       await addToCart({
         id: product.id, type: 'catalog',

@@ -229,17 +229,27 @@ export default function TopBar() {
                 }}
               />
             </div>
-          ) : location.pathname !== '/auth' && (
-            // Redundant on the auth page itself — you're already there.
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => navigate('/auth')}
-              className="h-9 hidden md:flex font-bold"
-            >
-              <LogIn className="h-4 w-4 mr-1" />
-              Sign In
-            </Button>
+          ) : (
+            <>
+              {!location.pathname.startsWith('/catalogue') && !location.pathname.startsWith('/product/') && (
+                <Button variant="ghost" size="sm" onClick={() => navigate('/catalogue')} className="h-9 font-bold">
+                  <Package className="h-4 w-4 mr-1" />
+                  Catalogue
+                </Button>
+              )}
+              {location.pathname !== '/auth' && (
+                // Redundant on the auth page itself — you're already there.
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => navigate('/auth', { state: { from: location } })}
+                  className="h-9 font-bold"
+                >
+                  <LogIn className="h-4 w-4 mr-1" />
+                  Sign In
+                </Button>
+              )}
+            </>
           )}
         </div>
       </div>

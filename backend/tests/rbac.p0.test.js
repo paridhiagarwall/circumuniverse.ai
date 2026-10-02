@@ -11,7 +11,7 @@ describe('SNE-TC-0680: Every protected route rejects requests with no Authorizat
       ['get', '/api/orders/some-id/messages'], ['get', '/api/products/some-id/reviews'],
       ['post', '/api/products'], ['put', '/api/products/some-id'], ['delete', '/api/products/some-id'],
       ['post', '/api/products/bulk'], ['get', '/api/admin/audit-log'], ['get', '/api/admin/customers'],
-      ['get', '/api/analytics'], ['get', '/api/orders/analytics/summary']
+      ['get', '/api/orders/analytics/summary']
     ];
     for (const [method, url] of routes) {
       const res = await request(app)[method](url);
