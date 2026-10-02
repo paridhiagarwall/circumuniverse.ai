@@ -39,6 +39,8 @@ const AdminCategories = lazy(() => import('./pages/AdminCategories'));
 const AdminProductImport = lazy(() => import('./pages/AdminProductImport'));
 const AdminAuditLog = lazy(() => import('./pages/AdminAuditLog'));
 const AdminUsers = lazy(() => import('./pages/AdminUsers'));
+const AdminSettings = lazy(() => import('./pages/AdminSettings'));
+const LegalPage = lazy(() => import('./pages/LegalPage'));
 const AdminSupport = lazy(() => import('./pages/AdminSupport'));
 const AdminQuotations = lazy(() => import('./pages/AdminQuotations'));
 const AdminOutOfStock = lazy(() => import('./pages/AdminOutOfStock'));
@@ -124,6 +126,8 @@ function App() {
               {/* Public route */}
               <Route path="/auth" element={<Auth />} />
 
+              <Route path="/terms" element={<LegalPage doc="terms" />} />
+              <Route path="/privacy" element={<LegalPage doc="privacy" />} />
               {/* Public: catalogue browsing for guests (issue #106) */}
               {/* Protected routes */}
               <Route path="/" element={P(<Home />)} />
@@ -150,6 +154,7 @@ function App() {
               <Route path="/admin/products/import" element={<AdminRoute><AdminProductImport /></AdminRoute>} />
               <Route path="/admin/audit-log" element={<AdminRoute><AdminAuditLog /></AdminRoute>} />
               <Route path="/admin/users" element={<AdminRoute><AdminUsers /></AdminRoute>} />
+              <Route path="/admin/settings" element={<AdminRoute><AdminSettings /></AdminRoute>} />
               <Route path="/admin/support" element={<AdminRoute><AdminSupport /></AdminRoute>} />
               <Route path="/admin/quotations" element={<AdminRoute><AdminQuotations /></AdminRoute>} />
               <Route path="/admin/out-of-stock" element={<AdminRoute><AdminOutOfStock /></AdminRoute>} />

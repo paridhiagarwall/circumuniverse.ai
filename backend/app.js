@@ -11,6 +11,7 @@ import orderRoutes from './routes/orderRoutes.js';
 import cartRoutes from './routes/cartRoutes.js';
 import wishlistRoutes from './routes/wishlistRoutes.js';
 import addressRoutes from './routes/addressRoutes.js';
+import { getPublicSettings, getLegalDocument } from './controllers/settingsController.js';
 import uploadRoutes from './routes/uploadRoutes.js';
 import circumlyRoutes from './routes/circumlyRoutes.js';
 import adminRoutes from './routes/adminRoutes.js';
@@ -81,6 +82,8 @@ app.use('/api/orders', orderRoutes);
 app.use('/api/cart', cartRoutes);
 app.use('/api/wishlist', wishlistRoutes);
 app.use('/api/addresses', addressRoutes);
+app.get('/api/settings/public', getPublicSettings);
+app.get('/api/settings/legal/:doc', getLegalDocument);
 app.use('/api/circumly', circumlyRoutes);
 app.use('/api/admin', adminRoutes);
 // Serving uploaded files (GET) needs no auth — the URL itself (a random UUID

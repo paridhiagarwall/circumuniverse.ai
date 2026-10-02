@@ -17,6 +17,7 @@ const ACTION_LABELS = {
   delete_product: 'Deleted product',
   change_user_role: 'Changed user role',
   update_order: 'Updated order',
+  update_setting: 'Changed setting',
   bulk_import_products: 'Bulk imported products',
   refund_order: 'Refunded order',
   provide_quotation: 'Provided quotation',

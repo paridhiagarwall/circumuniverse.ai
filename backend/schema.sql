@@ -9,6 +9,7 @@ DROP TABLE IF EXISTS "CircumlyFeedback" CASCADE;
 DROP TABLE IF EXISTS "Session" CASCADE;
 DROP TABLE IF EXISTS "CartItem" CASCADE;
 DROP TABLE IF EXISTS "OrderMessage" CASCADE;
+DROP TABLE IF EXISTS "AppSetting" CASCADE;
 DROP TABLE IF EXISTS "WishlistItem" CASCADE;
 DROP TABLE IF EXISTS "SavedAddress" CASCADE;
 DROP TABLE IF EXISTS "Review" CASCADE;
@@ -267,6 +268,13 @@ CREATE TABLE "OrderMessage" (
 );
 
 CREATE INDEX "ordermessage_order_idx" ON "OrderMessage" ("orderId", "createdAt");
+
+CREATE TABLE "AppSetting" (
+  "key" TEXT PRIMARY KEY,
+  "value" JSONB NOT NULL,
+  "updatedBy" TEXT,
+  "updatedAt" TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
 
 CREATE INDEX "adminauditlog_created_idx" ON "AdminAuditLog" ("createdAt" DESC);
 
