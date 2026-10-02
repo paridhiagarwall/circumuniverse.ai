@@ -40,7 +40,10 @@ export default function Auth() {
     if (user && !user.isVerified) {
       setView('VERIFY_EMAIL');
     } else if (user && user.isVerified) {
-      navigate('/');
+      // Admin landed on the same customer Home page as everyone else — nothing
+      // summarized pending work (issue #80), and the dashboard existed but was
+      // only reachable by typing the URL.
+      navigate(user.role === 'admin' ? '/admin' : '/');
     }
   }, [user, navigate]);
 
