@@ -16,7 +16,15 @@ const ACTION_LABELS = {
   delete_subcategory: 'Deleted subcategory',
   delete_product: 'Deleted product',
   change_user_role: 'Changed user role',
+  update_order: 'Updated order',
+  refund_order: 'Refunded order',
+  provide_quotation: 'Provided quotation',
 };
+
+const summarize = (d) => [
+  d?.status && `status ${d.status.from} → ${d.status.to}`,
+  d?.paymentStatus && `payment ${d.paymentStatus.from} → ${d.paymentStatus.to}`,
+].filter(Boolean).join(', ');
 
 export default function AdminAuditLog() {
   const navigate = useNavigate();
@@ -69,7 +77,7 @@ export default function AdminAuditLog() {
             <div key={entry.id} className="p-4 flex items-start justify-between gap-4">
               <div className="min-w-0">
                 <p className="font-bold text-sm text-slate-900 m-0">
-                  {ACTION_LABELS[entry.action] || entry.action}: {entry.details?.nameEn || entry.details?.email || entry.targetId}
+                  {ACTION_LABELS[entry.action] || entry.action}: {entry.details?.nameEn || entry.details?.email || entry.targetId}{entry.action === 'update_order' && summarize(entry.details) ? ` (${summarize(entry.details)})` : ''}
                 </p>
                 <p className="text-xs text-slate-500 mt-1 m-0">
                   {entry.admin?.name || 'Unknown admin'} ({entry.admin?.email || 'unknown'})

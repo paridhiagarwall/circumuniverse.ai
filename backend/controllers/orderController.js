@@ -4,6 +4,7 @@ import { Order, OrderItem, Timeline, Product, User, Category, Subcategory, Quota
 import { isValidMobileForCountry, mobileValidationMessage, normalizeNationalNumber } from '../utils/phoneValidation.js';
 import { isOwnUploadUrl } from '../config/supabaseStorage.js';
 import getRazorpayClient from '../config/razorpay.js';
+import { recordAdminAction } from '../utils/auditLog.js';
 import { notifyOrderPlaced, notifyOrderStatusChanged, notifyPaymentReceived } from '../utils/orderNotifications.js';
 
 const CATEGORY_COLORS = ['#2563eb', '#f97316', '#7c3aed', '#0891b2', '#16a34a', '#dc2626'];
@@ -846,6 +847,13 @@ export const refundOrder = async (req, res) => {
       labelHi: `₹${refundAmount} रिफंड हो गया`,
       done: true, date: new Date().toISOString(), orderId: order.id
     });
+    await recordAdminAction({
+      adminId: req.user.id,
+      action: 'refund_order',
+      targetType: 'Order',
+      targetId: order.id,
+      details: { amount: refundAmount }
+    });
 
     const updatedOrder = await Order.findByPk(order.id, {
       include: [
@@ -867,7 +875,7 @@ export const refundOrder = async (req, res) => {
 // a suggestion only, this is the real gate). Cancelling is always allowed
 // regardless of payment state. Returns { ok: false, status, message } on a
 // rejected transition, or { ok: true, order } with the fully reloaded order.
-const applyOrderStatusUpdate = async (order, { status, statusHi, paymentStatus }) => {
+const applyOrderStatusUpdate = async (order, { status, statusHi, paymentStatus }, adminId) => {
   const dispatchingStatuses = ['Dispatched', 'Delivered'];
   const effectivePaymentStatus = paymentStatus || order.paymentStatus;
   if (status && dispatchingStatuses.includes(status) && effectivePaymentStatus !== 'Paid') {
@@ -875,12 +883,28 @@ const applyOrderStatusUpdate = async (order, { status, statusHi, paymentStatus }
   }
 
   const statusChanged = status && status !== order.status;
+  const paymentChanged = paymentStatus && paymentStatus !== order.paymentStatus;
+  const before = { status: order.status, paymentStatus: order.paymentStatus };
 
   await order.update({
     status: status || order.status,
     statusHi: statusHi || order.statusHi,
     paymentStatus: paymentStatus || order.paymentStatus
   });
+
+  // Issue #82: Timeline entries never said which admin made the change.
+  if (statusChanged || paymentChanged) {
+    await recordAdminAction({
+      adminId,
+      action: 'update_order',
+      targetType: 'Order',
+      targetId: order.id,
+      details: {
+        ...(statusChanged && { status: { from: before.status, to: status } }),
+        ...(paymentChanged && { paymentStatus: { from: before.paymentStatus, to: paymentStatus } })
+      }
+    });
+  }
 
   // Keep the customer-facing Timeline in sync with the status the admin just set —
   // without this, an order could show status: 'Delivered' while its own progress
@@ -928,7 +952,7 @@ export const updateOrder = async (req, res) => {
       return res.status(404).json({ message: 'Order not found' });
     }
 
-    const result = await applyOrderStatusUpdate(order, { status, statusHi, paymentStatus });
+    const result = await applyOrderStatusUpdate(order, { status, statusHi, paymentStatus }, req.user.id);
     if (!result.ok) {
       return res.status(result.status).json({ message: result.message });
     }
@@ -961,7 +985,7 @@ export const bulkUpdateOrderStatus = async (req, res) => {
     const foundIds = new Set(orders.map((o) => o.id));
 
     const results = await Promise.all(orders.map(async (order) => {
-      const outcome = await applyOrderStatusUpdate(order, { status, statusHi });
+      const outcome = await applyOrderStatusUpdate(order, { status, statusHi }, req.user.id);
       return outcome.ok
         ? { id: order.id, ok: true }
         : { id: order.id, ok: false, message: outcome.message };

@@ -1,3 +1,4 @@
+import { recordAdminAction } from '../utils/auditLog.js';
 import {
   Order, OrderItem, Timeline, Quotation, User, sequelize
 } from '../models/index.js';
@@ -102,6 +103,14 @@ export const createQuotation = async (req, res) => {
     }, { transaction });
 
     await transaction.commit();
+
+    await recordAdminAction({
+      adminId: req.user.id,
+      action: 'provide_quotation',
+      targetType: 'Order',
+      targetId: order.id,
+      details: { quotedAmount, version: quotation.version, orderItemId: item.id }
+    });
 
     const updatedOrder = await Order.findByPk(order.id, {
       include: [{ model: OrderItem, as: 'items' }, { model: Timeline, as: 'timeline' }]
