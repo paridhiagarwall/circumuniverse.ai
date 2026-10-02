@@ -1,10 +1,23 @@
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Package, Layers, Shield, ClipboardList, Users } from 'lucide-react';
+import { apiFetch } from '../lib/api';
 import Card from '../components/ui/Card';
 import SectionHeader from '../components/ui/SectionHeader';
 
 export default function Admin() {
   const navigate = useNavigate();
+  const [summary, setSummary] = useState(null);
+
+  useEffect(() => {
+    apiFetch('/admin/dashboard-summary').then(setSummary).catch(() => setSummary(null));
+  }, []);
+
+  const stats = summary ? [
+    { label: 'Pending quotations', value: summary.pendingQuotations },
+    { label: 'Paid, awaiting dispatch', value: summary.needsDispatch },
+    { label: "Today's dispatch queue", value: summary.todayDispatchQueue },
+  ] : [];
 
   const sections = [
     {
@@ -47,6 +60,16 @@ export default function Admin() {
         iconColorClass="text-primary"
         title={'Admin'}
       />
+      {stats.length > 0 && (
+        <div className="grid grid-cols-3 gap-3 mb-6">
+          {stats.map(({ label, value }) => (
+            <Card key={label} variant="panel" className="p-4 text-center">
+              <p className="text-2xl font-bold text-slate-900 m-0">{value}</p>
+              <p className="text-xs text-slate-500 mt-1 m-0">{label}</p>
+            </Card>
+          ))}
+        </div>
+      )}
       <div className="grid sm:grid-cols-2 gap-4">
         {sections.map(({ path, icon: Icon, title, desc }) => (
           <Card
