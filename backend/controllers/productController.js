@@ -38,7 +38,7 @@ export const getProducts = async (req, res) => {
     if (sort === 'price_desc') order = [['price', 'DESC']];
     if (sort === 'popular') order = [['ordersCount', 'DESC']];
 
-    const { count, rows } = await Product.findAndCountAll({
+    let { count, rows } = await Product.findAndCountAll({
       where,
       limit: pageSize,
       offset,
@@ -46,11 +46,47 @@ export const getProducts = async (req, res) => {
       include: [{ model: ProductSpec, as: 'specs' }]
     });
 
+    // Typo-tolerant fallback (issue #105): the exact substring search above
+    // found nothing for this keyword. pg_trgm's % operator (similarity
+    // threshold 0.3 by default) plus ranking by similarity() catches a
+    // misspelling ("egine oil") that a plain ILIKE never would. Only runs
+    // when there's a real keyword and the exact match drew a blank — a
+    // keyword search that already found results never gets second-guessed
+    // by a fuzzier, less precise one. This fallback doesn't support deep
+    // pagination (an honest simplification, not a hidden one): it returns
+    // its one best-effort page and reports pages: 1.
+    let fuzzyMatch = false;
+    if (keyword && rows.length === 0) {
+      const categoryClause = categoryId ? 'AND "categoryId" = :categoryId' : '';
+      const subcategoryClause = subcategoryId ? 'AND "subcategoryId" = :subcategoryId' : '';
+      const fuzzyMatches = await sequelize.query(
+        `SELECT "id",
+                GREATEST(similarity("nameEn", :keyword), similarity("nameHi", :keyword), similarity(COALESCE("brand", ''), :keyword)) AS "score"
+         FROM "Product"
+         WHERE "deletedAt" IS NULL ${categoryClause} ${subcategoryClause}
+           AND ("nameEn" % :keyword OR "nameHi" % :keyword OR COALESCE("brand", '') % :keyword)
+         ORDER BY "score" DESC
+         LIMIT :pageSize`,
+        { replacements: { keyword, categoryId, subcategoryId, pageSize }, type: QueryTypes.SELECT }
+      );
+      if (fuzzyMatches.length > 0) {
+        fuzzyMatch = true;
+        const fuzzyIds = fuzzyMatches.map((m) => m.id);
+        // WHERE id IN (...) doesn't preserve order — re-sort in JS to keep
+        // the closest match first.
+        const fuzzyProducts = await Product.findAll({ where: { id: fuzzyIds }, include: [{ model: ProductSpec, as: 'specs' }] });
+        const byId = new Map(fuzzyProducts.map((p) => [p.id, p]));
+        rows = fuzzyIds.map((id) => byId.get(id)).filter(Boolean);
+        count = rows.length;
+      }
+    }
+
     res.json({
       products: rows,
-      page,
-      pages: Math.ceil(count / pageSize),
-      total: count
+      page: fuzzyMatch ? 1 : page,
+      pages: fuzzyMatch ? 1 : Math.ceil(count / pageSize),
+      total: count,
+      fuzzyMatch
     });
   } catch (error) {
     console.error('Error fetching products:', error);
