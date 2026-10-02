@@ -17,6 +17,7 @@ const ACTION_LABELS = {
   delete_product: 'Deleted product',
   change_user_role: 'Changed user role',
   update_order: 'Updated order',
+  bulk_import_products: 'Bulk imported products',
   refund_order: 'Refunded order',
   provide_quotation: 'Provided quotation',
 };
@@ -77,7 +78,7 @@ export default function AdminAuditLog() {
             <div key={entry.id} className="p-4 flex items-start justify-between gap-4">
               <div className="min-w-0">
                 <p className="font-bold text-sm text-slate-900 m-0">
-                  {ACTION_LABELS[entry.action] || entry.action}: {entry.details?.nameEn || entry.details?.email || entry.targetId}{entry.action === 'update_order' && summarize(entry.details) ? ` (${summarize(entry.details)})` : ''}
+                  {ACTION_LABELS[entry.action] || entry.action}: {entry.action === 'bulk_import_products' ? `${entry.details?.imported ?? 0} product(s)` : (entry.details?.nameEn || entry.details?.email || entry.targetId)}{entry.action === 'update_order' && summarize(entry.details) ? ` (${summarize(entry.details)})` : ''}
                 </p>
                 <p className="text-xs text-slate-500 mt-1 m-0">
                   {entry.admin?.name || 'Unknown admin'} ({entry.admin?.email || 'unknown'})

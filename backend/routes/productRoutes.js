@@ -8,6 +8,7 @@ import {
   getPopularProduct,
   getPopularProducts
 } from '../controllers/productController.js';
+import { bulkImportProducts } from '../controllers/productImportController.js';
 import { getProductReviews, upsertReview, deleteMyReview } from '../controllers/reviewController.js';
 import { protect, admin } from '../middleware/authMiddleware.js';
 import { createLimiter } from '../middleware/rateLimiter.js';
@@ -19,6 +20,7 @@ router.route('/')
   .post(protect, admin, createProduct);
 
 // Must come before /:id — otherwise Express would match "popular"/"popular-list" as an :id param.
+router.post('/bulk', protect, admin, createLimiter(20), bulkImportProducts);
 router.get('/popular', protect, getPopularProduct);
 router.get('/popular-list', protect, getPopularProducts);
 
