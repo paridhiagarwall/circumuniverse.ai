@@ -9,6 +9,7 @@ DROP TABLE IF EXISTS "CircumlyFeedback" CASCADE;
 DROP TABLE IF EXISTS "Session" CASCADE;
 DROP TABLE IF EXISTS "CartItem" CASCADE;
 DROP TABLE IF EXISTS "OrderMessage" CASCADE;
+DROP TABLE IF EXISTS "PushSubscription" CASCADE;
 DROP TABLE IF EXISTS "DeletedAccount" CASCADE;
 DROP TABLE IF EXISTS "OrderCharge" CASCADE;
 DROP TABLE IF EXISTS "CreditNote" CASCADE;
@@ -286,6 +287,17 @@ CREATE TABLE "ProductTax" (
   "productId" TEXT PRIMARY KEY REFERENCES "Product"("id") ON DELETE CASCADE,
   "hsnCode" TEXT NOT NULL
 );
+
+CREATE TABLE "PushSubscription" (
+  "id" TEXT PRIMARY KEY DEFAULT uuid_generate_v4()::text,
+  "userId" TEXT NOT NULL REFERENCES "User"("id") ON DELETE CASCADE,
+  "endpoint" TEXT NOT NULL UNIQUE,
+  "p256dh" TEXT NOT NULL,
+  "auth" TEXT NOT NULL,
+  "createdAt" TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX "pushsubscription_user_idx" ON "PushSubscription" ("userId");
 
 CREATE TABLE "DeletedAccount" (
   "userId" TEXT PRIMARY KEY REFERENCES "User"("id") ON DELETE CASCADE,

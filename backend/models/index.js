@@ -17,6 +17,7 @@ import ProductTax from './ProductTax.js';
 import CreditNote from './CreditNote.js';
 import OrderCharge from './OrderCharge.js';
 import DeletedAccount from './DeletedAccount.js';
+import PushSubscription from './PushSubscription.js';
 import InvoiceCounter from './InvoiceCounter.js';
 import Review from './Review.js';
 import Quotation from './Quotation.js';
@@ -90,6 +91,10 @@ Invoice.belongsTo(Order, { foreignKey: 'orderId', as: 'order' });
 Invoice.hasMany(CreditNote, { foreignKey: 'invoiceId', as: 'creditNotes', onDelete: 'CASCADE' });
 CreditNote.belongsTo(Invoice, { foreignKey: 'invoiceId', as: 'invoice' });
 
+// User -> PushSubscriptions (browsers allowed to receive order notifications)
+User.hasMany(PushSubscription, { foreignKey: 'userId', as: 'pushSubscriptions', onDelete: 'CASCADE' });
+PushSubscription.belongsTo(User, { foreignKey: 'userId', as: 'user' });
+
 // OrderItem -> Quotations (version history for custom-item pricing)
 OrderItem.hasMany(Quotation, { foreignKey: 'orderItemId', as: 'quotations', onDelete: 'CASCADE' });
 Quotation.belongsTo(OrderItem, { foreignKey: 'orderItemId', as: 'orderItem' });
@@ -135,6 +140,7 @@ export {
   CreditNote,
   OrderCharge,
   DeletedAccount,
+  PushSubscription,
   InvoiceCounter,
   Review,
   Quotation,

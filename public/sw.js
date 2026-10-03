@@ -42,3 +42,35 @@ self.addEventListener('fetch', (event) => {
     })
   );
 });
+
+// Browser notifications (issue #108): the server sends { title, body, url }
+// only to browsers a customer explicitly allowed. Nothing here fetches data or
+// touches the cache.
+self.addEventListener('push', (event) => {
+  let data = {};
+  try { data = event.data ? event.data.json() : {}; } catch { data = {}; }
+  event.waitUntil(self.registration.showNotification(data.title || 'SNE Platform', {
+    body: data.body || '',
+    icon: '/icon-192.png',
+    badge: '/icon-192.png',
+    data: { url: data.url || '/orders' },
+  }));
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  // Same-origin paths only, so a malformed payload can never open another site.
+  const raw = event.notification.data?.url || '/orders';
+  const target = raw.startsWith('/') && !raw.startsWith('//') ? raw : '/orders';
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const client of windows) {
+      if ('focus' in client) {
+        await client.focus();
+        if ('navigate' in client) await client.navigate(target);
+        return;
+      }
+    }
+    await self.clients.openWindow(target);
+  })());
+});
