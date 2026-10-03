@@ -16,6 +16,7 @@ import Invoice from './Invoice.js';
 import ProductTax from './ProductTax.js';
 import CreditNote from './CreditNote.js';
 import OrderCharge from './OrderCharge.js';
+import DeletedAccount from './DeletedAccount.js';
 import InvoiceCounter from './InvoiceCounter.js';
 import Review from './Review.js';
 import Quotation from './Quotation.js';
@@ -133,6 +134,7 @@ export {
   ProductTax,
   CreditNote,
   OrderCharge,
+  DeletedAccount,
   InvoiceCounter,
   Review,
   Quotation,

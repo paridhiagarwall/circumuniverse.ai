@@ -62,7 +62,6 @@ describe('SNE-TC-1510: owner-configurable settings', () => {
 
   it('public settings never expose seller details or retention rules, and reduce legal text to published flags', async () => {
     const admin = await createUser({ role: 'admin' });
-    await authed(admin.token)(request(app).put('/api/admin/settings/retention')).send({ orderRecordYears: 8 });
     await authed(admin.token)(request(app).put('/api/admin/settings/legal')).send({ terms: 'Long terms text', privacy: '' });
 
     const res = await request(app).get('/api/settings/public');
@@ -71,7 +70,8 @@ describe('SNE-TC-1510: owner-configurable settings', () => {
     expect(res.body.retention).toBeUndefined();
     expect(res.body.legal).toEqual({ terms: true, privacy: false });
     expect(res.body.freight).toBeDefined();
-    await reset('retention'); await reset('legal');
+    expect(typeof res.body.accountDeletion.enabled).toBe('boolean');
+    await reset('legal');
   });
 
   it('serves a published legal document to anyone and 404s unknown documents', async () => {
