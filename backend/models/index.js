@@ -15,6 +15,7 @@ import AppSetting from './AppSetting.js';
 import Invoice from './Invoice.js';
 import ProductTax from './ProductTax.js';
 import CreditNote from './CreditNote.js';
+import OrderCharge from './OrderCharge.js';
 import InvoiceCounter from './InvoiceCounter.js';
 import Review from './Review.js';
 import Quotation from './Quotation.js';
@@ -82,6 +83,8 @@ OrderMessage.belongsTo(User, { foreignKey: 'senderId', as: 'sender' });
 
 // Order -> Invoice (one tax invoice per order)
 Order.hasOne(Invoice, { foreignKey: 'orderId', as: 'invoice', onDelete: 'CASCADE' });
+Order.hasOne(OrderCharge, { foreignKey: 'orderId', as: 'charges', onDelete: 'CASCADE' });
+OrderCharge.belongsTo(Order, { foreignKey: 'orderId', as: 'order' });
 Invoice.belongsTo(Order, { foreignKey: 'orderId', as: 'order' });
 Invoice.hasMany(CreditNote, { foreignKey: 'invoiceId', as: 'creditNotes', onDelete: 'CASCADE' });
 CreditNote.belongsTo(Invoice, { foreignKey: 'invoiceId', as: 'invoice' });
@@ -129,6 +132,7 @@ export {
   Invoice,
   ProductTax,
   CreditNote,
+  OrderCharge,
   InvoiceCounter,
   Review,
   Quotation,

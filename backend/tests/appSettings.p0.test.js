@@ -29,21 +29,23 @@ describe('SNE-TC-1510: owner-configurable settings', () => {
   });
 
   it('saves a valid setting, audits which setting changed, and reads it back', async () => {
+    // leadTime, not freight/loyalty: those change what other test files' orders
+    // cost, and tests share one database.
     const admin = await createUser({ role: 'admin' });
-    await reset('freight');
-    const res = await authed(admin.token)(request(app).put('/api/admin/settings/freight')).send({ enabled: true, flatAmount: 150, freeAboveSubtotal: 5000 });
+    await reset('leadTime');
+    const res = await authed(admin.token)(request(app).put('/api/admin/settings/leadTime')).send({ text: 'Dispatch within 2 business days' });
     expect(res.status).toBe(200);
     const back = await authed(admin.token)(request(app).get('/api/admin/settings'));
-    expect(back.body.values.freight).toEqual({ enabled: true, flatAmount: 150, freeAboveSubtotal: 5000 });
-    const log = await AdminAuditLog.findOne({ where: { action: 'update_setting', targetId: 'freight', adminId: admin.id } });
+    expect(back.body.values.leadTime).toEqual({ text: 'Dispatch within 2 business days' });
+    const log = await AdminAuditLog.findOne({ where: { action: 'update_setting', targetId: 'leadTime', adminId: admin.id } });
     expect(log).toBeTruthy();
-    await reset('freight');
+    await reset('leadTime');
   });
 
   it('rejects an unknown key and invalid values with a message naming the field', async () => {
     const admin = await createUser({ role: 'admin' });
     expect((await authed(admin.token)(request(app).put('/api/admin/settings/nope')).send({})).status).toBe(404);
-    const badRate = await authed(admin.token)(request(app).put('/api/admin/settings/loyalty')).send({ enabled: true, afterDeliveredOrders: 3, discountPercent: 90 });
+    const badRate = await authed(admin.token)(request(app).put('/api/admin/settings/loyalty')).send({ enabled: false, afterDeliveredOrders: 3, discountPercent: 90 });
     expect(badRate.status).toBe(400);
     expect(badRate.body.message).toMatch(/Discount/);
     expect(validateSetting('seller', { gstin: '12345' }).error).toMatch(/GSTIN/);

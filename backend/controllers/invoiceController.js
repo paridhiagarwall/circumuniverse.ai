@@ -1,4 +1,4 @@
-import { Order, OrderItem, Invoice, CreditNote, ProductTax, User, sequelize } from '../models/index.js';
+import { Order, OrderItem, OrderCharge, Invoice, CreditNote, ProductTax, User, sequelize } from '../models/index.js';
 import { getSetting } from '../utils/settings.js';
 import { buyerStateCode, splitTax, financialYear } from '../utils/gst.js';
 import { renderInvoicePdf } from '../utils/invoicePdf.js';
@@ -34,7 +34,7 @@ const present = (invoice) => invoice.toJSON();
 const resolveInvoice = async (req, res) => {
   try {
     const order = await Order.findByPk(req.params.id, {
-      include: [{ model: OrderItem, as: 'items' }, { model: User, as: 'user', attributes: ['name', 'companyName'] }]
+      include: [{ model: OrderItem, as: 'items' }, { model: OrderCharge, as: 'charges' }, { model: User, as: 'user', attributes: ['name', 'companyName'] }]
     });
     if (!order) { res.status(404).json({ message: 'Order not found' }); return null; }
     if (req.user.role !== 'admin' && order.userId !== req.user.id) {
@@ -83,9 +83,19 @@ const resolveInvoice = async (req, res) => {
             pincode: addr.pincode || '',
             stateCode: buyerStateCode(order)
           },
-          lines: order.items.map((i) => ({
-            name: i.nameEn, hsn: hsnByProduct[i.productId] || null, qty: i.qty, rate: i.price, amount: round2(i.price * i.qty)
-          })),
+          lines: [
+            ...order.items.map((i) => ({
+              name: i.nameEn, hsn: hsnByProduct[i.productId] || null, qty: i.qty, rate: i.price, amount: round2(i.price * i.qty)
+            })),
+            // Freight and the repeat-customer discount are part of the taxable
+            // value, so they appear as their own lines (discount is negative).
+            ...(order.charges?.discountPercent > 0 ? [{
+              name: `Repeat-customer discount (${order.charges.discountPercent}%)`, hsn: null, qty: 1,
+              rate: -round2((order.items.reduce((sum, i) => sum + i.price * i.qty, 0) * order.charges.discountPercent) / 100),
+              amount: -round2((order.items.reduce((sum, i) => sum + i.price * i.qty, 0) * order.charges.discountPercent) / 100)
+            }] : []),
+            ...(order.charges?.freight > 0 ? [{ name: 'Freight', hsn: null, qty: 1, rate: order.charges.freight, amount: round2(order.charges.freight) }] : [])
+          ],
           tax: {
             taxableValue: taxable,
             rate: tax > 0 && taxable > 0 ? round2((tax / taxable) * 100) : 0,
