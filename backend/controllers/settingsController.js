@@ -1,5 +1,5 @@
 import { AppSetting } from '../models/index.js';
-import { SETTINGS, validateSetting, getAllSettings, settingsSchema } from '../utils/settings.js';
+import { SETTINGS, validateSetting, getAllSettings, getSetting, settingsSchema } from '../utils/settings.js';
 import { recordAdminAction } from '../utils/auditLog.js';
 
 // The public slice only: never seller GSTIN/address or retention rules, and
@@ -9,7 +9,14 @@ export const getPublicSettings = async (req, res) => {
   try {
     const all = await getAllSettings(true);
     const { legal, ...rest } = all;
-    res.json({ ...rest, legal: { terms: !!legal.terms, privacy: !!legal.privacy } });
+    // The raw retention rules stay private; the customer only needs to know
+    // whether self-service deletion exists and how long records are kept.
+    const { orderRecordYears } = await getSetting('retention');
+    res.json({
+      ...rest,
+      legal: { terms: !!legal.terms, privacy: !!legal.privacy },
+      accountDeletion: { enabled: orderRecordYears !== null, orderRecordYears }
+    });
   } catch (error) {
     console.error('Error fetching public settings:', error);
     res.status(500).json({ message: 'Server Error' });

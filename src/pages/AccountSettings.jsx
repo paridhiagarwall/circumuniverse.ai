@@ -11,6 +11,8 @@ import { formatIST, getISTDateString } from '../lib/dateFormat';
 import Input from '../components/ui/Input';
 import Button from '../components/ui/Button';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
+import DeleteAccountDialog from '../components/DeleteAccountDialog';
+import { loadPublicSettings } from '../lib/publicSettings';
 import PasswordStrengthMeter from '../components/ui/PasswordStrengthMeter';
 
 const THEME_GROUPS = [...new Set(THEMES.map((t) => t.group || 'Professional'))];
@@ -470,6 +472,11 @@ export default function AccountSettings() {
   const [passwords, setPasswords] = useState({ current: '', newPw: '', confirm: '' });
   const [notifications, setNotifications] = useState({ orderUpdates: true, paymentAlerts: true, smsAlerts: true });
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
+  // Self-service deletion exists only once the owner sets a retention period.
+  const [accountDeletion, setAccountDeletion] = useState({ enabled: false, orderRecordYears: null });
+  useEffect(() => {
+    loadPublicSettings().then((s) => { if (s?.accountDeletion) setAccountDeletion(s.accountDeletion); });
+  }, []);
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
 
   // Read-only history of every custom requirement ever submitted (i.e. actually part
@@ -976,8 +983,16 @@ export default function AccountSettings() {
         }}
       />
 
+      {accountDeletion.enabled && (
+        <DeleteAccountDialog
+          open={deleteConfirmOpen}
+          years={accountDeletion.orderRecordYears}
+          onClose={() => setDeleteConfirmOpen(false)}
+          onDeleted={() => { setDeleteConfirmOpen(false); logout(); navigate('/auth'); }}
+        />
+      )}
       <ConfirmDialog
-        open={deleteConfirmOpen}
+        open={deleteConfirmOpen && !accountDeletion.enabled}
         message={'Accounts are deleted by our team so your order and GST invoice records stay intact. Continue to the Help page to request deletion.'}
         confirmLabel={'Go to Help'}
         cancelLabel={'Cancel'}
