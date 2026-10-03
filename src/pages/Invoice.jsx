@@ -1,9 +1,9 @@
 import { useParams, useNavigate } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 import { useAuth } from '../contexts/AuthContext';
-import { apiFetch } from '../lib/api';
+import { apiFetch, downloadFile } from '../lib/api';
 import { formatIST, formatDateDMY } from '../lib/dateFormat';
-import { ArrowLeft, Printer } from 'lucide-react';
+import { ArrowLeft, Printer, Download } from 'lucide-react';
 
 const STATUS_COLORS = {
   'Paid': { bg: 'bg-[#F0FDF4]', text: 'text-[#16A34A]' },
@@ -36,6 +36,7 @@ export default function Invoice() {
   // fully paid and the owner has configured seller details; the page then falls
   // back to the plain order bill below.
   const [taxInvoice, setTaxInvoice] = useState(null);
+  const [pdfError, setPdfError] = useState('');
 
   useEffect(() => {
     if (!user) {
@@ -84,10 +85,22 @@ export default function Invoice() {
             offers "Save as PDF" as a destination — one working control covers
             both print and PDF-save instead of a separate, previously-dead
             Download button with no handler wired to it at all. */}
-        <button onClick={() => window.print()} className="bg-primary hover:bg-primary-hover text-white px-5 py-2.5 rounded-xl flex items-center gap-2 font-bold text-sm shadow-sm transition-colors">
-          <Printer className="w-4 h-4" /> {'Print / Save as PDF'}
-        </button>
+        <div className="flex items-center gap-2">
+          {taxInvoice && (
+            <button
+              onClick={() => downloadFile(`/orders/${id}/invoice.pdf`, 'invoice.pdf').then(() => setPdfError('')).catch((err) => setPdfError(err.message))}
+              className="bg-white border border-slate-300 hover:border-primary text-slate-800 px-5 py-2.5 rounded-xl flex items-center gap-2 font-bold text-sm shadow-sm transition-colors"
+            >
+              <Download className="w-4 h-4" /> {'Download PDF'}
+            </button>
+          )}
+          <button onClick={() => window.print()} className="bg-primary hover:bg-primary-hover text-white px-5 py-2.5 rounded-xl flex items-center gap-2 font-bold text-sm shadow-sm transition-colors">
+            <Printer className="w-4 h-4" /> {'Print'}
+          </button>
+        </div>
       </div>
+
+      {pdfError && <p className="max-w-4xl mx-auto px-4 mb-3 text-sm text-red-600 print:hidden">{pdfError}</p>}
 
       {/* Invoice Card */}
       <div className="max-w-4xl mx-auto bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden sm:mx-4 print:max-w-none print:border-0 print:shadow-none print:rounded-none">
