@@ -36,6 +36,8 @@ export default function Invoice() {
   // fully paid and the owner has configured seller details; the page then falls
   // back to the plain order bill below.
   const [taxInvoice, setTaxInvoice] = useState(null);
+  // Issued automatically when an invoiced order is refunded (issue #95).
+  const [creditNote, setCreditNote] = useState(null);
   const [pdfError, setPdfError] = useState('');
 
   useEffect(() => {
@@ -49,6 +51,7 @@ export default function Invoice() {
         const data = await apiFetch(`/orders/${id}`);
         setOrder(data);
         apiFetch(`/orders/${id}/invoice`).then(setTaxInvoice).catch(() => setTaxInvoice(null));
+        apiFetch(`/orders/${id}/credit-note`).then(setCreditNote).catch(() => setCreditNote(null));
       } catch (err) {
         setError(err.message);
       } finally {
@@ -261,6 +264,35 @@ export default function Invoice() {
         </div>
 
       </div>
+
+      {creditNote && (
+        <div className="max-w-4xl mx-auto mt-6 bg-white border border-slate-200 rounded-2xl shadow-sm p-8 sm:mx-4 print:max-w-none print:border-0 print:shadow-none" data-testid="credit-note">
+          <div className="flex flex-col md:flex-row justify-between gap-4 mb-4">
+            <div>
+              <p className="text-xs text-slate-400 font-bold tracking-widest uppercase mb-1">Credit Note</p>
+              <h2 className="text-2xl font-black text-slate-900 m-0">{creditNote.number}</h2>
+            </div>
+            <div className="text-sm text-slate-600 md:text-right">
+              <p className="m-0">Issued {formatIST(creditNote.issuedAt)}</p>
+              <p className="m-0">Against invoice <strong>{creditNote.invoiceNumber}</strong> dated {formatIST(creditNote.invoiceDate)}</p>
+            </div>
+          </div>
+          <p className="text-sm text-slate-600 mt-0 mb-4">{creditNote.reason}</p>
+          <div className="w-full md:w-80 md:ml-auto flex flex-col gap-2 text-sm">
+            <div className="flex justify-between"><span className="text-slate-500">Taxable value reversed</span><strong>₹{creditNote.tax.taxableValue.toLocaleString('en-IN')}</strong></div>
+            {creditNote.tax.supply === 'intra' && (
+              <>
+                <div className="flex justify-between"><span className="text-slate-500">CGST reversed</span><strong>₹{creditNote.tax.cgst.toLocaleString('en-IN')}</strong></div>
+                <div className="flex justify-between"><span className="text-slate-500">SGST reversed</span><strong>₹{creditNote.tax.sgst.toLocaleString('en-IN')}</strong></div>
+              </>
+            )}
+            {creditNote.tax.supply === 'inter' && (
+              <div className="flex justify-between"><span className="text-slate-500">IGST reversed</span><strong>₹{creditNote.tax.igst.toLocaleString('en-IN')}</strong></div>
+            )}
+            <div className="flex justify-between border-t border-slate-200 pt-2 text-base"><span className="font-bold">Total credited</span><strong>₹{creditNote.tax.total.toLocaleString('en-IN')}</strong></div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

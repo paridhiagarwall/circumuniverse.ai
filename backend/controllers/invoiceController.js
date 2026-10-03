@@ -1,4 +1,4 @@
-import { Order, OrderItem, Invoice, ProductTax, User, sequelize } from '../models/index.js';
+import { Order, OrderItem, Invoice, CreditNote, ProductTax, User, sequelize } from '../models/index.js';
 import { getSetting } from '../utils/settings.js';
 import { buyerStateCode, splitTax, financialYear } from '../utils/gst.js';
 import { renderInvoicePdf } from '../utils/invoicePdf.js';
@@ -129,5 +129,64 @@ export const getOrderInvoicePdf = async (req, res) => {
   } catch (error) {
     console.error('Error rendering invoice PDF:', error);
     if (!res.headersSent) res.status(500).json({ message: 'Server Error' });
+  }
+};
+
+// Called after a successful refund (issue #95). Reverses the refunded share of
+// the issued invoice: taxable value and tax are scaled by refund/total so the
+// credit note always sums to exactly the amount refunded, and it keeps the
+// invoice's own CGST+SGST/IGST character. No invoice (never issued) means no
+// tax document to reverse, so nothing is created. Never throws: a failed
+// credit note must not undo or hide a refund that already happened.
+export const issueCreditNoteForRefund = async (order, refundAmount) => {
+  try {
+    const invoice = await Invoice.findOne({ where: { orderId: order.id } });
+    if (!invoice) return null;
+    const existing = await CreditNote.findOne({ where: { invoiceId: invoice.id } });
+    if (existing) return existing;
+
+    const amount = round2(refundAmount);
+    const taxable = round2((invoice.tax.taxableValue * amount) / invoice.tax.total);
+    const taxAmount = round2(amount - taxable);
+    return await sequelize.transaction(async (transaction) => {
+      const number = await nextDocumentNumber('CN', 'CN', transaction);
+      return CreditNote.create({
+        invoiceId: invoice.id,
+        orderId: order.id,
+        number,
+        invoiceNumber: invoice.number,
+        invoiceDate: invoice.issuedAt,
+        seller: invoice.seller,
+        buyer: invoice.buyer,
+        reason: 'Order cancelled and refunded',
+        tax: {
+          taxableValue: taxable,
+          rate: invoice.tax.rate,
+          ...splitTax({ sellerState: invoice.seller.stateCode, buyerState: invoice.buyer.stateCode, taxAmount }),
+          total: amount
+        }
+      }, { transaction });
+    });
+  } catch (error) {
+    console.error(`Failed to issue credit note for order ${order.id}:`, error);
+    return null;
+  }
+};
+
+// @desc    The credit note for an order's refund, if one was issued
+// @route   GET /api/orders/:id/credit-note
+export const getOrderCreditNote = async (req, res) => {
+  try {
+    const order = await Order.findByPk(req.params.id, { attributes: ['id', 'userId'] });
+    if (!order) return res.status(404).json({ message: 'Order not found' });
+    if (req.user.role !== 'admin' && order.userId !== req.user.id) {
+      return res.status(403).json({ message: 'Not authorized to view this credit note' });
+    }
+    const note = await CreditNote.findOne({ where: { orderId: order.id } });
+    if (!note) return res.status(404).json({ message: 'No credit note for this order' });
+    res.json(note.toJSON());
+  } catch (error) {
+    console.error('Error fetching credit note:', error);
+    res.status(500).json({ message: 'Server Error' });
   }
 };

@@ -6,6 +6,7 @@ import { isOwnUploadUrl } from '../config/supabaseStorage.js';
 import getRazorpayClient from '../config/razorpay.js';
 import { recordAdminAction } from '../utils/auditLog.js';
 import { getSetting } from '../utils/settings.js';
+import { issueCreditNoteForRefund } from './invoiceController.js';
 import { notifyOrderPlaced, notifyOrderStatusChanged, notifyPaymentReceived } from '../utils/orderNotifications.js';
 
 const CATEGORY_COLORS = ['#2563eb', '#f97316', '#7c3aed', '#0891b2', '#16a34a', '#dc2626'];
@@ -848,6 +849,7 @@ export const refundOrder = async (req, res) => {
       labelHi: `₹${refundAmount} रिफंड हो गया`,
       done: true, date: new Date().toISOString(), orderId: order.id
     });
+    await issueCreditNoteForRefund(order, refundAmount);
     await recordAdminAction({
       adminId: req.user.id,
       action: 'refund_order',

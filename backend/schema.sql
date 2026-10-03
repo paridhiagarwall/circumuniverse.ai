@@ -9,6 +9,7 @@ DROP TABLE IF EXISTS "CircumlyFeedback" CASCADE;
 DROP TABLE IF EXISTS "Session" CASCADE;
 DROP TABLE IF EXISTS "CartItem" CASCADE;
 DROP TABLE IF EXISTS "OrderMessage" CASCADE;
+DROP TABLE IF EXISTS "CreditNote" CASCADE;
 DROP TABLE IF EXISTS "ProductTax" CASCADE;
 DROP TABLE IF EXISTS "Invoice" CASCADE;
 DROP TABLE IF EXISTS "InvoiceCounter" CASCADE;
@@ -301,6 +302,22 @@ CREATE TABLE "Invoice" (
   "lines" JSONB NOT NULL,
   "tax" JSONB NOT NULL
 );
+
+CREATE TABLE "CreditNote" (
+  "id" TEXT PRIMARY KEY DEFAULT uuid_generate_v4()::text,
+  "invoiceId" TEXT NOT NULL REFERENCES "Invoice"("id") ON DELETE CASCADE,
+  "orderId" TEXT NOT NULL,
+  "number" TEXT NOT NULL UNIQUE,
+  "issuedAt" TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  "invoiceNumber" TEXT NOT NULL,
+  "invoiceDate" TIMESTAMPTZ NOT NULL,
+  "seller" JSONB NOT NULL,
+  "buyer" JSONB NOT NULL,
+  "reason" TEXT NOT NULL,
+  "tax" JSONB NOT NULL
+);
+
+CREATE INDEX "creditnote_order_idx" ON "CreditNote" ("orderId");
 
 CREATE INDEX "adminauditlog_created_idx" ON "AdminAuditLog" ("createdAt" DESC);
 
