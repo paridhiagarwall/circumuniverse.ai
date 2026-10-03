@@ -4,6 +4,7 @@ import { protect, admin } from '../middleware/authMiddleware.js';
 import { createLimiter } from '../middleware/rateLimiter.js';
 import { uploadRequirementAttachment, MAX_ATTACHMENT_BYTES } from '../middleware/uploadMiddleware.js';
 import { uploadRequirementFile, uploadProductImage } from '../controllers/uploadController.js';
+import { getSignedAttachmentUrl } from '../controllers/attachmentController.js';
 
 const router = express.Router();
 
@@ -28,6 +29,7 @@ const handleUpload = (req, res, next) => {
   });
 };
 
+router.get('/signed-url', protect, createLimiter(120), getSignedAttachmentUrl);
 router.post('/requirement', protect, uploadLimiter, handleUpload, uploadRequirementFile);
 router.post('/product-image', protect, admin, uploadLimiter, handleUpload, uploadProductImage);
 

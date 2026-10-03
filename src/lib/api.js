@@ -79,3 +79,20 @@ export const downloadFile = async (endpoint, fallbackName) => {
   link.remove();
   URL.revokeObjectURL(url);
 };
+
+// Opens an uploaded attachment (issue #141). Stored attachment URLs are not
+// opened directly: the server checks the caller may see that file and returns
+// a short-lived link, which also keeps working if the storage bucket is made
+// private. The window opens synchronously (browsers block popups opened after
+// an await) and is pointed at the link once it arrives.
+export const openAttachment = async (url) => {
+  const win = window.open('', '_blank');
+  try {
+    const { url: signed } = await apiFetch(`/uploads/signed-url?url=${encodeURIComponent(url)}`);
+    const target = new URL(signed, window.location.origin).href;
+    if (win) { win.opener = null; win.location.href = target; } else { window.location.href = target; }
+  } catch (err) {
+    if (win) win.close();
+    alert(err.message || 'Could not open the attachment.');
+  }
+};

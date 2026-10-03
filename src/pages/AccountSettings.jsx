@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Country, State, City } from 'country-state-city';
 import { useAuth } from '../contexts/AuthContext';
-import { apiFetch } from '../lib/api';
+import { apiFetch, openAttachment } from '../lib/api';
 import { THEMES, getStoredTheme, applyTheme } from '../lib/themes';
 import { isStrongPassword, PASSWORD_POLICY_MESSAGE } from '../lib/passwordRules';
 import { User, Lock, Bell, ChevronRight, Eye, EyeOff, CheckCircle2, ClipboardList, Paperclip, Download, X as XIcon, Smartphone, ShieldCheck, Palette, Check } from 'lucide-react';
@@ -234,7 +234,9 @@ function RequirementsSection({ items, loading }) {
     filtered.forEach((item, idx) => {
       if (!item.attachmentUrl) return;
       const cellRef = XLSX.utils.encode_cell({ r: idx + 1, c: 3 });
-      const absoluteUrl = new URL(item.attachmentUrl, window.location.origin).href;
+      // Not the storage URL itself: it stops working if the bucket is private
+      // (issue #141). The app page lists the attachment and opens a fresh link.
+      const absoluteUrl = new URL('/account?section=requirements', window.location.origin).href;
       if (ws[cellRef]) {
         ws[cellRef].l = { Target: absoluteUrl, Tooltip: 'Open attachment' };
       }
@@ -314,9 +316,8 @@ function RequirementsSection({ items, loading }) {
                     {item.attachmentUrl ? (
                       <a
                         href={item.attachmentUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontWeight: '700', color: 'var(--primary-color)', whiteSpace: 'nowrap' }}
+                        onClick={(e) => { e.preventDefault(); openAttachment(item.attachmentUrl); }}
+                        style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontWeight: '700', color: 'var(--primary-color)', whiteSpace: 'nowrap', cursor: 'pointer' }}
                       >
                         <Paperclip size={12} /> {'View'}
                       </a>

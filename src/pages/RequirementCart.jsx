@@ -2,7 +2,7 @@ import { cartLineUnitPrice } from '../lib/pricing';
 import { useNavigate } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 import { useCart } from '../contexts/CartContext';
-import { apiFetch } from '../lib/api';
+import { apiFetch, openAttachment } from '../lib/api';
 import { Button } from '../components/ui/Button';
 import EmptyState from '../components/ui/EmptyState';
 import Card from '../components/ui/Card';
@@ -120,9 +120,8 @@ export default function RequirementCart() {
                       {item.attachmentUrl && (
                         <a
                           href={item.attachmentUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
+                          onClick={(e) => { e.preventDefault(); openAttachment(item.attachmentUrl); }}
+                          className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline cursor-pointer"
                         >
                           <Paperclip className="w-3 h-3" /> {'View attachment'}
                         </a>

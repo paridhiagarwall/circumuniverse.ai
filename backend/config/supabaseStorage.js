@@ -33,3 +33,19 @@ export const uploadAttachmentBuffer = async (buffer, key, contentType) => {
   const { data } = supabase.storage.from(BUCKET).getPublicUrl(key);
   return data.publicUrl;
 };
+
+const SIGNED_URL_SECONDS = 300;
+
+// Turns a stored attachment URL into one a browser can open right now. The
+// bucket may be public (the stored URL already works) or private (it does not);
+// a short-lived signed URL works for both, so making the bucket private needs
+// no data migration (issue #141). Local-disk URLs (dev/test) pass through.
+export const makeAttachmentSigner = ({ client, bucket, publicPrefix }) => async (url, expiresIn = SIGNED_URL_SECONDS) => {
+  if (!client || !publicPrefix || typeof url !== 'string' || !url.startsWith(publicPrefix)) return url;
+  const key = decodeURIComponent(url.slice(publicPrefix.length).split('?')[0]);
+  const { data, error } = await client.storage.from(bucket).createSignedUrl(key, expiresIn);
+  if (error) throw error;
+  return data.signedUrl;
+};
+
+export const signedAttachmentUrl = makeAttachmentSigner({ client: supabase, bucket: BUCKET, publicPrefix: SUPABASE_PUBLIC_PREFIX });

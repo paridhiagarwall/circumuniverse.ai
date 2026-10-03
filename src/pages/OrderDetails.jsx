@@ -1,5 +1,5 @@
 import { useParams, useNavigate } from 'react-router-dom';
-import { apiFetch } from '../lib/api';
+import { apiFetch, openAttachment } from '../lib/api';
 import { openRazorpayCheckout } from '../lib/razorpay';
 import { formatIST, formatDateDMY } from '../lib/dateFormat';
 import { useAuth } from '../contexts/AuthContext';
@@ -521,9 +521,8 @@ export default function OrderDetails() {
                   {item.type === 'custom' && item.attachmentUrl && (
                     <a
                       href={item.attachmentUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline mt-1"
+                      onClick={(e) => { e.preventDefault(); openAttachment(item.attachmentUrl); }}
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline mt-1 cursor-pointer"
                     >
                       <Paperclip className="w-3 h-3" /> {'View attachment'}
                     </a>
