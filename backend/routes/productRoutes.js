@@ -8,6 +8,7 @@ import {
   getPopularProduct,
   getPopularProducts
 } from '../controllers/productController.js';
+import { getProductTiers } from '../controllers/priceTierController.js';
 import { bulkImportProducts } from '../controllers/productImportController.js';
 import { getProductReviews, upsertReview, deleteMyReview } from '../controllers/reviewController.js';
 import { protect, admin } from '../middleware/authMiddleware.js';
@@ -28,6 +29,8 @@ router.route('/')
 router.post('/bulk', protect, admin, createLimiter(20), bulkImportProducts);
 router.get('/popular', publicReadLimiter, getPopularProduct);
 router.get('/popular-list', publicReadLimiter, getPopularProducts);
+
+router.get('/:id/price-tiers', publicReadLimiter, getProductTiers);
 
 const reviewMutateLimiter = createLimiter(30);
 router.route('/:id/reviews')

@@ -1,5 +1,6 @@
 import { CartItem, Product } from '../models/index.js';
 import { isOwnUploadUrl } from '../config/supabaseStorage.js';
+import { loadTiers } from '../utils/priceTiers.js';
 
 const MAX_QTY = 100000;
 const isValidQty = (qty) => Number.isInteger(qty) && qty > 0 && qty <= MAX_QTY;
@@ -25,10 +26,12 @@ export const getCart = async (req, res) => {
 
     // Catalog display fields (image, unit) live on Product, not CartItem — merge
     // them in at read time so they're never stale and never need duplicating.
+    const tiers = await loadTiers(cartItems.map(i => i.productId));
     const withProductFields = cartItems.map(item => {
       const json = item.toJSON();
       const { product, ...rest } = json;
-      return { ...rest, image: product?.image, unitEn: product?.unitEn, unitHi: product?.unitHi };
+      // priceTiers lets the cart price a line as its quantity changes (issue #107).
+      return { ...rest, image: product?.image, unitEn: product?.unitEn, unitHi: product?.unitHi, priceTiers: tiers[item.productId] || [] };
     });
 
     res.json(withProductFields);

@@ -5,6 +5,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { apiFetch } from '../lib/api';
 import { openRazorpayCheckout } from '../lib/razorpay';
 import { Button } from '../components/ui/Button';
+import { cartLineUnitPrice } from '../lib/pricing';
 import SavedAddressPicker from '../components/SavedAddressPicker';
 import LeadTimeNote from '../components/LeadTimeNote';
 import Card from '../components/ui/Card';
@@ -571,7 +572,7 @@ export default function Checkout() {
             return (
               <div key={idx} className={`flex justify-between text-sm mb-3 pb-3 ${idx < activeCart.length - 1 ? 'border-b border-dashed border-slate-200' : ''}`}>
                 <span className="flex-1 text-slate-700 pr-4">{name} <span className="font-semibold">× {item.qty}</span></span>
-                <span className="font-semibold text-slate-900">{item.price ? `₹${(item.price * item.qty).toLocaleString('en-IN')}` : '--'}</span>
+                <span className="font-semibold text-slate-900">{item.price ? `₹${(cartLineUnitPrice(item) * item.qty).toLocaleString('en-IN')}` : '--'}</span>
               </div>
             );
           })}

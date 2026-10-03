@@ -1,3 +1,4 @@
+import { cartLineUnitPrice } from '../lib/pricing';
 import { useNavigate } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 import { useCart } from '../contexts/CartContext';
@@ -91,7 +92,7 @@ export default function RequirementCart() {
       <div className="flex flex-col gap-3 mb-6">
         {cart.map((item, idx) => {
           const name = item.type === 'custom' ? (item.name || item.nameEn) : item.nameEn;
-          const itemTotal = (item.price || 0) * item.qty;
+          const itemTotal = (cartLineUnitPrice(item) || 0) * item.qty;
           return (
             <Card variant="subtle" key={`${item.id}-${idx}`} className="p-3 md:p-4 flex gap-3 md:gap-4 items-start hover:border-primary transition-colors">
               {item.image ? (
@@ -129,7 +130,7 @@ export default function RequirementCart() {
                     </div>
                   ) : (
                     <p className="text-xs md:text-sm text-slate-500 m-0 mb-2 font-medium">
-                      ₹{item.price?.toLocaleString('en-IN')} / {item.unitEn}
+                      ₹{cartLineUnitPrice(item)?.toLocaleString('en-IN')} / {item.unitEn}
                     </p>
                   )}
                 </div>
@@ -196,7 +197,7 @@ export default function RequirementCart() {
               return (
                 <div key={idx} className="flex justify-between text-sm">
                   <span className="text-slate-600 pr-4 truncate">{name} × {item.qty}</span>
-                  <span className="font-semibold text-slate-900 shrink-0">{item.price ? `₹${(item.price * item.qty).toLocaleString('en-IN')}` : '--'}</span>
+                  <span className="font-semibold text-slate-900 shrink-0">{item.price ? `₹${(cartLineUnitPrice(item) * item.qty).toLocaleString('en-IN')}` : '--'}</span>
                 </div>
               );
             })}

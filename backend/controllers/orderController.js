@@ -7,6 +7,7 @@ import getRazorpayClient from '../config/razorpay.js';
 import { recordAdminAction } from '../utils/auditLog.js';
 import { getSetting } from '../utils/settings.js';
 import { issueCreditNoteForRefund } from './invoiceController.js';
+import { effectiveUnitPrice, loadTiers } from '../utils/priceTiers.js';
 import { reserveStock, restoreStockForOrder, StockError } from '../utils/stock.js';
 import { applyCharges, chargesOf, ensureCharges, computeCharges, loadChargeSettings, countDeliveredOrders } from '../utils/charges.js';
 import { notifyOrderPlaced, notifyOrderStatusChanged, notifyPaymentReceived } from '../utils/orderNotifications.js';
@@ -181,6 +182,7 @@ export const addOrderItems = async (req, res) => {
 
     let calculatedTotal = 0;
     const validatedItems = [];
+    const tiersByProduct = await loadTiers(items.filter((i) => i.type === 'product').map((i) => i.productId));
 
     for (const item of items) {
       if (!isValidQty(item.qty)) {
@@ -203,14 +205,19 @@ export const addOrderItems = async (req, res) => {
           return res.status(400).json({ message: `Product is out of stock: ${product.nameEn}` });
         }
 
-        calculatedTotal += product.price * item.qty;
+        // Quantity price breaks (issue #107): decided here from the product's own
+        // tiers, never from a client-sent price. OrderItem.price stores the
+        // unit price actually charged, so every later total recomputed from
+        // the items stays consistent with it.
+        const unitPrice = effectiveUnitPrice(product.price, tiersByProduct[product.id], item.qty);
+        calculatedTotal += unitPrice * item.qty;
 
         validatedItems.push({
           productId: product.id,
           type: 'product',
           nameEn: product.nameEn,
           nameHi: product.nameHi,
-          price: product.price,
+          price: unitPrice,
           qty: item.qty,
           // Derived from the product's own category link, not trusted from the
           // client — the cart never carries this (CartItem has no such column),

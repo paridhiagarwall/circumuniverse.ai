@@ -25,6 +25,11 @@ export default function ProductDetails() {
   const [error, setError] = useState(false);
   const [related, setRelated] = useState([]);
   const [saved, setSaved] = useState(false);
+  // Quantity price breaks (issue #107); empty when the product has none.
+  const [tiers, setTiers] = useState([]);
+  useEffect(() => {
+    apiFetch(`/products/${id}/price-tiers`).then((d) => setTiers(d.tiers || [])).catch(() => setTiers([]));
+  }, [id]);
 
   const goSignIn = () => navigate('/auth', { state: { from: location } });
 
@@ -177,6 +182,14 @@ export default function ProductDetails() {
           <span className="w-2 h-2 rounded-full bg-green-500 inline-block" />
           {'Price includes standard taxes'}
         </p>
+        {tiers.length > 0 && (
+          <div className="mt-3 bg-primary-tint border border-slate-200 rounded-lg p-3 text-sm" data-testid="price-breaks">
+            <p className="font-bold text-slate-800 mt-0 mb-1">Buy more, pay less</p>
+            {tiers.map((t) => (
+              <p key={t.minQty} className="m-0 text-slate-700">{t.minQty}+ {unit}: <strong>₹{t.unitPrice.toLocaleString('en-IN')}</strong> each</p>
+            ))}
+          </div>
+        )}
         <LeadTimeNote className="mt-1" />
         {product.sku && (
           <p className="text-xs text-slate-400 mt-1">

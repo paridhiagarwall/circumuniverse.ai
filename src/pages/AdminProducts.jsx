@@ -37,7 +37,7 @@ function Select({ label, value, onChange, options, placeholder, required, disabl
 
 const emptyForm = {
   nameEn: '', nameHi: '', categoryId: '', subcategoryId: '',
-  price: '', mrp: '', sku: '', brand: '', image: '', hsnCode: '', stockQty: '', stockThreshold: '',
+  price: '', mrp: '', sku: '', brand: '', image: '', hsnCode: '', stockQty: '', stockThreshold: '', priceBreaks: '',
   detailsEn: '', detailsHi: '', inStock: true,
 };
 
@@ -58,6 +58,8 @@ export default function AdminProducts() {
   const [hsnMap, setHsnMap] = useState({});
   // productId -> { quantity, lowStockThreshold } for tracked products (blank = untracked).
   const [stockMap, setStockMap] = useState({});
+  // productId -> [{ minQty, unitPrice }] quantity price breaks (one "qty, price" per line in the form).
+  const [tierMap, setTierMap] = useState({});
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState('');
   const [uploadingImage, setUploadingImage] = useState(false);
@@ -104,6 +106,7 @@ export default function AdminProducts() {
     loadProducts(1);
     apiFetch('/admin/hsn').then(setHsnMap).catch(() => {});
     apiFetch('/admin/stock').then(setStockMap).catch(() => {});
+    apiFetch('/admin/price-tiers').then(setTierMap).catch(() => {});
   }, [loadCategories, loadProducts]);
 
   const subcategoriesFor = (categoryId) =>
@@ -126,6 +129,7 @@ export default function AdminProducts() {
       detailsEn: product.detailsEn ?? '', detailsHi: product.detailsHi ?? '',
       inStock: product.inStock, hsnCode: hsnMap[product.id] ?? '',
       stockQty: stockMap[product.id]?.quantity ?? '', stockThreshold: stockMap[product.id]?.lowStockThreshold ?? '',
+      priceBreaks: (tierMap[product.id] || []).map(t => `${t.minQty}, ${t.unitPrice}`).join('\n'),
     });
     setFormError('');
     setFormOpen(true);
@@ -136,7 +140,7 @@ export default function AdminProducts() {
     setSaving(true);
     setFormError('');
     try {
-      const { hsnCode, stockQty, stockThreshold, ...productFields } = form;
+      const { hsnCode, stockQty, stockThreshold, priceBreaks, ...productFields } = form;
       const payload = {
         ...productFields,
         price: Number(form.price),
@@ -148,6 +152,19 @@ export default function AdminProducts() {
       } else {
         const created = await apiFetch('/products', { method: 'POST', body: JSON.stringify(payload) });
         savedId = created.id;
+      }
+      const breaks = priceBreaks.split('\n').map(l => l.trim()).filter(Boolean).map(l => {
+        const [q, p] = l.split(/[,\s]+/);
+        return { minQty: Number(q), unitPrice: Number(p) };
+      });
+      const currentBreaks = JSON.stringify(tierMap[savedId] || []);
+      if (JSON.stringify(breaks) !== currentBreaks) {
+        await apiFetch(`/admin/price-tiers/${savedId}`, { method: 'PUT', body: JSON.stringify({ tiers: breaks }) });
+        setTierMap(m => {
+          const next = { ...m };
+          if (breaks.length) next[savedId] = [...breaks].sort((a, b) => a.minQty - b.minQty); else delete next[savedId];
+          return next;
+        });
       }
       const qtyText = String(stockQty).trim();
       const thresholdText = String(stockThreshold).trim();
@@ -277,6 +294,8 @@ export default function AdminProducts() {
               <Input label={'MRP'} type="number"
                 value={form.mrp} onChange={e => setForm(f => ({ ...f, mrp: e.target.value }))} />
               <Input label="SKU" value={form.sku} onChange={e => setForm(f => ({ ...f, sku: e.target.value }))} />
+              <Input label="Price breaks" multiline value={form.priceBreaks} note="(one per line: quantity, price each; e.g. 10, 450)"
+                onChange={e => setForm(f => ({ ...f, priceBreaks: e.target.value }))} />
               <Input label="Stock quantity" type="number" value={form.stockQty} note="(blank = not tracked; the product is hidden at 0)"
                 onChange={e => setForm(f => ({ ...f, stockQty: e.target.value }))} />
               <Input label="Low-stock alert at" type="number" value={form.stockThreshold} note="(optional)"

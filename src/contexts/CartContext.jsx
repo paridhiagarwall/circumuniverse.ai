@@ -1,6 +1,7 @@
 import { createContext, useState, useContext, useEffect } from 'react';
 import { apiFetch } from '../lib/api';
 import { useAuth } from './AuthContext';
+import { cartLineUnitPrice } from '../lib/pricing';
 
 const CartContext = createContext();
 
@@ -135,7 +136,7 @@ export function CartProvider({ children }) {
     }
   };
 
-  const getEstimatedTotal = () => cart.reduce((total, item) => total + ((item.price || 0) * item.qty), 0);
+  const getEstimatedTotal = () => cart.reduce((total, item) => total + ((cartLineUnitPrice(item) || 0) * item.qty), 0);
 
   return (
     <CartContext.Provider value={{
