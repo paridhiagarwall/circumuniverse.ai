@@ -19,6 +19,7 @@ const ACTION_LABELS = {
   update_order: 'Updated order',
   update_setting: 'Changed setting',
   set_hsn: 'Set HSN code',
+  set_stock: 'Set stock',
   bulk_import_products: 'Bulk imported products',
   refund_order: 'Refunded order',
   provide_quotation: 'Provided quotation',

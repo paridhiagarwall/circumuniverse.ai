@@ -37,7 +37,7 @@ function Select({ label, value, onChange, options, placeholder, required, disabl
 
 const emptyForm = {
   nameEn: '', nameHi: '', categoryId: '', subcategoryId: '',
-  price: '', mrp: '', sku: '', brand: '', image: '', hsnCode: '',
+  price: '', mrp: '', sku: '', brand: '', image: '', hsnCode: '', stockQty: '', stockThreshold: '',
   detailsEn: '', detailsHi: '', inStock: true,
 };
 
@@ -56,6 +56,8 @@ export default function AdminProducts() {
   const [form, setForm] = useState(emptyForm);
   // productId -> HSN code, kept in its own table (see backend ProductTax).
   const [hsnMap, setHsnMap] = useState({});
+  // productId -> { quantity, lowStockThreshold } for tracked products (blank = untracked).
+  const [stockMap, setStockMap] = useState({});
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState('');
   const [uploadingImage, setUploadingImage] = useState(false);
@@ -101,6 +103,7 @@ export default function AdminProducts() {
     loadCategories();
     loadProducts(1);
     apiFetch('/admin/hsn').then(setHsnMap).catch(() => {});
+    apiFetch('/admin/stock').then(setStockMap).catch(() => {});
   }, [loadCategories, loadProducts]);
 
   const subcategoriesFor = (categoryId) =>
@@ -122,6 +125,7 @@ export default function AdminProducts() {
       brand: product.brand ?? '', image: product.image ?? '',
       detailsEn: product.detailsEn ?? '', detailsHi: product.detailsHi ?? '',
       inStock: product.inStock, hsnCode: hsnMap[product.id] ?? '',
+      stockQty: stockMap[product.id]?.quantity ?? '', stockThreshold: stockMap[product.id]?.lowStockThreshold ?? '',
     });
     setFormError('');
     setFormOpen(true);
@@ -132,7 +136,7 @@ export default function AdminProducts() {
     setSaving(true);
     setFormError('');
     try {
-      const { hsnCode, ...productFields } = form;
+      const { hsnCode, stockQty, stockThreshold, ...productFields } = form;
       const payload = {
         ...productFields,
         price: Number(form.price),
@@ -144,6 +148,23 @@ export default function AdminProducts() {
       } else {
         const created = await apiFetch('/products', { method: 'POST', body: JSON.stringify(payload) });
         savedId = created.id;
+      }
+      const qtyText = String(stockQty).trim();
+      const thresholdText = String(stockThreshold).trim();
+      const current = stockMap[savedId];
+      if ((current?.quantity ?? '') !== (qtyText === '' ? '' : Number(qtyText))
+        || (current?.lowStockThreshold ?? '') !== (thresholdText === '' ? '' : Number(thresholdText))) {
+        const quantity = qtyText === '' ? null : Number(qtyText);
+        await apiFetch(`/admin/stock/${savedId}`, {
+          method: 'PUT',
+          body: JSON.stringify({ quantity, lowStockThreshold: thresholdText === '' ? null : Number(thresholdText) })
+        });
+        setStockMap(m => {
+          const next = { ...m };
+          if (quantity === null) delete next[savedId];
+          else next[savedId] = { quantity, lowStockThreshold: thresholdText === '' ? null : Number(thresholdText) };
+          return next;
+        });
       }
       const wanted = hsnCode.trim();
       if ((hsnMap[savedId] || '') !== wanted) {
@@ -256,6 +277,10 @@ export default function AdminProducts() {
               <Input label={'MRP'} type="number"
                 value={form.mrp} onChange={e => setForm(f => ({ ...f, mrp: e.target.value }))} />
               <Input label="SKU" value={form.sku} onChange={e => setForm(f => ({ ...f, sku: e.target.value }))} />
+              <Input label="Stock quantity" type="number" value={form.stockQty} note="(blank = not tracked; the product is hidden at 0)"
+                onChange={e => setForm(f => ({ ...f, stockQty: e.target.value }))} />
+              <Input label="Low-stock alert at" type="number" value={form.stockThreshold} note="(optional)"
+                onChange={e => setForm(f => ({ ...f, stockThreshold: e.target.value }))} />
               <Input label="HSN code" value={form.hsnCode} note="(4, 6 or 8 digits; printed on invoices)"
                 onChange={e => setForm(f => ({ ...f, hsnCode: e.target.value }))} />
               <Input label={'Brand'} value={form.brand}

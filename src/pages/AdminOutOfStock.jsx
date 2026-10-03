@@ -12,6 +12,7 @@ import EmptyState from '../components/ui/EmptyState';
 export default function AdminOutOfStock() {
   const navigate = useNavigate();
   const [products, setProducts] = useState([]);
+  const [lowStock, setLowStock] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -20,6 +21,8 @@ export default function AdminOutOfStock() {
       .then((d) => setProducts(d.products || []))
       .catch((err) => setError(err.message || 'Failed to load.'))
       .finally(() => setLoading(false));
+    // Tracked products at or below their alert level (out-of-stock ones are already listed above).
+    apiFetch('/admin/low-stock').then((d) => setLowStock((d.products || []).filter((p) => p.quantity > 0))).catch(() => {});
   }, []);
 
   const markInStock = async (id) => {
@@ -40,6 +43,17 @@ export default function AdminOutOfStock() {
         </button>
         <SectionHeader icon={PackageX} iconBgClass="bg-primary-tint-strong" iconColorClass="text-primary" title={'Out of Stock'} />
       </div>
+      {lowStock.length > 0 && (
+        <Card variant="panel" className="p-4 mb-6" data-testid="low-stock">
+          <p className="font-bold text-sm text-amber-700 mt-0 mb-2">Running low ({lowStock.length})</p>
+          {lowStock.map((p) => (
+            <p key={p.productId} className="text-sm text-slate-700 m-0 py-1">
+              {p.nameEn} <span className="text-slate-400">{p.sku ? `· ${p.sku} ` : ''}</span>
+              <strong>{p.quantity} left</strong> <span className="text-slate-400">(alert at {p.lowStockThreshold})</span>
+            </p>
+          ))}
+        </Card>
+      )}
       {error && <p className="text-red-600 text-sm mb-4">{error}</p>}
       {loading ? (
         <p className="text-slate-500 text-center py-12">Loading...</p>

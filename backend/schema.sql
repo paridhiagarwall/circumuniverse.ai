@@ -9,6 +9,8 @@ DROP TABLE IF EXISTS "CircumlyFeedback" CASCADE;
 DROP TABLE IF EXISTS "Session" CASCADE;
 DROP TABLE IF EXISTS "CartItem" CASCADE;
 DROP TABLE IF EXISTS "OrderMessage" CASCADE;
+DROP TABLE IF EXISTS "StockMovement" CASCADE;
+DROP TABLE IF EXISTS "ProductStock" CASCADE;
 DROP TABLE IF EXISTS "PushSubscription" CASCADE;
 DROP TABLE IF EXISTS "DeletedAccount" CASCADE;
 DROP TABLE IF EXISTS "OrderCharge" CASCADE;
@@ -287,6 +289,24 @@ CREATE TABLE "ProductTax" (
   "productId" TEXT PRIMARY KEY REFERENCES "Product"("id") ON DELETE CASCADE,
   "hsnCode" TEXT NOT NULL
 );
+
+CREATE TABLE "ProductStock" (
+  "productId" TEXT PRIMARY KEY REFERENCES "Product"("id") ON DELETE CASCADE,
+  "quantity" INTEGER NOT NULL CHECK ("quantity" >= 0),
+  "lowStockThreshold" INTEGER CHECK ("lowStockThreshold" >= 0)
+);
+
+CREATE TABLE "StockMovement" (
+  "id" TEXT PRIMARY KEY DEFAULT uuid_generate_v4()::text,
+  "productId" TEXT NOT NULL,
+  "orderId" TEXT,
+  "delta" INTEGER NOT NULL,
+  "reason" TEXT NOT NULL,
+  "createdAt" TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX "stockmovement_order_idx" ON "StockMovement" ("orderId");
+CREATE INDEX "stockmovement_product_idx" ON "StockMovement" ("productId", "createdAt");
 
 CREATE TABLE "PushSubscription" (
   "id" TEXT PRIMARY KEY DEFAULT uuid_generate_v4()::text,
