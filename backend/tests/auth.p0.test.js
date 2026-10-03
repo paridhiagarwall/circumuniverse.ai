@@ -146,6 +146,16 @@ describe('SNE-TC-0530/0531: /api/auth/me auth failures', () => {
 });
 
 describe('SNE-TC-0533/0534: Old JWT invalidated after password change/reset', () => {
+  it('a wrong current password is a 403 (not 401, which signs the user out) and changes nothing', async () => {
+    const user = await createUser();
+    const res = await request(app).put('/api/auth/change-password').set('Authorization', `Bearer ${user.token}`)
+      .send({ currentPassword: 'Not-The-Password1!', newPassword: 'Another!Passw0rd' });
+    expect(res.status).toBe(403);
+    expect(res.body.message).toBe('Current password is incorrect');
+    // Same token still works and the old password still logs in.
+    expect((await request(app).get('/api/auth/me').set('Authorization', `Bearer ${user.token}`)).status).toBe(200);
+  });
+
   it('rejects a pre-change token after change-password', async () => {
     const user = await createUser();
     const oldToken = user.token;

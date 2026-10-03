@@ -472,7 +472,9 @@ export const changePassword = async (req, res) => {
 
     const isMatch = await bcrypt.compare(currentPassword, user.password);
     if (!isMatch) {
-      return res.status(401).json({ message: 'Current password is incorrect' });
+      // Not 401: the frontend's fetch wrapper treats any 401 as an expired
+      // session and signs the user out, so a typo here used to log them out.
+      return res.status(403).json({ message: 'Current password is incorrect' });
     }
 
     const salt = await bcrypt.genSalt(10);
