@@ -51,6 +51,10 @@ app.use(cors({
     }
   },
   credentials: true,
+  // The frontend (Vercel) and API (Render) are different origins, so the
+  // browser hides this header from fetch() unless it is exposed; invoice PDF
+  // downloads read the filename from it.
+  exposedHeaders: ['Content-Disposition'],
 }));
 // Explicit rather than relying on Express's implicit default — every JSON
 // body in this app is small (auth, cart, order payloads); file uploads go

@@ -3,6 +3,7 @@ import request from 'supertest';
 import { app, createUser, seedProduct, authed } from './helpers.js';
 import { Order, AppSetting, Invoice } from '../models/index.js';
 import { buyerStateCode, splitTax, financialYear } from '../utils/gst.js';
+import { renderInvoicePdf } from '../utils/invoicePdf.js';
 
 const SELLER = { legalName: 'SNE Traders', gstin: '09ABCDE1234F1Z5', address: 'Sector 62, Noida', stateCode: '09', invoicePrefix: 'SNE' };
 let prevSeller;
@@ -158,5 +159,73 @@ describe('SNE-TC-1522: HSN codes (#92)', () => {
     await authed(admin.token)(request(app).put(`/api/admin/hsn/${product.id}`)).send({ hsnCode: '' });
     expect((await authed(admin.token)(request(app).get('/api/admin/hsn'))).body[product.id]).toBeUndefined();
     expect((await authed(admin.token)(request(app).put('/api/admin/hsn/nope')).send({ hsnCode: '8708' })).status).toBe(404);
+  });
+});
+
+const collect = (stream) => new Promise((resolve, reject) => {
+  const chunks = [];
+  stream.on('data', (c) => chunks.push(c));
+  stream.on('end', () => resolve(Buffer.concat(chunks)));
+  stream.on('error', reject);
+});
+
+// pdfkit writes each text run as hex strings inside kerned TJ arrays; join
+// the pieces of every run back into the readable text.
+const pdfText = (buf) => [...buf.toString('latin1').matchAll(/\[([^\]]*)\]\s*TJ/g)]
+  .map((m) => [...m[1].matchAll(/<([0-9a-fA-F]*)>/g)].map((h) => Buffer.from(h[1], 'hex').toString('latin1')).join(''))
+  .join('\n');
+
+const sampleInvoice = (tax, lines = [{ name: 'Brake Pad', hsn: '8708', qty: 2, rate: 500, amount: 1000 }]) => ({
+  number: 'SNE/2026-27/0007', issuedAt: new Date('2026-10-03T10:00:00+05:30'),
+  seller: { legalName: 'SNE Traders', gstin: '09ABCDE1234F1Z5', address: 'Sector 62, Noida', stateCode: '09' },
+  buyer: { name: 'Ravi Kumar', company: null, gstin: null, address: 'Plot 5', city: 'Noida', pincode: '201309' },
+  lines, tax
+});
+
+describe('SNE-TC-1523: invoice PDF (#94)', () => {
+  it('renders every part of the stored invoice, with CGST/SGST for an intra-state supply', async () => {
+    const pdf = await collect(renderInvoicePdf(sampleInvoice({ taxableValue: 1000, rate: 18, cgst: 90, sgst: 90, igst: 0, supply: 'intra', total: 1180 }), { compress: false }));
+    expect(pdf.toString('latin1').startsWith('%PDF')).toBe(true);
+    const text = pdfText(pdf);
+    for (const expected of ['SNE/2026-27/0007', 'SNE Traders', '09ABCDE1234F1Z5', 'Ravi Kumar', 'Brake Pad', '8708', 'CGST @ 9%', 'SGST @ 9%', 'Total']) {
+      expect(text, expected).toContain(expected);
+    }
+    expect(text).not.toContain('IGST');
+  });
+
+  it('prints IGST (and no CGST/SGST) for an inter-state supply, and no tax rows when there is no GST', async () => {
+    const inter = pdfText(await collect(renderInvoicePdf(sampleInvoice({ taxableValue: 1000, rate: 18, cgst: 0, sgst: 0, igst: 180, supply: 'inter', total: 1180 }), { compress: false })));
+    expect(inter).toContain('IGST @ 18%');
+    expect(inter).not.toContain('CGST');
+    const none = pdfText(await collect(renderInvoicePdf(sampleInvoice({ taxableValue: 1000, rate: 0, cgst: 0, sgst: 0, igst: 0, supply: 'none', total: 1000 }), { compress: false })));
+    expect(none).not.toMatch(/CGST|IGST/);
+  });
+
+  it('paginates a long invoice instead of overflowing the page', async () => {
+    const many = Array.from({ length: 60 }, (_, i) => ({ name: `Item number ${i + 1}`, hsn: '8708', qty: 1, rate: 10, amount: 10 }));
+    const pdf = await collect(renderInvoicePdf(sampleInvoice({ taxableValue: 600, rate: 0, cgst: 0, sgst: 0, igst: 0, supply: 'none', total: 600 }, many), { compress: false }));
+    const pages = (pdf.toString('latin1').match(/\/Type \/Page\b/g) || []).length;
+    expect(pages).toBeGreaterThan(1);
+  });
+
+  it('serves the PDF to the owner with download headers, refuses strangers, and 409s an ineligible order', async () => {
+    await setSeller(SELLER);
+    const { customer, order } = await paidOrder({ state: 'UP' });
+    const res = await authed(customer.token)(request(app).get(`/api/orders/${order.id}/invoice.pdf`)).buffer(true).parse((r, cb) => {
+      const chunks = []; r.on('data', (c) => chunks.push(c)); r.on('end', () => cb(null, Buffer.concat(chunks)));
+    });
+    expect(res.status).toBe(200);
+    expect(res.headers['content-type']).toMatch(/application\/pdf/);
+    expect(res.headers['content-disposition']).toMatch(/attachment; filename="invoice-SNE_\d{4}-\d{2}_\d{4}\.pdf"/);
+    expect(res.body.slice(0, 4).toString()).toBe('%PDF');
+    // A cross-origin browser can only read the filename if the header is exposed.
+    const cors = await authed(customer.token)(request(app).get(`/api/orders/${order.id}/invoice.pdf`)).set('Origin', 'http://localhost:5173').buffer(true).parse((r, cb) => { r.on('data', () => {}); r.on('end', () => cb(null, Buffer.alloc(0))); });
+    expect(cors.headers['access-control-expose-headers']).toMatch(/Content-Disposition/i);
+
+    const stranger = await createUser();
+    expect((await authed(stranger.token)(request(app).get(`/api/orders/${order.id}/invoice.pdf`))).status).toBe(403);
+    const unpaid = await paidOrder();
+    await Order.update({ paymentStatus: 'Payment Due' }, { where: { id: unpaid.order.id } });
+    expect((await authed(unpaid.customer.token)(request(app).get(`/api/orders/${unpaid.order.id}/invoice.pdf`))).status).toBe(409);
   });
 });
