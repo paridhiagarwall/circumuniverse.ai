@@ -1,8 +1,12 @@
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describe, it, expect, vi, beforeAll, afterAll } from 'vitest';
 import request from 'supertest';
 import { app, createUser, seedProduct, authed } from './helpers.js';
-import { Order, AppSetting, Invoice } from '../models/index.js';
+import { Order, AppSetting, Invoice, CreditNote } from '../models/index.js';
 import { buyerStateCode, splitTax, financialYear } from '../utils/gst.js';
+
+vi.mock('../config/razorpay.js', () => ({
+  default: () => ({ payments: { refund: vi.fn(async (id, { amount }) => ({ id: `rfnd_${id}`, amount })) } })
+}));
 
 const SELLER = { legalName: 'SNE Traders', gstin: '09ABCDE1234F1Z5', address: 'Sector 62, Noida', stateCode: '09', invoicePrefix: 'SNE' };
 let prevSeller;
@@ -158,5 +162,85 @@ describe('SNE-TC-1522: HSN codes (#92)', () => {
     await authed(admin.token)(request(app).put(`/api/admin/hsn/${product.id}`)).send({ hsnCode: '' });
     expect((await authed(admin.token)(request(app).get('/api/admin/hsn'))).body[product.id]).toBeUndefined();
     expect((await authed(admin.token)(request(app).put('/api/admin/hsn/nope')).send({ hsnCode: '8708' })).status).toBe(404);
+  });
+});
+
+// A paid GST order with an issued invoice, then cancelled so it is refundable.
+const refundable = async ({ state = 'UP', withInvoice = true } = {}) => {
+  await setSeller(SELLER);
+  const admin = await createUser({ role: 'admin' });
+  const customer = await createUser();
+  const product = await seedProduct({ price: 1000 });
+  const order = (await request(app).post('/api/orders').set('Authorization', `Bearer ${customer.token}`)
+    .send({ orderType: 'later', items: [{ type: 'product', productId: product.id, qty: 1 }] })).body;
+  await Order.update({
+    paymentStatus: 'Paid', total: 1180, gstAmount: 180, advance: 1180, razorpayPaymentId: `pay_${order.id}`,
+    shippingAddress: { name: 'Ravi', address: 'Plot 5', city: 'Noida', pincode: '201309', country: 'IN', stateCode: state }
+  }, { where: { id: order.id } });
+  if (withInvoice) await authed(customer.token)(request(app).get(`/api/orders/${order.id}/invoice`));
+  await Order.update({ status: 'Cancelled' }, { where: { id: order.id } });
+  return { admin, customer, order };
+};
+const refund = (admin, id, body = {}) => authed(admin.token)(request(app).post(`/api/orders/${id}/refund`)).send(body);
+
+describe('SNE-TC-1540: credit note on refund (#95)', () => {
+  it('issues a credit note for a full refund that reverses the invoice exactly, referencing it', async () => {
+    const { admin, customer, order } = await refundable({ state: 'UP' });
+    expect((await refund(admin, order.id)).status).toBe(200);
+
+    const res = await authed(customer.token)(request(app).get(`/api/orders/${order.id}/credit-note`));
+    expect(res.status).toBe(200);
+    expect(res.body.number).toMatch(/^CN\/\d{4}-\d{2}\/\d{4}$/);
+    const invoice = await Invoice.findOne({ where: { orderId: order.id } });
+    expect(res.body.invoiceNumber).toBe(invoice.number);
+    expect(res.body.tax).toMatchObject({ taxableValue: 1000, cgst: 90, sgst: 90, igst: 0, total: 1180, supply: 'intra' });
+    expect(res.body.seller.gstin).toBe(SELLER.gstin);
+  });
+
+  it('scales a partial refund proportionally so the parts always sum to the amount refunded', async () => {
+    const { admin, order } = await refundable({ state: 'MH' });
+    await refund(admin, order.id, { amount: 590 });
+    const note = await CreditNote.findOne({ where: { orderId: order.id } });
+    expect(note.tax).toMatchObject({ taxableValue: 500, igst: 90, cgst: 0, sgst: 0, total: 590, supply: 'inter' });
+    expect(note.tax.taxableValue + note.tax.igst).toBeCloseTo(note.tax.total, 10);
+  });
+
+  it('keeps credit-note numbers in their own gap-free series, separate from invoices', async () => {
+    const a = await refundable();
+    const b = await refundable();
+    await refund(a.admin, a.order.id);
+    await refund(b.admin, b.order.id);
+    const notes = await CreditNote.findAll({ where: { orderId: [a.order.id, b.order.id] } });
+    expect(new Set(notes.map((n) => n.number)).size).toBe(2);
+    expect(notes.every((n) => n.number.startsWith('CN/'))).toBe(true);
+  });
+
+  it('creates no credit note when no invoice was ever issued, and the refund still succeeds', async () => {
+    const { admin, order } = await refundable({ withInvoice: false });
+    expect((await refund(admin, order.id)).status).toBe(200);
+    expect(await CreditNote.count({ where: { orderId: order.id } })).toBe(0);
+  });
+
+  it('a credit-note failure never undoes or hides the refund', async () => {
+    const { admin, order } = await refundable();
+    const original = CreditNote.create;
+    CreditNote.create = () => { throw new Error('db down'); };
+    try {
+      const res = await refund(admin, order.id);
+      expect(res.status).toBe(200);
+      expect(res.body.paymentStatus).toBe('Refunded');
+    } finally {
+      CreditNote.create = original;
+    }
+  });
+
+  it("blocks another customer from the credit note, 404s when none exists, and lets an admin read it", async () => {
+    const { admin, customer, order } = await refundable();
+    expect((await authed(customer.token)(request(app).get(`/api/orders/${order.id}/credit-note`))).status).toBe(404);
+    await refund(admin, order.id);
+    const stranger = await createUser();
+    expect((await authed(stranger.token)(request(app).get(`/api/orders/${order.id}/credit-note`))).status).toBe(403);
+    expect((await authed(admin.token)(request(app).get(`/api/orders/${order.id}/credit-note`))).status).toBe(200);
+    expect((await authed(admin.token)(request(app).get('/api/orders/nope/credit-note'))).status).toBe(404);
   });
 });
