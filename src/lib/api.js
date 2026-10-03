@@ -57,3 +57,25 @@ const uploadFile = async (file, endpoint) => {
 
 export const uploadRequirementFile = (file) => uploadFile(file, 'requirement');
 export const uploadProductImage = (file) => uploadFile(file, 'product-image');
+
+// Authenticated file download (the JSON-only apiFetch cannot return a binary
+// body, and a plain <a href> would not carry the bearer token).
+export const downloadFile = async (endpoint, fallbackName) => {
+  const token = localStorage.getItem('sne_token');
+  const response = await fetch(`${BASE_URL}${endpoint}`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.message || 'Download failed');
+  }
+  const match = /filename="([^"]+)"/.exec(response.headers.get('Content-Disposition') || '');
+  const url = URL.createObjectURL(await response.blob());
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = match ? match[1] : fallbackName;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+};

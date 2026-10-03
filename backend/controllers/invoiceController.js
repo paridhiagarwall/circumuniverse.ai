@@ -1,6 +1,7 @@
 import { Order, OrderItem, Invoice, CreditNote, ProductTax, User, sequelize } from '../models/index.js';
 import { getSetting } from '../utils/settings.js';
 import { buyerStateCode, splitTax, financialYear } from '../utils/gst.js';
+import { renderInvoicePdf } from '../utils/invoicePdf.js';
 
 const round2 = (n) => Math.round(n * 100) / 100;
 
@@ -26,33 +27,37 @@ export const nextDocumentNumber = async (kind, prefix, transaction, when = new D
 
 const present = (invoice) => invoice.toJSON();
 
-// @desc    Tax invoice for an order: the existing one, or issued now when the
-//          order is eligible and seller details are configured (issues #90,
-//          #91, #93). Idempotent: one invoice per order, forever.
-// @route   GET /api/orders/:id/invoice
-export const getOrderInvoice = async (req, res) => {
+// The existing invoice, or one issued now when the order is eligible and
+// seller details are configured (issues #90, #91, #93). Idempotent: one
+// invoice per order, forever. Sends the error response itself and returns
+// null when there is nothing to return.
+const resolveInvoice = async (req, res) => {
   try {
     const order = await Order.findByPk(req.params.id, {
       include: [{ model: OrderItem, as: 'items' }, { model: User, as: 'user', attributes: ['name', 'companyName'] }]
     });
-    if (!order) return res.status(404).json({ message: 'Order not found' });
+    if (!order) { res.status(404).json({ message: 'Order not found' }); return null; }
     if (req.user.role !== 'admin' && order.userId !== req.user.id) {
-      return res.status(403).json({ message: 'Not authorized to view this invoice' });
+      res.status(403).json({ message: 'Not authorized to view this invoice' });
+      return null;
     }
 
     const existing = await Invoice.findOne({ where: { orderId: order.id } });
-    if (existing) return res.json(present(existing));
+    if (existing) return { invoice: existing, created: false };
 
     if (order.paymentStatus !== 'Paid' || order.status === 'Cancelled') {
-      return res.status(409).json({ code: 'not_eligible', message: 'An invoice is issued once the order is fully paid.' });
+      res.status(409).json({ code: 'not_eligible', message: 'An invoice is issued once the order is fully paid.' });
+      return null;
     }
     if ((order.items || []).some((i) => i.price === null)) {
-      return res.status(409).json({ code: 'not_eligible', message: 'An invoice is issued once every item is priced.' });
+      res.status(409).json({ code: 'not_eligible', message: 'An invoice is issued once every item is priced.' });
+      return null;
     }
     const seller = await getSetting('seller');
     const problem = sellerProblem(seller);
     if (problem) {
-      return res.status(409).json({ code: 'seller_not_configured', message: 'Invoicing is not set up yet.' });
+      res.status(409).json({ code: 'seller_not_configured', message: 'Invoicing is not set up yet.' });
+      return null;
     }
 
     const hsnRows = await ProductTax.findAll({ where: { productId: order.items.map((i) => i.productId).filter(Boolean) } });
@@ -93,14 +98,37 @@ export const getOrderInvoice = async (req, res) => {
       // Lost a race with another request issuing the same order's invoice.
       if (err.name === 'SequelizeUniqueConstraintError') {
         const winner = await Invoice.findOne({ where: { orderId: order.id } });
-        if (winner) return res.json(present(winner));
+        if (winner) return { invoice: winner, created: false };
       }
       throw err;
     }
-    res.status(201).json(present(invoice));
+    return { invoice, created: true };
   } catch (error) {
     console.error('Error issuing invoice:', error);
     res.status(500).json({ message: 'Server Error' });
+    return null;
+  }
+};
+
+// @route   GET /api/orders/:id/invoice
+export const getOrderInvoice = async (req, res) => {
+  const result = await resolveInvoice(req, res);
+  if (result) res.status(result.created ? 201 : 200).json(present(result.invoice));
+};
+
+// @desc    The same invoice as a downloadable PDF (issue #94)
+// @route   GET /api/orders/:id/invoice.pdf
+export const getOrderInvoicePdf = async (req, res) => {
+  const result = await resolveInvoice(req, res);
+  if (!result) return;
+  try {
+    const safeName = result.invoice.number.replace(/[^A-Za-z0-9-]+/g, '_');
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="invoice-${safeName}.pdf"`);
+    renderInvoicePdf(result.invoice).pipe(res);
+  } catch (error) {
+    console.error('Error rendering invoice PDF:', error);
+    if (!res.headersSent) res.status(500).json({ message: 'Server Error' });
   }
 };
 
