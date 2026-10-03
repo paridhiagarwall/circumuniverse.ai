@@ -951,7 +951,7 @@ const applyOrderStatusUpdate = async (order, { status, statusHi, paymentStatus }
 
     // Gated by notificationPrefs.orderUpdates (#129, #152) — never allowed
     // to fail the admin's status update itself.
-    await notifyOrderStatusChanged(order.userId, status);
+    await notifyOrderStatusChanged(order.userId, status, order.id);
   }
 
   const updatedOrder = await Order.findByPk(order.id, {

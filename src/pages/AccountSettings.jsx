@@ -12,6 +12,7 @@ import Input from '../components/ui/Input';
 import Button from '../components/ui/Button';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
 import DeleteAccountDialog from '../components/DeleteAccountDialog';
+import BrowserNotificationsRow from '../components/BrowserNotificationsRow';
 import { loadPublicSettings } from '../lib/publicSettings';
 import PasswordStrengthMeter from '../components/ui/PasswordStrengthMeter';
 
@@ -962,6 +963,7 @@ export default function AccountSettings() {
             <Toggle checked={notifications[item.key]} onChange={v => handleToggleNotification(item.key, v)} />
           </div>
         ))}
+        <BrowserNotificationsRow />
       </Section>
 
       {/* Danger Zone */}

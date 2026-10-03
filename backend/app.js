@@ -11,6 +11,7 @@ import orderRoutes from './routes/orderRoutes.js';
 import cartRoutes from './routes/cartRoutes.js';
 import wishlistRoutes from './routes/wishlistRoutes.js';
 import addressRoutes from './routes/addressRoutes.js';
+import pushRoutes from './routes/pushRoutes.js';
 import { getPublicSettings, getLegalDocument } from './controllers/settingsController.js';
 import { deleteMyAccount } from './controllers/accountController.js';
 import { protect } from './middleware/authMiddleware.js';
@@ -89,6 +90,7 @@ app.use('/api/orders', orderRoutes);
 app.use('/api/cart', cartRoutes);
 app.use('/api/wishlist', wishlistRoutes);
 app.use('/api/addresses', addressRoutes);
+app.use('/api/push', pushRoutes);
 app.get('/api/settings/public', getPublicSettings);
 // Password-guarded and irreversible, so rate limited like the auth endpoints.
 app.post('/api/account/delete', protect, createLimiter(5), deleteMyAccount);

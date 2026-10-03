@@ -1,5 +1,6 @@
 import { User } from '../models/index.js';
 import { sendEmail } from './sendEmail.js';
+import { pushToUser } from './push.js';
 
 // notificationPrefs (User.js) was write-only — AccountSettings and Circumly
 // could save it, but zero backend code ever read it to gate anything
@@ -35,7 +36,7 @@ export const notifyOrderPlaced = async (userId, order) => {
   );
 };
 
-export const notifyOrderStatusChanged = async (userId, status) => {
+export const notifyOrderStatusChanged = async (userId, status, orderId) => {
   const user = await User.findByPk(userId);
   if (!user || user.notificationPrefs?.orderUpdates === false) return;
   await send(
@@ -43,6 +44,12 @@ export const notifyOrderStatusChanged = async (userId, status) => {
     `Your SNE Platform order is now ${status}`,
     `Hi ${user.name},\n\nYour order's status has changed to: ${status}.\n\nTrack it anytime in My Orders.`
   );
+  // Issue #108: the same order-update preference gates the browser notification.
+  await pushToUser(user.id, {
+    title: `Order ${status}`,
+    body: `Your SNE Platform order is now ${status}.`,
+    url: orderId ? `/order/${orderId}` : '/orders'
+  });
 };
 
 export const notifyPaymentReceived = async (userId, order, { fullyPaid }) => {
@@ -63,4 +70,5 @@ export const notifySupportReply = async (userId, orderId) => {
     'SNE Platform support replied about your order',
     `Hi ${user.name},\n\nOur team replied to your question about order ${orderId}.\n\nOpen the order in My Orders to read it and reply.`
   );
+  await pushToUser(user.id, { title: 'Support replied', body: 'Our team replied about your order.', url: `/order/${orderId}` });
 };
