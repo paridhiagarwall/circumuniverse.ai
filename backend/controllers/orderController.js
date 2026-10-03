@@ -7,6 +7,7 @@ import getRazorpayClient from '../config/razorpay.js';
 import { recordAdminAction } from '../utils/auditLog.js';
 import { getSetting } from '../utils/settings.js';
 import { issueCreditNoteForRefund } from './invoiceController.js';
+import { reserveStock, restoreStockForOrder, StockError } from '../utils/stock.js';
 import { applyCharges, chargesOf, ensureCharges, computeCharges, loadChargeSettings, countDeliveredOrders } from '../utils/charges.js';
 import { notifyOrderPlaced, notifyOrderStatusChanged, notifyPaymentReceived } from '../utils/orderNotifications.js';
 
@@ -300,6 +301,11 @@ export const addOrderItems = async (req, res) => {
       }
     }
 
+    // Tracked products only (issue #156/#157): atomically takes stock, or
+    // throws StockError (rolled back below, answered as a 400) if it ran out
+    // between the check above and now.
+    await reserveStock(validatedItems, order.id, transaction);
+
     if (isPendingQuotation) {
       // Genuinely a bare requirement at this point — nothing priced, nothing
       // payable — so the quotation-oriented wording is accurate: an admin
@@ -353,6 +359,9 @@ export const addOrderItems = async (req, res) => {
     res.status(201).json(attachQuotationInfo(createdOrder));
   } catch (error) {
     if (transaction) await transaction.rollback();
+    if (error instanceof StockError) {
+      return res.status(400).json({ message: error.message });
+    }
     // Two truly-simultaneous requests carrying the same idempotencyKey can both pass
     // the pre-check above (neither commit has happened yet) and both attempt to
     // insert — UNIQUE(userId, idempotencyKey) then rejects the loser. Rather than
@@ -929,6 +938,11 @@ const applyOrderStatusUpdate = async (order, { status, statusHi, paymentStatus }
         ...(paymentChanged && { paymentStatus: { from: before.paymentStatus, to: paymentStatus } })
       }
     });
+  }
+
+  // A cancelled order gives its stock back (once; see restoreStockForOrder).
+  if (statusChanged && status === 'Cancelled') {
+    await restoreStockForOrder(order.id);
   }
 
   // Keep the customer-facing Timeline in sync with the status the admin just set —
