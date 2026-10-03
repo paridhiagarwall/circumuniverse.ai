@@ -229,6 +229,12 @@ export default function OrderDetails() {
     loadPublicSettings().then((s) => setCancelWindowHours(s?.cancellation?.windowHours ?? null));
   }, []);
 
+  // Edit before payment (issue #117)
+  const [editing, setEditing] = useState(false);
+  const [editQty, setEditQty] = useState({});
+  const [savingEdit, setSavingEdit] = useState(false);
+  const [editError, setEditError] = useState('');
+
   // Reorder state
   const [reordering, setReordering] = useState(false);
 
@@ -371,6 +377,34 @@ export default function OrderDetails() {
       setRefunding(false);
     }
   };
+
+  const startEdit = () => {
+    setEditQty(Object.fromEntries((order.items || []).filter(i => i.type === 'product').map(i => [i.id, String(i.qty)])));
+    setEditError('');
+    setEditing(true);
+  };
+
+  const saveEdit = async () => {
+    const changes = (order.items || [])
+      .filter(i => i.type === 'product' && Number(editQty[i.id]) !== i.qty)
+      .map(i => ({ orderItemId: i.id, qty: Number(editQty[i.id]) }));
+    if (changes.length === 0) { setEditing(false); return; }
+    setSavingEdit(true);
+    setEditError('');
+    try {
+      await apiFetch(`/orders/${order.id}/edit`, { method: 'PUT', body: JSON.stringify({ items: changes }) });
+      await loadOrder();
+      setEditing(false);
+    } catch (err) {
+      setEditError(err.message);
+    } finally {
+      setSavingEdit(false);
+    }
+  };
+
+  // The server decides; this only decides whether to offer the button.
+  const canEdit = isOwner && order.status === 'Pending' && order.paymentStatus === 'Payment Due' && !order.razorpayOrderId
+    && (order.items || []).some(i => i.type === 'product');
 
   const handleCancelOrder = async () => {
     setConfirmCancelOpen(false);
@@ -650,6 +684,42 @@ export default function OrderDetails() {
             onCancel={() => setConfirmRefundOpen(false)}
           />
         </Card>
+      )}
+
+      {canEdit && (
+        <div className="mb-3">
+          {!editing ? (
+            <Button variant="outline" onClick={startEdit} className="w-full h-12 font-bold rounded-xl border-slate-300 text-slate-700">
+              Edit order
+            </Button>
+          ) : (
+            <Card className="p-4">
+              <h3 className="text-base font-bold text-slate-900 mt-0 mb-3">Edit quantities</h3>
+              <p className="text-xs text-slate-500 mt-0 mb-3">Set a quantity to 0 to remove an item. You can only edit before you pay.</p>
+              {order.items.filter(i => i.type === 'product').map(i => (
+                <div key={i.id} className="flex items-center justify-between gap-3 mb-2">
+                  <span className="text-sm text-slate-800">{i.nameEn}</span>
+                  <input
+                    type="number" min="0" step="1"
+                    aria-label={`Quantity of ${i.nameEn}`}
+                    value={editQty[i.id] ?? ''}
+                    onChange={(e) => setEditQty(q => ({ ...q, [i.id]: e.target.value }))}
+                    className="w-24 text-sm border border-slate-300 rounded-lg px-2 py-1.5 text-right"
+                  />
+                </div>
+              ))}
+              {editError && (
+                <div className="flex items-center gap-1.5 text-red-600 text-xs mb-2 font-semibold">
+                  <AlertCircle className="w-3.5 h-3.5 shrink-0" /> {editError}
+                </div>
+              )}
+              <div className="flex gap-2 mt-3">
+                <Button onClick={saveEdit} disabled={savingEdit} className="flex-1">{savingEdit ? 'Saving…' : 'Save changes'}</Button>
+                <Button variant="outline" onClick={() => setEditing(false)} disabled={savingEdit} className="flex-1">Cancel</Button>
+              </div>
+            </Card>
+          )}
+        </div>
       )}
 
       {canCancel && (

@@ -11,6 +11,7 @@ import {
   verifyRazorpayPayment,
   rescheduleOrder,
   cancelOwnOrder,
+  editOrder,
   getChargesPreview,
   refundOrder
 } from '../controllers/orderController.js';
@@ -51,6 +52,7 @@ router.post('/:id/razorpay/create', protect, createRazorpayOrder);
 router.post('/:id/razorpay/verify', protect, verifyRazorpayPayment);
 router.put('/:id/reschedule', protect, rescheduleOrder);
 router.post('/:id/cancel', protect, cancelOwnOrder);
+router.put('/:id/edit', protect, createLimiter(60), editOrder);
 router.post('/:id/refund', protect, admin, refundOrder);
 
 // Quotation lifecycle for a custom item on an order — see quotationRoutes.js
