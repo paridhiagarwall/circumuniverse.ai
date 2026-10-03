@@ -10,7 +10,7 @@ export class StockError extends Error {
 // last units can never oversell. Untracked products (no ProductStock row) are
 // skipped; custom items have no product. A tracked product that reaches 0 is
 // flagged out of stock so every existing screen already hides it.
-export const reserveStock = async (items, orderId, transaction) => {
+export const reserveStock = async (items, orderId, transaction, reason = 'order') => {
   const wanted = new Map();
   for (const item of items) {
     if (item.productId) wanted.set(item.productId, (wanted.get(item.productId) || 0) + item.qty);
@@ -32,7 +32,7 @@ export const reserveStock = async (items, orderId, transaction) => {
         : `Product is out of stock: ${product?.nameEn || 'this product'}`);
     }
     // eslint-disable-next-line no-await-in-loop
-    await StockMovement.create({ productId, orderId, delta: -qty, reason: 'order' }, { transaction });
+    await StockMovement.create({ productId, orderId, delta: -qty, reason }, { transaction });
     if (rows[0].quantity === 0) {
       // eslint-disable-next-line no-await-in-loop
       await Product.update({ inStock: false }, { where: { id: productId }, transaction });
@@ -40,26 +40,33 @@ export const reserveStock = async (items, orderId, transaction) => {
   }
 };
 
-// Gives a cancelled order's stock back, once. The ledger decides how much was
-// taken and whether it was already returned, so re-cancelling (or cancelling,
+// Gives stock back to a tracked product inside a transaction (an order line
+// was reduced or removed before payment). Untracked products are skipped.
+export const releaseStock = async (productId, qty, orderId, transaction, reason = 'edit') => {
+  const [rows] = await sequelize.query(
+    'UPDATE "ProductStock" SET "quantity" = "quantity" + :qty WHERE "productId" = :productId RETURNING "quantity"',
+    { replacements: { qty, productId }, transaction }
+  );
+  if (rows.length === 0) return;
+  await StockMovement.create({ productId, orderId, delta: qty, reason }, { transaction });
+  if (rows[0].quantity > 0) await Product.update({ inStock: true }, { where: { id: productId }, transaction });
+};
+
+// Gives a cancelled order's stock back, once. The ledger decides how much is
+// still held by the order (what it took, net of anything an edit already gave
+// back) and whether it was already returned, so re-cancelling (or cancelling,
 // reopening and cancelling again) can never restock twice.
 export const restoreStockForOrder = async (orderId) => {
-  const taken = await StockMovement.findAll({ where: { orderId, reason: 'order' } });
-  for (const move of taken) {
+  const moves = await StockMovement.findAll({ where: { orderId, reason: { [Op.in]: ['order', 'edit'] } } });
+  const heldByProduct = new Map();
+  for (const m of moves) heldByProduct.set(m.productId, (heldByProduct.get(m.productId) || 0) - m.delta);
+  for (const [productId, held] of heldByProduct) {
+    if (held <= 0) continue;
     // eslint-disable-next-line no-await-in-loop
-    const already = await StockMovement.count({ where: { orderId, productId: move.productId, reason: 'cancel' } });
+    const already = await StockMovement.count({ where: { orderId, productId, reason: 'cancel' } });
     if (already > 0) continue;
-    const qty = -move.delta;
     // eslint-disable-next-line no-await-in-loop
-    await sequelize.transaction(async (transaction) => {
-      const [rows] = await sequelize.query(
-        'UPDATE "ProductStock" SET "quantity" = "quantity" + :qty WHERE "productId" = :productId RETURNING "quantity"',
-        { replacements: { qty, productId: move.productId }, transaction }
-      );
-      if (rows.length === 0) return; // tracking was removed since; nothing to give back
-      await StockMovement.create({ productId: move.productId, orderId, delta: qty, reason: 'cancel' }, { transaction });
-      if (rows[0].quantity > 0) await Product.update({ inStock: true }, { where: { id: move.productId }, transaction });
-    });
+    await sequelize.transaction((transaction) => releaseStock(productId, held, orderId, transaction, 'cancel'));
   }
 };
 

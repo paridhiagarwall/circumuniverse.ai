@@ -8,7 +8,7 @@ import { recordAdminAction } from '../utils/auditLog.js';
 import { getSetting } from '../utils/settings.js';
 import { issueCreditNoteForRefund } from './invoiceController.js';
 import { effectiveUnitPrice, loadTiers } from '../utils/priceTiers.js';
-import { reserveStock, restoreStockForOrder, StockError } from '../utils/stock.js';
+import { reserveStock, releaseStock, restoreStockForOrder, StockError } from '../utils/stock.js';
 import { applyCharges, chargesOf, ensureCharges, computeCharges, loadChargeSettings, countDeliveredOrders } from '../utils/charges.js';
 import { notifyOrderPlaced, notifyOrderStatusChanged, notifyPaymentReceived } from '../utils/orderNotifications.js';
 
@@ -1254,6 +1254,118 @@ export const getChargesPreview = async (req, res) => {
     res.json({ freight: charges.freight, discountPercent: charges.discountPercent, discount });
   } catch (error) {
     console.error('Error computing charges preview:', error);
+    res.status(500).json({ message: 'Server Error' });
+  }
+};
+
+// @desc    Change quantities (or remove lines) on an order that has not been
+//          paid for yet (issue #117). Product lines only; custom/quoted lines
+//          are fixed. Everything the order's total depends on is recomputed on
+//          the server: tiered unit price for the new quantity, stock, freight,
+//          discount and GST.
+// @route   PUT /api/orders/:id/edit   body: { items: [{ orderItemId, qty }] }  (qty 0 removes)
+// @access  Private (order owner)
+export const editOrder = async (req, res) => {
+  let transaction = null;
+  try {
+    const edits = req.body?.items;
+    if (!Array.isArray(edits) || edits.length === 0) {
+      return res.status(400).json({ message: 'items must be a non-empty array' });
+    }
+    for (const e of edits) {
+      if (!e || typeof e.orderItemId !== 'string' || !Number.isInteger(e.qty) || e.qty < 0 || e.qty > MAX_QTY) {
+        return res.status(400).json({ message: `Each change needs an orderItemId and a whole-number qty from 0 to ${MAX_QTY.toLocaleString('en-IN')}` });
+      }
+    }
+    if (new Set(edits.map((e) => e.orderItemId)).size !== edits.length) {
+      return res.status(400).json({ message: 'Each item can only appear once' });
+    }
+
+    transaction = await sequelize.transaction();
+    // Locks the row so a payment starting at the same moment waits for this
+    // (or this waits for it) instead of both acting on stale totals.
+    const order = await Order.findByPk(req.params.id, { transaction, lock: transaction.LOCK.UPDATE });
+    if (!order) { await transaction.rollback(); return res.status(404).json({ message: 'Order not found' }); }
+    if (order.userId !== req.user.id) { await transaction.rollback(); return res.status(403).json({ message: 'Not authorized to edit this order' }); }
+    if (order.status !== 'Pending' || order.paymentStatus !== 'Payment Due') {
+      await transaction.rollback();
+      return res.status(400).json({ message: 'This order can no longer be edited. Only unpaid orders that have not been processed can be changed.' });
+    }
+    if (order.razorpayOrderId) {
+      await transaction.rollback();
+      return res.status(400).json({ message: 'Payment has already been started for this order, so it can no longer be edited. You can cancel it and place a new one.' });
+    }
+
+    const items = await OrderItem.findAll({ where: { orderId: order.id }, transaction });
+    const byId = new Map(items.map((i) => [i.id, i]));
+    for (const e of edits) {
+      const item = byId.get(e.orderItemId);
+      if (!item) { await transaction.rollback(); return res.status(400).json({ message: 'One of the items is not part of this order' }); }
+      if (item.type !== 'product') { await transaction.rollback(); return res.status(400).json({ message: `${item.nameEn} is a custom item and cannot be edited here` }); }
+    }
+    const remaining = items.filter((i) => {
+      const e = edits.find((x) => x.orderItemId === i.id);
+      return !(e && e.qty === 0);
+    });
+    if (remaining.length === 0) {
+      await transaction.rollback();
+      return res.status(400).json({ message: 'An order needs at least one item. Cancel the order instead.' });
+    }
+
+    const tiers = await loadTiers(items.map((i) => i.productId));
+    for (const e of edits) {
+      const item = byId.get(e.orderItemId);
+      if (e.qty === item.qty) continue;
+      const delta = e.qty - item.qty;
+      if (delta > 0) {
+        const product = await Product.findByPk(item.productId, { transaction });
+        if (!product || product.deletedAt) throw new StockError(`${item.nameEn} is no longer available, so its quantity cannot be increased.`);
+        if (!product.inStock) throw new StockError(`Product is out of stock: ${product.nameEn}`);
+        await reserveStock([{ productId: item.productId, qty: delta }], order.id, transaction, 'edit');
+      } else {
+        await releaseStock(item.productId, -delta, order.id, transaction, 'edit');
+      }
+      if (e.qty === 0) {
+        await item.destroy({ transaction });
+      } else {
+        const product = await Product.findByPk(item.productId, { transaction });
+        // Reprice from the product's current price and breaks for the new
+        // quantity; a deleted product keeps the price already agreed.
+        const unitPrice = product && !product.deletedAt ? effectiveUnitPrice(product.price, tiers[item.productId], e.qty) : item.price;
+        await item.update({ qty: e.qty, price: unitPrice }, { transaction });
+      }
+    }
+
+    const updatedItems = await OrderItem.findAll({ where: { orderId: order.id }, transaction });
+    const subtotal = sumPricedItems(updatedItems);
+    const chargeSettings = await loadChargeSettings();
+    const charges = computeCharges({
+      subtotal, freight: chargeSettings.freight, loyalty: chargeSettings.loyalty, deliveredCount: await countDeliveredOrders(req.user.id)
+    });
+    if (charges.freight > 0 || charges.discountPercent > 0) {
+      await OrderCharge.upsert({ orderId: order.id, ...charges }, { transaction });
+    } else {
+      await OrderCharge.destroy({ where: { orderId: order.id }, transaction });
+    }
+    const { gstAmount, total } = calculateGstAndTotal(subtotal, order.gstNumber, charges);
+    await order.update({ total, gstAmount }, { transaction });
+
+    await Timeline.create({
+      status: 'order_edited', label: 'Order Edited', labelHi: 'ऑर्डर बदला गया', done: true,
+      date: new Date().toISOString(), orderId: order.id
+    }, { transaction });
+
+    await transaction.commit();
+
+    const fresh = await Order.findByPk(order.id, {
+      include: [{ model: OrderItem, as: 'items' }, { model: Timeline, as: 'timeline' }, { model: OrderCharge, as: 'charges' }],
+      order: TIMELINE_ORDER
+    });
+    res.json(attachQuotationInfo(fresh));
+  } catch (error) {
+    if (transaction) await transaction.rollback().catch(() => {});
+    if (error instanceof StockError) return res.status(400).json({ message: error.message });
+    console.error('Error editing order:', error);
     res.status(500).json({ message: 'Server Error' });
   }
 };
