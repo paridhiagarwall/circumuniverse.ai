@@ -9,6 +9,7 @@ DROP TABLE IF EXISTS "CircumlyFeedback" CASCADE;
 DROP TABLE IF EXISTS "Session" CASCADE;
 DROP TABLE IF EXISTS "CartItem" CASCADE;
 DROP TABLE IF EXISTS "OrderMessage" CASCADE;
+DROP TABLE IF EXISTS "ProductPriceTier" CASCADE;
 DROP TABLE IF EXISTS "StockMovement" CASCADE;
 DROP TABLE IF EXISTS "ProductStock" CASCADE;
 DROP TABLE IF EXISTS "PushSubscription" CASCADE;
@@ -288,6 +289,13 @@ CREATE TABLE "AppSetting" (
 CREATE TABLE "ProductTax" (
   "productId" TEXT PRIMARY KEY REFERENCES "Product"("id") ON DELETE CASCADE,
   "hsnCode" TEXT NOT NULL
+);
+
+CREATE TABLE "ProductPriceTier" (
+  "productId" TEXT NOT NULL REFERENCES "Product"("id") ON DELETE CASCADE,
+  "minQty" INTEGER NOT NULL CHECK ("minQty" >= 2),
+  "unitPrice" DOUBLE PRECISION NOT NULL CHECK ("unitPrice" > 0),
+  PRIMARY KEY ("productId", "minQty")
 );
 
 CREATE TABLE "ProductStock" (

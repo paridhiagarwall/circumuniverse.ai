@@ -4,6 +4,7 @@ import { getUnansweredThreads } from '../controllers/orderMessageController.js';
 import { getAdminSettings, updateSetting } from '../controllers/settingsController.js';
 import { getHsnMap, setHsn } from '../controllers/hsnController.js';
 import { getStockMap, updateStock, getLowStock } from '../controllers/stockController.js';
+import { getAllTiers, setProductTiers } from '../controllers/priceTierController.js';
 import { protect, admin } from '../middleware/authMiddleware.js';
 
 const router = express.Router();
@@ -14,6 +15,8 @@ router.get('/customers/:id', protect, admin, getCustomerDetail);
 router.get('/users', protect, admin, searchUsers);
 router.put('/users/:id/role', protect, admin, updateUserRole);
 router.get('/dashboard-summary', protect, admin, getDashboardSummary);
+router.get('/price-tiers', protect, admin, getAllTiers);
+router.put('/price-tiers/:productId', protect, admin, setProductTiers);
 router.get('/stock', protect, admin, getStockMap);
 router.put('/stock/:productId', protect, admin, updateStock);
 router.get('/low-stock', protect, admin, getLowStock);

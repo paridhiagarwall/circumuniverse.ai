@@ -20,6 +20,7 @@ import DeletedAccount from './DeletedAccount.js';
 import PushSubscription from './PushSubscription.js';
 import ProductStock from './ProductStock.js';
 import StockMovement from './StockMovement.js';
+import ProductPriceTier from './ProductPriceTier.js';
 import InvoiceCounter from './InvoiceCounter.js';
 import Review from './Review.js';
 import Quotation from './Quotation.js';
@@ -149,6 +150,7 @@ export {
   PushSubscription,
   ProductStock,
   StockMovement,
+  ProductPriceTier,
   InvoiceCounter,
   Review,
   Quotation,
