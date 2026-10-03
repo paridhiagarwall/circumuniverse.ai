@@ -11,6 +11,7 @@ import {
   verifyRazorpayPayment,
   rescheduleOrder,
   cancelOwnOrder,
+  getChargesPreview,
   refundOrder
 } from '../controllers/orderController.js';
 import { getOrderMessages, postOrderMessage } from '../controllers/orderMessageController.js';
@@ -30,6 +31,7 @@ router.route('/')
   .get(protect, getOrders);
 
 router.get('/analytics/summary', protect, getAnalytics);
+router.get('/charges-preview', protect, getChargesPreview);
 router.put('/bulk/status', protect, admin, bulkUpdateOrderStatus);
 
 router.route('/:id')

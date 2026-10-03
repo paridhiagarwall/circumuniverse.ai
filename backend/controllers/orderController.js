@@ -1,12 +1,13 @@
 import { Op } from 'sequelize';
 import crypto from 'node:crypto';
-import { Order, OrderItem, Timeline, Product, User, Category, Subcategory, Quotation, sequelize } from '../models/index.js';
+import { Order, OrderItem, OrderCharge, Timeline, Product, User, Category, Subcategory, Quotation, sequelize } from '../models/index.js';
 import { isValidMobileForCountry, mobileValidationMessage, normalizeNationalNumber } from '../utils/phoneValidation.js';
 import { isOwnUploadUrl } from '../config/supabaseStorage.js';
 import getRazorpayClient from '../config/razorpay.js';
 import { recordAdminAction } from '../utils/auditLog.js';
 import { getSetting } from '../utils/settings.js';
 import { issueCreditNoteForRefund } from './invoiceController.js';
+import { applyCharges, chargesOf, ensureCharges, computeCharges, loadChargeSettings, countDeliveredOrders } from '../utils/charges.js';
 import { notifyOrderPlaced, notifyOrderStatusChanged, notifyPaymentReceived } from '../utils/orderNotifications.js';
 
 const CATEGORY_COLORS = ['#2563eb', '#f97316', '#7c3aed', '#0891b2', '#16a34a', '#dc2626'];
@@ -37,9 +38,9 @@ const qtyErrorMessage = (qty) =>
 // quotation (see quotationController.js) — deliberately just the original inline
 // formula moved into one place, not a new or quotation-specific GST rule. GST election
 // is represented the same way it always has been: gstNumber non-null means "opted in".
-export const calculateGstAndTotal = (subtotal, gstNumber) => {
-  const gstAmount = gstNumber ? subtotal * 0.18 : 0;
-  return { gstAmount, total: subtotal + gstAmount };
+export const calculateGstAndTotal = (subtotal, gstNumber, charges = { freight: 0, discountPercent: 0 }) => {
+  const { gstAmount, total, discount, freight } = applyCharges(subtotal, charges, !!gstNumber);
+  return { gstAmount, total, discount, freight };
 };
 
 // Timeline has no createdAt column (see models/Timeline.js) — every row sets
@@ -97,7 +98,7 @@ export const getPaymentIneligibilityReason = (order) => {
   const items = order.items || [];
   if (items.some(i => i.price === null)) return 'unresolved_quotation';
   const subtotal = sumPricedItems(items);
-  const { total } = calculateGstAndTotal(subtotal, order.gstNumber);
+  const { total } = calculateGstAndTotal(subtotal, order.gstNumber, chargesOf(order));
   if (total <= 0) return 'zero_payable_amount';
   // 'Advance Paid' means "still owes the remaining balance" for a scheduled
   // order — it must NOT block further payment. Only a fully-settled order
@@ -231,7 +232,17 @@ export const addOrderItems = async (req, res) => {
       }
     }
 
-    const { gstAmount: calculatedGst, total: finalTotal } = calculateGstAndTotal(calculatedTotal, applyGst ? gstNumber : null);
+    // Freight and the repeat-customer discount come from the owner's settings
+    // (both off by default) and are decided here on the server, never taken
+    // from the client; they are frozen on the order (OrderCharge).
+    const chargeSettings = await loadChargeSettings();
+    const orderCharges = computeCharges({
+      subtotal: calculatedTotal,
+      freight: chargeSettings.freight,
+      loyalty: chargeSettings.loyalty,
+      deliveredCount: await countDeliveredOrders(req.user.id)
+    });
+    const { gstAmount: calculatedGst, total: finalTotal } = calculateGstAndTotal(calculatedTotal, applyGst ? gstNumber : null, orderCharges);
 
     // An order with no priced items yet (pure custom/requirement items) has nothing
     // confirmed to pay — it must not be represented as a ₹0 "Payment Due" order, and
@@ -276,6 +287,10 @@ export const addOrderItems = async (req, res) => {
       statusHi: 'लंबित',
       deliveryDate: shippingAddress?.deliveryDate || null
     }, { transaction });
+
+    if (orderCharges.freight > 0 || orderCharges.discountPercent > 0) {
+      await OrderCharge.create({ orderId: order.id, ...orderCharges }, { transaction });
+    }
 
     for (const vItem of validatedItems) {
       vItem.orderId = order.id;
@@ -393,6 +408,7 @@ export const getOrders = async (req, res) => {
       include: [
         { model: OrderItem, as: 'items' },
         { model: Timeline, as: 'timeline' },
+        { model: OrderCharge, as: 'charges' },
         { model: User, as: 'user', attributes: ['name', 'phone', 'email'] }
       ],
       order: [['createdAt', 'DESC'], ...TIMELINE_ORDER]
@@ -413,6 +429,7 @@ export const getOrderById = async (req, res) => {
       include: [
         { model: OrderItem, as: 'items' },
         { model: Timeline, as: 'timeline' },
+        { model: OrderCharge, as: 'charges' },
         { model: User, as: 'user', attributes: ['name', 'phone', 'email', 'companyName'] }
       ],
       order: TIMELINE_ORDER
@@ -457,8 +474,9 @@ export const getOrderById = async (req, res) => {
 // both. Once fully paid, a "Ready to Dispatch" placeholder is appended so
 // the tracker always shows what's next until an admin marks it Dispatched.
 const finalizeOrderPayment = async (order, { paymentMethod, advance, paymentStatus, paymentStatusHi, fullyPaid = true, extraFields = {}, writeInitiatedEvent = true }) => {
+  await ensureCharges(order);
   const subtotal = sumPricedItems(order.items);
-  const { gstAmount, total } = calculateGstAndTotal(subtotal, order.gstNumber);
+  const { gstAmount, total } = calculateGstAndTotal(subtotal, order.gstNumber, chargesOf(order));
   // Driven by paymentMethod (the mechanism actually used for THIS payment),
   // not order.orderType — they're always consistent in production (Checkout
   // keeps them aligned), but paymentMethod is what this function already
@@ -553,13 +571,14 @@ export const payOrder = async (req, res) => {
     // independently recompute from persisted OrderItem rows.
     await expireStaleQuotations(order.id);
 
+    await ensureCharges(order);
     const reason = getPaymentIneligibilityReason(order);
     if (reason) {
       return res.status(400).json({ message: PAYMENT_INELIGIBLE_MESSAGES[reason], reason });
     }
 
     const subtotal = sumPricedItems(order.items);
-    const { total } = calculateGstAndTotal(subtotal, order.gstNumber);
+    const { total } = calculateGstAndTotal(subtotal, order.gstNumber, chargesOf(order));
     const { advance, paymentStatus, paymentStatusHi } = applyPaymentMethod(total, paymentMethod);
 
     const updatedOrder = await finalizeOrderPayment(order, { paymentMethod, advance, paymentStatus, paymentStatusHi, fullyPaid: true });
@@ -611,6 +630,7 @@ export const createRazorpayOrder = async (req, res) => {
     }
 
     await expireStaleQuotations(order.id);
+    await ensureCharges(order);
     const reason = getPaymentIneligibilityReason(order);
     if (reason) {
       return res.status(400).json({ message: PAYMENT_INELIGIBLE_MESSAGES[reason], reason });
@@ -644,8 +664,9 @@ export const createRazorpayOrder = async (req, res) => {
       // is unreachable in practice, kept only as a defensive fallback.
     }
 
+    await ensureCharges(order);
     const subtotal = sumPricedItems(order.items);
-    const { total } = calculateGstAndTotal(subtotal, order.gstNumber);
+    const { total } = calculateGstAndTotal(subtotal, order.gstNumber, chargesOf(order));
 
     const createParams = {
       amount: Math.round(total * 100),
@@ -725,6 +746,7 @@ export const verifyRazorpayPayment = async (req, res) => {
     // and re-check exactly as payOrder does, in case quotations expired or this
     // was already verified once (double submission) while checkout was open.
     await expireStaleQuotations(order.id);
+    await ensureCharges(order);
     const reason = getPaymentIneligibilityReason(order);
     if (reason) {
       return res.status(400).json({ message: PAYMENT_INELIGIBLE_MESSAGES[reason], reason });
@@ -1192,6 +1214,25 @@ export const cancelOwnOrder = async (req, res) => {
     res.json(attachQuotationInfo(result.order));
   } catch (error) {
     console.error('Error cancelling order:', error);
+    res.status(500).json({ message: 'Server Error' });
+  }
+};
+
+// @desc    What freight and discount would apply to this customer for a given
+//          subtotal, so checkout can show the same numbers the server will charge
+// @route   GET /api/orders/charges-preview?subtotal=N
+export const getChargesPreview = async (req, res) => {
+  try {
+    const subtotal = Number(req.query.subtotal);
+    if (!Number.isFinite(subtotal) || subtotal < 0) {
+      return res.status(400).json({ message: 'subtotal must be a non-negative number' });
+    }
+    const settings = await loadChargeSettings();
+    const charges = computeCharges({ subtotal, freight: settings.freight, loyalty: settings.loyalty, deliveredCount: await countDeliveredOrders(req.user.id) });
+    const { discount } = applyCharges(subtotal, charges, false);
+    res.json({ freight: charges.freight, discountPercent: charges.discountPercent, discount });
+  } catch (error) {
+    console.error('Error computing charges preview:', error);
     res.status(500).json({ message: 'Server Error' });
   }
 };

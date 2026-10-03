@@ -65,7 +65,8 @@ export default function Invoice() {
   if (error || !order) return <div className="p-12 text-center text-slate-500 font-medium">{'Invoice not found'}</div>;
 
   const paymentCfg = STATUS_COLORS[order.paymentStatus] || STATUS_COLORS['Payment Due'];
-  const subtotal = order.total - (order.gstAmount || 0);
+  // Item subtotal; freight and any discount are listed separately below.
+  const subtotal = order.items.reduce((sum, i) => sum + (i.price || 0) * i.qty, 0);
   const gstAmount = order.gstAmount || 0;
   const grandTotal = order.total;
   const balanceDue = grandTotal - order.advance;
@@ -199,6 +200,18 @@ export default function Invoice() {
               <span className="font-bold text-slate-900">₹{subtotal.toLocaleString('en-IN')}</span>
             </div>
 
+            {order.charges?.discountPercent > 0 && (
+              <div className="flex justify-between text-sm text-[#16A34A]">
+                <span className="font-medium">{`Repeat-customer discount (${order.charges.discountPercent}%)`}</span>
+                <span className="font-bold">− ₹{(order.items.reduce((sum, i) => sum + (i.price || 0) * i.qty, 0) * order.charges.discountPercent / 100).toLocaleString('en-IN')}</span>
+              </div>
+            )}
+            {order.charges?.freight > 0 && (
+              <div className="flex justify-between text-sm">
+                <span className="text-slate-500 font-medium">{'Freight'}</span>
+                <span className="font-bold text-slate-600">₹{order.charges.freight.toLocaleString('en-IN')}</span>
+              </div>
+            )}
             {gstAmount > 0 && tax && tax.supply === 'intra' && (
               <>
                 <div className="flex justify-between text-sm">

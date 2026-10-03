@@ -1,4 +1,5 @@
 import { recordAdminAction } from '../utils/auditLog.js';
+import { ensureCharges, chargesOf } from '../utils/charges.js';
 import {
   Order, OrderItem, Timeline, Quotation, User, sequelize
 } from '../models/index.js';
@@ -175,7 +176,8 @@ export const acceptQuotation = async (req, res) => {
 
     const allItems = await OrderItem.findAll({ where: { orderId: order.id }, transaction });
     const subtotal = sumPricedItems(allItems);
-    const { gstAmount, total } = calculateGstAndTotal(subtotal, order.gstNumber);
+    await ensureCharges(order, transaction);
+    const { gstAmount, total } = calculateGstAndTotal(subtotal, order.gstNumber, chargesOf(order));
 
     const stillUnresolved = allItems.some(i => i.price === null);
     const orderUpdate = { total, gstAmount };

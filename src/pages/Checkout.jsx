@@ -281,6 +281,15 @@ export default function Checkout() {
   const [touched, setTouched] = useState({});
   const [submitAttempted, setSubmitAttempted] = useState(false);
   const [pincodeStatus, setPincodeStatus] = useState({ loading: false, message: '' });
+  const [charges, setCharges] = useState({ freight: 0, discountPercent: 0, discount: 0 });
+  useEffect(() => {
+    if (!user || subtotal <= 0) { setCharges({ freight: 0, discountPercent: 0, discount: 0 }); return; }
+    let live = true;
+    apiFetch(`/orders/charges-preview?subtotal=${subtotal}`)
+      .then((c) => { if (live) setCharges(c); })
+      .catch(() => { if (live) setCharges({ freight: 0, discountPercent: 0, discount: 0 }); });
+    return () => { live = false; };
+  }, [user, subtotal]);
 
   // Derived lists
   const stateOptions = State.getStatesOfCountry(formData.country).map(s => ({
@@ -301,9 +310,12 @@ export default function Checkout() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [formData.country]);
 
+  // Freight and the repeat-customer discount are decided by the server (owner
+  // settings, both off by default); this only displays what it will charge.
+  const taxableBase = subtotal - charges.discount + charges.freight;
   const gstAmount  = formData.applyGst && !validators.gstNumber(formData.gstNumber)
-    ? Math.round(subtotal * GST_RATE) : 0;
-  const total   = subtotal + gstAmount;
+    ? Math.round(taxableBase * GST_RATE) : 0;
+  const total   = taxableBase + gstAmount;
   const advance = Math.round(total * 0.2);
   // Order Now is always 100% due immediately; Schedule for Later is always a
   // mandatory 20% advance — payment amount is a direct consequence of the
@@ -567,6 +579,16 @@ export default function Checkout() {
             <div className="flex justify-between text-sm mb-2 text-slate-600">
               <span>{'Subtotal'}</span><span className="font-semibold">₹{subtotal.toLocaleString('en-IN')}</span>
             </div>
+            {charges.discount > 0 && (
+              <div className="flex justify-between text-sm mb-2 text-[#16A34A]">
+                <span>{`Repeat-customer discount (${charges.discountPercent}%)`}</span><span className="font-bold">− ₹{charges.discount.toLocaleString('en-IN')}</span>
+              </div>
+            )}
+            {charges.freight > 0 && (
+              <div className="flex justify-between text-sm mb-2 text-slate-600">
+                <span>{'Freight'}</span><span className="font-semibold">+ ₹{charges.freight.toLocaleString('en-IN')}</span>
+              </div>
+            )}
             {gstAmount > 0 && (
               <div className="flex justify-between text-sm mb-2 text-[#16A34A]">
                 <span>GST 18% ({formData.gstNumber.toUpperCase()})</span><span className="font-bold">+ ₹{gstAmount.toLocaleString('en-IN')}</span>
@@ -720,8 +742,8 @@ export default function Checkout() {
             {formData.gstNumber && !errors.gstNumber && (
               <div className="bg-[#F0FDF4] border border-[#BBF7D0] p-4 rounded-xl mb-6 text-sm shadow-sm">
                 <div className="flex justify-between mb-2"><span className="text-slate-600">Subtotal</span><span className="font-semibold text-slate-900">₹{subtotal.toLocaleString('en-IN')}</span></div>
-                <div className="flex justify-between mb-2 text-[#16A34A]"><span>+ GST @ 18%</span><span className="font-bold">₹{Math.round(subtotal * GST_RATE).toLocaleString('en-IN')}</span></div>
-                <div className="flex justify-between font-bold border-t border-[#BBF7D0] pt-3 mt-2 text-slate-900"><span>{'Total with GST'}</span><span className="text-lg">₹{(subtotal + Math.round(subtotal * GST_RATE)).toLocaleString('en-IN')}</span></div>
+                <div className="flex justify-between mb-2 text-[#16A34A]"><span>+ GST @ 18%</span><span className="font-bold">₹{Math.round(taxableBase * GST_RATE).toLocaleString('en-IN')}</span></div>
+                <div className="flex justify-between font-bold border-t border-[#BBF7D0] pt-3 mt-2 text-slate-900"><span>{'Total with GST'}</span><span className="text-lg">₹{(taxableBase + Math.round(taxableBase * GST_RATE)).toLocaleString('en-IN')}</span></div>
               </div>
             )}
           </div>

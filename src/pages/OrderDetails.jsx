@@ -553,6 +553,17 @@ export default function OrderDetails() {
           </div>
         ) : (
           <div className="flex flex-col gap-2.5">
+            {order.charges?.discountPercent > 0 && (
+              <div className="flex justify-between text-sm text-[#16A34A]">
+                <span className="font-medium">{`Includes repeat-customer discount (${order.charges.discountPercent}%)`}</span>
+              </div>
+            )}
+            {order.charges?.freight > 0 && (
+              <div className="flex justify-between text-sm">
+                <span className="text-slate-500 font-medium">{'Includes freight'}</span>
+                <span className="font-semibold text-slate-700">₹{order.charges.freight.toLocaleString('en-IN')}</span>
+              </div>
+            )}
             <div className="flex justify-between text-sm">
               <span className="text-slate-500 font-medium">{'Order Total'}</span>
               <span className="font-bold text-slate-900">₹{order.total.toLocaleString('en-IN')}</span>
