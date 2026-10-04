@@ -6,6 +6,7 @@ import Plan from './Plan.js';
 import Subscription from './Subscription.js';
 import UsageRecord from './UsageRecord.js';
 import BillingEvent from './BillingEvent.js';
+import SupportAccessGrant from './SupportAccessGrant.js';
 import User from './User.js';
 import Category from './Category.js';
 import Subcategory from './Subcategory.js';
@@ -170,6 +171,7 @@ export {
   Subscription,
   UsageRecord,
   BillingEvent,
+  SupportAccessGrant,
   User,
   Category,
   Subcategory,

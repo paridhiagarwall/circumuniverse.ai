@@ -7,7 +7,9 @@ import { tenantColumn } from './tenantColumn.js';
 // captures enough of the deleted row to be useful after the fact (its name,
 // slug, etc.) since the row itself is gone and can't be looked up again.
 const AdminAuditLog = sequelize.define('AdminAuditLog', {
-  tenantId: tenantColumn,
+  // Null for platform-wide events (for example editing a plan) that belong to no
+  // single tenant; tenants only ever see rows carrying their own id.
+  tenantId: { ...tenantColumn, allowNull: true },
   id: { type: DataTypes.TEXT, primaryKey: true, defaultValue: DataTypes.UUIDV4 },
   adminId: { type: DataTypes.TEXT, allowNull: false },
   action: { type: DataTypes.TEXT, allowNull: false }, // e.g. 'delete_category'

@@ -8,6 +8,7 @@ import { assertWithinPlan, sendPlanLimit } from '../utils/entitlements.js';
 import { DEFAULT_TENANT_ID } from '../models/tenantColumn.js';
 import { resolveMembership } from '../middleware/tenantContext.js';
 import { isStaffRole, legacyRole } from '../utils/permissions.js';
+import { isPlatformAdmin } from '../utils/platform.js';
 
 // The role a user holds in the workspace they would act in (their oldest active
 // membership), or 'customer' when they have none. Authorization never reads
@@ -252,7 +253,7 @@ export const loginUser = async (req, res) => {
       // Admins hold refund/quotation/pricing authority — require a second
       // factor beyond password before issuing a token. Customers keep
       // single-factor login; this only gates the higher-privilege role.
-      if (isStaffRole(await workspaceRoleOf(user.id))) {
+      if (isStaffRole(await workspaceRoleOf(user.id)) || isPlatformAdmin(user)) {
         const otp = generateOtp();
         user.otpHash = await hashOtp(otp);
         user.otpExpiresAt = new Date(Date.now() + OTP_TTL_MS);
@@ -296,7 +297,7 @@ export const verifyLoginOtp = async (req, res) => {
 
     const cleanEmail = email.trim().toLowerCase();
     const user = await User.findOne({ where: { email: { [Op.iLike]: cleanEmail } } });
-    if (!user || !isStaffRole(await workspaceRoleOf(user.id))) {
+    if (!user || !(isStaffRole(await workspaceRoleOf(user.id)) || isPlatformAdmin(user))) {
       return res.status(401).json({ message: 'Email or password is incorrect.' });
     }
 

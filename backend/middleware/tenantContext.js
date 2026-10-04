@@ -1,5 +1,7 @@
 import jwt from 'jsonwebtoken';
-import { Tenant, TenantMembership } from '../models/index.js';
+import { Op } from 'sequelize';
+import { Tenant, TenantMembership, SupportAccessGrant } from '../models/index.js';
+import { isPlatformAdmin } from '../utils/platform.js';
 import { DEFAULT_TENANT_ID } from '../models/tenantColumn.js';
 
 const USABLE_TENANT_STATUSES = ['trial', 'active'];
@@ -8,12 +10,24 @@ const USABLE_TENANT_STATUSES = ['trial', 'active'];
 // `requestedTenantId` is a hint from the token; it is honoured only when the
 // user really has an active membership there, so a forged value gains nothing.
 // Returns { membership, tenant } or { error: { status, message } }.
-export const resolveMembership = async (userId, requestedTenantId) => {
+export const resolveMembership = async (userId, requestedTenantId, user = null) => {
   const memberships = await TenantMembership.findAll({
     where: { userId, status: 'active' },
     include: [{ model: Tenant, as: 'tenant' }],
     order: [['joinedAt', 'ASC'], ['id', 'ASC']],
   });
+  // A platform administrator with an active support grant for the requested
+  // workspace gets a read-only view of it (role 'viewer', flagged `support`).
+  // Without a grant the hint is ignored like any other non-membership.
+  if (requestedTenantId && user && isPlatformAdmin(user) && !memberships.some((m) => m.tenantId === requestedTenantId)) {
+    const grant = await SupportAccessGrant.findOne({
+      where: { tenantId: requestedTenantId, platformUserId: user.id, revokedAt: null, expiresAt: { [Op.gt]: new Date() } },
+    });
+    const tenant = grant && await Tenant.findByPk(requestedTenantId);
+    if (tenant) {
+      return { membership: { userId: user.id, tenantId: tenant.id, role: 'viewer', status: 'active', support: true, grantId: grant.id }, tenant, support: true };
+    }
+  }
   if (!memberships.length) {
     return { error: { status: 403, message: 'No active workspace for this account' } };
   }
@@ -24,7 +38,8 @@ export const resolveMembership = async (userId, requestedTenantId) => {
   return { membership: chosen, tenant: chosen.tenant };
 };
 
-export const applyTenantContext = (req, { membership, tenant }) => {
+export const applyTenantContext = (req, { membership, tenant, support = false }) => {
+  req.support = support;
   req.membership = membership;
   req.tenant = tenant;
   req.tenantId = tenant.id;

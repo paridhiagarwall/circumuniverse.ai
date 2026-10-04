@@ -24,7 +24,9 @@ describe('Tenant foundation: ownership coverage', () => {
     for (const [name, model] of Object.entries(sequelize.models)) {
       if (GLOBAL_MODELS.includes(name)) continue;
       const attr = model.rawAttributes.tenantId;
-      if (!attr || attr.allowNull !== false || attr.references?.model !== 'Tenant') bad.push(name);
+      // AdminAuditLog is the one table allowed a null tenant: platform-wide events.
+      const mayBeNull = name === 'AdminAuditLog';
+      if (!attr || (!mayBeNull && attr.allowNull !== false) || attr.references?.model !== 'Tenant') bad.push(name);
     }
     expect(bad).toEqual([]);
   });
