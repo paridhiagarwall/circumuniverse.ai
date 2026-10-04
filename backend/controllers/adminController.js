@@ -1,5 +1,6 @@
 import { Op } from 'sequelize';
-import { AdminAuditLog, User, Order, OrderItem, Product, Category, Quotation, TenantMembership } from '../models/index.js';
+import { User, Order, OrderItem, Category, TenantMembership } from '../models/index.js';
+import { tenantDb, memberFilter } from '../utils/tenantScope.js';
 import { recordAdminAction } from '../utils/auditLog.js';
 
 // Same IST-anchoring convention getAnalytics uses — deliveryDate is stored as
@@ -14,7 +15,8 @@ const todayIST = () => new Date(Date.now() + 5.5 * 60 * 60 * 1000).toISOString()
 // @access  Private/Admin
 export const getDashboardSummary = async (req, res) => {
   try {
-    const orders = await Order.findAll({ include: [{ model: OrderItem, as: 'items' }] });
+    const db = tenantDb(req.tenantId);
+    const orders = await db.Order.findAll({ include: [{ model: OrderItem, as: 'items' }] });
     const today = todayIST();
 
     const pendingQuotations = orders.filter((o) => (o.items || []).some((i) => i.price === null)).length;
@@ -37,10 +39,11 @@ export const getDashboardSummary = async (req, res) => {
 // @access  Private/Admin
 export const getAuditLog = async (req, res) => {
   try {
+    const db = tenantDb(req.tenantId);
     const pageSize = Math.min(Number(req.query.pageSize) || 50, 200);
     const page = Number(req.query.page) || 1;
 
-    const { count, rows } = await AdminAuditLog.findAndCountAll({
+    const { count, rows } = await db.AdminAuditLog.findAndCountAll({
       limit: pageSize,
       offset: (page - 1) * pageSize,
       order: [['createdAt', 'DESC']],
@@ -61,12 +64,14 @@ export const getAuditLog = async (req, res) => {
 // @access  Private/Admin
 export const searchCustomers = async (req, res) => {
   try {
+    const db = tenantDb(req.tenantId);
     const search = (req.query.search || '').trim();
     if (search.length < 2) {
       return res.json({ customers: [] });
     }
     const customers = await User.findAll({
       where: {
+        ...memberFilter(req.tenantId),
         role: 'user',
         [Op.or]: [
           { name: { [Op.iLike]: `%${search}%` } },
@@ -91,15 +96,16 @@ export const searchCustomers = async (req, res) => {
 // @access  Private/Admin
 export const getCustomerDetail = async (req, res) => {
   try {
+    const db = tenantDb(req.tenantId);
     const customer = await User.findOne({
-      where: { id: req.params.id, role: 'user' },
+      where: { [Op.and]: [memberFilter(req.tenantId), { id: req.params.id, role: 'user' }] },
       attributes: ['id', 'name', 'email', 'phone', 'phoneCountry', 'companyName', 'businessType', 'gstNumber', 'address', 'createdAt']
     });
     if (!customer) {
       return res.status(404).json({ message: 'Customer not found' });
     }
 
-    const orders = await Order.findAll({
+    const orders = await db.Order.findAll({
       where: { userId: customer.id },
       attributes: ['id', 'status', 'paymentStatus', 'orderType', 'total', 'advance', 'createdAt'],
       order: [['createdAt', 'DESC']]
@@ -131,12 +137,14 @@ export const getCustomerDetail = async (req, res) => {
 // @access  Private/Admin
 export const searchUsers = async (req, res) => {
   try {
+    const db = tenantDb(req.tenantId);
     const search = (req.query.search || '').trim();
     if (search.length < 2) {
       return res.json({ users: [] });
     }
     const users = await User.findAll({
       where: {
+        ...memberFilter(req.tenantId),
         [Op.or]: [
           { name: { [Op.iLike]: `%${search}%` } },
           { email: { [Op.iLike]: `%${search}%` } },
@@ -159,6 +167,7 @@ export const searchUsers = async (req, res) => {
 // @access  Private/Admin
 export const updateUserRole = async (req, res) => {
   try {
+    const db = tenantDb(req.tenantId);
     const { role } = req.body;
     if (!['user', 'admin'].includes(role)) {
       return res.status(400).json({ message: "role must be 'user' or 'admin'" });
@@ -168,7 +177,7 @@ export const updateUserRole = async (req, res) => {
       return res.status(400).json({ message: 'You cannot change your own role' });
     }
 
-    const target = await User.findByPk(req.params.id);
+    const target = await User.findOne({ where: { [Op.and]: [memberFilter(req.tenantId), { id: req.params.id }] } });
     if (!target) {
       return res.status(404).json({ message: 'User not found' });
     }
@@ -183,6 +192,7 @@ export const updateUserRole = async (req, res) => {
         { where: { userId: target.id, tenantId: req.tenantId, role: { [Op.notIn]: ['owner'] } } }
       );
       await recordAdminAction({
+        tenantId: req.tenantId,
         adminId: req.user.id,
         action: 'change_user_role',
         targetType: 'User',
@@ -205,7 +215,8 @@ export const updateUserRole = async (req, res) => {
 // @access  Private/Admin
 export const getOutOfStock = async (req, res) => {
   try {
-    const products = await Product.findAll({
+    const db = tenantDb(req.tenantId);
+    const products = await db.Product.findAll({
       where: { inStock: false, deletedAt: null },
       attributes: ['id', 'nameEn', 'sku', 'brand', 'price', 'updatedAt'],
       include: [{ model: Category, as: 'category', attributes: ['nameEn'] }],
@@ -230,9 +241,10 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 // @access  Private/Admin
 export const getQuotationAging = async (req, res) => {
   try {
+    const db = tenantDb(req.tenantId);
     const now = Date.now();
 
-    const pendingItems = await OrderItem.findAll({
+    const pendingItems = await db.OrderItem.findAll({
       where: { price: null },
       attributes: ['id', 'nameEn', 'qty'],
       include: [{
@@ -254,7 +266,7 @@ export const getQuotationAging = async (req, res) => {
       }))
       .sort((a, b) => new Date(a.orderedAt) - new Date(b.orderedAt));
 
-    const provided = await Quotation.findAll({
+    const provided = await db.Quotation.findAll({
       where: { status: 'Provided' },
       attributes: ['id', 'orderId', 'quotedAmount', 'version', 'expiresAt', 'createdAt'],
       include: [

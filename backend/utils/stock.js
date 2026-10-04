@@ -18,7 +18,7 @@ export const reserveStock = async (items, orderId, transaction, reason = 'order'
   for (const [productId, qty] of wanted) {
     // eslint-disable-next-line no-await-in-loop
     const [rows] = await sequelize.query(
-      'UPDATE "ProductStock" SET "quantity" = "quantity" - :qty WHERE "productId" = :productId AND "quantity" >= :qty RETURNING "quantity"',
+      'UPDATE "ProductStock" SET "quantity" = "quantity" - :qty WHERE "productId" = :productId AND "quantity" >= :qty RETURNING "quantity", "tenantId"',
       { replacements: { qty, productId }, transaction }
     );
     if (rows.length === 0) {
@@ -32,7 +32,8 @@ export const reserveStock = async (items, orderId, transaction, reason = 'order'
         : `Product is out of stock: ${product?.nameEn || 'this product'}`);
     }
     // eslint-disable-next-line no-await-in-loop
-    await StockMovement.create({ productId, orderId, delta: -qty, reason }, { transaction });
+    // The movement belongs to the same workspace as the stock row it changed.
+    await StockMovement.create({ tenantId: rows[0].tenantId, productId, orderId, delta: -qty, reason }, { transaction });
     if (rows[0].quantity === 0) {
       // eslint-disable-next-line no-await-in-loop
       await Product.update({ inStock: false }, { where: { id: productId }, transaction });
@@ -44,11 +45,11 @@ export const reserveStock = async (items, orderId, transaction, reason = 'order'
 // was reduced or removed before payment). Untracked products are skipped.
 export const releaseStock = async (productId, qty, orderId, transaction, reason = 'edit') => {
   const [rows] = await sequelize.query(
-    'UPDATE "ProductStock" SET "quantity" = "quantity" + :qty WHERE "productId" = :productId RETURNING "quantity"',
+    'UPDATE "ProductStock" SET "quantity" = "quantity" + :qty WHERE "productId" = :productId RETURNING "quantity", "tenantId"',
     { replacements: { qty, productId }, transaction }
   );
   if (rows.length === 0) return;
-  await StockMovement.create({ productId, orderId, delta: qty, reason }, { transaction });
+  await StockMovement.create({ tenantId: rows[0].tenantId, productId, orderId, delta: qty, reason }, { transaction });
   if (rows[0].quantity > 0) await Product.update({ inStock: true }, { where: { id: productId }, transaction });
 };
 
@@ -71,7 +72,7 @@ export const restoreStockForOrder = async (orderId) => {
 };
 
 // Admin sets (or, with quantity null, stops tracking) a product's stock.
-export const setStock = async (productId, { quantity, lowStockThreshold }) => {
+export const setStock = async (productId, { quantity, lowStockThreshold }, tenantId) => {
   return sequelize.transaction(async (transaction) => {
     const existing = await ProductStock.findByPk(productId, { transaction });
     if (quantity === null) {
@@ -79,9 +80,9 @@ export const setStock = async (productId, { quantity, lowStockThreshold }) => {
       return null;
     }
     const before = existing ? existing.quantity : 0;
-    await ProductStock.upsert({ productId, quantity, lowStockThreshold }, { transaction });
+    await ProductStock.upsert({ tenantId, productId, quantity, lowStockThreshold }, { transaction });
     if (quantity !== before) {
-      await StockMovement.create({ productId, delta: quantity - before, reason: 'adjust' }, { transaction });
+      await StockMovement.create({ tenantId, productId, delta: quantity - before, reason: 'adjust' }, { transaction });
     }
     // For a tracked product the count is the truth for availability.
     await Product.update({ inStock: quantity > 0 }, { where: { id: productId }, transaction });
@@ -89,12 +90,12 @@ export const setStock = async (productId, { quantity, lowStockThreshold }) => {
   });
 };
 
-export const lowStockProducts = async () => {
-  const rows = await ProductStock.findAll();
+export const lowStockProducts = async (tenantId) => {
+  const rows = await ProductStock.findAll({ where: { tenantId } });
   const flagged = rows.filter((r) => r.quantity === 0 || (r.lowStockThreshold !== null && r.quantity <= r.lowStockThreshold));
   if (flagged.length === 0) return [];
   const products = await Product.findAll({
-    where: { id: { [Op.in]: flagged.map((r) => r.productId) }, deletedAt: null },
+    where: { id: { [Op.in]: flagged.map((r) => r.productId) }, deletedAt: null, tenantId },
     attributes: ['id', 'nameEn', 'sku']
   });
   const byId = Object.fromEntries(products.map((p) => [p.id, p]));
