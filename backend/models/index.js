@@ -9,6 +9,11 @@ import BillingEvent from './BillingEvent.js';
 import SupportAccessGrant from './SupportAccessGrant.js';
 import Payment from './Payment.js';
 import CustomerPrice from './CustomerPrice.js';
+import Supplier from './Supplier.js';
+import SupplierProduct from './SupplierProduct.js';
+import CustomerProfile from './CustomerProfile.js';
+import ProductAttributeDefinition from './ProductAttributeDefinition.js';
+import ProductAttributeValue from './ProductAttributeValue.js';
 import User from './User.js';
 import Category from './Category.js';
 import Subcategory from './Subcategory.js';
@@ -61,6 +66,12 @@ User.hasMany(Order, { foreignKey: 'userId', as: 'orders' });
 Order.belongsTo(User, { foreignKey: 'userId', as: 'user' });
 
 // Order -> Items, Timeline
+Supplier.hasMany(SupplierProduct, { foreignKey: 'supplierId', as: 'products', onDelete: 'CASCADE' });
+SupplierProduct.belongsTo(Supplier, { foreignKey: 'supplierId', as: 'supplier' });
+SupplierProduct.belongsTo(Product, { foreignKey: 'productId', as: 'product' });
+Product.hasMany(ProductAttributeValue, { foreignKey: 'productId', as: 'attributeValues', onDelete: 'CASCADE' });
+ProductAttributeValue.belongsTo(ProductAttributeDefinition, { foreignKey: 'definitionId', as: 'definition' });
+
 Order.hasMany(Payment, { foreignKey: 'orderId', as: 'payments', onDelete: 'CASCADE' });
 Payment.belongsTo(Order, { foreignKey: 'orderId', as: 'order' });
 
@@ -179,6 +190,11 @@ export {
   SupportAccessGrant,
   Payment,
   CustomerPrice,
+  Supplier,
+  SupplierProduct,
+  CustomerProfile,
+  ProductAttributeDefinition,
+  ProductAttributeValue,
   User,
   Category,
   Subcategory,

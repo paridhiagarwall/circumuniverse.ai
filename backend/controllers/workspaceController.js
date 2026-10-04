@@ -1,5 +1,5 @@
 import jwt from 'jsonwebtoken';
-import { sequelize, Tenant, TenantMembership, Subscription, Plan, BillingEvent, AppSetting, Category, Subcategory } from '../models/index.js';
+import { sequelize, Tenant, TenantMembership, Subscription, Plan, BillingEvent, AppSetting, Category, Subcategory, ProductAttributeDefinition } from '../models/index.js';
 import { uniqueSlug, slugify } from '../utils/slug.js';
 import { validateSetting } from '../utils/settings.js';
 import { INDUSTRY_TEMPLATES, templateKeys } from '../utils/industryTemplates.js';
@@ -80,6 +80,10 @@ export const createWorkspace = async (req, res) => {
         trialEndsAt: new Date(Date.now() + trialPlan.trialDays * DAY_MS),
       }, { transaction });
       await BillingEvent.create({ tenantId: created.id, type: 'trial_started', payload: { planKey: trialPlan.key, trialDays: trialPlan.trialDays }, actor: req.user.id }, { transaction });
+      for (const [i, attr] of INDUSTRY_TEMPLATES[industryTemplate].attributes.entries()) {
+        // eslint-disable-next-line no-await-in-loop
+        await ProductAttributeDefinition.create({ ...attr, tenantId: created.id, sortOrder: i }, { transaction });
+      }
       for (const cat of INDUSTRY_TEMPLATES[industryTemplate].categories) {
         // eslint-disable-next-line no-await-in-loop
         const c = await Category.create({ tenantId: created.id, slug: await uniqueSlugIn(Category, created.id, cat.nameEn, transaction), nameEn: cat.nameEn, nameHi: cat.nameHi, icon: cat.icon || null }, { transaction });

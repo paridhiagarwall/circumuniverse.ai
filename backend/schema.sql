@@ -30,6 +30,11 @@ DROP TABLE IF EXISTS "ProductSpec" CASCADE;
 DROP TABLE IF EXISTS "Product" CASCADE;
 DROP TABLE IF EXISTS "Subcategory" CASCADE;
 DROP TABLE IF EXISTS "Category" CASCADE;
+DROP TABLE IF EXISTS "ProductAttributeValue" CASCADE;
+DROP TABLE IF EXISTS "ProductAttributeDefinition" CASCADE;
+DROP TABLE IF EXISTS "CustomerProfile" CASCADE;
+DROP TABLE IF EXISTS "SupplierProduct" CASCADE;
+DROP TABLE IF EXISTS "Supplier" CASCADE;
 DROP TABLE IF EXISTS "CustomerPrice" CASCADE;
 DROP TABLE IF EXISTS "Payment" CASCADE;
 DROP TABLE IF EXISTS "SupportAccessGrant" CASCADE;
@@ -267,6 +272,65 @@ CREATE TABLE "CustomerPrice" (
   "updatedAt" TIMESTAMPTZ DEFAULT now(),
   UNIQUE ("tenantId", "userId", "productId")
 );
+
+CREATE TABLE "Supplier" (
+  "tenantId" TEXT NOT NULL DEFAULT '00000000-0000-0000-0000-000000000001' REFERENCES "Tenant"("id"),
+  "id" TEXT PRIMARY KEY,
+  "name" TEXT NOT NULL,
+  "contactName" TEXT,
+  "phone" TEXT,
+  "email" TEXT,
+  "address" TEXT,
+  "gstin" TEXT,
+  "notes" TEXT,
+  "status" TEXT NOT NULL DEFAULT 'active',
+  "createdAt" TIMESTAMPTZ DEFAULT now(),
+  "updatedAt" TIMESTAMPTZ DEFAULT now()
+);
+
+CREATE TABLE "SupplierProduct" (
+  "tenantId" TEXT NOT NULL DEFAULT '00000000-0000-0000-0000-000000000001' REFERENCES "Tenant"("id"),
+  "id" TEXT PRIMARY KEY,
+  "supplierId" TEXT NOT NULL REFERENCES "Supplier"("id") ON DELETE CASCADE,
+  "productId" TEXT NOT NULL REFERENCES "Product"("id") ON DELETE CASCADE,
+  "supplierSku" TEXT,
+  "costPrice" DOUBLE PRECISION,
+  UNIQUE ("tenantId", "supplierId", "productId")
+);
+
+CREATE TABLE "CustomerProfile" (
+  "tenantId" TEXT NOT NULL DEFAULT '00000000-0000-0000-0000-000000000001' REFERENCES "Tenant"("id"),
+  "userId" TEXT PRIMARY KEY REFERENCES "User"("id") ON DELETE CASCADE,
+  "paymentTermsDays" INTEGER,
+  "creditLimit" DOUBLE PRECISION,
+  "notes" TEXT,
+  "updatedBy" TEXT,
+  "updatedAt" TIMESTAMPTZ DEFAULT now()
+);
+
+CREATE TABLE "ProductAttributeDefinition" (
+  "tenantId" TEXT NOT NULL DEFAULT '00000000-0000-0000-0000-000000000001' REFERENCES "Tenant"("id"),
+  "id" TEXT PRIMARY KEY,
+  "key" TEXT NOT NULL,
+  "labelEn" TEXT NOT NULL,
+  "labelHi" TEXT,
+  "type" TEXT NOT NULL DEFAULT 'text',
+  "options" JSONB,
+  "required" BOOLEAN NOT NULL DEFAULT false,
+  "visible" BOOLEAN NOT NULL DEFAULT true,
+  "sortOrder" INTEGER NOT NULL DEFAULT 0,
+  UNIQUE ("tenantId", "key")
+);
+
+CREATE TABLE "ProductAttributeValue" (
+  "tenantId" TEXT NOT NULL DEFAULT '00000000-0000-0000-0000-000000000001' REFERENCES "Tenant"("id"),
+  "id" TEXT PRIMARY KEY,
+  "productId" TEXT NOT NULL REFERENCES "Product"("id") ON DELETE CASCADE,
+  "definitionId" TEXT NOT NULL REFERENCES "ProductAttributeDefinition"("id") ON DELETE CASCADE,
+  "value" TEXT NOT NULL,
+  UNIQUE ("productId", "definitionId")
+);
+CREATE INDEX "ProductAttributeValue_definition_value_idx" ON "ProductAttributeValue" ("definitionId", "value");
 
 CREATE TABLE "OrderItem" (
   "tenantId" TEXT NOT NULL DEFAULT '00000000-0000-0000-0000-000000000001' REFERENCES "Tenant"("id"),

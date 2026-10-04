@@ -13,7 +13,8 @@ const ALL = [
   'admin.access', 'dashboard.read',
   'product.write', 'category.write', 'price.write', 'stock.read', 'stock.write', 'hsn.write', 'catalogue.import',
   'order.read_all', 'order.update', 'order.refund',
-  'quotation.write', 'customer.read',
+  'quotation.write', 'customer.read', 'customer.manage',
+  'supplier.read', 'supplier.manage', 'attribute.manage',
   'user.manage', 'settings.read', 'settings.write', 'audit.read', 'support.reply',
 ];
 
@@ -21,9 +22,9 @@ const ROLE_PERMISSIONS = {
   owner: ALL,
   admin: ALL,
   manager: ALL.filter((p) => !['user.manage', 'settings.write', 'audit.read', 'order.refund'].includes(p)),
-  sales: ['admin.access', 'dashboard.read', 'stock.read', 'order.read_all', 'order.update', 'quotation.write', 'customer.read', 'support.reply'],
-  inventory: ['admin.access', 'dashboard.read', 'product.write', 'stock.read', 'stock.write', 'catalogue.import', 'order.read_all', 'order.update'],
-  finance: ['admin.access', 'dashboard.read', 'hsn.write', 'stock.read', 'order.read_all', 'order.refund', 'customer.read', 'settings.read'],
+  sales: ['admin.access', 'dashboard.read', 'stock.read', 'order.read_all', 'order.update', 'quotation.write', 'customer.read', 'customer.manage', 'support.reply'],
+  inventory: ['admin.access', 'dashboard.read', 'product.write', 'attribute.manage', 'supplier.read', 'supplier.manage', 'stock.read', 'stock.write', 'catalogue.import', 'order.read_all', 'order.update'],
+  finance: ['admin.access', 'dashboard.read', 'hsn.write', 'stock.read', 'order.read_all', 'order.refund', 'customer.read', 'customer.manage', 'supplier.read', 'settings.read'],
   viewer: ['admin.access', 'dashboard.read', 'stock.read', 'order.read_all', 'customer.read'],
   customer: [],
 };
