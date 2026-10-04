@@ -17,7 +17,7 @@ import {
 } from '../controllers/orderController.js';
 import { getOrderMessages, postOrderMessage } from '../controllers/orderMessageController.js';
 import { getOrderInvoice, getOrderInvoicePdf, getOrderCreditNote } from '../controllers/invoiceController.js';
-import { protect, admin } from '../middleware/authMiddleware.js';
+import { protect, requirePermission } from '../middleware/authMiddleware.js';
 import { createLimiter } from '../middleware/rateLimiter.js';
 import quotationRoutes from './quotationRoutes.js';
 
@@ -33,11 +33,11 @@ router.route('/')
 
 router.get('/analytics/summary', protect, getAnalytics);
 router.get('/charges-preview', protect, getChargesPreview);
-router.put('/bulk/status', protect, admin, bulkUpdateOrderStatus);
+router.put('/bulk/status', protect, requirePermission('order.update'), bulkUpdateOrderStatus);
 
 router.route('/:id')
   .get(protect, getOrderById)
-  .put(protect, admin, updateOrder);
+  .put(protect, requirePermission('order.update'), updateOrder);
 
 router.route('/:id/messages')
   .get(protect, getOrderMessages)
@@ -53,7 +53,7 @@ router.post('/:id/razorpay/verify', protect, verifyRazorpayPayment);
 router.put('/:id/reschedule', protect, rescheduleOrder);
 router.post('/:id/cancel', protect, cancelOwnOrder);
 router.put('/:id/edit', protect, createLimiter(60), editOrder);
-router.post('/:id/refund', protect, admin, refundOrder);
+router.post('/:id/refund', protect, requirePermission('order.refund'), refundOrder);
 
 // Quotation lifecycle for a custom item on an order — see quotationRoutes.js
 router.use('/:orderId/items/:orderItemId/quotations', quotationRoutes);

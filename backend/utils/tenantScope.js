@@ -54,10 +54,11 @@ export const tenantDb = (tenantId) => {
 // or the explicit id replaces this filter:
 //   where: { [Op.and]: [memberFilter(tenantId), { id }] }
 // (the tenant id is escaped by Sequelize, never concatenated raw).
-export const memberFilter = (tenantId) => ({
+export const memberFilter = (tenantId, roles) => ({
   id: {
     [Op.in]: sequelize.literal(
-      `(SELECT "userId" FROM "TenantMembership" WHERE "tenantId" = ${sequelize.escape(tenantId)} AND "status" = 'active')`
+      `(SELECT "userId" FROM "TenantMembership" WHERE "tenantId" = ${sequelize.escape(tenantId)} AND "status" = 'active'` +
+      (roles?.length ? ` AND "role" IN (${roles.map((r) => sequelize.escape(r)).join(', ')})` : '') + ')'
     ),
   },
 });

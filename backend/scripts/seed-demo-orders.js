@@ -12,7 +12,8 @@ import bcrypt from 'bcryptjs';
 import { Op } from 'sequelize';
 import { execSync } from 'node:child_process';
 import sequelize from '../config/database.js';
-import { User, Product, Category, Subcategory, Order, OrderItem, Timeline, Quotation } from '../models/index.js';
+import { User, TenantMembership, Product, Category, Subcategory, Order, OrderItem, Timeline, Quotation } from '../models/index.js';
+import { DEFAULT_TENANT_ID } from '../models/tenantColumn.js';
 
 const DEMO_PASSWORD = 'Demo@1234';
 const DEMO_EMAIL_DOMAIN = '@demo.sne-platform.local';
@@ -82,6 +83,7 @@ async function seed() {
     name: ADMIN.name, email: ADMIN.email, phone: ADMIN.phone, phoneCountry: 'IN',
     password: hashedPassword, role: 'admin', isVerified: true
   });
+  await TenantMembership.create({ userId: admin.id, tenantId: DEFAULT_TENANT_ID, role: 'admin' });
   console.log(`Created demo admin: ${ADMIN.email} / ${DEMO_PASSWORD}`);
 
   let orderCount = 0;
@@ -94,6 +96,8 @@ async function seed() {
       companyName: customer.businessName,
       address: { addressLine: `Shop ${randInt(1, 40)}, Main Bazaar`, city: customer.town, stateCode: customer.state, country: 'IN', pincode: customer.pincode }
     });
+
+    await TenantMembership.create({ userId: user.id, tenantId: DEFAULT_TENANT_ID, role: 'customer' });
 
     const orderCountForCustomer = randInt(2, 4);
     for (let i = 0; i < orderCountForCustomer; i++) {

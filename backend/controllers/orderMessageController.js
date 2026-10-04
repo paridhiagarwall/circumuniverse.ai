@@ -1,6 +1,7 @@
 import { Order, OrderMessage, User } from '../models/index.js';
 import { tenantDb } from '../utils/tenantScope.js';
 import { notifySupportReply } from '../utils/orderNotifications.js';
+import { can, isStaffRole } from '../utils/permissions.js';
 
 const MAX_BODY = 2000;
 
@@ -12,7 +13,7 @@ const loadAccessibleOrder = async (req, res) => {
     res.status(404).json({ message: 'Order not found' });
     return null;
   }
-  if (req.user.role !== 'admin' && order.userId !== req.user.id) {
+  if (!can(req, 'order.read_all') && order.userId !== req.user.id) {
     res.status(403).json({ message: 'Not authorized to view this order' });
     return null;
   }
@@ -56,7 +57,7 @@ export const postOrderMessage = async (req, res) => {
     if (!body) return res.status(400).json({ message: 'Message cannot be empty' });
     if (body.length > MAX_BODY) return res.status(400).json({ message: `Message is too long (max ${MAX_BODY} characters)` });
 
-    const isAdmin = req.user.role === 'admin';
+    const isAdmin = can(req, 'support.reply');
     const message = await db.OrderMessage.create({
       orderId: order.id, senderId: req.user.id, senderRole: isAdmin ? 'admin' : 'customer', body
     });

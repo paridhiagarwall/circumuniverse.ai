@@ -5,6 +5,7 @@ import {
   User, Order, CartItem, WishlistItem, SavedAddress, Review, CircumlyFeedback, Session, OrderMessage, DeletedAccount, sequelize
 } from '../models/index.js';
 import { getSetting } from '../utils/settings.js';
+import { can, isStaffRole } from '../utils/permissions.js';
 
 // @desc    Delete the caller's own account (issue #96). Personal data is erased
 //          or anonymised; orders and invoices are kept (tax records) with the
@@ -17,7 +18,7 @@ export const deleteMyAccount = async (req, res) => {
     if (orderRecordYears === null || orderRecordYears === undefined) {
       return res.status(403).json({ message: 'Account deletion is not available online. Please contact support.' });
     }
-    if (req.user.role === 'admin') {
+    if (isStaffRole(req.membership.role)) {
       return res.status(403).json({ message: 'Admin accounts cannot be deleted here.' });
     }
 
