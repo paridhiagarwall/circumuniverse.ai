@@ -1,6 +1,7 @@
 import { Op, QueryTypes } from 'sequelize';
 import { Product, ProductSpec, sequelize } from '../models/index.js';
 import { uniqueSlug } from '../utils/slug.js';
+import { hasDevanagari, HINDI_NAME_MESSAGE } from '../utils/devanagari.js';
 import { recordAdminAction } from '../utils/auditLog.js';
 
 // @desc    Fetch all products with pagination, search, and filtering
@@ -255,6 +256,9 @@ export const createProduct = async (req, res) => {
     if(!nameEn || !nameHi || !categoryId || !subcategoryId || price === undefined || price === null) {
         return res.status(400).json({ message: 'Missing required fields' });
     }
+    if (!hasDevanagari(nameHi)) {
+        return res.status(400).json({ message: HINDI_NAME_MESSAGE });
+    }
     if (Number.isNaN(Number(price)) || Number(price) <= 0) {
         return res.status(400).json({ message: 'Price must be a positive number' });
     }
@@ -297,6 +301,9 @@ export const updateProduct = async (req, res) => {
   try {
     const { nameEn, nameHi, categoryId, subcategoryId, price, mrp, sku, brand, image, detailsEn, detailsHi, inStock } = req.body;
 
+    if (nameHi && !hasDevanagari(nameHi)) {
+      return res.status(400).json({ message: HINDI_NAME_MESSAGE });
+    }
     if (price !== undefined && (Number.isNaN(Number(price)) || Number(price) <= 0)) {
       return res.status(400).json({ message: 'Price must be a positive number' });
     }

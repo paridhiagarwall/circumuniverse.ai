@@ -1,6 +1,7 @@
 import { Product, Category, Subcategory } from '../models/index.js';
 import { uniqueSlug } from '../utils/slug.js';
 import { recordAdminAction } from '../utils/auditLog.js';
+import { hasDevanagari, HINDI_NAME_MESSAGE } from '../utils/devanagari.js';
 
 const MAX_ROWS = 500;
 const text = (v, max = 500) => (v === undefined || v === null ? '' : String(v).trim().slice(0, max));
@@ -39,12 +40,13 @@ export const bulkImportProducts = async (req, res) => {
       const row = index + 1;
       const errors = [];
       const nameEn = text(raw.nameEn);
-      const nameHi = text(raw.nameHi) || nameEn;
+      const nameHi = text(raw.nameHi);
       const price = Number(raw.price);
       const mrp = raw.mrp === undefined || raw.mrp === null || text(raw.mrp) === '' ? null : Number(raw.mrp);
       const inStock = parseBool(raw.inStock);
 
       if (!nameEn) errors.push('nameEn is required');
+      if (!hasDevanagari(nameHi)) errors.push(`nameHi: ${HINDI_NAME_MESSAGE}`);
       if (!Number.isFinite(price) || price <= 0) errors.push('price must be a positive number');
       if (mrp !== null && (!Number.isFinite(mrp) || mrp < price)) errors.push('mrp must be a number at least equal to the price');
       if (inStock === null) errors.push('inStock must be yes/no (or blank for yes)');

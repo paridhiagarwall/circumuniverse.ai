@@ -5,7 +5,7 @@ import { Product, AdminAuditLog } from '../models/index.js';
 
 const rowFor = (cat, sub, over = {}) => ({
   nameEn: `Bulk Item ${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-  nameHi: 'x', categoryName: cat.nameEn, subcategoryName: sub.nameEn, price: 100, mrp: 120, sku: 'S1', brand: 'Acme', inStock: 'yes', ...over
+  nameHi: 'आइटम', categoryName: cat.nameEn, subcategoryName: sub.nameEn, price: 100, mrp: 120, sku: 'S1', brand: 'Acme', inStock: 'yes', ...over
 });
 
 const setup = async () => {

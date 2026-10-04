@@ -85,6 +85,7 @@ export default function AdminProductImport() {
       <Card variant="panel" className="p-5 mb-4">
         <p className="text-sm text-slate-600 mt-0 mb-3">
           Upload a CSV or Excel file (max 500 rows). Category and subcategory must already exist and are matched by English name.
+          The nameHi column must be the English name written in Hindi letters, not translated (Brake Pad becomes ब्रेक पैड).
           Nothing is saved until you confirm.
         </p>
         <div className="flex items-center gap-4 flex-wrap">

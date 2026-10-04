@@ -278,7 +278,7 @@ export default function AdminProducts() {
             <form onSubmit={handleSave}>
               <Input label={'Name (English)'} required
                 value={form.nameEn} onChange={e => setForm(f => ({ ...f, nameEn: e.target.value }))} />
-              <Input label={'Name (Hindi)'} required
+              <Input label={'Name (Hindi)'} required note={'(write the English name in Hindi letters, do not translate: Brake Pad → ब्रेक पैड)'}
                 value={form.nameHi} onChange={e => setForm(f => ({ ...f, nameHi: e.target.value }))} />
               <Select label={'Category'} required
                 value={form.categoryId} placeholder={'Select category'}
