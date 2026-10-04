@@ -1,6 +1,7 @@
 import express from 'express';
 import { getAuditLog, searchCustomers, getCustomerDetail, getDashboardSummary, getOutOfStock, getQuotationAging, searchUsers, updateUserRole } from '../controllers/adminController.js';
 import { getUnansweredThreads } from '../controllers/orderMessageController.js';
+import { listCustomerPrices, setCustomerPrice } from '../controllers/customerPriceController.js';
 import { getAdminSettings, updateSetting } from '../controllers/settingsController.js';
 import { getHsnMap, setHsn } from '../controllers/hsnController.js';
 import { getStockMap, updateStock, getLowStock } from '../controllers/stockController.js';
@@ -15,6 +16,8 @@ router.get('/customers/:id', protect, requirePermission('customer.read'), getCus
 router.get('/users', protect, requirePermission('user.manage'), searchUsers);
 router.put('/users/:id/role', protect, requirePermission('user.manage'), updateUserRole);
 router.get('/dashboard-summary', protect, requirePermission('dashboard.read'), getDashboardSummary);
+router.get('/customer-prices', protect, requirePermission('price.write'), listCustomerPrices);
+router.put('/customer-prices/:userId/:productId', protect, requirePermission('price.write'), setCustomerPrice);
 router.get('/price-tiers', protect, requirePermission('stock.read'), getAllTiers);
 router.put('/price-tiers/:productId', protect, requirePermission('price.write'), setProductTiers);
 router.get('/stock', protect, requirePermission('stock.read'), getStockMap);

@@ -30,6 +30,7 @@ DROP TABLE IF EXISTS "ProductSpec" CASCADE;
 DROP TABLE IF EXISTS "Product" CASCADE;
 DROP TABLE IF EXISTS "Subcategory" CASCADE;
 DROP TABLE IF EXISTS "Category" CASCADE;
+DROP TABLE IF EXISTS "CustomerPrice" CASCADE;
 DROP TABLE IF EXISTS "Payment" CASCADE;
 DROP TABLE IF EXISTS "SupportAccessGrant" CASCADE;
 DROP TABLE IF EXISTS "BillingEvent" CASCADE;
@@ -255,6 +256,17 @@ CREATE TABLE "Payment" (
   UNIQUE ("tenantId", "provider", "providerPaymentId")
 );
 CREATE INDEX "Payment_orderId_idx" ON "Payment" ("orderId");
+
+CREATE TABLE "CustomerPrice" (
+  "tenantId" TEXT NOT NULL DEFAULT '00000000-0000-0000-0000-000000000001' REFERENCES "Tenant"("id"),
+  "id" TEXT PRIMARY KEY,
+  "userId" TEXT NOT NULL REFERENCES "User"("id") ON DELETE CASCADE,
+  "productId" TEXT NOT NULL REFERENCES "Product"("id") ON DELETE CASCADE,
+  "unitPrice" DOUBLE PRECISION NOT NULL,
+  "updatedBy" TEXT,
+  "updatedAt" TIMESTAMPTZ DEFAULT now(),
+  UNIQUE ("tenantId", "userId", "productId")
+);
 
 CREATE TABLE "OrderItem" (
   "tenantId" TEXT NOT NULL DEFAULT '00000000-0000-0000-0000-000000000001' REFERENCES "Tenant"("id"),
