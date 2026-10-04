@@ -1,6 +1,6 @@
 # SNE B2B Platform
 
-A B2B sourcing and ordering platform for auto parts and automotive lubricants, built for local shopkeepers and small businesses in rural and semi-urban India — product catalogue, cart-based checkout with GST handling, and a lightweight quotation flow for products not in the catalogue. New customers are onboarded by **Circumly**, an in-app AI assistant, and can choose from 30 colour themes.
+A B2B sourcing and ordering platform for auto parts and automotive lubricants, built for local shopkeepers and small businesses in rural and semi-urban India — product catalogue, cart-based checkout with GST handling, and a lightweight quotation flow for products not in the catalogue. New customers are onboarded by **Circumly**, an in-app AI assistant, and can choose from 30 colour themes and between English and Hindi. The owner configures business rules (GST invoicing, freight, cancellation, discounts, legal text) from an admin screen; nothing changes behaviour until they are set.
 
 **Live:** [sne-platform-nu.vercel.app](https://sne-platform-nu.vercel.app) · API: [sne-platform-api.onrender.com](https://sne-platform-api.onrender.com) *(repo is private — request access for a demo login)*
 
@@ -23,7 +23,11 @@ These are decisions actually made and reasoned through during development — no
 - **The 20%/80% scheduled-order split uses Razorpay's Orders API partial payments, not a mandate/e-mandate/UPI Autopay.** A mandate exists to charge a customer who *isn't* present; here the customer is present and actively completing each payment themselves, so a recurring/auto-debit mechanism would be the wrong tool.
 - **A scheduled order that misses its 80%-due date is held, never auto-cancelled or auto-charged.** Enforced server-side: an admin cannot mark an order `Dispatched`/`Delivered` unless `paymentStatus` is `Paid`. Refunds are always a case-by-case admin action, never automatic.
 - **The custom-requirement flow skips cart/checkout entirely** rather than reusing the catalogue's add-to-cart pattern — it's a request for the team to price, not a priced order, and forcing it through checkout would misrepresent what's actually happening (nothing has a price yet).
-- **The Hindi UI targets standard, neutral app Hindi** (e.g. "पुष्टि" not "पक्का", "इनवॉइस" not "बिल"/"बिल"), not literal village-register translation — matching how mainstream Indian e-commerce apps localize, not a word-for-word dictionary pass.
+- **Languages are English and Hindi only, and English text is the translation key.** `t('Place Order')` returns Hindi when a translation exists and English otherwise, so a missing string degrades to English instead of showing a raw key. The Hindi targets standard, neutral app Hindi ("पुष्टि" not "पक्का", "इनवॉइस" not "बिल"), not village-register translation. Admin pages, the invoice and PDF, Circumly and server error messages stay English on purpose. The toggle was removed once (#209) and restored in #312 on this simpler design.
+- **Business rules are owner-configurable and off by default.** Seller details, cancellation window, freight, repeat-customer discount, dispatch lead-time text, Terms/Privacy text and account-record retention live in an `AppSetting` table edited in Admin → Business Settings. Each ships with a default that changes nothing, and each is validated server-side. Invoicing refuses to issue until seller details are set rather than printing a wrong tax document.
+- **An invoice is an immutable snapshot, numbered without gaps.** Numbers are per financial year and allocated by one atomic upsert, so concurrent orders cannot collide. The PDF renders the stored snapshot, never live order data, so it can never differ from the tax document. A refund issues a credit note scaled so it sums to exactly the refunded amount.
+- **Stock is a ledger, and decrements are atomic.** Each product decrement is one statement guarded by `quantity >= n`, so two orders for the last units cannot oversell. Products without a stock row are untracked and behave as before.
+- **Accounts are deleted by the support team, and records outlive the account.** Orders and GST invoices are kept for the retention period the owner sets, without the customer's name or contact details; if no period is set, deletion is disabled.
 - **Real merge-gating (required CI status checks) isn't enabled** — GitHub only allows this on a public repo or a paid plan; this repo is private free-tier. CI runs and reports on every PR regardless, but doesn't yet block a merge on failure. Documented as a known limitation, not silently absent.
 - **The AI assistant proposes; the server decides.** Circumly can only *suggest* profile values. Every value is validated server-side with the same rules as Account Settings, and only whitelisted profile fields can be written, so a model mistake or a prompt-injection attempt cannot touch a role, email or password.
 - **Profile writes merge, they never replace.** A client that sends only some address fields cannot drop the rest, and the Account Settings form keeps a customer's unsaved typing when Circumly saves a detail in the background.
@@ -38,18 +42,19 @@ React (Vite) ──▶ Express API ──▶ PostgreSQL (Supabase)
      │                ├──▶ Razorpay (test-mode payments)
      │                ├──▶ Supabase Storage (attachments, DB backups)
      │                ├──▶ Ollama Cloud (Circumly assistant, optional)
-     │                └──▶ Gmail SMTP (OTP email, dev-console fallback)
+     │                ├──▶ Web Push (VAPID, optional)
+     │                └──▶ SMTP (OTP and order email, dev-console fallback)
      │
      └──▶ Sentry (frontend errors)      Backend also reports to Sentry
 ```
 
-- **Frontend:** React 19 + Vite, Tailwind CSS, React Router. Deployed to Vercel as a static SPA.
+- **Frontend:** React 19 + Vite 8, Tailwind CSS 4 (CSS-first `@theme` in `src/styles/index.css`, no `tailwind.config.js`), React Router. Installable PWA (manifest and service worker). Deployed to Vercel as a static SPA.
 - **Backend:** Node.js + Express, Sequelize ORM, Multer (uploads). Deployed to Render as a free web service.
 - **Database:** PostgreSQL, hosted on Supabase (also backs file storage and DB backups).
 - **Auth:** JWT, bcrypt-hashed passwords, per-device session tracking with revoke, email-OTP verification (real random codes, hashed, rate-limited), admin login requires a second OTP factor.
-- **Testing:** Vitest + Supertest (backend, 264 tests across 21 files), Playwright (frontend E2E, 21 spec files).
-- **CI:** GitHub Actions on every PR — backend suite against a real Postgres service container, frontend lint + build, and a dependency audit.
-- **Hardening:** `helmet` security headers, an explicit CORS allowlist, a 100 kb JSON body limit, per-IP rate limits (auth, cart, orders, quotations, uploads, Circumly), a `GET /health` endpoint that checks the real database connection, and env-var validation at boot.
+- **Testing:** Vitest + Supertest (backend, 470+ tests across 54 files), Playwright (frontend E2E, 21 spec files).
+- **CI:** GitHub Actions on every PR — backend suite with coverage thresholds against a real Postgres service container, frontend lint + build + a bundle-size budget (`npm run perf-budget`), and a dependency audit of both packages.
+- **Hardening:** `helmet` security headers, an explicit CORS allowlist, a 100 kb JSON body limit, per-IP rate limits (auth, cart, orders, quotations, uploads, Circumly), short-lived signed links for attachments, a `GET /health` endpoint that checks the real database connection, structured logging (`LOG_LEVEL`), and env-var validation at boot.
 - **Error monitoring:** Sentry (backend + frontend), opt-in via DSN env vars — safe no-op without one.
 
 ## Features
@@ -61,12 +66,17 @@ React (Vite) ──▶ Express API ──▶ PostgreSQL (Supabase)
 - Admin quotation workflow for custom requirements: the team prices a request, the customer accepts or rejects it, and it becomes a payable order once accepted
 - A read-only, filterable history of every custom requirement a user has submitted (Profile → My Submitted Requirements), with a date-range filter and Excel export (attachments included as clickable links)
 - Popular Products on the homepage — the top products ranked by unique-customer count system-wide, with a dedicated "view all" page combining more popular products and the full catalogue
-- Order tracking with real status/payment history
+- Order tracking with real status/payment history, a per-order support thread between customer and team, and email and browser push notifications for order and payment events (gated by each customer's notification preferences)
+- **Edit, cancel and reorder:** a customer can edit quantities before paying, cancel within the owner's cancellation window, and reorder a past order in one click
+- **GST invoicing:** sequential gap-free invoice numbers per financial year, CGST/SGST vs IGST split by state, HSN codes, a downloadable PDF, and credit notes on refund (see [Invoicing and business settings](#invoicing-and-business-settings))
+- **Bulk-quantity price breaks** per product, shown on the product page and applied in the cart
+- Wishlist, product compare, product reviews, recently viewed, saved delivery addresses
 - Analytics dashboard
-- Admin: Product and Category/Subcategory CRUD, per-device session management, email-OTP two-factor login
+- Admin: Product and Category/Subcategory CRUD, bulk product import from CSV/Excel, stock levels with low-stock and out-of-stock views, a quotation queue with aging, a customer directory with per-customer order history, an admin action audit log, user role management, a support inbox for unanswered order threads, bulk order-status updates (My Orders in admin view), Business Settings, per-device session management, email-OTP two-factor login
 - **Circumly, an AI onboarding assistant** — collects a new customer's profile through a short chat, so they never need support to finish setup (see [Circumly](#circumly-ai-onboarding-assistant))
 - **30 colour themes** with a picker under Account Settings → Appearance (see [Colour themes](#colour-themes))
-- Hindi/English language toggle
+- **Hindi/English language toggle** in the top bar (see [Languages](#languages))
+- Catalogue browsing for guests without signing in
 - Role-based access for admin operations
 
 ## Cart & Checkout / Payment Logic
@@ -97,6 +107,39 @@ A floating chat widget on every page except sign-in, checkout and invoice. While
 - **Widget:** compact and expanded layouts, drag-to-resize (keyboard accessible, remembered), quick-reply buttons for the current question, emoji picker, optional sound, and a dismissible privacy notice.
 - **Configuration:** set `OLLAMA_API_KEY` (optionally `OLLAMA_MODEL`, or `OLLAMA_BASE_URL` to use a local Ollama server). Without a key Circumly hides itself and nothing else changes. Note that a customer's name, company, GSTIN and address are sent to Ollama with each chat turn; the widget says so.
 
+## Invoicing and business settings
+
+Admin → Business Settings edits owner-decided rules stored in the `AppSetting` table (`backend/utils/settings.js` is the single list of keys, validators and defaults):
+
+| Group | What it controls | Default |
+|---|---|---|
+| Seller details | Legal name, GSTIN, address, state code, invoice prefix printed on invoices | blank; **invoices will not issue until set** |
+| Customer cancellation | Hours after placing during which a customer may cancel | blank = customers cannot cancel |
+| Freight | Flat charge, with an optional free-above-subtotal threshold | off |
+| Repeat-customer discount | Percent off the subtotal after N delivered orders | off |
+| Dispatch lead time | A message shown before purchase | blank = hidden |
+| Terms of Service / Privacy Policy | Text for the public `/terms` and `/privacy` pages | blank = page and footer link hidden |
+| Account deletion | Years to keep order and invoice records after deletion | blank = deletion disabled |
+
+Invoices (`GET /api/orders/:id/invoice`, `.../invoice.pdf`) are issued once per eligible order and never recomputed. Tax is split CGST/SGST for same-state supply and IGST otherwise, using the seller state code and the buyer's state. The PDF uses standard fonts, so amounts print as "Rs." and only English item names appear. A refund (`POST /api/orders/:id/refund`) issues a credit note for exactly the refunded share (`GET /api/orders/:id/credit-note`).
+
+## Languages
+
+English and Hindi. `src/lib/i18nCore.js` holds the pure logic and `src/lib/i18n.jsx` the React provider and `useLang()` hook; Hindi strings are in `src/locales/hi.js`, keyed by the exact English text.
+
+- Use `const { t, tf } = useLang();`. `t('Text {name}', { name })` translates a string with placeholders; `tf(product, 'name')` returns `nameHi` in Hindi mode when the admin filled it in, otherwise `nameEn` (same for `details` and `unit`).
+- To translate a new string, wrap it in `t()` and add the Hindi under the same English key in `hi.js`. A missing entry just shows English.
+- `backend/tests/i18nLocale.p0.test.js` fails on an empty translation or a `{placeholder}` that does not match its English key.
+- The choice is saved per browser in `localStorage` (`sne_lang`) and sets `<html lang>`.
+
+## Notifications
+
+Order and payment events send a plain-text email (SMTP) and, when enabled, a browser push notification. Both honour each customer's Account Settings toggles (`orderUpdates`, `paymentAlerts`). `smsAlerts` is stored but inert, since there is no SMS channel yet.
+
+- **Email:** set the `SMTP_*` variables. Without them the OTP falls back to the dev console and order emails are skipped.
+- **Web Push:** generate keys once with `npx web-push generate-vapid-keys`, then set `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT` (a `mailto:` address) on the backend. Without them push is disabled and nothing else changes.
+- **WhatsApp and SMS are on hold** (paid providers); see the roadmap.
+
 ## Colour themes
 
 30 themes in two groups, Professional and Vivid, chosen under Account Settings → Appearance. The choice applies instantly and is remembered per browser; an inline script in `index.html` applies it before first paint so there is no flash. The default is Sage Studio.
@@ -108,7 +151,16 @@ A floating chat widget on every page except sign-in, checkout and invoice. While
 
 ## Database schema and migrations
 
-`backend/schema.sql` bootstraps a fresh database, while the app itself runs on the Sequelize models. Production runs `sequelize.sync({ alter: false })`, which creates missing *tables* but never alters existing ones, so a new *column* needs its script from `backend/scripts/*.sql` run against production first (Supabase SQL Editor, or `supabase db query`). Scripts are idempotent.
+`backend/schema.sql` bootstraps a fresh database, while the app itself runs on the Sequelize models. Production runs `sequelize.sync({ alter: false })`, which creates missing *tables* but never alters existing ones, so a new *column* needs its script from `backend/scripts/*.sql`. Scripts are idempotent and applied in filename order by a small runner that records what it has run:
+
+```bash
+cd backend   # DATABASE_URL or DB_* must point at the target database
+npm run migrate status              # applied vs pending scripts (default)
+npm run migrate apply --yes         # run pending scripts in order
+npm run migrate baseline --yes      # once, on a database where scripts were already run by hand
+```
+
+Each command prints the target database first, and `apply` and `baseline` do nothing without `--yes`. Raw-SQL scripts should be smoke-tested against a real Postgres before release, because the test database is built from the models and can hide type bugs (for example `TIMESTAMP` vs `TIMESTAMPTZ`).
 
 - A CI test (`backend/tests/schemaSync.p0.test.js`) fails if any model and `schema.sql` disagree on columns, or if the database would be looser than the model about `NOT NULL`.
 - `node backend/scripts/print-schema-check-sql.js` prints a read-only SQL query, generated from the models, that lists any table or column a live database is missing. An empty result means the database matches the app.
@@ -117,13 +169,15 @@ A floating chat widget on every page except sign-in, checkout and invoice. While
 
 ```
 backend/    Express API (routes, controllers, models, middleware)
-  scripts/  Migrations, DB backup and retention, schema check, demo seeding
+  scripts/  SQL migrations and the migrate runner, DB backup and retention, schema check, demo seeding
+  utils/    Settings, invoicing PDF, stock ledger, price tiers, push, email, audit log
   uploads/  Uploaded custom-requirement attachments (gitignored)
   tests/    Vitest + Supertest API tests
 src/        React frontend (pages, components, contexts)
-  lib/      API client, validation, themes.js (colour palettes)
-  styles/   index.css and generated themes.css
-scripts/    generate-themes.mjs (palette spec -> themes.css)
+  lib/      API client, validation, i18n, themes.js (colour palettes)
+  locales/  hi.js (Hindi strings, keyed by English text)
+  styles/   index.css (Tailwind 4 theme) and generated themes.css
+scripts/    generate-themes.mjs (palette spec -> themes.css), check-bundle-budget.mjs, generate-pwa-icons.mjs
 tests/      Playwright end-to-end tests
 .github/workflows/  CI (every PR) and scheduled DB backup
 ```
@@ -143,7 +197,7 @@ npm install
 npm run dev
 ```
 
-See `backend/.env.example` for required environment variables (Circumly, SMTP and Razorpay are all optional locally) and `backend/config/database.js` for database connection setup. After editing a colour palette, run `npm run themes` from the project root.
+See `backend/.env.example` for required environment variables (Circumly, SMTP, Razorpay and Web Push are all optional locally; the `VAPID_*` keys are described under [Notifications](#notifications)) and `backend/config/database.js` for database connection setup. After editing a colour palette, run `npm run themes` from the project root. Other root scripts: `npm run lint` (oxlint), `npm run build`, `npm run perf-budget`.
 
 ## Error monitoring
 
@@ -170,7 +224,7 @@ cd backend
 npm test
 ```
 
-264 backend tests across 21 files, plus the Playwright E2E suite (21 spec files). CI (`.github/workflows/ci.yml`) runs the backend suite (against a real Postgres service container), frontend lint and build, and a dependency audit on every pull request — not currently required to merge (see [Known limitations](#known-limitations)).
+470+ backend tests across 54 files, plus the Playwright E2E suite (21 spec files, which can lag behind the UI and are not run by CI). CI (`.github/workflows/ci.yml`) runs the backend suite with coverage thresholds (against a real Postgres service container), frontend lint, build and bundle budget, and a dependency audit on every pull request — not currently required to merge (see [Known limitations](#known-limitations)).
 
 The end-to-end tests need the backend, frontend and database to be running.
 
@@ -213,8 +267,8 @@ Free-tier stack — no paid plan on any service:
 1. **Supabase** — create a project. Then:
    - Project Settings → Database → Connection string (URI) → this is `DATABASE_URL`.
    - Project Settings → API → Project URL is `SUPABASE_URL`, `service_role` secret key is `SUPABASE_SERVICE_ROLE_KEY`.
-   - Storage → New bucket → name it `requirement-attachments`, make it **public** (attachments are already gated only by their unguessable UUID filename, same as the local-disk behavior).
-2. **Render** — New → Blueprint → this repo (uses `render.yaml`). Fill in the `sync: false` env vars (`JWT_SECRET`, `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`) in the dashboard. Also set the Razorpay keys, the SMTP variables (OTP and transcript email) and, for Circumly, `OLLAMA_API_KEY`; all are listed in `backend/.env.example`. Use Supabase's IPv4 pooler connection string for `DATABASE_URL` — Render cannot reach the direct IPv6-only host. Note the deployed URL (`https://sne-platform-api.onrender.com` or similar).
+   - Storage → New bucket → name it `requirement-attachments`. It can be public (attachments are gated by their unguessable UUID filename) or private: the app opens attachments through short-lived signed links (`GET /api/uploads/signed-url`), so both work. Product photos use the same bucket, so check where they are served from before making it private.
+2. **Render** — New → Blueprint → this repo (uses `render.yaml`). Fill in the `sync: false` env vars (`JWT_SECRET`, `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`) in the dashboard. Also set the Razorpay keys, the SMTP variables (OTP, order and transcript email), for Circumly `OLLAMA_API_KEY`, and for browser push the `VAPID_*` keys; all but `VAPID_*` are listed in `backend/.env.example`. After deploying a release that adds a SQL script, run `npm run migrate status` then `npm run migrate apply --yes` against production. Use Supabase's IPv4 pooler connection string for `DATABASE_URL` — Render cannot reach the direct IPv6-only host. Note the deployed URL (`https://sne-platform-api.onrender.com` or similar).
 3. **Vercel** — New Project → this repo. Set env var `VITE_API_URL` to `https://<your-render-url>/api`. Deploy.
 
 Free-tier tradeoff: Render's free web service spins down after ~15 min idle, so the first request after a gap takes ~30-50s to wake up.
@@ -225,8 +279,12 @@ Stated plainly, not hidden:
 
 - **No merge-gating.** CI reports pass/fail on every PR but can't block a merge — GitHub requires a public repo or paid plan for required status checks, and this repo is private free-tier.
 - **Razorpay is test-mode only.** Real payment flow and signature verification, no live keys configured.
-- **No admin UI for order status.** The backend endpoints exist (`PUT /api/orders/:id`, enforcing that an order cannot be dispatched until it is paid), but no screen calls them yet.
-- **Accounts are deleted by the support team**, not self-serve, because a customer's orders and GST invoices must be retained. The Delete Account screen explains this and links to Help.
+- **Order status is changed in bulk only.** Admins select orders in My Orders and apply a status; there is no single-order status screen. The backend rejects dispatching an unpaid order either way.
+- **Only English and Hindi**, and the Hindi is AI-drafted and needs a native speaker's review. Existing `nameHi` product data may be English copies, since nothing displayed it between #209 and #312.
+- **Server error messages are English** even in Hindi mode.
+- **WhatsApp and SMS are not built**; `smsAlerts` is stored but inert.
+- **No multi-vendor support.** It was scoped out and the issues closed as not planned.
+- **Accounts are deleted by the support team**, not self-serve, because a customer's orders and GST invoices must be retained. The Delete Account screen explains this and links to Help, and deletion stays disabled until the owner sets a retention period.
 - **Circumly depends on Ollama Cloud, and email on Gmail SMTP.** Ollama errors are retried once; SMTP failures are not, so a transcript email can occasionally need a second try.
 - **Rate limits are per IP**, not per account.
 - **Theme choice is per browser**, not saved to the customer's account.
@@ -234,14 +292,14 @@ Stated plainly, not hidden:
 
 ## Roadmap
 
-Grouped from an ongoing product/engineering audit (tracked as GitHub Issues, labeled by category) — not a committed timeline, a prioritized backlog:
+Tracked as GitHub Issues, labelled by category. Most of the original audit backlog (invoicing and tax, stock, price breaks, wishlist and reviews, bulk import, audit log, customer directory, order edit and cancel, support threads, web push, Hindi) has shipped. What remains:
 
-- **Reliability:** structured logging, database index review, an alert when a nightly backup fails, per-account rate limits
-- **Compliance:** sequential invoice numbering, CGST/SGST vs IGST split, HSN/SAC codes, PDF invoice generation, Terms of Service/Privacy Policy
-- **Growth/UX:** cart and order actions through Circumly, theme preference saved to the account, one-click reorder, wishlist, product reviews, server-side catalogue pagination, bulk-quantity price breaks
-- **Admin tooling:** an order-status screen (the API exists), bulk product import, admin action audit log, CRM-lite customer view, order-status bulk update
-- **Notifications:** WhatsApp order/payment/dispatch confirmations (the primary channel this audience actually uses, ahead of email)
-- **Multi-vendor:** vendor data model, per-vendor inventory and payouts — the largest single architectural shift under consideration, deliberately not started until the single-vendor flow is solid
+- **WhatsApp and SMS notifications** (#144–151, #153, #167): order, payment, dispatch and quotation messages, opt-in capture and an SMS fallback. On hold because they need a paid provider.
+- **Reliability:** an alert when a nightly backup fails, per-account rate limits
+- **Growth/UX:** cart and order actions through Circumly, theme preference saved to the account, more languages if demand appears
+- **Admin tooling:** a single-order status screen
+
+Multi-vendor support was considered and deliberately dropped.
 
 ## Contributing / workflow
 
