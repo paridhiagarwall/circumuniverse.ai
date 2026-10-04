@@ -1,4 +1,6 @@
 import sequelize from '../config/database.js';
+import { DEFAULT_TENANT_ID } from './tenantColumn.js';
+import Tenant from './Tenant.js';
 import User from './User.js';
 import Category from './Category.js';
 import Subcategory from './Subcategory.js';
@@ -127,8 +129,19 @@ export const syncDb = async () => {
   await sequelize.sync({ alter: false });
 };
 
+// Makes sure Tenant 1 (the original business) exists. The production migration
+// inserts it; this covers a brand new database built by sync() and is a no-op
+// everywhere else.
+export const ensureDefaultTenant = async () => {
+  await Tenant.findOrCreate({
+    where: { id: DEFAULT_TENANT_ID },
+    defaults: { id: DEFAULT_TENANT_ID, slug: 'sne', name: 'SNE', status: 'active' },
+  });
+};
+
 export {
   sequelize,
+  Tenant,
   User,
   Category,
   Subcategory,

@@ -6,7 +6,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 dotenv.config({ path: path.join(__dirname, '..', '.env.test') });
 
 export async function setup() {
-  const { sequelize } = await import('../models/index.js');
+  const { sequelize, ensureDefaultTenant } = await import('../models/index.js');
   // sync() only ever creates tables from the models — it never runs a raw-SQL
   // migration, so a fresh test database (this one, or CI's ephemeral Postgres
   // container) has no extensions at all unless created here. pg_trgm backs
@@ -17,5 +17,6 @@ export async function setup() {
   // force:true drops and recreates every table from the live Sequelize model
   // definitions (the app's actual source of truth) rather than the stale schema.sql.
   await sequelize.sync({ force: true });
+  await ensureDefaultTenant();
   await sequelize.close();
 }

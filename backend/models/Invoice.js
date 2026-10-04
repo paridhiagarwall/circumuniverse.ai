@@ -1,10 +1,12 @@
 import { DataTypes } from 'sequelize';
 import sequelize from '../config/database.js';
+import { tenantColumn } from './tenantColumn.js';
 
 // Immutable once issued: seller, buyer, lines and tax are snapshots taken at
 // issue time, so later edits to settings, products or prices never rewrite a
 // tax document that was already given to a customer.
 const Invoice = sequelize.define('Invoice', {
+  tenantId: tenantColumn,
   id: { type: DataTypes.TEXT, primaryKey: true, defaultValue: DataTypes.UUIDV4 },
   orderId: { type: DataTypes.TEXT, allowNull: false, unique: true },
   number: { type: DataTypes.TEXT, allowNull: false, unique: true },

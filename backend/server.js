@@ -2,7 +2,8 @@
 import './instrument.js';
 
 import dotenv from 'dotenv';
-import { sequelize, syncDb } from './models/index.js';
+import { sequelize, syncDb, ensureDefaultTenant } from './models/index.js';
+import { assertTenantSchema } from './utils/tenantSchemaCheck.js';
 import app from './app.js';
 import { assertEnv } from './config/validateEnv.js';
 import { logger } from './utils/logger.js';
@@ -18,6 +19,8 @@ sequelize.authenticate()
     logger.info('✅ Database connection has been established successfully.');
     return syncDb();
   })
+  .then(() => assertTenantSchema())
+  .then(() => ensureDefaultTenant())
   .then(() => {
     logger.info('✅ Database synced successfully.');
     app.listen(PORT, () => {
