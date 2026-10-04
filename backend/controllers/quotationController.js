@@ -178,7 +178,15 @@ export const acceptQuotation = async (req, res) => {
 
     transaction = await sequelize.transaction();
 
-    await quotation.update({ status: 'Accepted', respondedAt: new Date() }, { transaction });
+    // Claim the response atomically: of two simultaneous accepts, only one finds the
+    // quotation still 'Provided'; the other is told it is no longer open.
+    const [claimed] = await db.Quotation.update({ status: 'Accepted', respondedAt: new Date() }, { where: { id: quotation.id, status: 'Provided' }, transaction });
+    if (!claimed) {
+      await transaction.rollback();
+      transaction = null;
+      return res.status(400).json({ message: 'This quotation is no longer open to be accepted.' });
+    }
+    await quotation.reload({ transaction });
     await item.update({ price: quotation.quotedAmount }, { transaction });
 
     const allItems = await db.OrderItem.findAll({ where: { orderId: order.id }, transaction });
@@ -240,7 +248,15 @@ export const rejectQuotation = async (req, res) => {
 
     transaction = await sequelize.transaction();
 
-    await quotation.update({ status: 'Rejected', respondedAt: new Date() }, { transaction });
+    // Claim the response atomically: of two simultaneous rejects, only one finds the
+    // quotation still 'Provided'; the other is told it is no longer open.
+    const [claimed] = await db.Quotation.update({ status: 'Rejected', respondedAt: new Date() }, { where: { id: quotation.id, status: 'Provided' }, transaction });
+    if (!claimed) {
+      await transaction.rollback();
+      transaction = null;
+      return res.status(400).json({ message: 'This quotation is no longer open to be rejected.' });
+    }
+    await quotation.reload({ transaction });
 
     const now = new Date().toISOString();
     await db.Timeline.create({

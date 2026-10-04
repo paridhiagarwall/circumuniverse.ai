@@ -2,6 +2,7 @@ import { Op, QueryTypes } from 'sequelize';
 import { ProductSpec, sequelize } from '../models/index.js';
 import { tenantDb } from '../utils/tenantScope.js';
 import { assertWithinPlan, sendPlanLimit } from '../utils/entitlements.js';
+import { validateAttributeInput, saveAttributeValues, attachAttributes, productIdsByAttribute } from '../utils/attributes.js';
 import { uniqueSlug } from '../utils/slug.js';
 import { hasDevanagari, HINDI_NAME_MESSAGE } from '../utils/devanagari.js';
 import { recordAdminAction } from '../utils/auditLog.js';
@@ -48,6 +49,16 @@ export const getProducts = async (req, res) => {
     // whole broader category.
     if (subcategoryId) {
       where.subcategoryId = subcategoryId;
+    }
+
+    // Optional filter on the workspace's own product fields: ?attr_vehicle_make=Tata
+    // (flat names, because Express 5 does not parse nested query objects).
+    const attributeFilters = Object.fromEntries(
+      Object.entries(req.query).filter(([k]) => k.startsWith('attr_')).map(([k, v]) => [k.slice(5), v])
+    );
+    if (Object.keys(attributeFilters).length) {
+      const ids = await productIdsByAttribute(req.tenantId, attributeFilters);
+      if (ids !== null) where.id = ids;
     }
 
     let order = [['createdAt', 'DESC']];
@@ -99,7 +110,7 @@ export const getProducts = async (req, res) => {
     }
 
     res.json({
-      products: rows,
+      products: await attachAttributes(req.tenantId, rows),
       page: fuzzyMatch ? 1 : page,
       pages: fuzzyMatch ? 1 : Math.ceil(count / pageSize),
       total: count,
@@ -255,7 +266,7 @@ export const getProductById = async (req, res) => {
     });
 
     if (product && !product.deletedAt) {
-      res.json(product);
+      res.json((await attachAttributes(req.tenantId, [product]))[0]);
     } else {
       res.status(404).json({ message: 'Product not found' });
     }
@@ -297,7 +308,11 @@ export const createProduct = async (req, res) => {
     // never stripped punctuation. uniqueSlug() fixes both.
     const slug = await uniqueSlug(db.Product, nameEn);
 
-    const product = await db.Product.create({
+    const attributeCheck = await validateAttributeInput(req.tenantId, req.body.attributes, { creating: true });
+    if (attributeCheck.error) return res.status(400).json({ message: attributeCheck.error });
+
+    const product = await sequelize.transaction(async (transaction) => {
+      const created = await db.Product.create({
       slug,
       nameEn,
       nameHi,
@@ -311,9 +326,12 @@ export const createProduct = async (req, res) => {
       detailsEn,
       detailsHi,
       inStock: inStock !== undefined ? inStock : true
+      }, { transaction });
+      await saveAttributeValues(req.tenantId, created.id, attributeCheck.values, transaction);
+      return created;
     });
 
-    res.status(201).json(product);
+    res.status(201).json((await attachAttributes(req.tenantId, [product]))[0]);
   } catch (error) {
     console.error('Error creating product:', error);
     res.status(500).json({ message: 'Server Error' });
@@ -347,6 +365,9 @@ export const updateProduct = async (req, res) => {
       }
       const taxonomyError = await checkTaxonomy(db, categoryId || product.categoryId, subcategoryId || product.subcategoryId);
       if (taxonomyError) return res.status(400).json({ message: taxonomyError });
+      const attributeCheck = await validateAttributeInput(req.tenantId, req.body.attributes);
+      if (attributeCheck.error) return res.status(400).json({ message: attributeCheck.error });
+      await sequelize.transaction(async (transaction) => {
       await product.update({
         nameEn: nameEn || product.nameEn,
         nameHi: nameHi || product.nameHi,
@@ -360,8 +381,10 @@ export const updateProduct = async (req, res) => {
         detailsEn: detailsEn || product.detailsEn,
         detailsHi: detailsHi || product.detailsHi,
         inStock: inStock !== undefined ? inStock : product.inStock
+      }, { transaction });
+      await saveAttributeValues(req.tenantId, product.id, attributeCheck.values, transaction);
       });
-      res.json(product);
+      res.json((await attachAttributes(req.tenantId, [product]))[0]);
     } else {
       res.status(404).json({ message: 'Product not found' });
     }
