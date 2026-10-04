@@ -1,6 +1,7 @@
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
+import compression from 'compression';
 import * as Sentry from '@sentry/node';
 import path from 'node:path';
 
@@ -48,6 +49,9 @@ const allowedOrigins = [
 ].filter(Boolean);
 
 app.use(helmet());
+// Gzip JSON responses (catalogue and order lists compress well); the app sits
+// far from most of its users, so fewer bytes on the wire is real time saved.
+app.use(compression());
 app.use(cors({
   origin(origin, callback) {
     // No Origin header (curl, server-to-server, same-origin) — allow.
@@ -58,6 +62,11 @@ app.use(cors({
     }
   },
   credentials: true,
+  // Every API call carries an Authorization header, so the browser sends a
+  // CORS preflight (OPTIONS) first. Without this the browser remembers the
+  // answer for only 5 seconds, so almost every request cost two round trips to
+  // a server that is slow to answer; browsers cap this at 2 hours.
+  maxAge: 7200,
   // The frontend (Vercel) and API (Render) are different origins, so the
   // browser hides this header from fetch() unless it is exposed; invoice PDF
   // downloads read the filename from it.
