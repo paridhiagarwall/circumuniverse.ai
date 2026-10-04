@@ -1,7 +1,14 @@
 import { Sequelize } from 'sequelize';
 
+// Keep a couple of connections open instead of Sequelize's default of dropping
+// them after 10 idle seconds: with the database in another datacentre, every
+// reconnect (TCP + TLS + auth) costs several hundred milliseconds, and quiet
+// periods between requests were paying it again and again.
+const pool = { max: 10, min: 2, idle: 60_000, acquire: 30_000, evict: 20_000 };
+
 const commonOptions = {
   dialect: 'postgres',
+  pool,
   logging: false, // Set to console.log to see SQL queries
   define: {
     freezeTableName: true, // Don't pluralize table names
@@ -16,7 +23,7 @@ const commonOptions = {
 const sequelize = process.env.DATABASE_URL
   ? new Sequelize(process.env.DATABASE_URL, {
       ...commonOptions,
-      dialectOptions: { ssl: { require: true, rejectUnauthorized: false } }
+      dialectOptions: { ssl: { require: true, rejectUnauthorized: false }, keepAlive: true }
     })
   : new Sequelize(
       process.env.DB_NAME || 'sne_platform',
