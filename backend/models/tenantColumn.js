@@ -8,7 +8,7 @@ export const DEFAULT_TENANT_ID = '00000000-0000-0000-0000-000000000001';
 // Models that are NOT owned by a tenant: global identity and platform tables.
 // Every other model must carry a tenantId (checked by tenantFoundation test, so
 // a new model cannot be added without deciding which side it is on).
-export const GLOBAL_MODELS = ['Tenant', 'User', 'Session', 'DeletedAccount'];
+export const GLOBAL_MODELS = ['Tenant', 'User', 'Session', 'DeletedAccount', 'Plan'];
 
 // TRANSITIONAL DEFAULT: until request-level tenant resolution lands (Phase 2),
 // every write belongs to the only tenant, exactly as before. Rows therefore get

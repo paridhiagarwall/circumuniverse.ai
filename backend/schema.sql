@@ -30,6 +30,10 @@ DROP TABLE IF EXISTS "ProductSpec" CASCADE;
 DROP TABLE IF EXISTS "Product" CASCADE;
 DROP TABLE IF EXISTS "Subcategory" CASCADE;
 DROP TABLE IF EXISTS "Category" CASCADE;
+DROP TABLE IF EXISTS "BillingEvent" CASCADE;
+DROP TABLE IF EXISTS "UsageRecord" CASCADE;
+DROP TABLE IF EXISTS "Subscription" CASCADE;
+DROP TABLE IF EXISTS "Plan" CASCADE;
 DROP TABLE IF EXISTS "TenantMembership" CASCADE;
 DROP TABLE IF EXISTS "User" CASCADE;
 DROP TABLE IF EXISTS "Tenant" CASCADE;
@@ -85,6 +89,53 @@ CREATE TABLE "TenantMembership" (
   "joinedAt" TIMESTAMPTZ DEFAULT now(),
   UNIQUE ("userId", "tenantId")
 );
+
+CREATE TABLE "Plan" (
+  "key" TEXT PRIMARY KEY,
+  "name" TEXT NOT NULL,
+  "limits" JSONB NOT NULL DEFAULT '{}',
+  "priceMonthly" INTEGER,
+  "trialDays" INTEGER NOT NULL DEFAULT 0,
+  "active" BOOLEAN NOT NULL DEFAULT true
+);
+
+CREATE TABLE "Subscription" (
+  "id" TEXT PRIMARY KEY,
+  "tenantId" TEXT NOT NULL UNIQUE REFERENCES "Tenant"("id"),
+  "planKey" TEXT NOT NULL REFERENCES "Plan"("key"),
+  "status" TEXT NOT NULL DEFAULT 'trial',
+  "trialEndsAt" TIMESTAMPTZ,
+  "currentPeriodEnd" TIMESTAMPTZ,
+  "createdAt" TIMESTAMPTZ DEFAULT now(),
+  "updatedAt" TIMESTAMPTZ DEFAULT now()
+);
+
+CREATE TABLE "UsageRecord" (
+  "id" TEXT PRIMARY KEY,
+  "tenantId" TEXT NOT NULL REFERENCES "Tenant"("id"),
+  "metric" TEXT NOT NULL,
+  "quantity" INTEGER NOT NULL DEFAULT 1,
+  "meta" JSONB,
+  "createdAt" TIMESTAMPTZ DEFAULT now()
+);
+CREATE INDEX "UsageRecord_tenant_metric_idx" ON "UsageRecord" ("tenantId", "metric", "createdAt");
+
+CREATE TABLE "BillingEvent" (
+  "id" TEXT PRIMARY KEY,
+  "tenantId" TEXT NOT NULL REFERENCES "Tenant"("id"),
+  "type" TEXT NOT NULL,
+  "payload" JSONB,
+  "actor" TEXT,
+  "createdAt" TIMESTAMPTZ DEFAULT now()
+);
+
+INSERT INTO "Plan" ("key", "name", "limits", "trialDays", "active") VALUES
+  ('internal', 'Internal', '{"maxUsers":null,"maxProducts":null,"maxCustomers":null,"maxOrdersPerMonth":null,"aiRequestsPerMonth":null,"storageMb":null,"bulkImport":true}', 0, false),
+  ('trial', 'Free trial', '{"maxUsers":3,"maxProducts":100,"maxCustomers":100,"maxOrdersPerMonth":100,"aiRequestsPerMonth":50,"storageMb":200,"bulkImport":true}', 14, true),
+  ('starter', 'Starter', '{"maxUsers":5,"maxProducts":500,"maxCustomers":500,"maxOrdersPerMonth":500,"aiRequestsPerMonth":300,"storageMb":1000,"bulkImport":true}', 0, true),
+  ('growth', 'Growth', '{"maxUsers":20,"maxProducts":5000,"maxCustomers":5000,"maxOrdersPerMonth":5000,"aiRequestsPerMonth":3000,"storageMb":10000,"bulkImport":true}', 0, true);
+
+INSERT INTO "Subscription" ("id", "tenantId", "planKey", "status") VALUES (gen_random_uuid()::text, '00000000-0000-0000-0000-000000000001', 'internal', 'active');
 
 CREATE TABLE "Category" (
   "tenantId" TEXT NOT NULL DEFAULT '00000000-0000-0000-0000-000000000001' REFERENCES "Tenant"("id"),

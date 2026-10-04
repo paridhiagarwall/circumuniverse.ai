@@ -7,67 +7,77 @@ import { roleHas } from '../utils/permissions.js';
 // write on every single request from an active session.
 const SESSION_ACTIVITY_THROTTLE_MS = 5 * 60 * 1000;
 
-export const protect = async (req, res, next) => {
-  let token;
+// Verifies the bearer token (signature, user, tokenVersion, session) and sets
+// req.user, req.sessionId and req.tokenTenantId. Returns { error } instead of
+// throwing so the two wrappers below can decide what to do next.
+const authenticate = async (req) => {
+  const header = req.headers.authorization;
+  if (!header || !header.startsWith('Bearer')) {
+    return { error: { status: 401, message: 'Not authorized, no token' } };
+  }
+  try {
+    const decoded = jwt.verify(header.split(' ')[1], process.env.JWT_SECRET);
 
-  if (
-    req.headers.authorization &&
-    req.headers.authorization.startsWith('Bearer')
-  ) {
-    try {
-      token = req.headers.authorization.split(' ')[1];
-      const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    req.user = await User.findByPk(decoded.id, {
+      attributes: ['id', 'name', 'phone', 'phoneCountry', 'email', 'role', 'companyName', 'businessType', 'gstNumber', 'address', 'notificationPrefs', 'isVerified', 'tokenVersion']
+    });
 
-      req.user = await User.findByPk(decoded.id, {
-        attributes: ['id', 'name', 'phone', 'phoneCountry', 'email', 'role', 'companyName', 'businessType', 'gstNumber', 'address', 'notificationPrefs', 'isVerified', 'tokenVersion']
-      });
-
-      if (!req.user) {
-        return res.status(401).json({ message: 'Not authorized, user not found' });
-      }
-
-      // Tokens embed the tokenVersion active at issue time; a password change/reset
-      // bumps the stored version, which immediately invalidates every older token.
-      if ((decoded.tokenVersion ?? 0) !== req.user.tokenVersion) {
-        return res.status(401).json({ message: 'Session expired. Please log in again.' });
-      }
-
-      // A token issued before per-session tracking shipped has no sessionId —
-      // treat that as backward compatible rather than force-logging out every
-      // existing session at once. Only tokens that do carry one (every login
-      // going forward) get the single-device revoke check.
-      if (decoded.sessionId) {
-        const session = await Session.findByPk(decoded.sessionId);
-        if (!session || session.revokedAt) {
-          return res.status(401).json({ message: 'Session expired. Please log in again.' });
-        }
-        req.sessionId = decoded.sessionId;
-
-        const staleMs = Date.now() - new Date(session.lastActiveAt).getTime();
-        if (staleMs > SESSION_ACTIVITY_THROTTLE_MS) {
-          session.lastActiveAt = new Date();
-          await session.save();
-        }
-      }
-
-      // Which workspace this request acts in comes from the user's memberships
-      // in the database. Fails closed: no active membership, no access.
-      const resolved = await resolveMembership(req.user.id, decoded.tenantId);
-      if (resolved.error) {
-        return res.status(resolved.error.status).json({ message: resolved.error.message });
-      }
-      applyTenantContext(req, resolved);
-
-      next();
-    } catch (error) {
-      console.error(error);
-      return res.status(401).json({ message: 'Not authorized, token failed' });
+    if (!req.user) {
+      return { error: { status: 401, message: 'Not authorized, user not found' } };
     }
-  }
 
-  if (!token) {
-    return res.status(401).json({ message: 'Not authorized, no token' });
+    // Tokens embed the tokenVersion active at issue time; a password change/reset
+    // bumps the stored version, which immediately invalidates every older token.
+    if ((decoded.tokenVersion ?? 0) !== req.user.tokenVersion) {
+      return { error: { status: 401, message: 'Session expired. Please log in again.' } };
+    }
+
+    // A token issued before per-session tracking shipped has no sessionId —
+    // treat that as backward compatible rather than force-logging out every
+    // existing session at once. Only tokens that do carry one (every login
+    // going forward) get the single-device revoke check.
+    if (decoded.sessionId) {
+      const session = await Session.findByPk(decoded.sessionId);
+      if (!session || session.revokedAt) {
+        return { error: { status: 401, message: 'Session expired. Please log in again.' } };
+      }
+      req.sessionId = decoded.sessionId;
+
+      const staleMs = Date.now() - new Date(session.lastActiveAt).getTime();
+      if (staleMs > SESSION_ACTIVITY_THROTTLE_MS) {
+        session.lastActiveAt = new Date();
+        await session.save();
+      }
+    }
+    req.tokenTenantId = decoded.tenantId;
+    return {};
+  } catch (error) {
+    console.error(error);
+    return { error: { status: 401, message: 'Not authorized, token failed' } };
   }
+};
+
+// Any route that acts inside a workspace. The workspace comes from the user's
+// memberships in the database and the request fails closed: no active
+// membership, no access.
+export const protect = async (req, res, next) => {
+  const auth = await authenticate(req);
+  if (auth.error) return res.status(auth.error.status).json({ message: auth.error.message });
+  const resolved = await resolveMembership(req.user.id, req.tokenTenantId);
+  if (resolved.error) return res.status(resolved.error.status).json({ message: resolved.error.message });
+  applyTenantContext(req, resolved);
+  return next();
+};
+
+// Account-level routes that must work before a user has a workspace (verify
+// email, create a workspace, list workspaces, sessions). The workspace is
+// attached when there is one, but its absence is not an error here.
+export const protectUser = async (req, res, next) => {
+  const auth = await authenticate(req);
+  if (auth.error) return res.status(auth.error.status).json({ message: auth.error.message });
+  const resolved = await resolveMembership(req.user.id, req.tokenTenantId);
+  if (!resolved.error) applyTenantContext(req, resolved);
+  return next();
 };
 
 // Gate a route on a permission held by the caller's role in the workspace they

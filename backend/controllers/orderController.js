@@ -2,6 +2,7 @@ import { Op } from 'sequelize';
 import crypto from 'node:crypto';
 import { Order, OrderItem, OrderCharge, Timeline, Product, User, Category, Subcategory, Quotation, sequelize } from '../models/index.js';
 import { tenantDb } from '../utils/tenantScope.js';
+import { assertWithinPlan, sendPlanLimit } from '../utils/entitlements.js';
 import { isValidMobileForCountry, mobileValidationMessage, normalizeNationalNumber } from '../utils/phoneValidation.js';
 import { isOwnUploadUrl } from '../config/supabaseStorage.js';
 import getRazorpayClient from '../config/razorpay.js';
@@ -184,6 +185,13 @@ export const addOrderItems = async (req, res) => {
       if (existingOrder) {
         return res.status(200).json(attachQuotationInfo(existingOrder));
       }
+    }
+
+    // A replayed request returned above without creating anything, so it never
+    // counts against the plan; only a genuinely new order does.
+    try { await assertWithinPlan(req.tenantId, 'order'); } catch (limitError) {
+      if (sendPlanLimit(res, limitError)) return;
+      throw limitError;
     }
 
     let calculatedTotal = 0;

@@ -1,7 +1,7 @@
 import express from 'express';
 import rateLimit from 'express-rate-limit';
 import { registerUser, loginUser, verifyLoginOtp, verifyEmail, forgotPassword, resetPassword, getMe, updateProfile, changePassword, listSessions, revokeSession, logoutUser } from '../controllers/authController.js';
-import { protect } from '../middleware/authMiddleware.js';
+import { protect, protectUser } from '../middleware/authMiddleware.js';
 
 const router = express.Router();
 
@@ -22,14 +22,14 @@ const authLimiter = rateLimit({
 router.post('/register', authLimiter, registerUser);
 router.post('/login', authLimiter, loginUser);
 router.post('/login/verify-2fa', authLimiter, verifyLoginOtp);
-router.post('/verify', protect, verifyEmail);
+router.post('/verify', protectUser, verifyEmail);
 router.post('/forgot-password', authLimiter, forgotPassword);
 router.post('/reset-password', authLimiter, resetPassword);
-router.get('/me', protect, getMe);
-router.put('/profile', protect, updateProfile);
-router.put('/change-password', protect, changePassword);
-router.get('/sessions', protect, listSessions);
-router.delete('/sessions/:id', protect, revokeSession);
-router.post('/logout', protect, logoutUser);
+router.get('/me', protectUser, getMe);
+router.put('/profile', protectUser, updateProfile);
+router.put('/change-password', protectUser, changePassword);
+router.get('/sessions', protectUser, listSessions);
+router.delete('/sessions/:id', protectUser, revokeSession);
+router.post('/logout', protectUser, logoutUser);
 
 export default router;

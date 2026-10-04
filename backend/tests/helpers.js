@@ -1,7 +1,7 @@
 import request from 'supertest';
 import app from '../app.js';
 import jwt from 'jsonwebtoken';
-import { User, Category, Subcategory, Product, Tenant, TenantMembership, Session } from '../models/index.js';
+import { User, Category, Subcategory, Product, Tenant, TenantMembership, Session, Subscription } from '../models/index.js';
 
 let counter = 0;
 const uniq = () => `${Date.now()}${process.hrtime.bigint()}${counter++}`;
@@ -90,9 +90,14 @@ export const seedProduct = async (overrides = {}) => {
 export { app };
 
 // A second (or Nth) workspace, for tests that prove one tenant cannot see another.
-export const createTenant = async ({ name, status = 'active' } = {}) => {
+export const createTenant = async ({ name, status = 'active', plan = 'growth' } = {}) => {
   const id = uniq();
-  return Tenant.create({ slug: `t-${id}`, name: name || `Tenant ${id}`, status });
+  const tenant = await Tenant.create({ slug: `t-${id}`, name: name || `Tenant ${id}`, status });
+  // Same as onboarding: every tenant has a subscription. Test workspaces get a
+  // roomy active plan so ordinary tests never trip plan limits (those tests set
+  // up their own).
+  await Subscription.create({ tenantId: tenant.id, planKey: plan, status: 'active' });
+  return tenant;
 };
 
 // A user whose only membership is in `tenantId`, with a ready bearer token.
