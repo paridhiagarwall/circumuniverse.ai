@@ -31,6 +31,22 @@ DROP TABLE IF EXISTS "Product" CASCADE;
 DROP TABLE IF EXISTS "Subcategory" CASCADE;
 DROP TABLE IF EXISTS "Category" CASCADE;
 DROP TABLE IF EXISTS "User" CASCADE;
+DROP TABLE IF EXISTS "Tenant" CASCADE;
+
+CREATE TABLE "Tenant" (
+  "id" TEXT PRIMARY KEY,
+  "slug" TEXT NOT NULL UNIQUE,
+  "name" TEXT NOT NULL,
+  "status" TEXT NOT NULL DEFAULT 'active',
+  "industryTemplate" TEXT,
+  "country" TEXT NOT NULL DEFAULT 'IN',
+  "currency" TEXT NOT NULL DEFAULT 'INR',
+  "timezone" TEXT NOT NULL DEFAULT 'Asia/Kolkata',
+  "createdAt" TIMESTAMPTZ DEFAULT now(),
+  "updatedAt" TIMESTAMPTZ DEFAULT now()
+);
+
+INSERT INTO "Tenant" ("id", "slug", "name", "status") VALUES ('00000000-0000-0000-0000-000000000001', 'sne', 'SNE', 'active');
 
 CREATE TABLE "User" (
   "id" TEXT PRIMARY KEY DEFAULT uuid_generate_v4()::text,
@@ -60,6 +76,7 @@ CREATE TABLE "User" (
 );
 
 CREATE TABLE "Category" (
+  "tenantId" TEXT NOT NULL DEFAULT '00000000-0000-0000-0000-000000000001' REFERENCES "Tenant"("id"),
   "id" TEXT PRIMARY KEY DEFAULT uuid_generate_v4()::text,
   "slug" TEXT UNIQUE NOT NULL,
   "nameEn" TEXT NOT NULL,
@@ -70,6 +87,7 @@ CREATE TABLE "Category" (
 );
 
 CREATE TABLE "Subcategory" (
+  "tenantId" TEXT NOT NULL DEFAULT '00000000-0000-0000-0000-000000000001' REFERENCES "Tenant"("id"),
   "id" TEXT PRIMARY KEY DEFAULT uuid_generate_v4()::text,
   "slug" TEXT UNIQUE NOT NULL,
   "nameEn" TEXT NOT NULL,
@@ -78,6 +96,7 @@ CREATE TABLE "Subcategory" (
 );
 
 CREATE TABLE "Product" (
+  "tenantId" TEXT NOT NULL DEFAULT '00000000-0000-0000-0000-000000000001' REFERENCES "Tenant"("id"),
   "id" TEXT PRIMARY KEY DEFAULT uuid_generate_v4()::text,
   "slug" TEXT UNIQUE NOT NULL,
   "nameEn" TEXT NOT NULL,
@@ -108,6 +127,7 @@ CREATE INDEX "product_name_hi_trgm_idx" ON "Product" USING gin ("nameHi" gin_trg
 CREATE INDEX "product_brand_trgm_idx" ON "Product" USING gin ("brand" gin_trgm_ops);
 
 CREATE TABLE "ProductSpec" (
+  "tenantId" TEXT NOT NULL DEFAULT '00000000-0000-0000-0000-000000000001' REFERENCES "Tenant"("id"),
   "id" TEXT PRIMARY KEY DEFAULT uuid_generate_v4()::text,
   "keyEn" TEXT,
   "keyHi" TEXT,
@@ -117,6 +137,7 @@ CREATE TABLE "ProductSpec" (
 );
 
 CREATE TABLE "Order" (
+  "tenantId" TEXT NOT NULL DEFAULT '00000000-0000-0000-0000-000000000001' REFERENCES "Tenant"("id"),
   "id" TEXT PRIMARY KEY DEFAULT uuid_generate_v4()::text,
   "userId" TEXT NOT NULL REFERENCES "User"("id") ON DELETE CASCADE,
   "orderType" TEXT NOT NULL,
@@ -143,6 +164,7 @@ CREATE TABLE "Order" (
 );
 
 CREATE TABLE "OrderItem" (
+  "tenantId" TEXT NOT NULL DEFAULT '00000000-0000-0000-0000-000000000001' REFERENCES "Tenant"("id"),
   "id" TEXT PRIMARY KEY DEFAULT uuid_generate_v4()::text,
   "productId" TEXT, -- Nullable for custom items
   "type" TEXT NOT NULL,
@@ -157,6 +179,7 @@ CREATE TABLE "OrderItem" (
 );
 
 CREATE TABLE "Timeline" (
+  "tenantId" TEXT NOT NULL DEFAULT '00000000-0000-0000-0000-000000000001' REFERENCES "Tenant"("id"),
   "id" TEXT PRIMARY KEY DEFAULT uuid_generate_v4()::text,
   "status" TEXT,
   "label" TEXT,
@@ -167,6 +190,7 @@ CREATE TABLE "Timeline" (
 );
 
 CREATE TABLE "Quotation" (
+  "tenantId" TEXT NOT NULL DEFAULT '00000000-0000-0000-0000-000000000001' REFERENCES "Tenant"("id"),
   "id" TEXT PRIMARY KEY DEFAULT uuid_generate_v4()::text,
   "orderId" TEXT NOT NULL REFERENCES "Order"("id") ON DELETE CASCADE,
   "orderItemId" TEXT NOT NULL REFERENCES "OrderItem"("id") ON DELETE CASCADE,
@@ -184,6 +208,7 @@ CREATE TABLE "Quotation" (
 );
 
 CREATE TABLE "CartItem" (
+  "tenantId" TEXT NOT NULL DEFAULT '00000000-0000-0000-0000-000000000001' REFERENCES "Tenant"("id"),
   "id" TEXT PRIMARY KEY DEFAULT uuid_generate_v4()::text,
   "userId" TEXT NOT NULL REFERENCES "User"("id") ON DELETE CASCADE,
   "productId" TEXT,
@@ -213,6 +238,7 @@ CREATE TABLE "Session" (
 
 -- Circumly thumbs up/down feedback (see CircumlyFeedback.js).
 CREATE TABLE "CircumlyFeedback" (
+  "tenantId" TEXT NOT NULL DEFAULT '00000000-0000-0000-0000-000000000001' REFERENCES "Tenant"("id"),
   "id" TEXT PRIMARY KEY DEFAULT uuid_generate_v4()::text,
   "userId" TEXT NOT NULL REFERENCES "User"("id") ON DELETE CASCADE,
   "rating" TEXT NOT NULL,
@@ -224,6 +250,7 @@ CREATE TABLE "CircumlyFeedback" (
 -- ON DELETE CASCADE on adminId on purpose — the log must survive even if the
 -- admin account that performed the action is later removed.
 CREATE TABLE "AdminAuditLog" (
+  "tenantId" TEXT NOT NULL DEFAULT '00000000-0000-0000-0000-000000000001' REFERENCES "Tenant"("id"),
   "id" TEXT PRIMARY KEY DEFAULT uuid_generate_v4()::text,
   "adminId" TEXT NOT NULL REFERENCES "User"("id"),
   "action" TEXT NOT NULL,
@@ -233,6 +260,7 @@ CREATE TABLE "AdminAuditLog" (
   "createdAt" TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 CREATE TABLE "WishlistItem" (
+  "tenantId" TEXT NOT NULL DEFAULT '00000000-0000-0000-0000-000000000001' REFERENCES "Tenant"("id"),
   "id" TEXT PRIMARY KEY DEFAULT uuid_generate_v4()::text,
   "userId" TEXT NOT NULL REFERENCES "User"("id") ON DELETE CASCADE,
   "productId" TEXT NOT NULL REFERENCES "Product"("id") ON DELETE CASCADE,
@@ -241,6 +269,7 @@ CREATE TABLE "WishlistItem" (
 );
 
 CREATE TABLE "SavedAddress" (
+  "tenantId" TEXT NOT NULL DEFAULT '00000000-0000-0000-0000-000000000001' REFERENCES "Tenant"("id"),
   "id" TEXT PRIMARY KEY DEFAULT uuid_generate_v4()::text,
   "userId" TEXT NOT NULL REFERENCES "User"("id") ON DELETE CASCADE,
   "label" TEXT,
@@ -256,6 +285,7 @@ CREATE TABLE "SavedAddress" (
 
 CREATE INDEX "savedaddress_user_idx" ON "SavedAddress" ("userId");
 CREATE TABLE "Review" (
+  "tenantId" TEXT NOT NULL DEFAULT '00000000-0000-0000-0000-000000000001' REFERENCES "Tenant"("id"),
   "id" TEXT PRIMARY KEY DEFAULT uuid_generate_v4()::text,
   "userId" TEXT NOT NULL REFERENCES "User"("id") ON DELETE CASCADE,
   "productId" TEXT NOT NULL REFERENCES "Product"("id") ON DELETE CASCADE,
@@ -269,6 +299,7 @@ CREATE TABLE "Review" (
 CREATE INDEX "review_product_idx" ON "Review" ("productId");
 
 CREATE TABLE "OrderMessage" (
+  "tenantId" TEXT NOT NULL DEFAULT '00000000-0000-0000-0000-000000000001' REFERENCES "Tenant"("id"),
   "id" TEXT PRIMARY KEY DEFAULT uuid_generate_v4()::text,
   "orderId" TEXT NOT NULL REFERENCES "Order"("id") ON DELETE CASCADE,
   "senderId" TEXT NOT NULL REFERENCES "User"("id"),
@@ -280,6 +311,7 @@ CREATE TABLE "OrderMessage" (
 CREATE INDEX "ordermessage_order_idx" ON "OrderMessage" ("orderId", "createdAt");
 
 CREATE TABLE "AppSetting" (
+  "tenantId" TEXT NOT NULL DEFAULT '00000000-0000-0000-0000-000000000001' REFERENCES "Tenant"("id"),
   "key" TEXT PRIMARY KEY,
   "value" JSONB NOT NULL,
   "updatedBy" TEXT,
@@ -287,11 +319,13 @@ CREATE TABLE "AppSetting" (
 );
 
 CREATE TABLE "ProductTax" (
+  "tenantId" TEXT NOT NULL DEFAULT '00000000-0000-0000-0000-000000000001' REFERENCES "Tenant"("id"),
   "productId" TEXT PRIMARY KEY REFERENCES "Product"("id") ON DELETE CASCADE,
   "hsnCode" TEXT NOT NULL
 );
 
 CREATE TABLE "ProductPriceTier" (
+  "tenantId" TEXT NOT NULL DEFAULT '00000000-0000-0000-0000-000000000001' REFERENCES "Tenant"("id"),
   "productId" TEXT NOT NULL REFERENCES "Product"("id") ON DELETE CASCADE,
   "minQty" INTEGER NOT NULL CHECK ("minQty" >= 2),
   "unitPrice" DOUBLE PRECISION NOT NULL CHECK ("unitPrice" > 0),
@@ -299,12 +333,14 @@ CREATE TABLE "ProductPriceTier" (
 );
 
 CREATE TABLE "ProductStock" (
+  "tenantId" TEXT NOT NULL DEFAULT '00000000-0000-0000-0000-000000000001' REFERENCES "Tenant"("id"),
   "productId" TEXT PRIMARY KEY REFERENCES "Product"("id") ON DELETE CASCADE,
   "quantity" INTEGER NOT NULL CHECK ("quantity" >= 0),
   "lowStockThreshold" INTEGER CHECK ("lowStockThreshold" >= 0)
 );
 
 CREATE TABLE "StockMovement" (
+  "tenantId" TEXT NOT NULL DEFAULT '00000000-0000-0000-0000-000000000001' REFERENCES "Tenant"("id"),
   "id" TEXT PRIMARY KEY DEFAULT uuid_generate_v4()::text,
   "productId" TEXT NOT NULL,
   "orderId" TEXT,
@@ -317,6 +353,7 @@ CREATE INDEX "stockmovement_order_idx" ON "StockMovement" ("orderId");
 CREATE INDEX "stockmovement_product_idx" ON "StockMovement" ("productId", "createdAt");
 
 CREATE TABLE "PushSubscription" (
+  "tenantId" TEXT NOT NULL DEFAULT '00000000-0000-0000-0000-000000000001' REFERENCES "Tenant"("id"),
   "id" TEXT PRIMARY KEY DEFAULT uuid_generate_v4()::text,
   "userId" TEXT NOT NULL REFERENCES "User"("id") ON DELETE CASCADE,
   "endpoint" TEXT NOT NULL UNIQUE,
@@ -334,12 +371,14 @@ CREATE TABLE "DeletedAccount" (
 );
 
 CREATE TABLE "OrderCharge" (
+  "tenantId" TEXT NOT NULL DEFAULT '00000000-0000-0000-0000-000000000001' REFERENCES "Tenant"("id"),
   "orderId" TEXT PRIMARY KEY REFERENCES "Order"("id") ON DELETE CASCADE,
   "freight" DOUBLE PRECISION NOT NULL DEFAULT 0,
   "discountPercent" DOUBLE PRECISION NOT NULL DEFAULT 0
 );
 
 CREATE TABLE "InvoiceCounter" (
+  "tenantId" TEXT NOT NULL DEFAULT '00000000-0000-0000-0000-000000000001' REFERENCES "Tenant"("id"),
   "kind" TEXT NOT NULL,
   "fy" TEXT NOT NULL,
   "last" INTEGER NOT NULL DEFAULT 0,
@@ -347,6 +386,7 @@ CREATE TABLE "InvoiceCounter" (
 );
 
 CREATE TABLE "Invoice" (
+  "tenantId" TEXT NOT NULL DEFAULT '00000000-0000-0000-0000-000000000001' REFERENCES "Tenant"("id"),
   "id" TEXT PRIMARY KEY DEFAULT uuid_generate_v4()::text,
   "orderId" TEXT NOT NULL UNIQUE REFERENCES "Order"("id") ON DELETE CASCADE,
   "number" TEXT NOT NULL UNIQUE,
@@ -358,6 +398,7 @@ CREATE TABLE "Invoice" (
 );
 
 CREATE TABLE "CreditNote" (
+  "tenantId" TEXT NOT NULL DEFAULT '00000000-0000-0000-0000-000000000001' REFERENCES "Tenant"("id"),
   "id" TEXT PRIMARY KEY DEFAULT uuid_generate_v4()::text,
   "invoiceId" TEXT NOT NULL REFERENCES "Invoice"("id") ON DELETE CASCADE,
   "orderId" TEXT NOT NULL,
