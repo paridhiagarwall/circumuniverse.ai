@@ -1,11 +1,13 @@
 import { Order, OrderMessage, User } from '../models/index.js';
+import { tenantDb } from '../utils/tenantScope.js';
 import { notifySupportReply } from '../utils/orderNotifications.js';
 
 const MAX_BODY = 2000;
 
 // Customer: only their own order. Admin: any order.
 const loadAccessibleOrder = async (req, res) => {
-  const order = await Order.findByPk(req.params.id, { attributes: ['id', 'userId'] });
+  const db = tenantDb(req.tenantId);
+  const order = await db.Order.findByPk(req.params.id, { attributes: ['id', 'userId'] });
   if (!order) {
     res.status(404).json({ message: 'Order not found' });
     return null;
@@ -21,10 +23,11 @@ const loadAccessibleOrder = async (req, res) => {
 //          contact page; no way to ask a question tied to a specific order)
 // @route   GET /api/orders/:id/messages
 export const getOrderMessages = async (req, res) => {
+  const db = tenantDb(req.tenantId);
   try {
     const order = await loadAccessibleOrder(req, res);
     if (!order) return;
-    const messages = await OrderMessage.findAll({
+    const messages = await db.OrderMessage.findAll({
       where: { orderId: order.id },
       include: [{ model: User, as: 'sender', attributes: ['name'] }],
       order: [['createdAt', 'ASC']]
@@ -45,6 +48,7 @@ export const getOrderMessages = async (req, res) => {
 // @desc    Post to an order's support thread
 // @route   POST /api/orders/:id/messages
 export const postOrderMessage = async (req, res) => {
+  const db = tenantDb(req.tenantId);
   try {
     const order = await loadAccessibleOrder(req, res);
     if (!order) return;
@@ -53,7 +57,7 @@ export const postOrderMessage = async (req, res) => {
     if (body.length > MAX_BODY) return res.status(400).json({ message: `Message is too long (max ${MAX_BODY} characters)` });
 
     const isAdmin = req.user.role === 'admin';
-    const message = await OrderMessage.create({
+    const message = await db.OrderMessage.create({
       orderId: order.id, senderId: req.user.id, senderRole: isAdmin ? 'admin' : 'customer', body
     });
 
@@ -73,8 +77,9 @@ export const postOrderMessage = async (req, res) => {
 //          support reply, oldest waiting first
 // @route   GET /api/admin/support/unanswered
 export const getUnansweredThreads = async (req, res) => {
+  const db = tenantDb(req.tenantId);
   try {
-    const all = await OrderMessage.findAll({
+    const all = await db.OrderMessage.findAll({
       attributes: ['orderId', 'senderRole', 'body', 'createdAt'],
       include: [{ model: Order, as: 'order', attributes: ['id'], include: [{ model: User, as: 'user', attributes: ['name'] }] }],
       order: [['createdAt', 'DESC']]

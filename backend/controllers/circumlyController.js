@@ -1,4 +1,5 @@
-import { User, CircumlyFeedback } from '../models/index.js';
+import { User } from '../models/index.js';
+import { tenantDb } from '../utils/tenantScope.js';
 import { sendEmail } from '../utils/sendEmail.js';
 import { ollamaChat, isOllamaConfigured, OllamaError } from '../utils/ollama.js';
 import { BUSINESS_TYPES, effectiveCountry, getMissingFields, sanitizeUpdates } from '../utils/profileFields.js';
@@ -236,7 +237,7 @@ export const submitFeedback = async (req, res) => {
     if (rating !== 'good' && rating !== 'bad') {
       return res.status(400).json({ message: 'Rating must be "good" or "bad".' });
     }
-    const feedback = await CircumlyFeedback.create({ userId: req.user.id, rating });
+    const feedback = await tenantDb(req.tenantId).CircumlyFeedback.create({ userId: req.user.id, rating });
     res.status(201).json({ id: feedback.id, rating: feedback.rating });
   } catch (error) {
     console.error('Circumly Feedback Error:', error);
@@ -254,7 +255,7 @@ export const addFeedbackComment = async (req, res) => {
       return res.status(400).json({ message: `Comment must be 1-${MAX_COMMENT_CHARS} characters.` });
     }
     // Scoped to the caller: another user's id looks exactly like a missing one.
-    const feedback = await CircumlyFeedback.findOne({ where: { id: req.params.id, userId: req.user.id } });
+    const feedback = await tenantDb(req.tenantId).CircumlyFeedback.findOne({ where: { id: req.params.id, userId: req.user.id } });
     if (!feedback) {
       return res.status(404).json({ message: 'Feedback not found.' });
     }

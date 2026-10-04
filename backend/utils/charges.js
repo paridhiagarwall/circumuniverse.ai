@@ -23,7 +23,7 @@ export const loadChargeSettings = async (tenantId) => ({
 
 // Delivered orders is what "repeat customer" means: a cancelled or unpaid
 // order never earns a discount.
-export const countDeliveredOrders = (userId) => Order.count({ where: { userId, status: 'Delivered' } });
+export const countDeliveredOrders = (userId, tenantId) => Order.count({ where: { userId, status: 'Delivered', ...(tenantId ? { tenantId } : {}) } });
 
 // Totals for an order from its items and its frozen charges. Orders that
 // predate this feature have no OrderCharge row, which is exactly 0 / 0.
