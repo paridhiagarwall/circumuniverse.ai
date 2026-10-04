@@ -1,4 +1,4 @@
-import { Product, ProductStock } from '../models/index.js';
+import { tenantDb } from '../utils/tenantScope.js';
 import { setStock, lowStockProducts } from '../utils/stock.js';
 import { recordAdminAction } from '../utils/auditLog.js';
 
@@ -8,7 +8,8 @@ const toCount = (v) => (Number.isInteger(v) && v >= 0 && v <= 1000000 ? v : unde
 // @route   GET /api/admin/stock
 export const getStockMap = async (req, res) => {
   try {
-    const rows = await ProductStock.findAll();
+    const db = tenantDb(req.tenantId);
+    const rows = await db.ProductStock.findAll();
     res.json(Object.fromEntries(rows.map((r) => [r.productId, { quantity: r.quantity, lowStockThreshold: r.lowStockThreshold }])));
   } catch (error) {
     console.error('Error fetching stock:', error);
@@ -20,7 +21,8 @@ export const getStockMap = async (req, res) => {
 // @route   PUT /api/admin/stock/:productId   body: { quantity, lowStockThreshold? }
 export const updateStock = async (req, res) => {
   try {
-    const product = await Product.findByPk(req.params.productId);
+    const db = tenantDb(req.tenantId);
+    const product = await db.Product.findByPk(req.params.productId);
     if (!product || product.deletedAt) return res.status(404).json({ message: 'Product not found' });
 
     const { quantity: rawQuantity, lowStockThreshold: rawThreshold } = req.body || {};
@@ -29,8 +31,9 @@ export const updateStock = async (req, res) => {
     if (quantity === undefined) return res.status(400).json({ message: 'quantity must be a whole number, 0 or more (or blank to stop tracking)' });
     if (lowStockThreshold === undefined) return res.status(400).json({ message: 'lowStockThreshold must be a whole number, 0 or more (or blank)' });
 
-    const result = await setStock(product.id, { quantity, lowStockThreshold });
+    const result = await setStock(product.id, { quantity, lowStockThreshold }, req.tenantId);
     await recordAdminAction({
+      tenantId: req.tenantId,
       adminId: req.user.id, action: 'set_stock', targetType: 'Product', targetId: product.id,
       details: { nameEn: product.nameEn, quantity, lowStockThreshold }
     });
@@ -45,7 +48,8 @@ export const updateStock = async (req, res) => {
 // @route   GET /api/admin/low-stock
 export const getLowStock = async (req, res) => {
   try {
-    res.json({ products: await lowStockProducts() });
+    const db = tenantDb(req.tenantId);
+    res.json({ products: await lowStockProducts(req.tenantId) });
   } catch (error) {
     console.error('Error fetching low stock:', error);
     res.status(500).json({ message: 'Server Error' });

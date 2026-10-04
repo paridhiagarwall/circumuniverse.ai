@@ -1,4 +1,5 @@
-import { Product, ProductPriceTier, sequelize } from '../models/index.js';
+import { sequelize } from '../models/index.js';
+import { tenantDb } from '../utils/tenantScope.js';
 import { loadTiers } from '../utils/priceTiers.js';
 import { recordAdminAction } from '../utils/auditLog.js';
 
@@ -8,7 +9,11 @@ const MAX_TIERS = 10;
 // @route   GET /api/products/:id/price-tiers
 export const getProductTiers = async (req, res) => {
   try {
-    const tiers = (await loadTiers([req.params.id]))[req.params.id] || [];
+    const db = tenantDb(req.tenantId);
+    // Only this workspace's products: another tenant's product id gets no tiers.
+    const product = await db.Product.findByPk(req.params.id, { attributes: ['id'] });
+    if (!product) return res.status(404).json({ message: 'Product not found' });
+    const tiers = (await loadTiers([product.id]))[product.id] || [];
     res.json({ tiers });
   } catch (error) {
     console.error('Error fetching price tiers:', error);
@@ -20,7 +25,8 @@ export const getProductTiers = async (req, res) => {
 // @route   GET /api/admin/price-tiers
 export const getAllTiers = async (req, res) => {
   try {
-    const rows = await ProductPriceTier.findAll({ order: [['minQty', 'ASC']] });
+    const db = tenantDb(req.tenantId);
+    const rows = await db.ProductPriceTier.findAll({ order: [['minQty', 'ASC']] });
     const map = {};
     for (const r of rows) (map[r.productId] ||= []).push({ minQty: r.minQty, unitPrice: r.unitPrice });
     res.json(map);
@@ -54,16 +60,18 @@ const validateTiers = (input, basePrice) => {
 // @route   PUT /api/admin/price-tiers/:productId   body: { tiers: [{ minQty, unitPrice }] }
 export const setProductTiers = async (req, res) => {
   try {
-    const product = await Product.findByPk(req.params.productId);
+    const db = tenantDb(req.tenantId);
+    const product = await db.Product.findByPk(req.params.productId);
     if (!product || product.deletedAt) return res.status(404).json({ message: 'Product not found' });
     const { tiers, error } = validateTiers(req.body?.tiers, product.price);
     if (error) return res.status(400).json({ message: error });
 
     await sequelize.transaction(async (transaction) => {
-      await ProductPriceTier.destroy({ where: { productId: product.id }, transaction });
-      if (tiers.length) await ProductPriceTier.bulkCreate(tiers.map((t) => ({ productId: product.id, ...t })), { transaction });
+      await db.ProductPriceTier.destroy({ where: { productId: product.id }, transaction });
+      if (tiers.length) await db.ProductPriceTier.bulkCreate(tiers.map((t) => ({ productId: product.id, ...t })), { transaction });
     });
     await recordAdminAction({
+      tenantId: req.tenantId,
       adminId: req.user.id, action: 'set_price_breaks', targetType: 'Product', targetId: product.id,
       details: { nameEn: product.nameEn, tiers }
     });

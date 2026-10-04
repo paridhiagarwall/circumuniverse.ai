@@ -1,4 +1,4 @@
-import { Product, Category, Subcategory } from '../models/index.js';
+import { tenantDb } from '../utils/tenantScope.js';
 import { uniqueSlug } from '../utils/slug.js';
 import { recordAdminAction } from '../utils/auditLog.js';
 import { hasDevanagari, HINDI_NAME_MESSAGE } from '../utils/devanagari.js';
@@ -22,6 +22,7 @@ const parseBool = (v) => {
 // @access  Private/Admin
 export const bulkImportProducts = async (req, res) => {
   try {
+    const db = tenantDb(req.tenantId);
     const { rows, dryRun } = req.body;
     if (!Array.isArray(rows) || rows.length === 0) {
       return res.status(400).json({ message: 'rows must be a non-empty array' });
@@ -30,8 +31,8 @@ export const bulkImportProducts = async (req, res) => {
       return res.status(400).json({ message: `Cannot import more than ${MAX_ROWS} rows at once` });
     }
 
-    const categories = await Category.findAll({ attributes: ['id', 'nameEn'] });
-    const subcategories = await Subcategory.findAll({ attributes: ['id', 'nameEn', 'categoryId'] });
+    const categories = await db.Category.findAll({ attributes: ['id', 'nameEn'] });
+    const subcategories = await db.Subcategory.findAll({ attributes: ['id', 'nameEn', 'categoryId'] });
     const catByName = new Map(categories.map((c) => [c.nameEn.trim().toLowerCase(), c]));
 
     const results = [];
@@ -81,13 +82,14 @@ export const bulkImportProducts = async (req, res) => {
       // Sequential on purpose: each create commits before the next slug is
       // chosen, so two same-named rows in one file get -2, -3 correctly.
       // eslint-disable-next-line no-await-in-loop
-      const slug = await uniqueSlug(Product, fields.nameEn);
+      const slug = await uniqueSlug(db.Product, fields.nameEn);
       // eslint-disable-next-line no-await-in-loop
-      await Product.create({ ...fields, slug });
+      await db.Product.create({ ...fields, slug });
       imported += 1;
     }
 
     await recordAdminAction({
+      tenantId: req.tenantId,
       adminId: req.user.id,
       action: 'bulk_import_products',
       targetType: 'Product',
