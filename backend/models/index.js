@@ -8,6 +8,7 @@ import UsageRecord from './UsageRecord.js';
 import BillingEvent from './BillingEvent.js';
 import SupportAccessGrant from './SupportAccessGrant.js';
 import Payment from './Payment.js';
+import CustomerPrice from './CustomerPrice.js';
 import User from './User.js';
 import Category from './Category.js';
 import Subcategory from './Subcategory.js';
@@ -177,6 +178,7 @@ export {
   BillingEvent,
   SupportAccessGrant,
   Payment,
+  CustomerPrice,
   User,
   Category,
   Subcategory,

@@ -2,6 +2,7 @@ import { Op } from 'sequelize';
 import crypto from 'node:crypto';
 import { Order, OrderItem, OrderCharge, Timeline, Product, User, Category, Subcategory, Quotation, Payment, sequelize } from '../models/index.js';
 import { tenantDb } from '../utils/tenantScope.js';
+import { ORDER_STATUSES, isOrderStatus, canTransition, ADMIN_SETTABLE_PAYMENT_STATUSES } from '../utils/orderState.js';
 import { assertWithinPlan, sendPlanLimit } from '../utils/entitlements.js';
 import { isValidMobileForCountry, mobileValidationMessage, normalizeNationalNumber } from '../utils/phoneValidation.js';
 import { isOwnUploadUrl } from '../config/supabaseStorage.js';
@@ -9,7 +10,8 @@ import getRazorpayClient from '../config/razorpay.js';
 import { recordAdminAction } from '../utils/auditLog.js';
 import { getSetting, getPaymentCredentials } from '../utils/settings.js';
 import { issueCreditNoteForRefund } from './invoiceController.js';
-import { effectiveUnitPrice, loadTiers } from '../utils/priceTiers.js';
+import { loadTiers } from '../utils/priceTiers.js';
+import { unitPriceFor, loadCustomerPrices } from '../utils/pricing.js';
 import { reserveStock, releaseStock, restoreStockForOrder, StockError } from '../utils/stock.js';
 import { applyCharges, chargesOf, ensureCharges, computeCharges, loadChargeSettings, countDeliveredOrders } from '../utils/charges.js';
 import { notifyOrderPlaced, notifyOrderStatusChanged, notifyPaymentReceived } from '../utils/orderNotifications.js';
@@ -197,6 +199,7 @@ export const addOrderItems = async (req, res) => {
     let calculatedTotal = 0;
     const validatedItems = [];
     const tiersByProduct = await loadTiers(items.filter((i) => i.type === 'product').map((i) => i.productId));
+    const customerPrices = await loadCustomerPrices(req.tenantId, req.user.id, items.filter((i) => i.type === 'product').map((i) => i.productId));
 
     for (const item of items) {
       if (!isValidQty(item.qty)) {
@@ -223,7 +226,7 @@ export const addOrderItems = async (req, res) => {
         // tiers, never from a client-sent price. OrderItem.price stores the
         // unit price actually charged, so every later total recomputed from
         // the items stays consistent with it.
-        const unitPrice = effectiveUnitPrice(product.price, tiersByProduct[product.id], item.qty);
+        const { unitPrice } = unitPriceFor({ basePrice: product.price, tiers: tiersByProduct[product.id], qty: item.qty, customerPrice: customerPrices[product.id] });
         calculatedTotal += unitPrice * item.qty;
 
         validatedItems.push({
@@ -1033,6 +1036,15 @@ export const refundOrder = async (req, res) => {
 // rejected transition, or { ok: true, order } with the fully reloaded order.
 const applyOrderStatusUpdate = async (order, { status, statusHi, paymentStatus }, adminId) => {
   const db = tenantDb(order.tenantId);
+  if (status !== undefined && status !== null && !isOrderStatus(status)) {
+    return { ok: false, status: 400, message: `Unknown order status "${status}". Use one of: ${ORDER_STATUSES.join(', ')}.` };
+  }
+  if (status && !canTransition(order.status, status)) {
+    return { ok: false, status: 400, message: `An order that is ${order.status} cannot be moved to ${status}.` };
+  }
+  if (paymentStatus && paymentStatus !== order.paymentStatus && !ADMIN_SETTABLE_PAYMENT_STATUSES.includes(paymentStatus)) {
+    return { ok: false, status: 400, message: `Payment status "${paymentStatus}" cannot be set by hand (refunds go through the refund action).` };
+  }
   const dispatchingStatuses = ['Dispatched', 'Delivered'];
   const effectivePaymentStatus = paymentStatus || order.paymentStatus;
   if (status && dispatchingStatuses.includes(status) && effectivePaymentStatus !== 'Paid') {
@@ -1436,6 +1448,7 @@ export const editOrder = async (req, res) => {
     }
 
     const tiers = await loadTiers(items.map((i) => i.productId));
+    const customerPrices = await loadCustomerPrices(order.tenantId, order.userId, items.map((i) => i.productId));
     for (const e of edits) {
       const item = byId.get(e.orderItemId);
       if (e.qty === item.qty) continue;
@@ -1454,7 +1467,9 @@ export const editOrder = async (req, res) => {
         const product = await db.Product.findByPk(item.productId, { transaction });
         // Reprice from the product's current price and breaks for the new
         // quantity; a deleted product keeps the price already agreed.
-        const unitPrice = product && !product.deletedAt ? effectiveUnitPrice(product.price, tiers[item.productId], e.qty) : item.price;
+        const unitPrice = product && !product.deletedAt
+          ? unitPriceFor({ basePrice: product.price, tiers: tiers[item.productId], qty: e.qty, customerPrice: customerPrices[item.productId] }).unitPrice
+          : item.price;
         await item.update({ qty: e.qty, price: unitPrice }, { transaction });
       }
     }
