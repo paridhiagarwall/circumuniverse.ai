@@ -5,6 +5,16 @@ import path from 'node:path';
 import { Op } from 'sequelize';
 import { User, Session, TenantMembership, sequelize } from '../models/index.js';
 import { DEFAULT_TENANT_ID } from '../models/tenantColumn.js';
+import { resolveMembership } from '../middleware/tenantContext.js';
+import { isStaffRole, legacyRole } from '../utils/permissions.js';
+
+// The role a user holds in the workspace they would act in (their oldest active
+// membership), or 'customer' when they have none. Authorization never reads
+// User.role any more; this is what login and /auth/me report.
+const workspaceRoleOf = async (userId) => {
+  const resolved = await resolveMembership(userId);
+  return resolved.error ? 'customer' : resolved.membership.role;
+};
 import { isValidMobileForCountry, mobileValidationMessage, normalizeNationalNumber } from '../utils/phoneValidation.js';
 import { generateOtp, hashOtp, compareOtp, isOtpUsable, clearOtp, OTP_TTL_MS, MAX_OTP_ATTEMPTS } from '../utils/otp.js';
 import { sendEmail } from '../utils/sendEmail.js';
@@ -142,7 +152,7 @@ export const registerUser = async (req, res) => {
         email: user.email,
         phone: user.phone,
         phoneCountry: user.phoneCountry,
-        role: user.role,
+        role: legacyRole(await workspaceRoleOf(user.id)),
         isVerified: user.isVerified,
         token: generateToken(user.id, user.tokenVersion, session.id),
       });
@@ -221,7 +231,7 @@ export const loginUser = async (req, res) => {
       // Admins hold refund/quotation/pricing authority — require a second
       // factor beyond password before issuing a token. Customers keep
       // single-factor login; this only gates the higher-privilege role.
-      if (user.role === 'admin') {
+      if (isStaffRole(await workspaceRoleOf(user.id))) {
         const otp = generateOtp();
         user.otpHash = await hashOtp(otp);
         user.otpExpiresAt = new Date(Date.now() + OTP_TTL_MS);
@@ -239,7 +249,7 @@ export const loginUser = async (req, res) => {
         email: user.email,
         phone: user.phone,
         phoneCountry: user.phoneCountry,
-        role: user.role,
+        role: legacyRole(await workspaceRoleOf(user.id)),
         isVerified: user.isVerified,
         token: generateToken(user.id, user.tokenVersion, session.id),
       });
@@ -265,7 +275,7 @@ export const verifyLoginOtp = async (req, res) => {
 
     const cleanEmail = email.trim().toLowerCase();
     const user = await User.findOne({ where: { email: { [Op.iLike]: cleanEmail } } });
-    if (!user || user.role !== 'admin') {
+    if (!user || !isStaffRole(await workspaceRoleOf(user.id))) {
       return res.status(401).json({ message: 'Email or password is incorrect.' });
     }
 
@@ -294,7 +304,7 @@ export const verifyLoginOtp = async (req, res) => {
       email: user.email,
       phone: user.phone,
       phoneCountry: user.phoneCountry,
-      role: user.role,
+      role: legacyRole(await workspaceRoleOf(user.id)),
       isVerified: user.isVerified,
       token: generateToken(user.id, user.tokenVersion, session.id),
     });
@@ -390,7 +400,8 @@ export const resetPassword = async (req, res) => {
 export const getMe = async (req, res) => {
   // Whitelist explicitly rather than dumping req.user — it may carry internal fields
   // (e.g. tokenVersion) that authMiddleware needs but clients shouldn't see.
-  const { id, name, phone, phoneCountry, email, role, companyName, businessType, gstNumber, address, notificationPrefs, isVerified } = req.user;
+  const { id, name, phone, phoneCountry, email, companyName, businessType, gstNumber, address, notificationPrefs, isVerified } = req.user;
+  const role = legacyRole(req.membership.role);
   res.status(200).json({ id, name, phone, phoneCountry, email, role, companyName, businessType, gstNumber, address, notificationPrefs, isVerified });
 };
 
@@ -443,7 +454,7 @@ export const updateProfile = async (req, res) => {
         gstNumber: user.gstNumber,
         address: user.address,
         notificationPrefs: user.notificationPrefs,
-        role: user.role,
+        role: legacyRole(await workspaceRoleOf(user.id)),
         isVerified: user.isVerified
       });
     } else {

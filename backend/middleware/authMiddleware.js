@@ -1,6 +1,7 @@
 import jwt from 'jsonwebtoken';
 import { User, Session } from '../models/index.js';
 import { resolveMembership, applyTenantContext } from './tenantContext.js';
+import { roleHas } from '../utils/permissions.js';
 
 // Only update lastActiveAt when it's gone stale by this much — avoids a
 // write on every single request from an active session.
@@ -69,10 +70,13 @@ export const protect = async (req, res, next) => {
   }
 };
 
-export const admin = (req, res, next) => {
-  if (req.user && req.user.role === 'admin') {
-    next();
-  } else {
-    res.status(403).json({ message: 'Not authorized as an admin' });
-  }
+// Gate a route on a permission held by the caller's role in the workspace they
+// are acting in. Must come after protect.
+export const requirePermission = (permission) => (req, res, next) => {
+  if (req.membership && roleHas(req.membership.role, permission)) return next();
+  return res.status(403).json({ message: 'Not authorized to do this' });
 };
+
+// Any staff member of the workspace (back-office access). Kept under its old
+// name so existing route definitions read the same.
+export const admin = requirePermission('admin.access');

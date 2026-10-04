@@ -1,6 +1,7 @@
 import { Order } from '../models/index.js';
 import { tenantDb } from '../utils/tenantScope.js';
 import { isOwnUploadUrl, signedAttachmentUrl } from '../config/supabaseStorage.js';
+import { can, isStaffRole } from '../utils/permissions.js';
 
 // @desc    A short-lived link to open one attachment (issue #141). Attachment
 //          URLs were public and permanent; the owner of the cart/order line it
@@ -13,7 +14,7 @@ export const getSignedAttachmentUrl = async (req, res) => {
     if (!isOwnUploadUrl(url)) return res.status(400).json({ message: 'Not an attachment URL' });
 
     const db = tenantDb(req.tenantId);
-    const isAdmin = req.user.role === 'admin';
+    const isAdmin = can(req, 'order.read_all');
     const cartLine = await db.CartItem.findOne({ where: isAdmin ? { attachmentUrl: url } : { attachmentUrl: url, userId: req.user.id }, attributes: ['id'] });
     const orderLine = cartLine ? null : await db.OrderItem.findOne({
       where: { attachmentUrl: url },

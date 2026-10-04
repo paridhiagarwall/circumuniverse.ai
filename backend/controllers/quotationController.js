@@ -4,6 +4,7 @@ import {
   OrderItem, Timeline, User, sequelize
 } from '../models/index.js';
 import { tenantDb } from '../utils/tenantScope.js';
+import { can, isStaffRole } from '../utils/permissions.js';
 import {
   attachQuotationInfo, expireStaleQuotations, calculateGstAndTotal, sumPricedItems,
   QUOTATION_VALIDITY_DAYS
@@ -25,7 +26,7 @@ const loadOrderAndItem = async (req, res, { requireOwnerOnly = false } = {}) => 
   }
 
   const isOwner = order.userId === req.user.id;
-  const isAdmin = req.user.role === 'admin';
+  const isAdmin = can(req, 'order.read_all');
   const authorized = requireOwnerOnly ? isOwner : (isOwner || isAdmin);
   if (!authorized) {
     res.status(403).json({ message: 'Not authorized to access this order' });

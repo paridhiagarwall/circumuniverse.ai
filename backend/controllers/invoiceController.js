@@ -4,6 +4,7 @@ import { DEFAULT_TENANT_ID } from '../models/tenantColumn.js';
 import { tenantDb } from '../utils/tenantScope.js';
 import { buyerStateCode, splitTax, financialYear } from '../utils/gst.js';
 import { renderInvoicePdf } from '../utils/invoicePdf.js';
+import { can, isStaffRole } from '../utils/permissions.js';
 
 const round2 = (n) => Math.round(n * 100) / 100;
 
@@ -39,7 +40,7 @@ const resolveInvoice = async (req, res) => {
       include: [{ model: OrderItem, as: 'items' }, { model: OrderCharge, as: 'charges' }, { model: User, as: 'user', attributes: ['name', 'companyName'] }]
     });
     if (!order) { res.status(404).json({ message: 'Order not found' }); return null; }
-    if (req.user.role !== 'admin' && order.userId !== req.user.id) {
+    if (!can(req, 'order.read_all') && order.userId !== req.user.id) {
       res.status(403).json({ message: 'Not authorized to view this invoice' });
       return null;
     }
@@ -193,7 +194,7 @@ export const getOrderCreditNote = async (req, res) => {
   try {
     const order = await tenantDb(req.tenantId).Order.findByPk(req.params.id, { attributes: ['id', 'userId'] });
     if (!order) return res.status(404).json({ message: 'Order not found' });
-    if (req.user.role !== 'admin' && order.userId !== req.user.id) {
+    if (!can(req, 'order.read_all') && order.userId !== req.user.id) {
       return res.status(403).json({ message: 'Not authorized to view this credit note' });
     }
     const note = await CreditNote.findOne({ where: { orderId: order.id } });

@@ -1,6 +1,7 @@
 import { Op } from 'sequelize';
 import { User, Order, OrderItem, Category, TenantMembership } from '../models/index.js';
 import { tenantDb, memberFilter } from '../utils/tenantScope.js';
+import { ROLES, legacyRole } from '../utils/permissions.js';
 import { recordAdminAction } from '../utils/auditLog.js';
 
 // Same IST-anchoring convention getAnalytics uses — deliveryDate is stored as
@@ -71,8 +72,7 @@ export const searchCustomers = async (req, res) => {
     }
     const customers = await User.findAll({
       where: {
-        ...memberFilter(req.tenantId),
-        role: 'user',
+        ...memberFilter(req.tenantId, ['customer']),
         [Op.or]: [
           { name: { [Op.iLike]: `%${search}%` } },
           { email: { [Op.iLike]: `%${search}%` } },
@@ -98,7 +98,7 @@ export const getCustomerDetail = async (req, res) => {
   try {
     const db = tenantDb(req.tenantId);
     const customer = await User.findOne({
-      where: { [Op.and]: [memberFilter(req.tenantId), { id: req.params.id, role: 'user' }] },
+      where: { [Op.and]: [memberFilter(req.tenantId, ['customer']), { id: req.params.id }] },
       attributes: ['id', 'name', 'email', 'phone', 'phoneCountry', 'companyName', 'businessType', 'gstNumber', 'address', 'createdAt']
     });
     if (!customer) {
@@ -151,11 +151,22 @@ export const searchUsers = async (req, res) => {
           { phone: { [Op.iLike]: `%${search}%` } }
         ]
       },
-      attributes: ['id', 'name', 'email', 'phone', 'role'],
+      attributes: ['id', 'name', 'email', 'phone'],
       limit: 20,
       order: [['name', 'ASC']]
     });
-    res.json({ users });
+    const memberships = await TenantMembership.findAll({
+      where: { tenantId: req.tenantId, userId: users.map((u) => u.id) },
+      attributes: ['userId', 'role']
+    });
+    const roleOf = Object.fromEntries(memberships.map((m) => [m.userId, m.role]));
+    // `role` stays the two-state value the UI understands; `workspaceRole` is the real one.
+    res.json({
+      users: users.map((u) => ({
+        id: u.id, name: u.name, email: u.email, phone: u.phone,
+        role: legacyRole(roleOf[u.id]), workspaceRole: roleOf[u.id]
+      }))
+    });
   } catch (error) {
     console.error('Error searching users:', error);
     res.status(500).json({ message: 'Server Error' });
@@ -167,12 +178,13 @@ export const searchUsers = async (req, res) => {
 // @access  Private/Admin
 export const updateUserRole = async (req, res) => {
   try {
-    const db = tenantDb(req.tenantId);
-    const { role } = req.body;
-    if (!['user', 'admin'].includes(role)) {
-      return res.status(400).json({ message: "role must be 'user' or 'admin'" });
+    // Accepts a workspace role, or the old two-state values the UI still sends
+    // ('admin' stays admin, 'user' means customer).
+    const requested = req.body.role === 'user' ? 'customer' : req.body.role;
+    if (!ROLES.includes(requested)) {
+      return res.status(400).json({ message: `role must be one of: ${ROLES.join(', ')}` });
     }
-    // Self-demotion could leave the platform with no admin and no UI path back.
+    // Self-change could leave the workspace with nobody able to manage it.
     if (req.params.id === req.user.id) {
       return res.status(400).json({ message: 'You cannot change your own role' });
     }
@@ -181,27 +193,38 @@ export const updateUserRole = async (req, res) => {
     if (!target) {
       return res.status(404).json({ message: 'User not found' });
     }
+    const membership = await TenantMembership.findOne({ where: { userId: target.id, tenantId: req.tenantId } });
 
-    const previousRole = target.role;
-    if (previousRole !== role) {
-      await target.update({ role });
-      // Keep the membership role in step with the legacy role until
-      // authorization reads memberships directly.
-      await TenantMembership.update(
-        { role: role === 'admin' ? 'admin' : 'customer' },
-        { where: { userId: target.id, tenantId: req.tenantId, role: { [Op.notIn]: ['owner'] } } }
-      );
+    // Only an owner may grant or change ownership.
+    const callerIsOwner = req.membership.role === 'owner';
+    if ((requested === 'owner' || membership.role === 'owner') && !callerIsOwner) {
+      return res.status(403).json({ message: 'Only an owner can change ownership' });
+    }
+
+    const previousRole = membership.role;
+    if (previousRole !== requested) {
+      if (previousRole === 'owner') {
+        const owners = await TenantMembership.count({ where: { tenantId: req.tenantId, role: 'owner', status: 'active' } });
+        if (owners <= 1) {
+          return res.status(400).json({ message: 'A workspace must keep at least one owner' });
+        }
+      }
+      await membership.update({ role: requested });
+      // Legacy column, kept in step for anything that still reads it.
+      await target.update({ role: legacyRole(requested) });
       await recordAdminAction({
         tenantId: req.tenantId,
         adminId: req.user.id,
         action: 'change_user_role',
         targetType: 'User',
         targetId: target.id,
-        details: { email: target.email, from: previousRole, to: role }
+        // from/to keep the old two-state vocabulary so history reads consistently;
+        // fromRole/toRole carry the real workspace roles.
+        details: { email: target.email, from: legacyRole(previousRole), to: legacyRole(requested), fromRole: previousRole, toRole: requested }
       });
     }
 
-    res.json({ id: target.id, name: target.name, email: target.email, role: target.role });
+    res.json({ id: target.id, name: target.name, email: target.email, role: legacyRole(requested), workspaceRole: requested });
   } catch (error) {
     console.error('Error updating user role:', error);
     res.status(500).json({ message: 'Server Error' });

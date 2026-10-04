@@ -12,6 +12,7 @@ import { effectiveUnitPrice, loadTiers } from '../utils/priceTiers.js';
 import { reserveStock, releaseStock, restoreStockForOrder, StockError } from '../utils/stock.js';
 import { applyCharges, chargesOf, ensureCharges, computeCharges, loadChargeSettings, countDeliveredOrders } from '../utils/charges.js';
 import { notifyOrderPlaced, notifyOrderStatusChanged, notifyPaymentReceived } from '../utils/orderNotifications.js';
+import { can, isStaffRole } from '../utils/permissions.js';
 
 const CATEGORY_COLORS = ['#2563eb', '#f97316', '#7c3aed', '#0891b2', '#16a34a', '#dc2626'];
 
@@ -400,7 +401,7 @@ export const addOrderItems = async (req, res) => {
 export const getOrders = async (req, res) => {
   const db = tenantDb(req.tenantId);
   try {
-    const isAdmin = req.user.role === 'admin';
+    const isAdmin = can(req, 'order.read_all');
     const where = isAdmin ? {} : { userId: req.user.id };
 
     // Admin-only filters (issue #83: the admin list had no search by customer,
@@ -459,7 +460,7 @@ export const getOrderById = async (req, res) => {
     });
 
     if (order) {
-      if (req.user.role !== 'admin' && order.userId !== req.user.id) {
+      if (!can(req, 'order.read_all') && order.userId !== req.user.id) {
         return res.status(403).json({ message: 'Not authorized to view this order' });
       }
       res.json(attachQuotationInfo(order));

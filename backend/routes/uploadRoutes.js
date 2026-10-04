@@ -1,6 +1,6 @@
 import express from 'express';
 import multer from 'multer';
-import { protect, admin } from '../middleware/authMiddleware.js';
+import { protect, requirePermission } from '../middleware/authMiddleware.js';
 import { createLimiter } from '../middleware/rateLimiter.js';
 import { uploadRequirementAttachment, MAX_ATTACHMENT_BYTES } from '../middleware/uploadMiddleware.js';
 import { uploadRequirementFile, uploadProductImage } from '../controllers/uploadController.js';
@@ -31,6 +31,6 @@ const handleUpload = (req, res, next) => {
 
 router.get('/signed-url', protect, createLimiter(120), getSignedAttachmentUrl);
 router.post('/requirement', protect, uploadLimiter, handleUpload, uploadRequirementFile);
-router.post('/product-image', protect, admin, uploadLimiter, handleUpload, uploadProductImage);
+router.post('/product-image', protect, requirePermission('product.write'), uploadLimiter, handleUpload, uploadProductImage);
 
 export default router;

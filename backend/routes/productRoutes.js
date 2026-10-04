@@ -11,7 +11,7 @@ import {
 import { getProductTiers } from '../controllers/priceTierController.js';
 import { bulkImportProducts } from '../controllers/productImportController.js';
 import { getProductReviews, upsertReview, deleteMyReview } from '../controllers/reviewController.js';
-import { protect, admin } from '../middleware/authMiddleware.js';
+import { protect, requirePermission } from '../middleware/authMiddleware.js';
 import { publicTenant } from '../middleware/tenantContext.js';
 import { createLimiter } from '../middleware/rateLimiter.js';
 
@@ -24,10 +24,10 @@ const publicReadLimiter = createLimiter(300);
 
 router.route('/')
   .get(publicReadLimiter, publicTenant, getProducts)
-  .post(protect, admin, createProduct);
+  .post(protect, requirePermission('product.write'), createProduct);
 
 // Must come before /:id — otherwise Express would match "popular"/"popular-list" as an :id param.
-router.post('/bulk', protect, admin, createLimiter(20), bulkImportProducts);
+router.post('/bulk', protect, requirePermission('catalogue.import'), createLimiter(20), bulkImportProducts);
 router.get('/popular', publicReadLimiter, publicTenant, getPopularProduct);
 router.get('/popular-list', publicReadLimiter, publicTenant, getPopularProducts);
 
@@ -41,7 +41,7 @@ router.route('/:id/reviews')
 
 router.route('/:id')
   .get(publicReadLimiter, publicTenant, getProductById)
-  .put(protect, admin, updateProduct)
-  .delete(protect, admin, deleteProduct);
+  .put(protect, requirePermission('product.write'), updateProduct)
+  .delete(protect, requirePermission('product.write'), deleteProduct);
 
 export default router;
