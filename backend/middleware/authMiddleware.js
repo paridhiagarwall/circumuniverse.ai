@@ -1,5 +1,6 @@
 import jwt from 'jsonwebtoken';
 import { User, Session } from '../models/index.js';
+import { resolveMembership, applyTenantContext } from './tenantContext.js';
 
 // Only update lastActiveAt when it's gone stale by this much — avoids a
 // write on every single request from an active session.
@@ -47,6 +48,14 @@ export const protect = async (req, res, next) => {
           await session.save();
         }
       }
+
+      // Which workspace this request acts in comes from the user's memberships
+      // in the database. Fails closed: no active membership, no access.
+      const resolved = await resolveMembership(req.user.id, decoded.tenantId);
+      if (resolved.error) {
+        return res.status(resolved.error.status).json({ message: resolved.error.message });
+      }
+      applyTenantContext(req, resolved);
 
       next();
     } catch (error) {

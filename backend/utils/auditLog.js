@@ -8,9 +8,11 @@ import { AdminAuditLog } from '../models/index.js';
 // Logging failure must never block the admin action it's recording — an
 // audit trail that could break the very operation it watches would be worse
 // than no audit trail. Logged to the console so a failure is still visible.
-export const recordAdminAction = async ({ adminId, action, targetType, targetId, details }) => {
+export const recordAdminAction = async ({ adminId, tenantId, action, targetType, targetId, details }) => {
   try {
-    await AdminAuditLog.create({ adminId, action, targetType, targetId, details });
+    // tenantId: pass req.tenantId. Omitted only by callers not yet converted to
+    // tenant scoping, which fall back to the model's transitional default.
+    await AdminAuditLog.create({ adminId, ...(tenantId ? { tenantId } : {}), action, targetType, targetId, details });
   } catch (err) {
     console.error(`Failed to record admin audit log (${action} ${targetType} ${targetId}):`, err.message);
   }

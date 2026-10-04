@@ -1,6 +1,7 @@
 import sequelize from '../config/database.js';
 import { DEFAULT_TENANT_ID } from './tenantColumn.js';
 import Tenant from './Tenant.js';
+import TenantMembership from './TenantMembership.js';
 import User from './User.js';
 import Category from './Category.js';
 import Subcategory from './Subcategory.js';
@@ -119,6 +120,11 @@ Session.belongsTo(User, { foreignKey: 'userId', as: 'user' });
 User.hasMany(CircumlyFeedback, { foreignKey: 'userId', as: 'circumlyFeedback', onDelete: 'CASCADE' });
 CircumlyFeedback.belongsTo(User, { foreignKey: 'userId', as: 'user' });
 
+User.hasMany(TenantMembership, { foreignKey: 'userId', as: 'memberships' });
+TenantMembership.belongsTo(User, { foreignKey: 'userId', as: 'user' });
+Tenant.hasMany(TenantMembership, { foreignKey: 'tenantId', as: 'memberships' });
+TenantMembership.belongsTo(Tenant, { foreignKey: 'tenantId', as: 'tenant' });
+
 // User (admin) -> AdminAuditLog — never cascaded: the log must survive even
 // if the admin account that performed the action is later removed.
 User.hasMany(AdminAuditLog, { foreignKey: 'adminId', as: 'adminAuditLogs' });
@@ -142,6 +148,7 @@ export const ensureDefaultTenant = async () => {
 export {
   sequelize,
   Tenant,
+  TenantMembership,
   User,
   Category,
   Subcategory,

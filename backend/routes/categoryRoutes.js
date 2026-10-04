@@ -10,6 +10,7 @@ import {
   deleteSubcategory
 } from '../controllers/categoryController.js';
 import { protect, admin } from '../middleware/authMiddleware.js';
+import { publicTenant } from '../middleware/tenantContext.js';
 import { createLimiter } from '../middleware/rateLimiter.js';
 
 const router = express.Router();
@@ -18,7 +19,7 @@ const router = express.Router();
 const publicReadLimiter = createLimiter(300);
 
 router.route('/')
-  .get(publicReadLimiter, getCategories)
+  .get(publicReadLimiter, publicTenant, getCategories)
   .post(protect, admin, createCategory);
 
 router.post('/:categoryId/subcategories', protect, admin, createSubcategory);
@@ -27,7 +28,7 @@ router.route('/subcategories/:id')
   .delete(protect, admin, deleteSubcategory);
 
 router.route('/:id')
-  .get(publicReadLimiter, getCategoryById)
+  .get(publicReadLimiter, publicTenant, getCategoryById)
   .put(protect, admin, updateCategory)
   .delete(protect, admin, deleteCategory);
 
