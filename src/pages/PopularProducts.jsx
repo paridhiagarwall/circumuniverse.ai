@@ -74,7 +74,7 @@ export default function PopularProducts() {
             {'No popular products yet.'}
           </p>
         ) : (
-          <div className="bg-gradient-to-br from-[#FFFBEB] to-white border border-amber-200 rounded-2xl p-2 md:p-3">
+          <div className="bg-linear-to-br from-[#FFFBEB] to-white border border-amber-200 rounded-2xl p-2 md:p-3">
             <div className="flex flex-col divide-y divide-amber-100">
               {popularProducts.map(p => (
                 <button
@@ -115,14 +115,14 @@ export default function PopularProducts() {
           {'Full Catalogue'}
         </h2>
 
-        <div className="flex items-center bg-white rounded-lg px-4 py-3 shadow-sm border border-slate-200 mb-4 focus-within:ring-2 focus-within:ring-primary/20">
+        <div className="flex items-center bg-white rounded-lg px-4 py-3 shadow-xs border border-slate-200 mb-4 focus-within:ring-2 focus-within:ring-primary/20">
           <Search className="h-5 w-5 text-slate-400 shrink-0" />
           <input
             type="text"
             placeholder="Search products..."
             value={catalogueQuery}
             onChange={e => setCatalogueQuery(e.target.value)}
-            className="border-none outline-none w-full text-sm bg-transparent text-slate-900 ml-3 placeholder:text-slate-400"
+            className="border-none outline-hidden w-full text-sm bg-transparent text-slate-900 ml-3 placeholder:text-slate-400"
           />
         </div>
 

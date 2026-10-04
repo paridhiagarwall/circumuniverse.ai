@@ -399,7 +399,7 @@ export default function CircumlyWidget() {
         type="button"
         onClick={() => setOpen(true)}
         aria-label="Chat with Circumly"
-        className="fixed z-[60] bottom-[80px] right-4 md:bottom-6 md:right-6 w-14 h-14 rounded-full bg-primary text-white shadow-lg hover:bg-primary-hover transition-colors flex items-center justify-center"
+        className="fixed z-60 bottom-[80px] right-4 md:bottom-6 md:right-6 w-14 h-14 rounded-full bg-primary text-white shadow-lg hover:bg-primary-hover transition-colors flex items-center justify-center"
       >
         <Sparkles className="h-6 w-6" />
         {!complete && missing !== null && (
@@ -411,7 +411,7 @@ export default function CircumlyWidget() {
     );
   }
 
-  const roundButton = 'w-9 h-9 rounded-full bg-gray-200/90 text-gray-700 hover:bg-gray-300 transition-colors flex items-center justify-center shadow-sm';
+  const roundButton = 'w-9 h-9 rounded-full bg-gray-200/90 text-gray-700 hover:bg-gray-300 transition-colors flex items-center justify-center shadow-xs';
 
   const agentPill = (
     <button
@@ -481,7 +481,7 @@ export default function CircumlyWidget() {
           onClick={toggleSound}
           className={`w-11 h-6 rounded-full transition-colors relative ${soundOn ? 'bg-green-600' : 'bg-gray-300'}`}
         >
-          <span className={`absolute top-0.5 w-5 h-5 rounded-full bg-white shadow transition-all ${soundOn ? 'left-[22px]' : 'left-0.5'}`} />
+          <span className={`absolute top-0.5 w-5 h-5 rounded-full bg-white shadow-sm transition-all ${soundOn ? 'left-[22px]' : 'left-0.5'}`} />
         </button>
       </div>
     </div>
@@ -502,7 +502,7 @@ export default function CircumlyWidget() {
               maxLength={500}
               rows={3}
               aria-label="Comment"
-              className="w-full resize-none rounded-2xl border border-gray-300 p-3 pr-12 text-sm outline-none focus:border-gray-900"
+              className="w-full resize-none rounded-2xl border border-gray-300 p-3 pr-12 text-sm outline-hidden focus:border-gray-900"
             />
             <button
               type="button"
@@ -590,7 +590,7 @@ export default function CircumlyWidget() {
       </>
     );
     const timestamp = (
-      <span className={`pointer-events-none absolute -top-5 ${expanded ? 'left-11' : 'left-0'} z-10 whitespace-nowrap rounded-md border border-gray-200 bg-white px-2 py-0.5 text-[11px] text-gray-600 shadow-sm opacity-0 transition-opacity group-hover:opacity-100`}>
+      <span className={`pointer-events-none absolute -top-5 ${expanded ? 'left-11' : 'left-0'} z-10 whitespace-nowrap rounded-md border border-gray-200 bg-white px-2 py-0.5 text-[11px] text-gray-600 shadow-xs opacity-0 transition-opacity group-hover:opacity-100`}>
         Circumly {formatTime(m.at)}
       </span>
     );
@@ -620,7 +620,7 @@ export default function CircumlyWidget() {
         <Avatar size={32} className="mt-1.5" />
         <div className="min-w-0 max-w-[80%]">
           {withChips ? (
-            <div className="rounded-3xl bg-white p-2 shadow-sm">
+            <div className="rounded-3xl bg-white p-2 shadow-xs">
               <div className="rounded-2xl bg-gray-100 px-4 py-3 text-[15px] leading-relaxed text-gray-900 whitespace-pre-wrap">{m.text}</div>
               <div className="px-1 pb-1">{chips}</div>
             </div>
@@ -644,7 +644,7 @@ export default function CircumlyWidget() {
   );
 
   return (
-    <div className="fixed z-[60] right-4 bottom-[80px] md:right-6 md:bottom-6 flex flex-col items-end gap-2 animate-in fade-in slide-in-from-bottom-2 duration-200">
+    <div className="fixed z-60 right-4 bottom-[80px] md:right-6 md:bottom-6 flex flex-col items-end gap-2 animate-in fade-in slide-in-from-bottom-2 duration-200">
       {!expanded && (
         <div className="relative flex items-center justify-between gap-2" style={{ width }}>
           {agentPill}
@@ -667,7 +667,7 @@ export default function CircumlyWidget() {
             aria-label="Resize chat window. Drag, or use the arrow keys."
             onPointerDown={startResize}
             onKeyDown={resizeWithKeys}
-            className="absolute top-0 left-0 z-20 w-6 h-6 cursor-nwse-resize rounded-br-lg text-gray-300 hover:text-gray-500 hover:bg-gray-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary flex items-center justify-center touch-none"
+            className="absolute top-0 left-0 z-20 w-6 h-6 cursor-nwse-resize rounded-br-lg text-gray-300 hover:text-gray-500 hover:bg-gray-100 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-primary flex items-center justify-center touch-none"
           >
             <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
               <path d="M1 9 L9 1 M1 5 L5 1" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" fill="none" />
@@ -709,7 +709,7 @@ export default function CircumlyWidget() {
 
         <div className="relative px-3 pb-2 pt-1 shrink-0">
           {!consentDismissed && (
-            <div className="mb-2 flex items-start gap-2 rounded-3xl border border-gray-100 bg-white py-3 pl-4 pr-3 text-xs leading-snug text-gray-500 shadow-sm">
+            <div className="mb-2 flex items-start gap-2 rounded-3xl border border-gray-100 bg-white py-3 pl-4 pr-3 text-xs leading-snug text-gray-500 shadow-xs">
               <p className="flex-1">By chatting here, you agree that your messages and profile details are processed by our AI provider to set up your account and answer your questions.</p>
               <button type="button" onClick={dismissConsent} aria-label="Dismiss notice" className="w-7 h-7 shrink-0 rounded-full bg-gray-100 text-gray-700 hover:bg-gray-200 flex items-center justify-center">
                 <X className="h-3.5 w-3.5" />
@@ -750,7 +750,7 @@ export default function CircumlyWidget() {
               onKeyDown={(e) => { if (e.key === 'Enter') sendText(input); }}
               placeholder="Write a message…"
               aria-label="Message Circumly"
-              className="flex-1 min-w-0 bg-transparent text-[15px] outline-none placeholder:text-gray-400 disabled:opacity-60"
+              className="flex-1 min-w-0 bg-transparent text-[15px] outline-hidden placeholder:text-gray-400 disabled:opacity-60"
             />
             <button
               type="button"

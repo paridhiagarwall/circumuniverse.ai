@@ -134,7 +134,7 @@ export default function ProductDetails() {
         
         {/* Status Overlay */}
         {!product.inStock && (
-          <div className="absolute inset-0 bg-white/70 backdrop-blur-sm flex items-center justify-center">
+          <div className="absolute inset-0 bg-white/70 backdrop-blur-xs flex items-center justify-center">
             <span className="text-white font-bold text-lg bg-slate-800 px-6 py-2 rounded-lg shadow-lg">
               {'Out of Stock'}
             </span>
@@ -144,7 +144,7 @@ export default function ProductDetails() {
         {/* Badges */}
         <div className="absolute top-4 left-4 flex flex-col gap-2">
           {product.brand && product.brand !== 'Generic' && (
-            <span className="bg-white/90 backdrop-blur-sm text-slate-800 px-3 py-1 rounded-md text-xs font-bold border border-slate-200 shadow-sm">
+            <span className="bg-white/90 backdrop-blur-xs text-slate-800 px-3 py-1 rounded-md text-xs font-bold border border-slate-200 shadow-xs">
               {product.brand}
             </span>
           )}
@@ -155,7 +155,7 @@ export default function ProductDetails() {
       {/* Title & Price */}
       <div className="mb-6">
         <div className="flex items-start justify-between gap-3">
-          <h1 className="text-2xl md:text-3xl font-bold text-slate-900 mb-2 leading-tight tracking-tight">
+          <h1 className="text-2xl md:text-3xl font-bold text-slate-900 mb-2 leading-tight md:leading-9 tracking-tight">
             {name}
           </h1>
           <button
@@ -200,7 +200,7 @@ export default function ProductDetails() {
 
       {/* Alerts */}
       {product.minOrder > 1 && (
-        <div className="flex items-center gap-3 bg-amber-50/50 border border-amber-200 px-4 py-3 rounded-xl mb-6 shadow-sm">
+        <div className="flex items-center gap-3 bg-amber-50/50 border border-amber-200 px-4 py-3 rounded-xl mb-6 shadow-xs">
           <AlertCircle className="h-5 w-5 text-amber-600 shrink-0" />
           <span className="text-sm text-amber-900 font-medium">
             {`Minimum order quantity: ${product.minOrder} ${unit}`}
@@ -210,7 +210,7 @@ export default function ProductDetails() {
 
       {/* In-cart indicator */}
       {inCart && (
-        <div className="flex justify-between items-center bg-[#F0FDF4] border border-[#BBF7D0] px-4 py-3 rounded-xl mb-6 shadow-sm">
+        <div className="flex justify-between items-center bg-[#F0FDF4] border border-[#BBF7D0] px-4 py-3 rounded-xl mb-6 shadow-xs">
           <div className="flex items-center gap-2 text-[#16A34A]">
             <CheckCircle2 className="h-5 w-5" />
             <span className="font-semibold text-sm">

@@ -93,12 +93,12 @@ export default function Invoice() {
           {taxInvoice && (
             <button
               onClick={() => downloadFile(`/orders/${id}/invoice.pdf`, 'invoice.pdf').then(() => setPdfError('')).catch((err) => setPdfError(err.message))}
-              className="bg-white border border-slate-300 hover:border-primary text-slate-800 px-5 py-2.5 rounded-xl flex items-center gap-2 font-bold text-sm shadow-sm transition-colors"
+              className="bg-white border border-slate-300 hover:border-primary text-slate-800 px-5 py-2.5 rounded-xl flex items-center gap-2 font-bold text-sm shadow-xs transition-colors"
             >
               <Download className="w-4 h-4" /> {'Download PDF'}
             </button>
           )}
-          <button onClick={() => window.print()} className="bg-primary hover:bg-primary-hover text-white px-5 py-2.5 rounded-xl flex items-center gap-2 font-bold text-sm shadow-sm transition-colors">
+          <button onClick={() => window.print()} className="bg-primary hover:bg-primary-hover text-white px-5 py-2.5 rounded-xl flex items-center gap-2 font-bold text-sm shadow-xs transition-colors">
             <Printer className="w-4 h-4" /> {'Print'}
           </button>
         </div>
@@ -107,7 +107,7 @@ export default function Invoice() {
       {pdfError && <p className="max-w-4xl mx-auto px-4 mb-3 text-sm text-red-600 print:hidden">{pdfError}</p>}
 
       {/* Invoice Card */}
-      <div className="max-w-4xl mx-auto bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden sm:mx-4 print:max-w-none print:border-0 print:shadow-none print:rounded-none">
+      <div className="max-w-4xl mx-auto bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden sm:mx-4 print:max-w-none print:border-0 print:shadow-none print:rounded-none">
 
         {/* Header */}
         <div className="p-8 md:p-10 border-b border-slate-200 flex flex-col md:flex-row justify-between items-start gap-6">
@@ -255,7 +255,7 @@ export default function Invoice() {
                 <span>{'Pending Quotation — no amount due yet'}</span>
               </div>
             ) : (
-              <div className="flex justify-between text-lg font-black bg-[#111111] text-white p-4 rounded-xl mt-2 shadow-sm">
+              <div className="flex justify-between text-lg font-black bg-[#111111] text-white p-4 rounded-xl mt-2 shadow-xs">
                 <span>{'Balance Due'}</span>
                 <span>₹{balanceDue.toLocaleString('en-IN')}</span>
               </div>
@@ -279,7 +279,7 @@ export default function Invoice() {
       </div>
 
       {creditNote && (
-        <div className="max-w-4xl mx-auto mt-6 bg-white border border-slate-200 rounded-2xl shadow-sm p-8 sm:mx-4 print:max-w-none print:border-0 print:shadow-none" data-testid="credit-note">
+        <div className="max-w-4xl mx-auto mt-6 bg-white border border-slate-200 rounded-2xl shadow-xs p-8 sm:mx-4 print:max-w-none print:border-0 print:shadow-none" data-testid="credit-note">
           <div className="flex flex-col md:flex-row justify-between gap-4 mb-4">
             <div>
               <p className="text-xs text-slate-400 font-bold tracking-widest uppercase mb-1">Credit Note</p>

@@ -218,35 +218,35 @@ export default function ProductCatalogue() {
       </div>
 
       {/* Search + Filter Bar (Sticky) */}
-      <div className="sticky top-0 z-10 bg-slate-50 pt-[10px] pb-4 -mx-4 -mt-[10px] px-4">
+      <div className="sticky top-0 z-10 bg-slate-50 pt-[10px] pb-4 -mx-4 mt-[-10px] px-4">
         <div className="flex gap-2.5">
-          <div className="flex-1 flex items-center gap-2.5 bg-white py-2.5 px-3.5 rounded-[var(--radius-md)] border border-[color:var(--border-color)] shadow-[0_2px_4px_rgba(0,0,0,0.02)]">
-            <Search size={18} className="text-[color:var(--text-muted)]" />
+          <div className="flex-1 flex items-center gap-2.5 bg-white py-2.5 px-3.5 rounded-md border border-(--border-color) shadow-[0_2px_4px_rgba(0,0,0,0.02)]">
+            <Search size={18} className="text-(--text-muted)" />
             <input
               type="text" placeholder="Search products..." value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
-              className="border-none outline-none w-full text-[0.95rem] bg-transparent"
+              className="border-none outline-hidden w-full text-[0.95rem] bg-transparent"
             />
-            {searchQuery && <button onClick={() => setSearchQuery('')}><X size={16} className="text-[color:var(--text-muted)]" /></button>}
+            {searchQuery && <button onClick={() => setSearchQuery('')}><X size={16} className="text-(--text-muted)" /></button>}
           </div>
           <button
             onClick={() => setShowFilters(v => !v)}
-            className={`flex items-center gap-1.5 py-2.5 px-4 rounded-[var(--radius-md)] border border-[color:var(--border-color)] font-semibold cursor-pointer whitespace-nowrap text-[0.9rem] shadow-[0_2px_4px_rgba(0,0,0,0.02)] ${
-              activeFilterCount > 0 ? 'bg-[color:var(--primary-color)] text-white' : 'bg-white text-[color:var(--text-main)]'
+            className={`flex items-center gap-1.5 py-2.5 px-4 rounded-md border border-(--border-color) font-semibold cursor-pointer whitespace-nowrap text-[0.9rem] shadow-[0_2px_4px_rgba(0,0,0,0.02)] ${
+              activeFilterCount > 0 ? 'bg-(--primary-color) text-white' : 'bg-white text-(--text-main)'
             }`}
           >
             <SlidersHorizontal size={18} />
             {'Filter'}
             {activeFilterCount > 0 && (
-              <span className="bg-white text-[color:var(--primary-color)] rounded-full w-[18px] h-[18px] text-[0.7rem] font-bold flex items-center justify-center">
+              <span className="bg-white text-(--primary-color) rounded-full w-[18px] h-[18px] text-[0.7rem] font-bold flex items-center justify-center">
                 {activeFilterCount}
               </span>
             )}
           </button>
           <button
             onClick={() => (compareMode ? exitCompareMode() : setCompareMode(true))}
-            className={`flex items-center gap-1.5 py-2.5 px-4 rounded-[var(--radius-md)] border border-[color:var(--border-color)] font-semibold cursor-pointer whitespace-nowrap text-[0.9rem] shadow-[0_2px_4px_rgba(0,0,0,0.02)] ${
-              compareMode ? 'bg-[color:var(--primary-color)] text-white' : 'bg-white text-[color:var(--text-main)]'
+            className={`flex items-center gap-1.5 py-2.5 px-4 rounded-md border border-(--border-color) font-semibold cursor-pointer whitespace-nowrap text-[0.9rem] shadow-[0_2px_4px_rgba(0,0,0,0.02)] ${
+              compareMode ? 'bg-(--primary-color) text-white' : 'bg-white text-(--text-main)'
             }`}
           >
             <Columns3 size={18} />
@@ -257,11 +257,11 @@ export default function ProductCatalogue() {
 
       {/* Filter Panel */}
       {showFilters && (
-        <div className="bg-white border border-[color:var(--border-color)] rounded-[var(--radius-md)] p-5 mb-4">
+        <div className="bg-white border border-(--border-color) rounded-md p-5 mb-4">
 
           {/* Sort */}
           <div className="mb-5">
-            <h3 className="text-[0.9rem] font-bold mb-2.5 uppercase tracking-wider text-[color:var(--text-muted)]">
+            <h3 className="text-[0.9rem] font-bold mb-2.5 uppercase tracking-wider text-(--text-muted)">
               {'Sort By'}
             </h3>
             <div className="flex flex-wrap gap-2">
@@ -273,7 +273,7 @@ export default function ProductCatalogue() {
 
           {/* Stock Status */}
           <div className="mb-5">
-            <h3 className="text-[0.9rem] font-bold mb-2.5 uppercase tracking-wider text-[color:var(--text-muted)]">
+            <h3 className="text-[0.9rem] font-bold mb-2.5 uppercase tracking-wider text-(--text-muted)">
               {'Stock Status'}
             </h3>
             <div className="flex flex-wrap gap-2">
@@ -286,7 +286,7 @@ export default function ProductCatalogue() {
           {/* Brand */}
           {relevantBrands.length > 0 && (
             <div className="mb-4">
-              <h3 className="text-[0.9rem] font-bold mb-2.5 uppercase tracking-wider text-[color:var(--text-muted)]">
+              <h3 className="text-[0.9rem] font-bold mb-2.5 uppercase tracking-wider text-(--text-muted)">
                 {'Brand'}
               </h3>
               <div className="flex flex-wrap gap-2">
@@ -300,7 +300,7 @@ export default function ProductCatalogue() {
           {activeFilterCount > 0 && (
             <button
               onClick={clearFilters}
-              className="mt-2 text-[color:var(--danger-color)] font-semibold text-sm flex items-center gap-1"
+              className="mt-2 text-(--danger-color) font-semibold text-sm flex items-center gap-1"
             >
               <X size={14} /> {'Clear all filters'}
             </button>
@@ -311,10 +311,10 @@ export default function ProductCatalogue() {
       {/* Active Filter Summary Row */}
       {activeFilterCount > 0 && !showFilters && (
         <div className="flex gap-1.5 flex-wrap mb-3">
-          {sortBy !== 'default' && <span className="text-[0.8rem] bg-gray-100 py-[3px] px-2.5 rounded-full text-[color:var(--text-main)]">{SORT_OPTIONS.find(o => o.value === sortBy)?.['labelEn']}</span>}
-          {stockFilter !== 'all' && <span className="text-[0.8rem] bg-gray-100 py-[3px] px-2.5 rounded-full text-[color:var(--text-main)]">{STOCK_OPTIONS.find(o => o.value === stockFilter)?.['labelEn']}</span>}
-          {selectedBrands.map(b => <span key={b} className="text-[0.8rem] bg-gray-100 py-[3px] px-2.5 rounded-full text-[color:var(--text-main)]">{b}</span>)}
-          <button onClick={clearFilters} className="text-[0.8rem] text-[color:var(--danger-color)] font-semibold">✕ {'Clear'}</button>
+          {sortBy !== 'default' && <span className="text-[0.8rem] bg-gray-100 py-[3px] px-2.5 rounded-full text-(--text-main)">{SORT_OPTIONS.find(o => o.value === sortBy)?.['labelEn']}</span>}
+          {stockFilter !== 'all' && <span className="text-[0.8rem] bg-gray-100 py-[3px] px-2.5 rounded-full text-(--text-main)">{STOCK_OPTIONS.find(o => o.value === stockFilter)?.['labelEn']}</span>}
+          {selectedBrands.map(b => <span key={b} className="text-[0.8rem] bg-gray-100 py-[3px] px-2.5 rounded-full text-(--text-main)">{b}</span>)}
+          <button onClick={clearFilters} className="text-[0.8rem] text-(--danger-color) font-semibold">✕ {'Clear'}</button>
         </div>
       )}
 
@@ -336,7 +336,7 @@ export default function ProductCatalogue() {
         </div>
       ) : filteredProducts.length === 0 ? (
         <EmptyState
-          className="py-16 bg-white rounded-xl border border-slate-200 shadow-sm mt-4"
+          className="py-16 bg-white rounded-xl border border-slate-200 shadow-xs mt-4"
           emoji="🔍" size="sm"
           title={fuzzySearching ? 'Searching...' : 'No products found'}
           subtitle={fuzzySearching ? 'Checking for similar products.' : 'Try adjusting your filters, or request a custom product.'}
@@ -353,7 +353,7 @@ export default function ProductCatalogue() {
               )}
               <button
                 onClick={() => navigate('/add-requirement')}
-                className="px-5 py-2.5 rounded-lg font-bold text-sm bg-primary hover:bg-primary-hover text-white shadow-sm transition-colors"
+                className="px-5 py-2.5 rounded-lg font-bold text-sm bg-primary hover:bg-primary-hover text-white shadow-xs transition-colors"
               >
                 + {'Submit Your Suggestion'}
               </button>

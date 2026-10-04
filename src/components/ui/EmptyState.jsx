@@ -17,7 +17,7 @@ export default function EmptyState({
       {/* An empty state is, by definition, otherwise-empty whitespace — a
           faint brand watermark behind the icon fills it instead of leaving
           plain background around a small centered circle. */}
-      <BrandMotif className="absolute -z-10 w-64 h-64 text-slate-900/[0.03] pointer-events-none" strokeWidth={2} />
+      <BrandMotif className="absolute -z-10 w-64 h-64 text-slate-900/3 pointer-events-none" strokeWidth={2} />
       <div className={`${boxSize} ${iconBgClass} rounded-full flex items-center justify-center mb-4`}>
         {Icon && <Icon className={`${iconSize} ${iconColorClass}`} />}
         {emoji && <span className={size === 'sm' ? 'text-2xl' : 'text-3xl'}>{emoji}</span>}

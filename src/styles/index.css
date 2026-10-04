@@ -1,9 +1,151 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
-@import './themes.css';
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap')
+layer(base);
+@import './themes.css' layer(base);
 
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import 'tailwindcss';
+
+@plugin 'tailwindcss-animate';
+
+@custom-variant dark (&:is(.dark *));
+
+@theme {
+  --color-border: rgb(var(--border));
+  --color-input: rgb(var(--input));
+  --color-ring: rgb(var(--ring));
+  --color-background: rgb(var(--background));
+  --color-foreground: rgb(var(--foreground));
+
+  --color-primary: rgb(var(--primary));
+  --color-primary-foreground: rgb(var(--primary-foreground));
+  --color-primary-hover: rgb(var(--primary-hover));
+  --color-primary-glow: rgb(var(--primary-glow));
+  --color-primary-tint: rgb(var(--primary-tint));
+  --color-primary-tint-strong: rgb(var(--primary-tint-strong));
+  --color-primary-soft: rgb(var(--primary-soft));
+  --color-primary-ink: rgb(var(--primary-ink));
+
+  --color-secondary: rgb(var(--secondary));
+  --color-secondary-foreground: rgb(var(--secondary-foreground));
+
+  --color-destructive: rgb(var(--destructive));
+  --color-destructive-foreground: rgb(var(--destructive-foreground));
+
+  --color-muted: rgb(var(--muted));
+  --color-muted-foreground: rgb(var(--muted-foreground));
+
+  --color-accent: rgb(var(--accent));
+  --color-accent-foreground: rgb(var(--accent-foreground));
+
+  --color-popover: rgb(var(--popover));
+  --color-popover-foreground: rgb(var(--popover-foreground));
+
+  --color-card: rgb(var(--card));
+  --color-card-foreground: rgb(var(--card-foreground));
+
+  --color-cta: rgb(var(--cta));
+  --color-cta-foreground: rgb(var(--cta-foreground));
+  --color-cta-hover: rgb(var(--cta-hover));
+
+  --color-slate-50: rgb(var(--slate-50));
+  --color-slate-100: rgb(var(--slate-100));
+  --color-slate-200: rgb(var(--slate-200));
+  --color-slate-300: rgb(var(--slate-300));
+  --color-slate-400: rgb(var(--slate-400));
+  --color-slate-500: rgb(var(--slate-500));
+  --color-slate-600: rgb(var(--slate-600));
+  --color-slate-700: rgb(var(--slate-700));
+  --color-slate-800: rgb(var(--slate-800));
+  --color-slate-900: rgb(var(--slate-900));
+  --color-slate-950: rgb(var(--slate-950));
+
+  --color-gray-50: rgb(var(--gray-50));
+  --color-gray-100: rgb(var(--gray-100));
+  --color-gray-200: rgb(var(--gray-200));
+  --color-gray-300: rgb(var(--gray-300));
+  --color-gray-400: rgb(var(--gray-400));
+  --color-gray-500: rgb(var(--gray-500));
+  --color-gray-600: rgb(var(--gray-600));
+  --color-gray-700: rgb(var(--gray-700));
+  --color-gray-800: rgb(var(--gray-800));
+  --color-gray-900: rgb(var(--gray-900));
+  --color-gray-950: rgb(var(--gray-950));
+
+  /* Tailwind 4 replaced its default palette with slightly different (oklch)
+     shades. These pin the exact Tailwind 3 values for the colours this app
+     uses, so reds, greens and ambers look as they did. slate/gray are the
+     theme-driven ramps above. */
+  --color-yellow-300: #fde047;
+  --color-green-50: #f0fdf4;
+  --color-green-100: #dcfce7;
+  --color-green-200: #bbf7d0;
+  --color-green-500: #22c55e;
+  --color-green-600: #16a34a;
+  --color-green-700: #15803d;
+  --color-red-50: #fef2f2;
+  --color-red-100: #fee2e2;
+  --color-red-200: #fecaca;
+  --color-red-400: #f87171;
+  --color-red-500: #ef4444;
+  --color-red-600: #dc2626;
+  --color-red-700: #b91c1c;
+  --color-red-800: #991b1b;
+  --color-amber-50: #fffbeb;
+  --color-amber-100: #fef3c7;
+  --color-amber-200: #fde68a;
+  --color-amber-400: #fbbf24;
+  --color-amber-500: #f59e0b;
+  --color-amber-600: #d97706;
+  --color-amber-700: #b45309;
+  --color-amber-800: #92400e;
+  --color-amber-900: #78350f;
+  --color-orange-50: #fff7ed;
+  --color-orange-500: #f97316;
+  --color-violet-50: #f5f3ff;
+  --color-violet-600: #7c3aed;
+
+  --radius-lg: var(--radius);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-sm: calc(var(--radius) - 4px);
+
+  /* Tailwind 4 changed the font-size scale's line heights from fixed lengths to
+     ratios. A child with its own font-size inherits the parent's RATIO, so small
+     text inside a text-sm parent got shorter lines than in v3 (which inherited
+     the parent's fixed 20px). These restore the v3 fixed values exactly. */
+  --text-xs--line-height: 1rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base--line-height: 1.5rem;
+  --text-lg--line-height: 1.75rem;
+  --text-xl--line-height: 1.75rem;
+  --text-2xl--line-height: 2rem;
+  --text-3xl--line-height: 2.25rem;
+  --text-4xl--line-height: 2.5rem;
+  --text-5xl--line-height: 1;
+  --text-6xl--line-height: 1;
+  --text-7xl--line-height: 1;
+  --text-8xl--line-height: 1;
+  --text-9xl--line-height: 1;
+
+  --shadow-card: 0 4px 16px rgba(15, 23, 42, 0.06);
+  --shadow-card-hover: 0 8px 24px rgba(15, 23, 42, 0.1);
+}
+
+/*
+  The default border color has changed to `currentcolor` in Tailwind CSS v4,
+  so we've added these compatibility styles to make sure everything still
+  looks the same as it did with Tailwind CSS v3.
+
+  If we ever want to remove these styles, we need to add an explicit border
+  color utility to any element that depends on these defaults.
+*/
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-gray-200, currentcolor);
+  }
+}
 
 :root {
   /* ─── Brand palette ───
@@ -63,12 +205,17 @@
     --radius-full: 9999px;
 
     /* ─── Shadows ─── */
-    --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.04);
-    --shadow-md: 0 4px 16px rgba(15, 23, 42, 0.06);
-    --shadow-lg: 0 8px 24px rgba(15, 23, 42, 0.10);
+    --elevation-sm: 0 2px 8px rgba(15, 23, 42, 0.04);
+    --elevation-md: 0 4px 16px rgba(15, 23, 42, 0.06);
+    --elevation-lg: 0 8px 24px rgba(15, 23, 42, 0.10);
   }
 }
 
+/* The reset, element and typography rules live in @layer base. In Tailwind 4
+   any UNLAYERED rule beats every utility regardless of specificity, so an
+   unlayered `* { padding: 0 }` silently cancels every p-*, m-* and gap-*
+   class. In v3 specificity decided this; layering restores that. */
+@layer base {
 /* ─── Reset ─────────────────────────────────────────────── */
 *, *::before, *::after {
   margin: 0; padding: 0; box-sizing: border-box;
@@ -107,6 +254,7 @@ p  { font-size: 0.95rem; color: var(--text-muted); line-height: 1.6; }
 @media (min-width: 768px) {
   h1 { font-size: 2rem; }
   h2 { font-size: 1.5rem; }
+}
 }
 
 /* ─── Layout Container ───────────────────────────────────── */
@@ -164,17 +312,32 @@ p  { font-size: 0.95rem; color: var(--text-muted); line-height: 1.6; }
 }
 .chip-scroll::-webkit-scrollbar { display: none; }
 
+@layer base {
 /* ─── Base Elements ──────────────────────────────────────── */
 a { text-decoration: none; color: inherit; }
 button { font-family: inherit; cursor: pointer; border: none; background: none; }
+/* Tailwind 4's preflight zeroes the inner padding of native date/time inputs
+   (making them ~2px shorter than in v3). Restore the wrapper padding Chrome
+   applies by default; measured to match v3's height exactly. */
+::-webkit-datetime-edit-fields-wrapper { padding: 1px 0; }
+
+/* v4's placeholder colour is currentColor at 50%; v3 used gray-400. */
+::placeholder { color: var(--color-gray-400); opacity: 1; }
+
+/* v4 preflight restyles the native file button and forces opacity:1 on form
+   controls (which un-greys disabled selects). v3 left both at browser
+   defaults; revert to that. */
+::file-selector-button { all: revert; }
+input, select, textarea, optgroup { opacity: revert; }
 input, textarea, select { font-family: inherit; font-size: 1rem; outline: none; }
 img { display: block; max-width: 100%; }
+}
 
 /* ─── Card ───────────────────────────────────────────────── */
 .card {
   background: var(--surface-color);
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-md);
+  box-shadow: var(--elevation-md);
   border: 1px solid var(--border-color);
   overflow: hidden;
   transition: transform 0.2s ease, box-shadow 0.2s ease;
@@ -187,23 +350,10 @@ img { display: block; max-width: 100%; }
 }
 .animate-fade-in { animation: fadeSlideUp 0.3s ease-out both; }
 
-/* ─── Utility Helpers ────────────────────────────────────── */
-.flex             { display: flex; }
-.items-center     { align-items: center; }
-.justify-between  { justify-content: space-between; }
-.justify-center   { justify-content: center; }
-.flex-col         { flex-direction: column; }
-.gap-2            { gap: 8px; }
-.gap-4            { gap: 16px; }
-.w-full           { width: 100%; }
-.mt-4             { margin-top: 16px; }
-.mb-4             { margin-bottom: 16px; }
-.text-center      { text-align: center; }
-.text-sm          { font-size: 0.875rem; }
-.text-xs          { font-size: 0.75rem; }
-.font-bold        { font-weight: 700; }
-.font-semibold    { font-weight: 600; }
-.font-medium      { font-weight: 500; }
+/* ─── Helpers ────────────────────────────────────────────── */
+/* (flex, items-center, gap-*, w-full, text-*, font-* … used to be redefined
+   here; Tailwind provides them with identical values, and an unlayered copy
+   would beat its responsive variants such as md:hidden.) */
 .truncate-2 {
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -251,7 +401,7 @@ img { display: block; max-width: 100%; }
   background: white;
   border-radius: var(--radius-md);
   padding: 12px 16px;
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--elevation-sm);
   border: 1px solid var(--border-color);
   transition: border-color 0.2s, box-shadow 0.2s;
 }
@@ -282,4 +432,16 @@ img { display: block; max-width: 100%; }
     font-size: 18px;
     color: #111;
   }
+}
+
+/* v3 parity for buttons. The base rule above (button { border: none }) used to
+   win over Tailwind's border-style, so a <button> with border / border-2 /
+   border-input classes never actually showed a border. Tailwind 4's border
+   utilities set border-style themselves, which would suddenly draw borders on
+   every such button; this keeps them as they were. Unlayered on purpose: only
+   an unlayered rule beats layered utilities. */
+/* An explicit border-dashed / -dotted / -double / -solid class always did show
+   (it set border-style itself), so those buttons are excluded. */
+button:not([class*="border-dashed"]):not([class*="border-dotted"]):not([class*="border-double"]):not([class*="border-solid"]) {
+  border-style: none;
 }

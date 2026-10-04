@@ -65,7 +65,7 @@ export default function ProductCard({ product, onClick, compareMode = false, com
       {/* Image */}
       <div className="relative h-[140px] md:h-[160px] bg-slate-50 overflow-hidden border-b border-slate-100">
         {compareMode && (
-          <label className="absolute top-2 left-2 z-10 flex items-center justify-center w-6 h-6 rounded-md bg-white/95 border border-slate-300 shadow-sm cursor-pointer">
+          <label className="absolute top-2 left-2 z-10 flex items-center justify-center w-6 h-6 rounded-md bg-white/95 border border-slate-300 shadow-xs cursor-pointer">
             <input
               type="checkbox"
               checked={compareSelected}
@@ -85,20 +85,20 @@ export default function ProductCard({ product, onClick, compareMode = false, com
         {/* Out of stock overlay */}
         {!product.inStock && (
           <div className="absolute inset-0 bg-white/80 flex items-center justify-center backdrop-blur-[1px]">
-            <span className="bg-slate-800 text-white px-3 py-1 rounded text-xs font-bold shadow-sm">
+            <span className="bg-slate-800 text-white px-3 py-1 rounded text-xs font-bold shadow-xs">
               {'Out of Stock'}
             </span>
           </div>
         )}
         {/* Min order badge */}
         {product.minOrder > 1 && product.inStock && (
-          <div className="absolute top-2 left-2 bg-white/90 backdrop-blur-sm px-2 py-0.5 rounded text-[10px] font-bold text-slate-700 border border-slate-200 shadow-sm">
+          <div className="absolute top-2 left-2 bg-white/90 backdrop-blur-xs px-2 py-0.5 rounded text-[10px] font-bold text-slate-700 border border-slate-200 shadow-xs">
             Min {product.minOrder}
           </div>
         )}
         {/* Brand badge */}
         {product.brand && product.brand !== 'Generic' && (
-          <div className="absolute top-2 right-2 bg-slate-800/90 backdrop-blur-sm px-2 py-0.5 rounded text-[10px] font-bold text-white shadow-sm">
+          <div className="absolute top-2 right-2 bg-slate-800/90 backdrop-blur-xs px-2 py-0.5 rounded text-[10px] font-bold text-white shadow-xs">
             {product.brand}
           </div>
         )}
@@ -137,7 +137,7 @@ export default function ProductCard({ product, onClick, compareMode = false, com
               onClick={handleAdd}
               disabled={!product.inStock}
               variant="default"
-              className={`w-full h-10 text-xs font-bold rounded-lg shadow-sm ${product.inStock ? 'bg-cta hover:bg-cta-hover text-cta-foreground' : 'bg-slate-100 text-slate-400'}`}
+              className={`w-full h-10 text-xs font-bold rounded-lg shadow-xs ${product.inStock ? 'bg-cta hover:bg-cta-hover text-cta-foreground' : 'bg-slate-100 text-slate-400'}`}
             >
               {product.inStock ? `+ ${'Add to Cart'}` : ('Unavailable')}
             </Button>

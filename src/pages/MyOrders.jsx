@@ -222,7 +222,7 @@ export default function MyOrders() {
 
       {visibleOrders.length === 0 ? (
         <EmptyState
-          className="min-h-[50vh] bg-white border border-slate-200 rounded-xl shadow-sm"
+          className="min-h-[50vh] bg-white border border-slate-200 rounded-xl shadow-xs"
           icon={Package} titleAs="h2"
           title={'No Orders Yet'}
           subtitle={'Your past orders will appear here.'}

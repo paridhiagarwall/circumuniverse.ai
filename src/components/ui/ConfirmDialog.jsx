@@ -6,7 +6,7 @@ export default function ConfirmDialog({ open, title, message, confirmLabel, canc
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4" role="alertdialog" aria-modal="true">
+    <div className="fixed inset-0 z-100 flex items-center justify-center p-4" role="alertdialog" aria-modal="true">
       <div className="absolute inset-0 bg-black/40" onClick={onCancel} aria-hidden="true" />
       <div className="relative bg-white rounded-2xl shadow-xl w-full max-w-sm p-6">
         {title && <h2 className="text-lg font-bold text-slate-900 mb-2">{title}</h2>}

@@ -53,7 +53,7 @@ export default function CompareProducts() {
         title={'Nothing to compare'}
         subtitle={'Pick two or more products from the catalogue to compare them side by side.'}
       >
-        <Button className="mt-4 bg-cta hover:bg-cta-hover text-cta-foreground font-bold h-12 px-6 rounded-xl shadow-sm" onClick={() => navigate('/catalogue')}>
+        <Button className="mt-4 bg-cta hover:bg-cta-hover text-cta-foreground font-bold h-12 px-6 rounded-xl shadow-xs" onClick={() => navigate('/catalogue')}>
           {'Browse Catalogue'}
         </Button>
       </EmptyState>

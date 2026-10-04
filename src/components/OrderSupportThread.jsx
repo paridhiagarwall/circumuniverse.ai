@@ -45,7 +45,7 @@ export default function OrderSupportThread({ orderId }) {
       <div className="flex flex-col gap-3 mb-4">
         {messages.map((m) => (
           <div key={m.id} className={`max-w-[85%] rounded-xl px-3 py-2 text-sm ${m.senderRole === 'admin' ? 'bg-primary-tint self-start' : 'bg-slate-100 self-end'}`}>
-            <p className="m-0 whitespace-pre-wrap break-words">{m.body}</p>
+            <p className="m-0 whitespace-pre-wrap wrap-break-word">{m.body}</p>
             <p className="m-0 mt-1 text-[11px] text-slate-400">{m.senderName} · {formatIST(m.createdAt)}</p>
           </div>
         ))}

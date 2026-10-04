@@ -55,15 +55,15 @@ export default function RequirementCart() {
     return (
       <EmptyState
         className="animate-in fade-in max-w-3xl mx-auto min-h-[60vh]"
-        icon={ShoppingCart} iconBgClass="bg-white shadow-sm border border-slate-100" size="lg" titleAs="h1"
+        icon={ShoppingCart} iconBgClass="bg-white shadow-xs border border-slate-100" size="lg" titleAs="h1"
         title={'Your requirement list is empty'}
         subtitle={'Add products from our catalogue or submit a custom requirement.'}
       >
         <div className="flex flex-col sm:flex-row gap-3 w-full max-w-md mt-4">
-          <Button className="flex-1 bg-cta hover:bg-cta-hover text-cta-foreground font-bold h-12 rounded-xl shadow-sm" onClick={() => navigate('/catalogue')}>
+          <Button className="flex-1 bg-cta hover:bg-cta-hover text-cta-foreground font-bold h-12 rounded-xl shadow-xs" onClick={() => navigate('/catalogue')}>
             {'Browse Products'}
           </Button>
-          <Button variant="outline" className="flex-1 h-12 rounded-xl border-slate-300 font-bold text-slate-700 bg-white hover:bg-slate-50 shadow-sm" onClick={() => navigate('/add-requirement')}>
+          <Button variant="outline" className="flex-1 h-12 rounded-xl border-slate-300 font-bold text-slate-700 bg-white hover:bg-slate-50 shadow-xs" onClick={() => navigate('/add-requirement')}>
             <PlusCircle className="w-4 h-4 mr-2" />
             {'Submit Your Suggestion'}
           </Button>
@@ -96,9 +96,9 @@ export default function RequirementCart() {
           return (
             <Card variant="subtle" key={`${item.id}-${idx}`} className="p-3 md:p-4 flex gap-3 md:gap-4 items-start hover:border-primary transition-colors">
               {item.image ? (
-                <img src={item.image} alt={name} className="w-16 h-16 md:w-20 md:h-20 rounded-lg object-cover bg-slate-50 border border-slate-100 flex-shrink-0 mix-blend-multiply" />
+                <img src={item.image} alt={name} className="w-16 h-16 md:w-20 md:h-20 rounded-lg object-cover bg-slate-50 border border-slate-100 shrink-0 mix-blend-multiply" />
               ) : (
-                <div className="w-16 h-16 md:w-20 md:h-20 bg-slate-100 rounded-lg flex items-center justify-center flex-shrink-0 text-slate-400">
+                <div className="w-16 h-16 md:w-20 md:h-20 bg-slate-100 rounded-lg flex items-center justify-center shrink-0 text-slate-400">
                   <Package className="w-8 h-8" />
                 </div>
               )}
@@ -135,7 +135,7 @@ export default function RequirementCart() {
                 </div>
 
                 <div className="flex items-center justify-between mt-auto">
-                  <div className="flex items-center border border-slate-200 rounded-lg overflow-hidden bg-white shadow-sm">
+                  <div className="flex items-center border border-slate-200 rounded-lg overflow-hidden bg-white shadow-xs">
                     <button onClick={() => handleUpdateQty(item.id, item.type, item.qty - 1)} className="p-1.5 md:p-2 bg-slate-50 hover:bg-slate-100 text-slate-600 transition-colors">
                       <Minus className="w-4 h-4" />
                     </button>
