@@ -11,10 +11,12 @@ import { recordProductView } from '../lib/recentlyViewed';
 import ProductCard from '../components/ui/ProductCard';
 import SectionHeader from '../components/ui/SectionHeader';
 import ProductReviews from '../components/ProductReviews';
+import { useLang } from '../lib/i18n';
 
 const RELATED_LIMIT = 4;
 
 export default function ProductDetails() {
+  const { t, tf } = useLang();
   const { id } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
@@ -86,12 +88,12 @@ export default function ProductDetails() {
     return () => { cancelled = true; };
   }, [product?.id, product?.subcategoryId]);
 
-  if (loading) return <div className="p-12 text-center text-slate-500">Loading product details...</div>;
-  if (error || !product) return <div className="p-12 text-center text-slate-500 font-medium">Product not found</div>;
+  if (loading) return <div className="p-12 text-center text-slate-500">{t('Loading product details...')}</div>;
+  if (error || !product) return <div className="p-12 text-center text-slate-500 font-medium">{t('Product not found')}</div>;
 
-  const name = product.nameEn;
-  const desc = product.detailsEn;
-  const unit = product.unitEn;
+  const name = tf(product, 'name');
+  const desc = tf(product, 'details');
+  const unit = tf(product, 'unit');
   // See ProductCard.jsx for why this can't just be `i.id === product.id` —
   // the persisted (logged-in) cart shape keys the product on `.productId`,
   // not `.id`.
@@ -136,7 +138,7 @@ export default function ProductDetails() {
         {!product.inStock && (
           <div className="absolute inset-0 bg-white/70 backdrop-blur-xs flex items-center justify-center">
             <span className="text-white font-bold text-lg bg-slate-800 px-6 py-2 rounded-lg shadow-lg">
-              {'Out of Stock'}
+              {t('Out of Stock')}
             </span>
           </div>
         )}
@@ -180,20 +182,20 @@ export default function ProductDetails() {
         </div>
         <p className="text-sm text-slate-500 mt-2 flex items-center gap-1.5">
           <span className="w-2 h-2 rounded-full bg-green-500 inline-block" />
-          {'Price includes standard taxes'}
+          {t('Price includes standard taxes')}
         </p>
         {tiers.length > 0 && (
           <div className="mt-3 bg-primary-tint border border-slate-200 rounded-lg p-3 text-sm" data-testid="price-breaks">
-            <p className="font-bold text-slate-800 mt-0 mb-1">Buy more, pay less</p>
+            <p className="font-bold text-slate-800 mt-0 mb-1">{t('Buy more, pay less')}</p>
             {tiers.map((t) => (
-              <p key={t.minQty} className="m-0 text-slate-700">{t.minQty}+ {unit}: <strong>₹{t.unitPrice.toLocaleString('en-IN')}</strong> each</p>
+              <p key={t.minQty} className="m-0 text-slate-700">{t.minQty}+ {unit}: <strong>₹{t.unitPrice.toLocaleString('en-IN')}</strong> {t('each')}</p>
             ))}
           </div>
         )}
         <LeadTimeNote className="mt-1" />
         {product.sku && (
           <p className="text-xs text-slate-400 mt-1">
-            {'SKU'}: {product.sku}
+            {t('SKU')}: {product.sku}
           </p>
         )}
       </div>
@@ -214,11 +216,11 @@ export default function ProductDetails() {
           <div className="flex items-center gap-2 text-[#16A34A]">
             <CheckCircle2 className="h-5 w-5" />
             <span className="font-semibold text-sm">
-              {inCart.qty} {unit} {'added to your cart'}
+              {inCart.qty} {unit} {t('added to your cart')}
             </span>
           </div>
           <Button variant="link" onClick={() => navigate('/cart')} className="text-[#15803D] font-bold text-sm p-0 h-auto flex items-center gap-1">
-            {'View Cart'} <ArrowRight className="h-4 w-4" />
+            {t('View Cart')} <ArrowRight className="h-4 w-4" />
           </Button>
         </div>
       )}
@@ -227,7 +229,7 @@ export default function ProductDetails() {
       <Card className="p-5 mb-8">
         <h3 className="text-base font-bold text-slate-900 mb-3 flex items-center gap-2">
           <Package className="h-5 w-5 text-slate-400" />
-          {'Product Details'}
+          {t('Product Details')}
         </h3>
         <p className="text-slate-600 leading-relaxed text-sm m-0">
           {desc || ('No detailed description available for this product.')}
@@ -241,7 +243,7 @@ export default function ProductDetails() {
         <Card className="p-5 mb-8">
           <h3 className="text-base font-bold text-slate-900 mb-3 flex items-center gap-2">
             <ClipboardList className="h-5 w-5 text-slate-400" />
-            {'Specifications'}
+            {t('Specifications')}
           </h3>
           <div className="divide-y divide-slate-100">
             {product.specs.map(spec => (
@@ -259,7 +261,7 @@ export default function ProductDetails() {
       {/* Related Products — same subcategory, current product excluded. */}
       {related.length > 0 && (
         <div className="mb-8">
-          <SectionHeader title={'You May Also Like'} icon={Sparkles} iconBgClass="bg-primary-tint" iconColorClass="text-primary" />
+          <SectionHeader title={t('You May Also Like')} icon={Sparkles} iconBgClass="bg-primary-tint" iconColorClass="text-primary" />
           <div className="grid-cols-responsive">
             {related.map(p => (
               <ProductCard key={p.id} product={p} onClick={() => navigate(`/product/${p.id}`)} />
@@ -298,7 +300,7 @@ export default function ProductDetails() {
             className="flex-1 font-bold h-12 md:h-14 rounded-xl shadow-md transition-all bg-cta hover:bg-cta-hover text-cta-foreground border-transparent"
           >
             <Plus className="mr-2 h-5 w-5" />
-            {product.inStock ? ('Add to Cart') : ('Out of Stock')}
+            {product.inStock ? (t('Add to Cart')) : (t('Out of Stock'))}
           </Button>
         )}
       </div>

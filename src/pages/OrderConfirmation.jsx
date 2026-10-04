@@ -3,6 +3,7 @@ import { apiFetch } from '../lib/api';
 import { Button } from '../components/ui/Button';
 import { CheckCircle2, Copy, ArrowRight, PackageOpen, Clock3 } from 'lucide-react';
 import { useState, useEffect } from 'react';
+import { useLang } from '../lib/i18n';
 
 // paymentStatus -> badge look + copy. Order Confirmation used to show a
 // hardcoded "Payment Pending / our agent will contact you" message no
@@ -44,6 +45,7 @@ function statusPresentation(order) {
 }
 
 export default function OrderConfirmation() {
+  const { t } = useLang();
   const navigate = useNavigate();
   const location = useLocation();
   const [copied, setCopied] = useState(false);
@@ -90,16 +92,16 @@ export default function OrderConfirmation() {
       </div>
 
       <h1 className="text-3xl font-black text-slate-900 mb-2 tracking-tight">
-        {'Order Confirmed!'}
+        {t('Order Confirmed!')}
       </h1>
 
       <p className="text-slate-500 text-base font-medium mb-8">
-        {'Thank you! Your requirements have been submitted.'}
+        {t('Thank you! Your requirements have been submitted.')}
       </p>
 
       <div className="bg-white border border-slate-200 rounded-2xl w-full p-6 shadow-[0_8px_30px_rgba(0,0,0,0.04)] mb-8">
         <div className="flex flex-col items-center justify-center mb-6">
-          <p className="text-slate-500 font-semibold text-sm mb-2 uppercase tracking-widest">Order ID</p>
+          <p className="text-slate-500 font-semibold text-sm mb-2 uppercase tracking-widest">{t('Order ID')}</p>
           <div className="flex items-center justify-center gap-3 bg-slate-50 py-3 px-6 rounded-xl border border-slate-200 w-full">
             <h2 className="text-2xl font-black tracking-widest text-primary-hover m-0">{orderId}</h2>
             <button
@@ -123,7 +125,7 @@ export default function OrderConfirmation() {
                     <span className="relative inline-flex rounded-full h-2 w-2 bg-amber-500"></span>
                   </span>
                 )}
-                {presentation.label}
+                {t(presentation.label)}
               </div>
               <p className="text-slate-500 text-sm font-medium m-0 leading-relaxed">
                 {presentation.body}
@@ -132,7 +134,7 @@ export default function OrderConfirmation() {
           ) : (
             <div className="flex items-center justify-center gap-2 text-slate-400 text-sm font-medium">
               <Clock3 className="h-4 w-4 animate-pulse" />
-              {'Checking order status…'}
+              {t('Checking order status…')}
             </div>
           )}
         </div>
@@ -140,10 +142,10 @@ export default function OrderConfirmation() {
 
       <div className="w-full flex flex-col gap-3">
         <Button className="w-full h-14 text-base font-bold bg-primary hover:bg-primary-hover text-white rounded-xl shadow-md" onClick={() => navigate('/orders')}>
-          <PackageOpen className="w-5 h-5 mr-2" /> {'Track My Order'}
+          <PackageOpen className="w-5 h-5 mr-2" /> {t('Track My Order')}
         </Button>
         <Button variant="outline" className="w-full h-14 text-base font-bold bg-transparent border-none text-slate-500 hover:text-slate-900 hover:bg-slate-50" onClick={() => navigate('/')}>
-          {'Back to Home'} <ArrowRight className="w-5 h-5 ml-2" />
+          {t('Back to Home')} <ArrowRight className="w-5 h-5 ml-2" />
         </Button>
       </div>
     </div>

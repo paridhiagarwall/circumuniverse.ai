@@ -1,8 +1,10 @@
 import { useNavigate } from 'react-router-dom';
 import { Button } from '../components/ui/Button';
 import { Compass } from 'lucide-react';
+import { useLang } from '../lib/i18n';
 
 export default function NotFound() {
+  const { t } = useLang();
   const navigate = useNavigate();
 
   return (
@@ -11,13 +13,13 @@ export default function NotFound() {
         <Compass className="w-8 h-8 text-slate-400" />
       </div>
       <h1 className="text-2xl font-bold text-slate-900 mb-2">
-        {'Page not found'}
+        {t('Page not found')}
       </h1>
       <p className="text-slate-500 text-sm font-medium mb-6 max-w-sm">
-        {"The page you're looking for doesn't exist or may have moved."}
+        {t("The page you're looking for doesn't exist or may have moved.")}
       </p>
       <Button className="bg-primary hover:bg-primary-hover text-white rounded-xl px-6 h-11 font-bold" onClick={() => navigate('/')}>
-        {'Go to Home'}
+        {t('Go to Home')}
       </Button>
     </div>
   );

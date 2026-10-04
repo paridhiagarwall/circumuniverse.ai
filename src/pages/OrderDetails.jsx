@@ -11,6 +11,7 @@ import OrderSupportThread from '../components/OrderSupportThread';
 import { loadPublicSettings } from '../lib/publicSettings';
 import { Receipt, PhoneCall, Calendar, CheckCircle2, Circle, Send, ThumbsUp, ThumbsDown, Clock3, AlertCircle, Paperclip, CalendarClock, Undo2, RotateCcw } from 'lucide-react';
 import { useState, useEffect } from 'react';
+import { useLang } from '../lib/i18n';
 
 // Short explainer shown under a not-yet-done "what's next" tracking step —
 // the step label alone ("Remaining Payment Pending", "Ready to Dispatch")
@@ -40,6 +41,7 @@ const QUOTATION_STATUS_STYLE = {
 
 // ── Quotation panel for a single custom item ────────────────────────────────
 function QuotationPanel({ item, order, isAdmin, isOwner, onChanged }) {
+  const { t, tf } = useLang();
   const [history, setHistory] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -98,7 +100,7 @@ function QuotationPanel({ item, order, isAdmin, isOwner, onChanged }) {
     });
   };
 
-  if (loading) return <p className="text-xs text-slate-400 font-medium">{'Loading quotation…'}</p>;
+  if (loading) return <p className="text-xs text-slate-400 font-medium">{t('Loading quotation…')}</p>;
 
   const isLocked = item.price !== null; // accepted — never requotable (decision B)
 
@@ -108,30 +110,30 @@ function QuotationPanel({ item, order, isAdmin, isOwner, onChanged }) {
         <div className="flex items-center gap-2 text-sm">
           <CheckCircle2 className="w-4 h-4 text-[#16A34A] shrink-0" />
           <span className="font-bold text-slate-900">
-            {'Quotation Accepted'} — ₹{item.price.toLocaleString('en-IN')} {'per unit'}
+            {t('Quotation Accepted')} — ₹{item.price.toLocaleString('en-IN')} {t('per unit')}
           </span>
         </div>
       ) : active && !isExpired ? (
         <div>
           <div className="flex items-center justify-between mb-2">
             <span className={`text-[11px] font-bold px-2 py-0.5 rounded uppercase tracking-wider ${QUOTATION_STATUS_STYLE.Provided.bg} ${QUOTATION_STATUS_STYLE.Provided.text}`}>
-              🟡 {QUOTATION_STATUS_STYLE.Provided.label}
+              🟡 {t(QUOTATION_STATUS_STYLE.Provided.label)}
             </span>
             <span className="text-[11px] text-slate-500 font-semibold">v{active.version}</span>
           </div>
-          <p className="text-lg font-black text-slate-900 mb-1">₹{active.quotedAmount.toLocaleString('en-IN')} <span className="text-xs font-semibold text-slate-500">{'/ unit'}</span></p>
+          <p className="text-lg font-black text-slate-900 mb-1">₹{active.quotedAmount.toLocaleString('en-IN')} <span className="text-xs font-semibold text-slate-500">{t('/ unit')}</span></p>
           {active.adminNote && <p className="text-xs text-slate-600 mb-1">{active.adminNote}</p>}
           <p className="text-xs text-slate-400 font-medium mb-3">
-            {'Quoted on'} {formatIST(active.createdAt)}
-            {' · '}{'Expires'} {formatIST(active.expiresAt)}
+            {t('Quoted on')} {formatIST(active.createdAt)}
+            {' · '}{t('Expires')} {formatIST(active.expiresAt)}
           </p>
           {isOwner && !isAdmin && (
             <div className="flex gap-2">
               <Button size="sm" disabled={busy} onClick={handleAccept} className="flex-1 bg-[#16A34A] hover:bg-[#15803D] text-white font-bold text-xs h-9 rounded-lg">
-                <ThumbsUp className="w-3.5 h-3.5 mr-1.5" /> {'Accept'}
+                <ThumbsUp className="w-3.5 h-3.5 mr-1.5" /> {t('Accept')}
               </Button>
               <Button size="sm" variant="outline" disabled={busy} onClick={handleReject} className="flex-1 border-red-200 text-red-600 hover:bg-red-50 font-bold text-xs h-9 rounded-lg">
-                <ThumbsDown className="w-3.5 h-3.5 mr-1.5" /> {'Reject'}
+                <ThumbsDown className="w-3.5 h-3.5 mr-1.5" /> {t('Reject')}
               </Button>
             </div>
           )}
@@ -141,10 +143,10 @@ function QuotationPanel({ item, order, isAdmin, isOwner, onChanged }) {
           <Clock3 className="w-4 h-4 text-amber-600 shrink-0" />
           <span className="font-semibold text-amber-700">
             {latest?.status === 'Rejected'
-              ? ('Quotation rejected — awaiting a revised quotation.')
+              ? (t('Quotation rejected — awaiting a revised quotation.'))
               : (isExpired || latest?.status === 'Expired')
-              ? ('Quotation expired — awaiting a new quotation.')
-              : ('Pending Quotation — awaiting admin pricing.')}
+              ? (t('Quotation expired — awaiting a new quotation.'))
+              : (t('Pending Quotation — awaiting admin pricing.'))}
           </span>
         </div>
       )}
@@ -161,7 +163,7 @@ function QuotationPanel({ item, order, isAdmin, isOwner, onChanged }) {
               return (
                 <div key={q.id} className="flex justify-between items-center text-xs">
                   <span className="text-slate-500">v{q.version} · ₹{q.quotedAmount.toLocaleString('en-IN')}</span>
-                  <span className={`${s.bg} ${s.text} px-1.5 py-0.5 rounded font-bold text-[10px] uppercase`}>{s.label}</span>
+                  <span className={`${s.bg} ${s.text} px-1.5 py-0.5 rounded font-bold text-[10px] uppercase`}>{t(s.label)}</span>
                 </div>
               );
             })}
@@ -173,18 +175,18 @@ function QuotationPanel({ item, order, isAdmin, isOwner, onChanged }) {
       {isAdmin && !isLocked && (
         <form onSubmit={handleQuote} className="mt-3 pt-3 border-t border-slate-200 flex flex-col gap-2">
           <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-            {active && !isExpired ? ('Revise Quotation (Admin)') : ('Provide Quotation (Admin)')}
+            {active && !isExpired ? (t('Revise Quotation (Admin)')) : (t('Provide Quotation (Admin)'))}
           </p>
           <div className="flex gap-2">
             <input type="number" min="1" step="1" value={amount} onChange={e => setAmount(e.target.value)}
-              placeholder={'Amount per unit (₹)'}
+              placeholder={t('Amount per unit (₹)')}
               className="flex-1 px-3 py-2 text-sm border border-slate-300 rounded-lg outline-hidden focus:ring-2 focus:ring-primary/20 focus:border-primary" />
             <Button type="submit" size="sm" disabled={busy} className="bg-primary hover:bg-primary-hover text-white font-bold text-xs h-auto px-4 rounded-lg">
-              <Send className="w-3.5 h-3.5 mr-1.5" /> {'Send'}
+              <Send className="w-3.5 h-3.5 mr-1.5" /> {t('Send')}
             </Button>
           </div>
           <input type="text" value={note} onChange={e => setNote(e.target.value)}
-            placeholder={'Note to customer (optional)'}
+            placeholder={t('Note to customer (optional)')}
             className="px-3 py-2 text-sm border border-slate-300 rounded-lg outline-hidden focus:ring-2 focus:ring-primary/20 focus:border-primary" />
         </form>
       )}
@@ -199,6 +201,7 @@ function QuotationPanel({ item, order, isAdmin, isOwner, onChanged }) {
 }
 
 export default function OrderDetails() {
+  const { t, tf } = useLang();
   const { id } = useParams();
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -257,8 +260,8 @@ export default function OrderDetails() {
     loadOrder();
   }, [id, user, navigate]);
 
-  if (loading) return <div className="p-12 text-center text-slate-500">Loading order...</div>;
-  if (!order) return <div className="p-12 text-center text-slate-500">Order not found</div>;
+  if (loading) return <div className="p-12 text-center text-slate-500">{t('Loading order...')}</div>;
+  if (!order) return <div className="p-12 text-center text-slate-500">{t('Order not found')}</div>;
 
   const sc = statusColors[order.status] || statusColors['Pending'];
   const isAdmin = user?.role === 'admin';
@@ -432,17 +435,17 @@ export default function OrderDetails() {
         <div>
           <h1 className="text-2xl font-bold text-slate-900 mb-1">{order.id}</h1>
           <p className="text-sm font-semibold text-slate-500 m-0">
-            {'Placed on'} {formatIST(order.createdAt)}
+            {t('Placed on')} {formatIST(order.createdAt)}
           </p>
         </div>
         <span className={`${sc.bg} ${sc.text} px-3 py-1.5 rounded-lg font-bold text-xs uppercase tracking-wider`}>
-          {order.status}
+          {t(order.status)}
         </span>
       </div>
 
       {/* Tracking Timeline */}
       <Card className="p-5 md:p-6 mb-4">
-        <h3 className="text-lg font-bold text-slate-900 mb-5 pb-3 border-b border-slate-100">{'Order Tracking'}</h3>
+        <h3 className="text-lg font-bold text-slate-900 mb-5 pb-3 border-b border-slate-100">{t('Order Tracking')}</h3>
         <div className="flex flex-col">
           {order.timeline?.map((step, idx) => (
             <div key={idx} className="flex gap-4">
@@ -456,12 +459,12 @@ export default function OrderDetails() {
               </div>
               <div className={`pb-${idx < order.timeline.length - 1 ? '6' : '0'}`}>
                 <p className={`m-0 mb-0.5 text-sm md:text-base ${step.done ? 'font-bold text-slate-900' : 'font-medium text-slate-500'}`}>
-                  {step.label}
+                  {t(step.label)}
                 </p>
                 {step.date && <p className="text-xs text-slate-400 font-medium m-0">{formatIST(step.date)}</p>}
                 {!step.done && TIMELINE_CAPTIONS[step.status] && (
                   <p className="text-xs text-slate-400 font-medium m-0 mt-0.5 max-w-xs">
-                    {TIMELINE_CAPTIONS[step.status]}
+                    {t(TIMELINE_CAPTIONS[step.status])}
                   </p>
                 )}
               </div>
@@ -472,18 +475,18 @@ export default function OrderDetails() {
 
       {/* Delivery Info */}
       <Card className="p-5 mb-4">
-        <h3 className="text-lg font-bold text-slate-900 mb-4 pb-3 border-b border-slate-100">{'Delivery Details'}</h3>
+        <h3 className="text-lg font-bold text-slate-900 mb-4 pb-3 border-b border-slate-100">{t('Delivery Details')}</h3>
         <div className="flex flex-col gap-4">
           <div className="flex gap-3 items-start">
             <div className="bg-slate-50 p-2 rounded-lg">
               <Calendar className="w-5 h-5 text-slate-500" />
             </div>
             <div>
-              <p className="text-xs font-semibold text-slate-500 mb-1">{'Dispatch Date'}</p>
-              <p className="font-bold text-slate-900 text-sm m-0">{order.deliveryDate ? formatDateDMY(order.deliveryDate) : ('Not specified')}</p>
+              <p className="text-xs font-semibold text-slate-500 mb-1">{t('Dispatch Date')}</p>
+              <p className="font-bold text-slate-900 text-sm m-0">{order.deliveryDate ? formatDateDMY(order.deliveryDate) : (t('Not specified'))}</p>
               {order.orderType === 'later' && (
                 <p className="text-xs text-slate-400 font-medium m-0 mt-1">
-                  {'The date we dispatch your order, not necessarily your delivery date.'}
+                  {t('The date we dispatch your order, not necessarily your delivery date.')}
                 </p>
               )}
             </div>
@@ -499,7 +502,7 @@ export default function OrderDetails() {
                 </p>
                 {(order.rescheduleCount ?? 0) < 2 && !showRescheduleForm && (
                   <Button variant="link" onClick={() => setShowRescheduleForm(true)} className="text-xs font-bold text-primary p-0 h-auto">
-                    <CalendarClock className="w-3.5 h-3.5 mr-1 inline" /> {'Reschedule'}
+                    <CalendarClock className="w-3.5 h-3.5 mr-1 inline" /> {t('Reschedule')}
                   </Button>
                 )}
               </div>
@@ -509,10 +512,10 @@ export default function OrderDetails() {
                     value={rescheduleDate} onChange={e => setRescheduleDate(e.target.value)}
                     className="flex-1 px-3 py-2 text-sm border border-slate-300 rounded-lg outline-hidden focus:ring-2 focus:ring-primary/20 focus:border-primary" />
                   <Button type="submit" size="sm" disabled={rescheduling} className="bg-primary hover:bg-primary-hover text-white font-bold text-xs h-auto px-4 rounded-lg">
-                    {rescheduling ? ('Saving…') : ('Confirm')}
+                    {rescheduling ? (t('Saving…')) : (t('Confirm'))}
                   </Button>
                   <Button type="button" variant="outline" size="sm" onClick={() => { setShowRescheduleForm(false); setRescheduleError(''); }} className="text-xs h-auto px-3 rounded-lg">
-                    {'Cancel'}
+                    {t('Cancel')}
                   </Button>
                 </form>
               )}
@@ -534,7 +537,7 @@ export default function OrderDetails() {
               </p>
               {order.gstNumber && (
                 <div className="mt-2 pt-2 border-t border-slate-200">
-                  <p className="text-xs font-semibold text-slate-500 m-0">GST: <span className="font-bold text-slate-900">{order.gstNumber}</span></p>
+                  <p className="text-xs font-semibold text-slate-500 m-0">{t('GST:')} <span className="font-bold text-slate-900">{order.gstNumber}</span></p>
                 </div>
               )}
             </div>
@@ -544,26 +547,26 @@ export default function OrderDetails() {
 
       {/* Items */}
       <Card className="p-5 mb-4">
-        <h3 className="text-lg font-bold text-slate-900 mb-4 pb-3 border-b border-slate-100">{'Product Details'}</h3>
+        <h3 className="text-lg font-bold text-slate-900 mb-4 pb-3 border-b border-slate-100">{t('Product Details')}</h3>
         <div className="flex flex-col gap-3">
           {order.items.map((item, idx) => (
             <div key={idx} className={idx !== order.items.length - 1 ? 'pb-3 border-b border-dashed border-slate-200' : ''}>
               <div className="flex justify-between">
                 <div>
-                  <p className="font-bold text-slate-900 text-sm mb-1">{item.nameEn}</p>
-                  <p className="text-xs font-semibold text-slate-500 m-0">{item.catName && `${item.catName} • ${item.subcatName} • `}Qty: {item.qty}</p>
+                  <p className="font-bold text-slate-900 text-sm mb-1">{tf(item, 'name')}</p>
+                  <p className="text-xs font-semibold text-slate-500 m-0">{item.catName && `${item.catName} • ${item.subcatName} • `}{t('Qty:')} {item.qty}</p>
                   {item.type === 'custom' && item.attachmentUrl && (
                     <a
                       href={item.attachmentUrl}
                       onClick={(e) => { e.preventDefault(); openAttachment(item.attachmentUrl); }}
                       className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline mt-1 cursor-pointer"
                     >
-                      <Paperclip className="w-3 h-3" /> {'View attachment'}
+                      <Paperclip className="w-3 h-3" /> {t('View attachment')}
                     </a>
                   )}
                 </div>
                 <p className="font-bold text-slate-900 m-0 whitespace-nowrap">
-                  {item.price !== null ? `₹${(item.price * item.qty).toLocaleString('en-IN')}` : ('Pending Quotation')}
+                  {item.price !== null ? `₹${(item.price * item.qty).toLocaleString('en-IN')}` : (t('Pending Quotation'))}
                 </p>
               </div>
               {item.type === 'custom' && (isOwner || isAdmin) && (
@@ -576,12 +579,12 @@ export default function OrderDetails() {
 
       {/* Payment Summary */}
       <Card className="p-5 mb-6">
-        <h3 className="text-lg font-bold text-slate-900 mb-4 pb-3 border-b border-slate-100">{'Payment Summary'}</h3>
+        <h3 className="text-lg font-bold text-slate-900 mb-4 pb-3 border-b border-slate-100">{t('Payment Summary')}</h3>
         {order.paymentStatus === 'Pending Quotation' ? (
           <div className="flex items-start gap-2 bg-amber-50 border border-amber-200 rounded-lg p-3">
             <span className="shrink-0">🟠</span>
             <p className="m-0 text-sm font-semibold text-amber-700 leading-relaxed">
-              {"Pending Quotation — our team is preparing your pricing. No payment is due yet."}
+              {t("Pending Quotation — our team is preparing your pricing. No payment is due yet.")}
             </p>
           </div>
         ) : (
@@ -593,27 +596,27 @@ export default function OrderDetails() {
             )}
             {order.charges?.freight > 0 && (
               <div className="flex justify-between text-sm">
-                <span className="text-slate-500 font-medium">{'Includes freight'}</span>
+                <span className="text-slate-500 font-medium">{t('Includes freight')}</span>
                 <span className="font-semibold text-slate-700">₹{order.charges.freight.toLocaleString('en-IN')}</span>
               </div>
             )}
             <div className="flex justify-between text-sm">
-              <span className="text-slate-500 font-medium">{'Order Total'}</span>
+              <span className="text-slate-500 font-medium">{t('Order Total')}</span>
               <span className="font-bold text-slate-900">₹{order.total.toLocaleString('en-IN')}</span>
             </div>
             {order.advance > 0 && (
               <div className="flex justify-between text-sm">
-                <span className="text-slate-500 font-medium">{'Advance Payment'}</span>
+                <span className="text-slate-500 font-medium">{t('Advance Payment')}</span>
                 <span className="font-bold text-[#16A34A]">- ₹{order.advance.toLocaleString('en-IN')}</span>
               </div>
             )}
             <div className="border-t border-dashed border-slate-200 pt-3 mt-1 flex justify-between items-center">
-              <span className="font-bold text-slate-900">{'Balance Due'}</span>
+              <span className="font-bold text-slate-900">{t('Balance Due')}</span>
               <span className="font-black text-xl text-primary-hover">₹{(order.total - order.advance).toLocaleString('en-IN')}</span>
             </div>
             <div className="flex justify-between items-center mt-2">
-              <span className="text-xs font-semibold text-slate-500">{'Payment Method'}</span>
-              <span className="text-xs font-bold text-slate-700 bg-slate-50 px-2 py-1 rounded">{order.paymentMethod}</span>
+              <span className="text-xs font-semibold text-slate-500">{t('Payment Method')}</span>
+              <span className="text-xs font-bold text-slate-700 bg-slate-50 px-2 py-1 rounded">{t(order.paymentMethod)}</span>
             </div>
             {order.hasPendingQuotationItems && (
               <div className="text-xs text-amber-700 font-semibold bg-amber-50 p-2 rounded-md border border-amber-200 mt-1">
@@ -638,8 +641,8 @@ export default function OrderDetails() {
           <Card variant="elevated" className="border-primary-soft p-5 mb-6">
             <h3 className="text-lg font-bold text-slate-900 mb-4 pb-3 border-b border-slate-100">
               {isScheduled && order.advance > 0
-                ? ('Pay Remaining Amount')
-                : ('Complete Payment')}
+                ? (t('Pay Remaining Amount'))
+                : (t('Complete Payment'))}
             </h3>
             {payError && (
               <div className="flex items-center gap-1.5 text-red-600 text-xs mb-3 font-semibold">
@@ -648,10 +651,10 @@ export default function OrderDetails() {
             )}
             <Button onClick={handlePay} disabled={paying} className="w-full h-12 bg-[#16A34A] hover:bg-[#15803D] text-white font-bold rounded-xl">
               {paying
-                ? ('Processing…')
+                ? (t('Processing…'))
                 : isScheduled && order.advance > 0
-                ? (`Pay Remaining ₹${remaining.toLocaleString('en-IN')}`)
-                : (`Pay ₹${remaining.toLocaleString('en-IN')} Now`)}
+                ? t('Pay Remaining ₹{amount}', { amount: remaining.toLocaleString('en-IN') })
+                : t('Pay ₹{amount} Now', { amount: remaining.toLocaleString('en-IN') })}
             </Button>
           </Card>
         );
@@ -661,7 +664,7 @@ export default function OrderDetails() {
           cancelled order that actually took a captured payment. */}
       {isAdmin && order.status === 'Cancelled' && order.advance > 0 && order.paymentStatus !== 'Refunded' && (
         <Card className="p-5 mb-6">
-          <h3 className="text-lg font-bold text-slate-900 mb-4 pb-3 border-b border-slate-100">{'Admin: Refund'}</h3>
+          <h3 className="text-lg font-bold text-slate-900 mb-4 pb-3 border-b border-slate-100">{t('Admin: Refund')}</h3>
           <p className="text-sm text-slate-600 mb-4">
             {`₹${order.advance.toLocaleString('en-IN')} was paid on this cancelled order. Refunds are issued case-by-case.`}
           </p>
@@ -671,14 +674,14 @@ export default function OrderDetails() {
             </div>
           )}
           <Button onClick={() => setConfirmRefundOpen(true)} disabled={refunding} variant="outline" className="w-full h-12 border-red-200 text-red-600 hover:bg-red-50 font-bold rounded-xl">
-            <Undo2 className="w-4 h-4 mr-2" /> {refunding ? ('Processing…') : (`Issue Refund — ₹${order.advance.toLocaleString('en-IN')}`)}
+            <Undo2 className="w-4 h-4 mr-2" /> {refunding ? (t('Processing…')) : (`Issue Refund — ₹${order.advance.toLocaleString('en-IN')}`)}
           </Button>
           <ConfirmDialog
             open={confirmRefundOpen}
-            title={'Issue refund?'}
+            title={t('Issue refund?')}
             message={`This will refund ₹${order.advance.toLocaleString('en-IN')} to the customer via Razorpay. This cannot be undone.`}
-            confirmLabel={'Refund'}
-            cancelLabel={'Cancel'}
+            confirmLabel={t('Refund')}
+            cancelLabel={t('Cancel')}
             onConfirm={handleRefund}
             onCancel={() => setConfirmRefundOpen(false)}
           />
@@ -689,18 +692,18 @@ export default function OrderDetails() {
         <div className="mb-3">
           {!editing ? (
             <Button variant="outline" onClick={startEdit} className="w-full h-12 font-bold rounded-xl border-slate-300 text-slate-700">
-              Edit order
+              {t('Edit order')}
             </Button>
           ) : (
             <Card className="p-4">
-              <h3 className="text-base font-bold text-slate-900 mt-0 mb-3">Edit quantities</h3>
-              <p className="text-xs text-slate-500 mt-0 mb-3">Set a quantity to 0 to remove an item. You can only edit before you pay.</p>
+              <h3 className="text-base font-bold text-slate-900 mt-0 mb-3">{t('Edit quantities')}</h3>
+              <p className="text-xs text-slate-500 mt-0 mb-3">{t('Set a quantity to 0 to remove an item. You can only edit before you pay.')}</p>
               {order.items.filter(i => i.type === 'product').map(i => (
                 <div key={i.id} className="flex items-center justify-between gap-3 mb-2">
-                  <span className="text-sm text-slate-800">{i.nameEn}</span>
+                  <span className="text-sm text-slate-800">{tf(i, 'name')}</span>
                   <input
                     type="number" min="0" step="1"
-                    aria-label={`Quantity of ${i.nameEn}`}
+                    aria-label={`Quantity of ${tf(i, 'name')}`}
                     value={editQty[i.id] ?? ''}
                     onChange={(e) => setEditQty(q => ({ ...q, [i.id]: e.target.value }))}
                     className="w-24 text-sm border border-slate-300 rounded-lg px-2 py-1.5 text-right"
@@ -713,8 +716,8 @@ export default function OrderDetails() {
                 </div>
               )}
               <div className="flex gap-2 mt-3">
-                <Button onClick={saveEdit} disabled={savingEdit} className="flex-1">{savingEdit ? 'Saving…' : 'Save changes'}</Button>
-                <Button variant="outline" onClick={() => setEditing(false)} disabled={savingEdit} className="flex-1">Cancel</Button>
+                <Button onClick={saveEdit} disabled={savingEdit} className="flex-1">{savingEdit ? t('Saving…') : t('Save changes')}</Button>
+                <Button variant="outline" onClick={() => setEditing(false)} disabled={savingEdit} className="flex-1">{t('Cancel')}</Button>
               </div>
             </Card>
           )}
@@ -729,16 +732,16 @@ export default function OrderDetails() {
             </div>
           )}
           <Button onClick={() => setConfirmCancelOpen(true)} disabled={cancelling} variant="outline" className="w-full h-12 border-red-200 text-red-600 hover:bg-red-50 font-bold rounded-xl">
-            {cancelling ? 'Cancelling…' : 'Cancel order'}
+            {cancelling ? t('Cancelling…') : t('Cancel order')}
           </Button>
           <ConfirmDialog
             open={confirmCancelOpen}
-            title={'Cancel this order?'}
+            title={t('Cancel this order?')}
             message={order.advance > 0
               ? 'Your order will be cancelled. Any payment already made will be refunded by our team after review.'
               : 'Your order will be cancelled. This cannot be undone.'}
-            confirmLabel={'Cancel order'}
-            cancelLabel={'Keep order'}
+            confirmLabel={t('Cancel order')}
+            cancelLabel={t('Keep order')}
             onConfirm={handleCancelOrder}
             onCancel={() => setConfirmCancelOpen(false)}
           />
@@ -752,7 +755,7 @@ export default function OrderDetails() {
           onClick={handleReorder}
           className="w-full h-14 text-base font-bold bg-white hover:bg-slate-50 border-slate-300 text-slate-700 rounded-xl shadow-xs mb-3"
         >
-          <RotateCcw className="w-5 h-5 mr-2" /> {reordering ? ('Adding to cart…') : ('Reorder')}
+          <RotateCcw className="w-5 h-5 mr-2" /> {reordering ? (t('Adding to cart…')) : (t('Reorder'))}
         </Button>
       )}
 
@@ -760,10 +763,10 @@ export default function OrderDetails() {
 
       <div className="flex flex-col md:flex-row gap-3">
         <Button className="flex-1 h-14 text-base font-bold bg-primary hover:bg-primary-hover text-white rounded-xl shadow-md" onClick={() => navigate(`/invoice/${order.id}`)}>
-          <Receipt className="w-5 h-5 mr-2" /> {'View Invoice'}
+          <Receipt className="w-5 h-5 mr-2" /> {t('View Invoice')}
         </Button>
         <Button variant="outline" onClick={() => navigate('/help')} className="flex-1 h-14 text-base font-bold bg-white hover:bg-slate-50 border-slate-300 text-slate-700 rounded-xl shadow-xs">
-          <PhoneCall className="w-5 h-5 mr-2" /> {'Contact Support'}
+          <PhoneCall className="w-5 h-5 mr-2" /> {t('Contact Support')}
         </Button>
       </div>
     </div>

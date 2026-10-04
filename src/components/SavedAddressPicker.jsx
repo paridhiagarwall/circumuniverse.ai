@@ -1,9 +1,11 @@
 import { useState, useEffect } from 'react';
 import { apiFetch } from '../lib/api';
+import { useLang } from '../lib/i18n';
 
 // Issue #112: checkout took one inline address every time; no address book.
 // Self-contained so Checkout only needs `formData` in and `onApply` out.
 export default function SavedAddressPicker({ formData, onApply }) {
+  const { t } = useLang();
   const [addresses, setAddresses] = useState([]);
   const [selectedId, setSelectedId] = useState('');
   const [message, setMessage] = useState('');
@@ -60,19 +62,19 @@ export default function SavedAddressPicker({ formData, onApply }) {
         <select
           value={selectedId}
           onChange={(e) => pick(e.target.value)}
-          aria-label="Saved addresses"
+          aria-label={t('Saved addresses')}
           className="w-full text-sm border border-slate-200 rounded-lg px-3 py-2.5 mb-2 bg-white"
         >
-          <option value="">Use a saved address...</option>
+          <option value="">{t('Use a saved address...')}</option>
           {addresses.map((a) => <option key={a.id} value={a.id}>{describe(a)}</option>)}
         </select>
       )}
       <div className="flex gap-3 flex-wrap items-center text-xs">
         <button type="button" onClick={saveCurrent} disabled={saving} className="font-bold text-primary disabled:opacity-50">
-          {saving ? 'Saving...' : 'Save this address for next time'}
+          {saving ? t('Saving...') : t('Save this address for next time')}
         </button>
         {selectedId && (
-          <button type="button" onClick={removeSelected} className="font-semibold text-slate-500">Remove selected</button>
+          <button type="button" onClick={removeSelected} className="font-semibold text-slate-500">{t('Remove selected')}</button>
         )}
         {message && <span className="text-slate-500">{message}</span>}
       </div>

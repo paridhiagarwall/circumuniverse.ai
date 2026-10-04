@@ -5,12 +5,15 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { User, BarChart2, Package, HelpCircle, Home, ArrowLeft, LogIn, LogOut, ShoppingCart, Shield, Heart } from 'lucide-react';
 import { Button } from '../ui/Button';
 import ConfirmDialog from '../ui/ConfirmDialog';
+import LanguageToggle from '../ui/LanguageToggle';
+import { useLang } from '../../lib/i18n';
 
 export default function TopBar() {
   const { cartCount } = useCart();
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const { t } = useLang();
 
   // Mobile profile menu opens on tap, not hover — there's no hover state on
   // a touchscreen. Closes on outside tap/touch, or after picking an item.
@@ -70,7 +73,7 @@ export default function TopBar() {
               variant="ghost" size="icon"
               onClick={() => navigate(-1)}
               className="md:hidden text-foreground -ml-2"
-              title="Go Back"
+              title={t('Go Back')}
             >
               <ArrowLeft className="h-5 w-5" />
             </Button>
@@ -101,7 +104,7 @@ export default function TopBar() {
                     : 'text-slate-600 bg-transparent hover:bg-primary hover:text-white'
                 }`}
               >
-                {link.label}
+                {t(link.label)}
               </button>
             ))}
           </nav>
@@ -109,6 +112,7 @@ export default function TopBar() {
 
         {/* Right Actions */}
         <div className="flex items-center gap-2">
+          <LanguageToggle />
           {/* Account or Auth */}
           {user ? (
             <div className="flex items-center gap-1 md:gap-2">
@@ -117,8 +121,8 @@ export default function TopBar() {
                 size="icon"
                 onClick={() => navigate('/cart')}
                 className="h-9 w-9 rounded-full hidden md:flex relative"
-                title="Cart"
-                aria-label="Cart"
+                title={t('Cart')}
+                aria-label={t('Cart')}
               >
                 <ShoppingCart className="h-4 w-4" />
                 {cartCount > 0 && (
@@ -132,8 +136,8 @@ export default function TopBar() {
                   variant="outline"
                   size="icon"
                   className="h-9 w-9 rounded-full relative"
-                  title="Profile"
-                  aria-label="Profile menu"
+                  title={t('Profile')}
+                  aria-label={t('Profile menu')}
                 >
                   <User className="h-4 w-4" />
                 </Button>
@@ -149,7 +153,7 @@ export default function TopBar() {
                           className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 hover:text-primary transition-colors text-left"
                         >
                           <ItemIcon className="h-4 w-4 shrink-0" />
-                          <span className="flex-1">{item.label}</span>
+                          <span className="flex-1">{t(item.label)}</span>
                           {item.badge > 0 && (
                             <span className="text-[10px] font-bold bg-primary-tint text-primary rounded-full px-1.5 py-0.5">{item.badge}</span>
                           )}
@@ -164,8 +168,8 @@ export default function TopBar() {
                 size="icon"
                 onClick={() => navigate('/cart')}
                 className="h-9 w-9 rounded-full md:hidden relative"
-                title="Cart"
-                aria-label="Cart"
+                title={t('Cart')}
+                aria-label={t('Cart')}
               >
                 <ShoppingCart className="h-4 w-4" />
                 {cartCount > 0 && (
@@ -180,8 +184,8 @@ export default function TopBar() {
                   size="icon"
                   onClick={() => setMobileMenuOpen(o => !o)}
                   className="h-9 w-9 rounded-full relative"
-                  title="Profile"
-                  aria-label="Profile menu"
+                  title={t('Profile')}
+                  aria-label={t('Profile menu')}
                   aria-expanded={mobileMenuOpen}
                 >
                   <User className="h-4 w-4" />
@@ -197,7 +201,7 @@ export default function TopBar() {
                           className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 hover:text-primary transition-colors text-left"
                         >
                           <ItemIcon className="h-4 w-4 shrink-0" />
-                          <span className="flex-1">{item.label}</span>
+                          <span className="flex-1">{t(item.label)}</span>
                           {item.badge > 0 && (
                             <span className="text-[10px] font-bold bg-primary-tint text-primary rounded-full px-1.5 py-0.5">{item.badge}</span>
                           )}
@@ -212,15 +216,15 @@ export default function TopBar() {
                 size="icon"
                 onClick={() => setLogoutConfirmOpen(true)}
                 className="h-9 w-9 rounded-full text-red-500 hover:text-red-700 hover:bg-red-50"
-                title="Logout"
+                title={t('Logout')}
               >
                 <LogOut className="h-4 w-4" />
               </Button>
               <ConfirmDialog
                 open={logoutConfirmOpen}
-                message="Are you sure you want to log out?"
-                confirmLabel="Log Out"
-                cancelLabel="Cancel"
+                message={t('Are you sure you want to log out?')}
+                confirmLabel={t('Log Out')}
+                cancelLabel={t('Cancel')}
                 onCancel={() => setLogoutConfirmOpen(false)}
                 onConfirm={() => {
                   setLogoutConfirmOpen(false);
@@ -234,7 +238,7 @@ export default function TopBar() {
               {!location.pathname.startsWith('/catalogue') && !location.pathname.startsWith('/product/') && (
                 <Button variant="ghost" size="sm" onClick={() => navigate('/catalogue')} className="h-9 font-bold">
                   <Package className="h-4 w-4 mr-1" />
-                  Catalogue
+                  {t('Catalogue')}
                 </Button>
               )}
               {location.pathname !== '/auth' && (
@@ -246,7 +250,7 @@ export default function TopBar() {
                   className="h-9 font-bold"
                 >
                   <LogIn className="h-4 w-4 mr-1" />
-                  Sign In
+                  {t('Sign In')}
                 </Button>
               )}
             </>

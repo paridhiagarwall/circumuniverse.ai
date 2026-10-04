@@ -1,10 +1,12 @@
 import { useState, useEffect } from 'react';
 import { Bell } from 'lucide-react';
 import { getPushState, enablePush, disablePush } from '../lib/push';
+import { useLang } from '../lib/i18n';
 
 // Rendered inside Account Settings > Notifications. Shows nothing at all when
 // push is unavailable (unsupported browser, dev build, or keys not configured).
 export default function BrowserNotificationsRow() {
+  const { t } = useLang();
   const [state, setState] = useState(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -38,13 +40,13 @@ export default function BrowserNotificationsRow() {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
           <Bell size={18} color="var(--text-muted)" />
-          <span style={{ fontWeight: '500', fontSize: '0.95rem' }}>Browser notifications</span>
+          <span style={{ fontWeight: '500', fontSize: '0.95rem' }}>{t('Browser notifications')}</span>
         </div>
         <button
           type="button"
           role="switch"
           aria-checked={on}
-          aria-label="Browser notifications"
+          aria-label={t('Browser notifications')}
           disabled={busy}
           onClick={toggle}
           style={{

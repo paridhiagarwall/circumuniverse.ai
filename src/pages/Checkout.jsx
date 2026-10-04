@@ -17,6 +17,7 @@ import {
   CheckCircle2, AlertCircle, Zap, Clock, HelpCircle,
   ChevronLeft, ChevronRight, ArrowLeft
 } from 'lucide-react';
+import { useLang } from '../lib/i18n';
 
 // "Tomorrow" in IST, not the browser's local zone — this app only delivers
 // within India, so the earliest dispatch floor must follow the IST calendar
@@ -57,6 +58,7 @@ function makeValidators(countryIso) {
 
 // ── Step Progress Bar ────────────────────────────────────────────────────────
 function StepBar({ step, onBack }) {
+  const { t } = useLang();
   const steps = ['Delivery & Payment', 'Review & Confirm'];
   return (
     <div className="mb-8">
@@ -64,7 +66,7 @@ function StepBar({ step, onBack }) {
       <div className="flex items-center gap-2 mb-6">
         {step > 1 && (
           <button onClick={onBack} className="flex items-center gap-1 text-slate-500 font-bold text-sm py-1 hover:text-primary transition-colors">
-            <ArrowLeft className="h-4 w-4" /> {'Back'}
+            <ArrowLeft className="h-4 w-4" /> {t('Back')}
           </button>
         )}
       </div>
@@ -215,6 +217,7 @@ function OrderTypeCard({ value, selected, onSelect, icon: Icon, label, sub }) {
 
 // ════════════════════════════════════════════════════════════════════════════
 export default function Checkout() {
+  const { t, tf } = useLang();
   const { user } = useAuth();
   const { getEstimatedTotal, cart, clearCart, cartLoading } = useCart();
   const navigate = useNavigate();
@@ -525,8 +528,8 @@ export default function Checkout() {
       >
         <div className="flex-1 overflow-y-auto md:overflow-visible md:flex-none px-4 pt-4 md:px-0 md:pt-0 max-w-xl mx-auto w-full">
         <StepBar step={2} onBack={() => goToStep(1)} />
-        <h1 className="text-2xl font-bold mb-2 text-slate-900">{'Review & Confirm'}</h1>
-        <p className="text-slate-500 mb-6">{'Check all details before placing your order.'}</p>
+        <h1 className="text-2xl font-bold mb-2 text-slate-900">{t('Review & Confirm')}</h1>
+        <p className="text-slate-500 mb-6">{t('Check all details before placing your order.')}</p>
 
         {/* Order type badge */}
         <div className={`flex items-start gap-3 p-4 rounded-xl mb-6 border shadow-xs ${orderType === 'now' ? 'bg-[#FFFBEB] border-[#FDE68A]' : 'bg-primary-tint border-primary-soft'}`}>
@@ -535,17 +538,17 @@ export default function Checkout() {
           </div>
           <div>
             <div className={`font-bold ${orderType === 'now' ? 'text-amber-800' : 'text-primary-ink'}`}>
-              {orderType === 'now' ? ('Order Now — Immediate Dispatch') : ('Schedule for Later')}
+              {orderType === 'now' ? (t('Order Now — Immediate Dispatch')) : (t('Schedule for Later'))}
             </div>
-            {orderType === 'later' && <div className="text-sm text-primary font-semibold mt-1">{'Dispatch Date:'} {formatDateDMY(formData.deliveryDate)}</div>}
+            {orderType === 'later' && <div className="text-sm text-primary font-semibold mt-1">{t('Dispatch Date:')} {formatDateDMY(formData.deliveryDate)}</div>}
           </div>
         </div>
 
         {/* Delivery Details Card */}
         <Card className="p-5 mb-6">
           <div className="flex justify-between items-center mb-4 pb-3 border-b border-slate-100">
-            <h3 className="m-0 font-bold text-slate-900 text-lg">{'Delivery Details'}</h3>
-            <Button variant="link" onClick={() => goToStep(1)} className="text-sm font-bold text-primary p-0 h-auto">✎ {'Edit'}</Button>
+            <h3 className="m-0 font-bold text-slate-900 text-lg">{t('Delivery Details')}</h3>
+            <Button variant="link" onClick={() => goToStep(1)} className="text-sm font-bold text-primary p-0 h-auto">✎ {t('Edit')}</Button>
           </div>
           {[
             ['Full Name', formData.name],
@@ -566,9 +569,9 @@ export default function Checkout() {
 
         {/* Items Card */}
         <Card className="p-5 mb-6">
-          <h3 className="mb-4 font-bold text-slate-900 text-lg pb-3 border-b border-slate-100">{'Items'}</h3>
+          <h3 className="mb-4 font-bold text-slate-900 text-lg pb-3 border-b border-slate-100">{t('Items')}</h3>
           {activeCart.map((item, idx) => {
-            const name = item.type === 'custom' ? item.name : item.nameEn;
+            const name = item.type === 'custom' ? item.name : tf(item, 'name');
             return (
               <div key={idx} className={`flex justify-between text-sm mb-3 pb-3 ${idx < activeCart.length - 1 ? 'border-b border-dashed border-slate-200' : ''}`}>
                 <span className="flex-1 text-slate-700 pr-4">{name} <span className="font-semibold">× {item.qty}</span></span>
@@ -578,7 +581,7 @@ export default function Checkout() {
           })}
           <div className="border-t border-slate-200 pt-4 mt-2">
             <div className="flex justify-between text-sm mb-2 text-slate-600">
-              <span>{'Subtotal'}</span><span className="font-semibold">₹{subtotal.toLocaleString('en-IN')}</span>
+              <span>{t('Subtotal')}</span><span className="font-semibold">₹{subtotal.toLocaleString('en-IN')}</span>
             </div>
             {charges.discount > 0 && (
               <div className="flex justify-between text-sm mb-2 text-[#16A34A]">
@@ -587,16 +590,16 @@ export default function Checkout() {
             )}
             {charges.freight > 0 && (
               <div className="flex justify-between text-sm mb-2 text-slate-600">
-                <span>{'Freight'}</span><span className="font-semibold">+ ₹{charges.freight.toLocaleString('en-IN')}</span>
+                <span>{t('Freight')}</span><span className="font-semibold">+ ₹{charges.freight.toLocaleString('en-IN')}</span>
               </div>
             )}
             {gstAmount > 0 && (
               <div className="flex justify-between text-sm mb-2 text-[#16A34A]">
-                <span>GST 18% ({formData.gstNumber.toUpperCase()})</span><span className="font-bold">+ ₹{gstAmount.toLocaleString('en-IN')}</span>
+                <span>{t('GST 18% (')}{formData.gstNumber.toUpperCase()})</span><span className="font-bold">+ ₹{gstAmount.toLocaleString('en-IN')}</span>
               </div>
             )}
             <div className="flex justify-between font-black text-xl text-primary-hover pt-3 mt-2 border-t border-dashed border-slate-300">
-              <span>{'Grand Total'}</span><span>₹{total.toLocaleString('en-IN')}</span>
+              <span>{t('Grand Total')}</span><span>₹{total.toLocaleString('en-IN')}</span>
             </div>
           </div>
         </Card>
@@ -610,40 +613,40 @@ export default function Checkout() {
                 {orderType === 'now' ? <Zap className="h-5 w-5 text-primary" /> : <Clock className="h-5 w-5 text-primary" />}
               </div>
             )}
-            <h3 className="m-0 text-slate-900 font-bold text-lg">{'Payment'}</h3>
+            <h3 className="m-0 text-slate-900 font-bold text-lg">{t('Payment')}</h3>
             {!isPendingQuotationOnly && (
-              <Button variant="link" onClick={() => goToStep(1)} className="ml-auto text-sm font-bold text-primary p-0 h-auto">✎ {'Change'}</Button>
+              <Button variant="link" onClick={() => goToStep(1)} className="ml-auto text-sm font-bold text-primary p-0 h-auto">✎ {t('Change')}</Button>
             )}
           </div>
           {isPendingQuotationOnly ? (
             <div className="flex items-start gap-2 text-sm">
               <span className="shrink-0">🟠</span>
               <p className="m-0 text-amber-700 font-medium leading-relaxed">
-                {"Pending Quotation — no payment needed now. We'll share pricing before anything is charged."}
+                {t("Pending Quotation — no payment needed now. We'll share pricing before anything is charged.")}
               </p>
             </div>
           ) : (
             <>
               <div className="flex justify-between text-sm mb-2">
-                <span className="text-slate-500">{'Payment Type'}</span>
+                <span className="text-slate-500">{t('Payment Type')}</span>
                 <span className="font-bold text-slate-900">
                   {orderType === 'now'
-                    ? ('Full Payment')
-                    : ('Advance Payment')}
+                    ? (t('Full Payment'))
+                    : (t('Advance Payment'))}
                 </span>
               </div>
               <div className="flex justify-between text-sm mb-2">
-                <span className="text-slate-500">{orderType === 'now' ? ('Amount Due') : ('Mandatory Payment')}</span>
+                <span className="text-slate-500">{orderType === 'now' ? (t('Amount Due')) : (t('Mandatory Payment'))}</span>
                 <span className="font-bold text-slate-900">{orderType === 'now' ? '100%' : '20%'}</span>
               </div>
               {orderType === 'later' && (
                 <div className="flex justify-between text-sm mb-2">
-                  <span className="text-slate-500">{'Remaining Amount'}</span>
+                  <span className="text-slate-500">{t('Remaining Amount')}</span>
                   <span className="font-bold text-slate-900">80%</span>
                 </div>
               )}
               <div className="flex justify-between font-black text-lg mt-3 border-t border-dashed border-slate-200 pt-3 text-slate-900">
-                <span>{'Pay Now'}</span>
+                <span>{t('Pay Now')}</span>
                 <span>₹{payableNow.toLocaleString('en-IN')}</span>
               </div>
               {orderType === 'later' && (
@@ -672,10 +675,10 @@ export default function Checkout() {
         {/* Navigation */}
         <div className="flex gap-3 shrink-0 md:sticky md:bottom-4 mx-auto max-w-xl w-full z-10 bg-white p-3 rounded-2xl border border-slate-200 shadow-[0_8px_30px_rgba(0,0,0,0.12)]">
           <Button variant="outline" size="lg" onClick={() => goToStep(1)} className="font-bold shrink-0 h-14 rounded-xl border-slate-300 text-slate-700 hover:bg-slate-50">
-            <ChevronLeft className="mr-1 h-5 w-5" /> {'Edit'}
+            <ChevronLeft className="mr-1 h-5 w-5" /> {t('Edit')}
           </Button>
           <Button size="lg" onClick={handlePlaceOrder} disabled={isProcessing} className="flex-1 font-bold h-14 rounded-xl bg-cta hover:bg-cta-hover text-cta-foreground">
-            {isProcessing ? <span className="animate-pulse">{'Processing...'}</span> : <><CheckCircle2 className="mr-2 h-5 w-5" /> {'Place Order'} <ChevronRight className="ml-1 h-5 w-5" /></>}
+            {isProcessing ? <span className="animate-pulse">{t('Processing...')}</span> : <><CheckCircle2 className="mr-2 h-5 w-5" /> {t('Place Order')} <ChevronRight className="ml-1 h-5 w-5" /></>}
           </Button>
         </div>
       </div>
@@ -690,9 +693,9 @@ export default function Checkout() {
     >
       <div className="shrink-0 px-4 pt-4 md:px-0 md:pt-0 max-w-xl mx-auto w-full">
         <StepBar step={1} onBack={() => navigate(-1)} />
-        <h1 className="text-2xl font-bold mb-2 text-slate-900">{'Checkout'}</h1>
+        <h1 className="text-2xl font-bold mb-2 text-slate-900">{t('Checkout')}</h1>
         <p className="mb-6 text-slate-500 font-medium">
-          {activeCart.length} {'item(s)'} • {'Subtotal'}: <strong className="text-slate-900 font-bold">₹{subtotal.toLocaleString('en-IN')}</strong>
+          {activeCart.length} {t('item(s)')} • {t('Subtotal')}: <strong className="text-slate-900 font-bold">₹{subtotal.toLocaleString('en-IN')}</strong>
         </p>
       </div>
 
@@ -700,31 +703,31 @@ export default function Checkout() {
         <div className="flex-1 overflow-y-auto md:overflow-visible md:flex-none px-4 md:px-0 max-w-xl mx-auto w-full">
 
         {/* ── ORDER TYPE ──────────────────────────────────────── */}
-        <SectionTitle>📦 {'When should we dispatch this order?'}</SectionTitle>
+        <SectionTitle>📦 {t('When should we dispatch this order?')}</SectionTitle>
         <LeadTimeNote className="mb-3" />
         <div className="flex flex-col gap-3 mb-2">
           <OrderTypeCard value="now"
             selected={orderType === 'now'}
             onSelect={setOrderType}
             icon={Zap}
-            label="Order Now"
+            label={t('Order Now')}
             sub="Immediate dispatch — pay 100% now"
           />
           <OrderTypeCard value="later"
             selected={orderType === 'later'}
             onSelect={setOrderType}
             icon={Clock}
-            label="Schedule for Later"
+            label={t('Schedule for Later')}
             sub="Pick a dispatch date — pay 20% now, 80% before dispatch"
           />
         </div>
 
         {/* ── GST ─────────────────────────────────────────────── */}
-        <SectionTitle>🧾 GST {'Details (Optional)'}</SectionTitle>
+        <SectionTitle>{t('🧾 GST')} {t('Details (Optional)')}</SectionTitle>
         <Card className="flex items-center justify-between p-4 mb-4">
           <div>
-            <span className="font-bold block text-sm text-slate-900">{'I have a GST Number'}</span>
-            <span className="text-xs text-slate-500 font-medium">{'18% GST will be added to subtotal'}</span>
+            <span className="font-bold block text-sm text-slate-900">{t('I have a GST Number')}</span>
+            <span className="text-xs text-slate-500 font-medium">{t('18% GST will be added to subtotal')}</span>
           </div>
           <div onClick={() => setFormData(p => ({ ...p, applyGst: !p.applyGst }))} className={`w-14 h-8 rounded-full relative cursor-pointer transition-colors shrink-0 ${formData.applyGst ? 'bg-[#16A34A]' : 'bg-slate-200'}`}>
             <div className={`absolute top-1 w-6 h-6 rounded-full bg-white shadow-sm transition-all ${formData.applyGst ? 'left-7' : 'left-1'}`} />
@@ -733,18 +736,18 @@ export default function Checkout() {
         {formData.applyGst && (
           <div className="animate-in slide-in-from-top-2">
             <Field
-              label="GST Number" required note="(15 characters — e.g. 27AAPFU0939F1ZV)"
+              label={t('GST Number')} required note="(15 characters — e.g. 27AAPFU0939F1ZV)"
               value={formData.gstNumber} maxLength={15}
               onChange={e => set('gstNumber', e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 15))}
               onBlur={() => blur('gstNumber')}
               error={errors.gstNumber} touched={touched.gstNumber}
-              placeholder="27AAPFU0939F1ZV"
+              placeholder={t('27AAPFU0939F1ZV')}
             />
             {formData.gstNumber && !errors.gstNumber && (
               <div className="bg-[#F0FDF4] border border-[#BBF7D0] p-4 rounded-xl mb-6 text-sm shadow-xs">
-                <div className="flex justify-between mb-2"><span className="text-slate-600">Subtotal</span><span className="font-semibold text-slate-900">₹{subtotal.toLocaleString('en-IN')}</span></div>
-                <div className="flex justify-between mb-2 text-[#16A34A]"><span>+ GST @ 18%</span><span className="font-bold">₹{Math.round(taxableBase * GST_RATE).toLocaleString('en-IN')}</span></div>
-                <div className="flex justify-between font-bold border-t border-[#BBF7D0] pt-3 mt-2 text-slate-900"><span>{'Total with GST'}</span><span className="text-lg">₹{(taxableBase + Math.round(taxableBase * GST_RATE)).toLocaleString('en-IN')}</span></div>
+                <div className="flex justify-between mb-2"><span className="text-slate-600">{t('Subtotal')}</span><span className="font-semibold text-slate-900">₹{subtotal.toLocaleString('en-IN')}</span></div>
+                <div className="flex justify-between mb-2 text-[#16A34A]"><span>{t('+ GST @ 18%')}</span><span className="font-bold">₹{Math.round(taxableBase * GST_RATE).toLocaleString('en-IN')}</span></div>
+                <div className="flex justify-between font-bold border-t border-[#BBF7D0] pt-3 mt-2 text-slate-900"><span>{t('Total with GST')}</span><span className="text-lg">₹{(taxableBase + Math.round(taxableBase * GST_RATE)).toLocaleString('en-IN')}</span></div>
               </div>
             )}
           </div>
@@ -753,8 +756,8 @@ export default function Checkout() {
         {/* ── DISPATCH DATE ─────────────────────────────────────── */}
         {orderType === 'later' && (
           <>
-            <SectionTitle>📅 {'Dispatch Schedule'}</SectionTitle>
-            <Field type="date" label={'Requested Dispatch Date'} required
+            <SectionTitle>📅 {t('Dispatch Schedule')}</SectionTitle>
+            <Field type="date" label={t('Requested Dispatch Date')} required
               value={formData.deliveryDate}
               onChange={e => set('deliveryDate', e.target.value)}
               onBlur={() => {}}
@@ -763,25 +766,25 @@ export default function Checkout() {
               min={getTomorrowStr()}
             />
             <p className="text-xs -mt-3 mb-2 text-slate-500 font-medium">
-              {"This is the date we dispatch your order, not necessarily your delivery date."}
+              {t("This is the date we dispatch your order, not necessarily your delivery date.")}
             </p>
             <p className="text-xs mb-5 text-amber-600 font-semibold bg-amber-50 p-2 rounded-lg border border-amber-100">
-              ⚠ {'Earliest available dispatch date is tomorrow.'}
+              ⚠ {t('Earliest available dispatch date is tomorrow.')}
             </p>
           </>
         )}
 
         {/* ── PAYMENT ──────────────────────────────────────────── */}
-        <SectionTitle>💳 {'Payment'}</SectionTitle>
+        <SectionTitle>💳 {t('Payment')}</SectionTitle>
         {isPendingQuotationOnly ? (
           <div className="flex items-start gap-3 px-4 py-4 bg-amber-50 border border-amber-200 rounded-xl mb-3 shadow-xs">
             <HelpCircle className="h-5 w-5 text-amber-600 shrink-0 mt-0.5" />
             <div>
               <p className="font-bold text-amber-800 text-sm mb-1">
-                🟠 {'Pending Quotation'}
+                🟠 {t('Pending Quotation')}
               </p>
               <p className="text-amber-700 text-xs font-medium m-0 leading-relaxed">
-                {"This requirement doesn't have a confirmed price yet, so no payment is needed now. Our team will review it and share a quotation — you'll be able to pay once it's ready."}
+                {t("This requirement doesn't have a confirmed price yet, so no payment is needed now. Our team will review it and share a quotation — you'll be able to pay once it's ready.")}
               </p>
             </div>
           </div>
@@ -797,40 +800,40 @@ export default function Checkout() {
             )}
             <Card className="p-4 mb-3">
               <div className="flex justify-between text-sm mb-2">
-                <span className="text-slate-500">{'Payment Type'}</span>
+                <span className="text-slate-500">{t('Payment Type')}</span>
                 <span className="font-bold text-slate-900">
                   {orderType === 'now'
-                    ? ('Full Payment')
-                    : ('Advance Payment')}
+                    ? (t('Full Payment'))
+                    : (t('Advance Payment'))}
                 </span>
               </div>
               <div className="flex justify-between text-sm mb-2">
-                <span className="text-slate-500">{orderType === 'now' ? ('Amount Due') : ('Mandatory Payment')}</span>
-                <span className="font-bold text-slate-900">{orderType === 'now' ? '100%' : '20%'} {'of Order Total'}</span>
+                <span className="text-slate-500">{orderType === 'now' ? (t('Amount Due')) : (t('Mandatory Payment'))}</span>
+                <span className="font-bold text-slate-900">{orderType === 'now' ? '100%' : '20%'} {t('of Order Total')}</span>
               </div>
               {orderType === 'later' && (
                 <div className="flex justify-between text-sm mb-2">
-                  <span className="text-slate-500">{'Remaining Amount'}</span>
-                  <span className="font-bold text-slate-900">80% {'before dispatch'}</span>
+                  <span className="text-slate-500">{t('Remaining Amount')}</span>
+                  <span className="font-bold text-slate-900">80% {t('before dispatch')}</span>
                 </div>
               )}
               {orderType === 'later' && (
                 <p className="text-xs text-slate-500 mt-2 mb-0 leading-relaxed bg-slate-50 p-2 rounded-md">
-                  {"The dispatch date is when we ship your order, not necessarily your delivery date. Pay the remaining amount any time before then — your order won't be dispatched until it's fully paid."}
+                  {t("The dispatch date is when we ship your order, not necessarily your delivery date. Pay the remaining amount any time before then — your order won't be dispatched until it's fully paid.")}
                 </p>
               )}
             </Card>
             <div className="flex items-center gap-2 px-4 py-3 bg-[#F0FDF4] border border-[#BBF7D0] rounded-xl mb-2 text-sm shadow-xs">
               <CheckCircle2 className="h-4 w-4 text-[#16A34A] shrink-0" />
               <span className="text-[#15803D] font-bold">
-                {'Pay Now:'} ₹{payableNow.toLocaleString('en-IN')}
+                {t('Pay Now:')} ₹{payableNow.toLocaleString('en-IN')}
               </span>
             </div>
           </>
         )}
 
         {/* ── DELIVERY DETAILS ─────────────────────────────────── */}
-        <SectionTitle>📍 {'Delivery Details'}</SectionTitle>
+        <SectionTitle>📍 {t('Delivery Details')}</SectionTitle>
 
         <SavedAddressPicker
           formData={formData}
@@ -840,16 +843,16 @@ export default function Checkout() {
           }}
         />
 
-        <Field label={'Full Name'} required name="name" value={formData.name}
+        <Field label={t('Full Name')} required name="name" value={formData.name}
           onChange={e => set('name', e.target.value)} onBlur={() => blur('name')}
-          error={errors.name} touched={touched.name} placeholder={'Full name'} />
+          error={errors.name} touched={touched.name} placeholder={t('Full name')} />
 
         {/* Country */}
-        <StyledSelect label={'Country'} required
+        <StyledSelect label={t('Country')} required
           value={formData.country}
           onChange={e => { set('country', e.target.value); setFormData(p => ({ ...p, country: e.target.value, stateCode: '', city: '' })); }}
           onBlur={() => blur('country')}
-          placeholder={'Select Country'}
+          placeholder={t('Select Country')}
           options={allCountries.map(c => ({ value: c.isoCode, label: `${c.flag} ${c.name}` }))}
           error={errors.country} touched={touched.country}
         />
@@ -857,9 +860,9 @@ export default function Checkout() {
         {/* Custom Mobile Input based on Country */}
         <div className="mb-5">
           <label className="block mb-2 font-bold text-sm text-slate-700">
-            {'Mobile Number'} <span className="text-red-500">*</span>
+            {t('Mobile Number')} <span className="text-red-500">*</span>
             <span className="text-xs font-medium text-slate-500 ml-1.5">
-              {'(auto-validates by country)'}
+              {t('(auto-validates by country)')}
             </span>
           </label>
           <div className={`flex rounded-xl overflow-hidden bg-white focus-within:ring-4 transition-all border ${
@@ -884,42 +887,42 @@ export default function Checkout() {
           {touched.mobile && errors.mobile && <FieldError msg={errors.mobile} />}
           {touched.mobile && !errors.mobile && formData.mobile && (
             <div className="flex items-center gap-1.5 text-green-600 text-xs mt-1.5 mb-2 font-bold">
-              <CheckCircle2 className="h-4 w-4" /> {'Valid number'}
+              <CheckCircle2 className="h-4 w-4" /> {t('Valid number')}
             </div>
           )}
         </div>
 
         {/* State */}
-        <StyledSelect label={'State / Province'} required
+        <StyledSelect label={t('State / Province')} required
           value={formData.stateCode}
           onChange={e => { set('stateCode', e.target.value); setFormData(p => ({ ...p, stateCode: e.target.value, city: '' })); }}
           onBlur={() => blur('stateCode')}
-          placeholder={'Select State'}
+          placeholder={t('Select State')}
           options={stateOptions}
           error={errors.stateCode} touched={touched.stateCode}
         />
 
         {/* City */}
         {cityOptions.length > 0 ? (
-          <StyledSelect label={'City / Town / Village'} required
+          <StyledSelect label={t('City / Town / Village')} required
             value={formData.city}
             onChange={e => set('city', e.target.value)}
             onBlur={() => blur('city')}
-            placeholder={'Select City'}
+            placeholder={t('Select City')}
             options={cityOptions}
             error={errors.city} touched={touched.city}
           />
         ) : (
-          <Field label={'City / Town / Village'} required name="city"
+          <Field label={t('City / Town / Village')} required name="city"
             value={formData.city}
             onChange={e => set('city', e.target.value)} onBlur={() => blur('city')}
             error={errors.city} touched={touched.city}
-            placeholder={'Enter city, town or village'}
+            placeholder={t('Enter city, town or village')}
           />
         )}
 
         {/* Pincode */}
-        <Field label={'PIN / ZIP Code'} required name="pincode"
+        <Field label={t('PIN / ZIP Code')} required name="pincode"
           type="tel" maxLength={10}
           value={formData.pincode}
           onChange={e => {
@@ -930,21 +933,21 @@ export default function Checkout() {
           }}
           onBlur={() => blur('pincode')}
           error={errors.pincode} touched={touched.pincode}
-          placeholder={'e.g. 110001'}
+          placeholder={t('e.g. 110001')}
           note={'(4–10 digits)'}
         />
         {formData.country === 'IN' && (pincodeStatus.loading || pincodeStatus.message) && (
           <p className="-mt-3 mb-4 text-xs font-medium" style={{ color: pincodeStatus.loading ? 'var(--text-muted)' : 'var(--primary-color)' }}>
-            {pincodeStatus.loading ? ('Looking up PIN code...') : pincodeStatus.message}
+            {pincodeStatus.loading ? (t('Looking up PIN code...')) : pincodeStatus.message}
           </p>
         )}
 
         {/* Full address */}
-        <Field label={'Full Address'} required name="address" type="textarea"
+        <Field label={t('Full Address')} required name="address" type="textarea"
           value={formData.address}
           onChange={e => set('address', e.target.value)} onBlur={() => blur('address')}
           error={errors.address} touched={touched.address}
-          placeholder={'House no., street, landmark...'}
+          placeholder={t('House no., street, landmark...')}
         />
 
         {/* Error summary */}
@@ -953,10 +956,10 @@ export default function Checkout() {
             <AlertCircle className="h-6 w-6 text-red-600 shrink-0" />
             <div>
               <div className="font-bold text-red-700 mb-1">
-                {'Please fix the errors above to continue.'}
+                {t('Please fix the errors above to continue.')}
               </div>
               <div className="text-xs text-red-800 font-medium">
-                {Object.values(errors).filter(Boolean).length} {'field(s) need attention'}
+                {Object.values(errors).filter(Boolean).length} {t('field(s) need attention')}
               </div>
             </div>
           </div>
@@ -975,10 +978,10 @@ export default function Checkout() {
               (px-4) to free up real room, and let Save's text wrap to a
               second line as a hard backstop on anything narrower still. */}
           <Button type="button" variant="outline" size="lg" onClick={() => navigate(-1)} className="font-bold shrink-0 h-14 px-4 rounded-xl border-slate-300 text-slate-700 hover:bg-slate-50">
-            <ChevronLeft className="mr-1 h-5 w-5" /> {'Back'}
+            <ChevronLeft className="mr-1 h-5 w-5" /> {t('Back')}
           </Button>
           <Button type="submit" size="lg" className="flex-1 font-bold h-14 rounded-xl bg-cta hover:bg-cta-hover text-cta-foreground whitespace-normal leading-tight px-3">
-            {'Save & Review Order'} <ChevronRight className="ml-1 h-5 w-5 inline shrink-0" />
+            {t('Save & Review Order')} <ChevronRight className="ml-1 h-5 w-5 inline shrink-0" />
           </Button>
         </div>
       </form>

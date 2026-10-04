@@ -2,6 +2,7 @@ import { useEffect, lazy, Suspense } from 'react';
 import { BrowserRouter as Router, Routes, Route, Outlet, useLocation } from 'react-router-dom';
 import { AuthProvider } from './contexts/AuthContext';
 import { CartProvider } from './contexts/CartContext';
+import { LangProvider } from './lib/i18n';
 import ProtectedRoute from './components/ProtectedRoute';
 import AdminRoute from './components/AdminRoute';
 import TopBar from './components/layout/TopBar';
@@ -118,6 +119,7 @@ const P = (element) => <ProtectedRoute>{element}</ProtectedRoute>;
 
 function App() {
   return (
+    <LangProvider>
     <AuthProvider>
       <CartProvider>
         <Router>
@@ -167,6 +169,7 @@ function App() {
         </Router>
       </CartProvider>
     </AuthProvider>
+    </LangProvider>
   );
 }
 

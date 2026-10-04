@@ -10,11 +10,13 @@ import BrandMotif from '../components/ui/BrandMotif';
 import AuthChatbot from '../components/AuthChatbot';
 import PasswordStrengthMeter from '../components/ui/PasswordStrengthMeter';
 import { MessageCircle, FileText } from 'lucide-react';
+import { useLang } from '../lib/i18n';
 
 // Same list Checkout.jsx already uses for the shipping mobile field.
 const allCountries = Country.getAllCountries();
 
 export default function Auth() {
+  const { t } = useLang();
   const [mode, setMode] = useState('chat'); // chat, form — user's format preference for this visit
   const [view, setView] = useState('LOGIN'); // LOGIN, REGISTER, VERIFY_EMAIL, FORGOT_PASSWORD, RESET_PASSWORD
   const [email, setEmail] = useState('');
@@ -197,15 +199,15 @@ export default function Auth() {
         <div className="relative z-10 max-w-md">
           <div className="flex items-center gap-2 mb-8">
             <div className="w-9 h-9 bg-white/15 border border-white/20 rounded-lg flex items-center justify-center font-black text-sm tracking-tighter">
-              SNE
+              {t('SNE')}
             </div>
-            <span className="font-extrabold text-lg tracking-tight">Platform</span>
+            <span className="font-extrabold text-lg tracking-tight">{t('Platform')}</span>
           </div>
           <h1 className="text-3xl lg:text-4xl font-bold leading-tight lg:leading-10 mb-4">
-            India's premier B2B sourcing platform
+            {t('India\'s premier B2B sourcing platform')}
           </h1>
           <p className="text-white/70 text-base leading-relaxed mb-10">
-            For local shopkeepers and small businesses — order now or schedule for later.
+            {t('For local shopkeepers and small businesses — order now or schedule for later.')}
           </p>
           <ul className="flex flex-col gap-4">
             {['Direct from manufacturers', 'Rural & semi-urban delivery', 'Order Now or for Later'].map(item => (
@@ -225,9 +227,9 @@ export default function Auth() {
           {/* Brand mark — shown here too since the panel above is hidden on mobile */}
           <div className="flex items-center justify-center gap-2 mb-6 md:hidden">
             <div className="w-9 h-9 bg-primary rounded-lg flex items-center justify-center font-black text-sm text-white tracking-tighter shadow-xs">
-              SNE
+              {t('SNE')}
             </div>
-            <span className="text-gray-900 font-extrabold text-lg tracking-tight">Platform</span>
+            <span className="text-gray-900 font-extrabold text-lg tracking-tight">{t('Platform')}</span>
           </div>
 
         <Card className="p-8 border-gray-100">
@@ -240,7 +242,7 @@ export default function Auth() {
                 mode === 'chat' ? 'bg-white text-primary shadow-xs' : 'text-gray-500 hover:text-gray-700'
               }`}
             >
-              <MessageCircle className="h-4 w-4" /> Chat
+              <MessageCircle className="h-4 w-4" /> {t('Chat')}
             </button>
             <button
               type="button"
@@ -249,7 +251,7 @@ export default function Auth() {
                 mode === 'form' ? 'bg-white text-primary shadow-xs' : 'text-gray-500 hover:text-gray-700'
               }`}
             >
-              <FileText className="h-4 w-4" /> Form
+              <FileText className="h-4 w-4" /> {t('Form')}
             </button>
           </div>
 
@@ -259,20 +261,20 @@ export default function Auth() {
           <>
           <div className="text-center mb-6">
             <h2 className="text-2xl font-bold text-gray-900">
-              {view === 'LOGIN' && 'Welcome back'}
-              {view === 'LOGIN_2FA' && 'Verify it\'s you'}
-              {view === 'REGISTER' && 'Create Account'}
-              {view === 'VERIFY_EMAIL' && 'Verify your email'}
-              {view === 'FORGOT_PASSWORD' && 'Reset your password'}
-              {view === 'RESET_PASSWORD' && 'Create New Password'}
+              {view === 'LOGIN' && t('Welcome back')}
+              {view === 'LOGIN_2FA' && t('Verify it\'s you')}
+              {view === 'REGISTER' && t('Create Account')}
+              {view === 'VERIFY_EMAIL' && t('Verify your email')}
+              {view === 'FORGOT_PASSWORD' && t('Reset your password')}
+              {view === 'RESET_PASSWORD' && t('Create New Password')}
             </h2>
             <p className="text-gray-500 mt-2">
-              {view === 'LOGIN' && 'Sign in to your account'}
+              {view === 'LOGIN' && t('Sign in to your account')}
               {view === 'LOGIN_2FA' && `We sent a login code to ${email}`}
-              {view === 'REGISTER' && 'Register to start ordering'}
+              {view === 'REGISTER' && t('Register to start ordering')}
               {view === 'VERIFY_EMAIL' && `We sent a verification code to ${user?.email || email}`}
-              {view === 'FORGOT_PASSWORD' && 'Enter your email to receive a verification code'}
-              {view === 'RESET_PASSWORD' && 'Enter the verification code sent to your email.'}
+              {view === 'FORGOT_PASSWORD' && t('Enter your email to receive a verification code')}
+              {view === 'RESET_PASSWORD' && t('Enter the verification code sent to your email.')}
             </p>
           </div>
 
@@ -292,7 +294,7 @@ export default function Auth() {
           
           {(view === 'REGISTER') && (
             <div>
-              <label htmlFor="auth-name" className="block text-sm font-medium text-gray-700 mb-1">Full Name</label>
+              <label htmlFor="auth-name" className="block text-sm font-medium text-gray-700 mb-1">{t('Full Name')}</label>
               <input
                 id="auth-name"
                 type="text"
@@ -300,7 +302,7 @@ export default function Auth() {
                 value={name}
                 onChange={e => setName(e.target.value)}
                 className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-hidden transition-all"
-                placeholder="Enter your name"
+                placeholder={t('Enter your name')}
               />
             </div>
           )}
@@ -311,12 +313,12 @@ export default function Auth() {
             const placeholderExample = mobilePlaceholder(phoneCountry);
             return (
               <div>
-                <label htmlFor="auth-phone" className="block text-sm font-medium text-gray-700 mb-1">Mobile Number</label>
+                <label htmlFor="auth-phone" className="block text-sm font-medium text-gray-700 mb-1">{t('Mobile Number')}</label>
                 <div className={`flex rounded-lg overflow-hidden bg-white focus-within:ring-2 transition-all border ${
                   phoneTouched && phone && !phoneValid ? 'border-red-400 focus-within:ring-red-200' : 'border-gray-300 focus-within:ring-primary focus-within:border-transparent'
                 }`}>
                   <select
-                    aria-label="Country code"
+                    aria-label={t('Country code')}
                     value={phoneCountry}
                     onChange={e => { setPhoneCountry(e.target.value); setPhoneTouched(true); }}
                     className="px-2 py-3 bg-gray-50 border-r border-gray-200 text-sm font-semibold text-gray-700 outline-hidden shrink-0 max-w-[110px]"
@@ -344,7 +346,7 @@ export default function Auth() {
                   <p className="text-xs text-red-500 mt-1">{mobileErrorMessage(phoneCountry, phoneCountryObj?.name)}</p>
                 )}
                 {phoneTouched && phone && phoneValid && (
-                  <p className="text-xs text-green-600 mt-1">✓ Valid mobile number</p>
+                  <p className="text-xs text-green-600 mt-1">{t('✓ Valid mobile number')}</p>
                 )}
               </div>
             );
@@ -352,7 +354,7 @@ export default function Auth() {
 
           {(view === 'LOGIN' || view === 'REGISTER' || view === 'FORGOT_PASSWORD') && (
             <div>
-              <label htmlFor="auth-email" className="block text-sm font-medium text-gray-700 mb-1">Email</label>
+              <label htmlFor="auth-email" className="block text-sm font-medium text-gray-700 mb-1">{t('Email')}</label>
               <input
                 id="auth-email"
                 type="email"
@@ -360,14 +362,14 @@ export default function Auth() {
                 value={email}
                 onChange={e => setEmail(e.target.value)}
                 className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-hidden transition-all"
-                placeholder="user@example.com"
+                placeholder={t('user@example.com')}
               />
             </div>
           )}
 
           {(view === 'VERIFY_EMAIL' || view === 'RESET_PASSWORD' || view === 'LOGIN_2FA') && (
             <div>
-              <label htmlFor="auth-otp" className="block text-sm font-medium text-gray-700 mb-1">Verification Code (OTP)</label>
+              <label htmlFor="auth-otp" className="block text-sm font-medium text-gray-700 mb-1">{t('Verification Code (OTP)')}</label>
               <input
                 id="auth-otp"
                 type="text"
@@ -380,14 +382,14 @@ export default function Auth() {
                 className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-hidden transition-all text-center tracking-[0.5em] font-bold text-lg"
                 placeholder="_ _ _ _"
               />
-              <p className="text-xs text-gray-400 mt-2 text-center">Check your email for the code — it expires in 10 minutes.</p>
+              <p className="text-xs text-gray-400 mt-2 text-center">{t('Check your email for the code — it expires in 10 minutes.')}</p>
             </div>
           )}
 
           {(view === 'LOGIN' || view === 'REGISTER' || view === 'RESET_PASSWORD') && (
             <div>
               <label htmlFor="auth-password" className="block text-sm font-medium text-gray-700 mb-1">
-                {view === 'RESET_PASSWORD' ? 'New Password' : 'Password'}
+                {view === 'RESET_PASSWORD' ? t('New Password') : t('Password')}
               </label>
               <div className="relative">
                 <input
@@ -417,7 +419,7 @@ export default function Auth() {
 
           {(view === 'REGISTER' || view === 'RESET_PASSWORD') && (
             <div>
-              <label htmlFor="auth-confirm" className="block text-sm font-medium text-gray-700 mb-1">Confirm Password</label>
+              <label htmlFor="auth-confirm" className="block text-sm font-medium text-gray-700 mb-1">{t('Confirm Password')}</label>
               <div className="relative">
                 <input
                   id="auth-confirm"
@@ -448,7 +450,7 @@ export default function Auth() {
                 onClick={() => { setView('FORGOT_PASSWORD'); setError(''); setSuccess(''); }}
                 className="text-sm font-medium text-primary hover:underline"
               >
-                Forgot Password?
+                {t('Forgot Password?')}
               </button>
             </div>
           )}
@@ -464,16 +466,16 @@ export default function Auth() {
                   <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
                   <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                 </svg>
-                Processing...
+                {t('Processing...')}
               </span>
             ) : (
               <>
-                {view === 'LOGIN' && 'Sign In'}
-                {view === 'LOGIN_2FA' && 'Verify'}
-                {view === 'REGISTER' && 'Register'}
-                {view === 'VERIFY_EMAIL' && 'Verify Email'}
-                {view === 'FORGOT_PASSWORD' && 'Send Code'}
-                {view === 'RESET_PASSWORD' && 'Update Password'}
+                {view === 'LOGIN' && t('Sign In')}
+                {view === 'LOGIN_2FA' && t('Verify')}
+                {view === 'REGISTER' && t('Register')}
+                {view === 'VERIFY_EMAIL' && t('Verify Email')}
+                {view === 'FORGOT_PASSWORD' && t('Send Code')}
+                {view === 'RESET_PASSWORD' && t('Update Password')}
               </>
             )}
           </button>
@@ -482,29 +484,29 @@ export default function Auth() {
         <div className="mt-8 text-center pt-6 border-t border-gray-100">
           {(view === 'LOGIN' || view === 'FORGOT_PASSWORD' || view === 'RESET_PASSWORD') ? (
             <p className="text-gray-600">
-              Don't have an account?{' '}
+              {t('Don\'t have an account?')}{' '}
               <button
                 onClick={() => { setView('REGISTER'); setError(''); setSuccess(''); }}
                 className="text-primary font-bold hover:underline"
               >
-                Register
+                {t('Register')}
               </button>
             </p>
           ) : (view === 'REGISTER') ? (
             <p className="text-gray-600">
-              Already have an account?{' '}
+              {t('Already have an account?')}{' '}
               <button
                 onClick={() => { setView('LOGIN'); setError(''); setSuccess(''); }}
                 className="text-primary font-bold hover:underline"
               >
-                Sign In
+                {t('Sign In')}
               </button>
             </p>
           ) : null}
           {(view === 'LOGIN' || view === 'REGISTER') && (
             <p className="mt-4 mb-0">
               <Link to="/catalogue" className="text-sm font-semibold text-slate-600 hover:text-primary hover:underline">
-                Just browsing? View the catalogue
+                {t('Just browsing? View the catalogue')}
               </Link>
             </p>
           )}

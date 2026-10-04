@@ -1,4 +1,5 @@
 import { Check, X } from 'lucide-react';
+import { useLang } from '../../lib/i18n';
 
 // Mirrors PASSWORD_POLICY_MESSAGE / STRONG_PASSWORD_REGEX in
 // src/lib/passwordRules.js (and backend/controllers/authController.js's
@@ -18,6 +19,7 @@ const RULES = [
 // live per-rule pass/fail as they type, so registration/reset stop being a
 // guess-and-check loop against the server's rejection message.
 export default function PasswordStrengthMeter({ password }) {
+  const { t } = useLang();
   const metCount = RULES.filter((r) => r.test(password)).length;
   const empty = password.length === 0;
 
@@ -41,7 +43,7 @@ export default function PasswordStrengthMeter({ password }) {
           return (
             <li key={label} className={`flex items-center gap-1 text-xs ${met ? 'text-green-600' : 'text-gray-400'}`}>
               {met ? <Check className="h-3 w-3 shrink-0" /> : <X className="h-3 w-3 shrink-0" />}
-              {label}
+              {t(label)}
             </li>
           );
         })}

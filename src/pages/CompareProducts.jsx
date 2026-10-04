@@ -5,6 +5,7 @@ import { useCart } from '../contexts/CartContext';
 import EmptyState from '../components/ui/EmptyState';
 import { Button } from '../components/ui/Button';
 import { X, Columns3, Plus, Minus, ArrowLeft } from 'lucide-react';
+import { useLang } from '../lib/i18n';
 
 // No new backend endpoint (issue #111: "no way to compare two or more
 // products side by side") — the ids come from the catalogue's compare tray
@@ -14,6 +15,7 @@ import { X, Columns3, Plus, Minus, ArrowLeft } from 'lucide-react';
 const MAX_COMPARE = 4;
 
 export default function CompareProducts() {
+  const { t, tf } = useLang();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { addToCart, updateQty, cart } = useCart();
@@ -43,18 +45,18 @@ export default function CompareProducts() {
     navigate(`/compare?ids=${remaining.join(',')}`, { replace: true });
   };
 
-  if (loading) return <div className="p-12 text-center text-slate-500">Loading comparison...</div>;
+  if (loading) return <div className="p-12 text-center text-slate-500">{t('Loading comparison...')}</div>;
 
   if (products.length === 0) {
     return (
       <EmptyState
         className="animate-in fade-in max-w-3xl mx-auto min-h-[60vh]"
         icon={Columns3} size="lg" titleAs="h1"
-        title={'Nothing to compare'}
-        subtitle={'Pick two or more products from the catalogue to compare them side by side.'}
+        title={t('Nothing to compare')}
+        subtitle={t('Pick two or more products from the catalogue to compare them side by side.')}
       >
         <Button className="mt-4 bg-cta hover:bg-cta-hover text-cta-foreground font-bold h-12 px-6 rounded-xl shadow-xs" onClick={() => navigate('/catalogue')}>
-          {'Browse Catalogue'}
+          {t('Browse Catalogue')}
         </Button>
       </EmptyState>
     );
@@ -66,10 +68,10 @@ export default function CompareProducts() {
   products.forEach(p => (p.specs || []).forEach(s => { if (!specKeys.includes(s.keyEn)) specKeys.push(s.keyEn); }));
 
   const rows = [
-    { label: 'Price', render: (p) => `₹${p.price.toLocaleString('en-IN')} / ${p.unitEn}` },
+    { label: 'Price', render: (p) => `₹${p.price.toLocaleString('en-IN')} / ${tf(p, 'unit')}` },
     { label: 'Brand', render: (p) => p.brand || '—' },
     { label: 'Availability', render: (p) => (p.inStock ? 'In Stock' : 'Out of Stock') },
-    { label: 'Minimum Order', render: (p) => (p.minOrder > 1 ? `${p.minOrder} ${p.unitEn}` : '—') },
+    { label: 'Minimum Order', render: (p) => (p.minOrder > 1 ? `${p.minOrder} ${tf(p, 'unit')}` : '—') },
     ...specKeys.map(key => ({
       label: key,
       render: (p) => p.specs?.find(s => s.keyEn === key)?.valEn || '—',
@@ -82,7 +84,7 @@ export default function CompareProducts() {
         <button onClick={() => navigate('/catalogue')} className="text-slate-500 hover:text-slate-700 shrink-0">
           <ArrowLeft className="h-5 w-5" />
         </button>
-        <h1 className="text-2xl font-bold text-slate-900 m-0">{'Compare Products'}</h1>
+        <h1 className="text-2xl font-bold text-slate-900 m-0">{t('Compare Products')}</h1>
       </div>
 
       {missingCount > 0 && (
@@ -99,7 +101,7 @@ export default function CompareProducts() {
               {products.map(p => (
                 <th key={p.id} className="p-3 align-top text-left bg-white border border-slate-200 rounded-t-xl min-w-[180px]">
                   <div className="flex justify-end mb-2">
-                    <button onClick={() => removeProduct(p.id)} aria-label={`Remove ${p.nameEn} from comparison`} className="text-slate-400 hover:text-slate-600">
+                    <button onClick={() => removeProduct(p.id)} aria-label={`Remove ${tf(p, 'name')} from comparison`} className="text-slate-400 hover:text-slate-600">
                       <X className="h-4 w-4" />
                     </button>
                   </div>
@@ -108,7 +110,7 @@ export default function CompareProducts() {
                     className="w-full h-28 object-cover rounded-lg bg-slate-50 mix-blend-multiply border border-slate-100 cursor-pointer mb-2"
                   />
                   <p onClick={() => navigate(`/product/${p.id}`)} className="font-bold text-sm text-slate-900 leading-snug m-0 cursor-pointer hover:text-primary line-clamp-2">
-                    {p.nameEn}
+                    {tf(p, 'name')}
                   </p>
                 </th>
               ))}
@@ -149,7 +151,7 @@ export default function CompareProducts() {
                         onClick={() => addToCart({ id: p.id, type: 'catalog', nameEn: p.nameEn, nameHi: p.nameHi, price: p.price, unitEn: p.unitEn, unitHi: p.unitHi, image: p.image })}
                         className={`w-full h-9 text-xs font-bold rounded-lg ${p.inStock ? 'bg-cta hover:bg-cta-hover text-cta-foreground' : 'bg-slate-100 text-slate-400'}`}
                       >
-                        {p.inStock ? '+ Add to Cart' : 'Unavailable'}
+                        {p.inStock ? t('+ Add to Cart') : t('Unavailable')}
                       </Button>
                     )}
                   </td>
