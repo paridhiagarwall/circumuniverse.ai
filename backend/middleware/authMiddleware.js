@@ -2,6 +2,7 @@ import jwt from 'jsonwebtoken';
 import { User, Session } from '../models/index.js';
 import { resolveMembership, applyTenantContext } from './tenantContext.js';
 import { roleHas } from '../utils/permissions.js';
+import { isPlatformAdmin } from '../utils/platform.js';
 
 // Only update lastActiveAt when it's gone stale by this much — avoids a
 // write on every single request from an active session.
@@ -63,9 +64,13 @@ const authenticate = async (req) => {
 export const protect = async (req, res, next) => {
   const auth = await authenticate(req);
   if (auth.error) return res.status(auth.error.status).json({ message: auth.error.message });
-  const resolved = await resolveMembership(req.user.id, req.tokenTenantId);
+  const resolved = await resolveMembership(req.user.id, req.tokenTenantId, req.user);
   if (resolved.error) return res.status(resolved.error.status).json({ message: resolved.error.message });
   applyTenantContext(req, resolved);
+  // Support access is for looking, never for changing a tenant's data.
+  if (req.support && !['GET', 'HEAD', 'OPTIONS'].includes(req.method)) {
+    return res.status(403).json({ message: 'Support access is read-only' });
+  }
   return next();
 };
 
@@ -75,8 +80,17 @@ export const protect = async (req, res, next) => {
 export const protectUser = async (req, res, next) => {
   const auth = await authenticate(req);
   if (auth.error) return res.status(auth.error.status).json({ message: auth.error.message });
-  const resolved = await resolveMembership(req.user.id, req.tokenTenantId);
+  const resolved = await resolveMembership(req.user.id, req.tokenTenantId, req.user);
   if (!resolved.error) applyTenantContext(req, resolved);
+  return next();
+};
+
+// Platform administrators only (see utils/platform.js). Authenticates like
+// protectUser and grants no access to any tenant's data by itself.
+export const protectPlatform = async (req, res, next) => {
+  const auth = await authenticate(req);
+  if (auth.error) return res.status(auth.error.status).json({ message: auth.error.message });
+  if (!isPlatformAdmin(req.user)) return res.status(403).json({ message: 'Not authorized' });
   return next();
 };
 

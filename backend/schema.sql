@@ -30,6 +30,7 @@ DROP TABLE IF EXISTS "ProductSpec" CASCADE;
 DROP TABLE IF EXISTS "Product" CASCADE;
 DROP TABLE IF EXISTS "Subcategory" CASCADE;
 DROP TABLE IF EXISTS "Category" CASCADE;
+DROP TABLE IF EXISTS "SupportAccessGrant" CASCADE;
 DROP TABLE IF EXISTS "BillingEvent" CASCADE;
 DROP TABLE IF EXISTS "UsageRecord" CASCADE;
 DROP TABLE IF EXISTS "Subscription" CASCADE;
@@ -136,6 +137,16 @@ INSERT INTO "Plan" ("key", "name", "limits", "trialDays", "active") VALUES
   ('growth', 'Growth', '{"maxUsers":20,"maxProducts":5000,"maxCustomers":5000,"maxOrdersPerMonth":5000,"aiRequestsPerMonth":3000,"storageMb":10000,"bulkImport":true}', 0, true);
 
 INSERT INTO "Subscription" ("id", "tenantId", "planKey", "status") VALUES (gen_random_uuid()::text, '00000000-0000-0000-0000-000000000001', 'internal', 'active');
+
+CREATE TABLE "SupportAccessGrant" (
+  "id" TEXT PRIMARY KEY,
+  "tenantId" TEXT NOT NULL REFERENCES "Tenant"("id"),
+  "platformUserId" TEXT NOT NULL REFERENCES "User"("id"),
+  "reason" TEXT NOT NULL,
+  "grantedAt" TIMESTAMPTZ NOT NULL DEFAULT now(),
+  "expiresAt" TIMESTAMPTZ NOT NULL,
+  "revokedAt" TIMESTAMPTZ
+);
 
 CREATE TABLE "Category" (
   "tenantId" TEXT NOT NULL DEFAULT '00000000-0000-0000-0000-000000000001' REFERENCES "Tenant"("id"),
@@ -315,7 +326,7 @@ CREATE TABLE "CircumlyFeedback" (
 -- ON DELETE CASCADE on adminId on purpose — the log must survive even if the
 -- admin account that performed the action is later removed.
 CREATE TABLE "AdminAuditLog" (
-  "tenantId" TEXT NOT NULL DEFAULT '00000000-0000-0000-0000-000000000001' REFERENCES "Tenant"("id"),
+  "tenantId" TEXT DEFAULT '00000000-0000-0000-0000-000000000001' REFERENCES "Tenant"("id"),
   "id" TEXT PRIMARY KEY DEFAULT uuid_generate_v4()::text,
   "adminId" TEXT NOT NULL REFERENCES "User"("id"),
   "action" TEXT NOT NULL,

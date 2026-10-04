@@ -12,7 +12,7 @@ export const recordAdminAction = async ({ adminId, tenantId, action, targetType,
   try {
     // tenantId: pass req.tenantId. Omitted only by callers not yet converted to
     // tenant scoping, which fall back to the model's transitional default.
-    await AdminAuditLog.create({ adminId, ...(tenantId ? { tenantId } : {}), action, targetType, targetId, details });
+    await AdminAuditLog.create({ adminId, ...(tenantId !== undefined ? { tenantId } : {}), action, targetType, targetId, details });
   } catch (err) {
     console.error(`Failed to record admin audit log (${action} ${targetType} ${targetId}):`, err.message);
   }
