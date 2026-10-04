@@ -3,6 +3,7 @@ import {
   Search, PlusCircle, ClipboardList, FileCheck2, Truck, MessageSquareText,
   PhoneCall, MessageCircle, ArrowLeft, PackageCheck, FileText, HelpCircle, MapPin
 } from 'lucide-react';
+import { useLang } from '../lib/i18n';
 
 // Every route, status label, and payment method referenced below is verified
 // against the live app (src/App.jsx routes; backend/models/Order.js and
@@ -79,6 +80,7 @@ function Section({ icon: Icon, title, children }) {
 }
 
 function StatusTable({ rows }) {
+  const { t } = useLang();
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-sm border-collapse">
@@ -86,10 +88,10 @@ function StatusTable({ rows }) {
           {rows.map((r, i) => (
             <tr key={i} className={i !== rows.length - 1 ? 'border-b border-slate-100' : ''}>
               <td className="py-2.5 pr-4 font-bold text-slate-800 whitespace-nowrap align-top">
-                {r.label}
+                {t(r.label)}
               </td>
               <td className="py-2.5 text-slate-500 align-top">
-                {r.desc}
+                {t(r.desc)}
               </td>
             </tr>
           ))}
@@ -100,6 +102,7 @@ function StatusTable({ rows }) {
 }
 
 export default function UserGuide() {
+  const { t } = useLang();
   const navigate = useNavigate();
 
   return (
@@ -108,17 +111,17 @@ export default function UserGuide() {
         onClick={() => navigate('/')}
         className="flex items-center gap-1.5 text-sm font-semibold text-slate-500 hover:text-primary mb-4 cursor-pointer"
       >
-        <ArrowLeft className="h-4 w-4" /> {'Back to Home'}
+        <ArrowLeft className="h-4 w-4" /> {t('Back to Home')}
       </button>
 
       <h1 className="text-2xl md:text-3xl font-bold text-slate-900 mb-2">
-        {'User Guide'}
+        {t('User Guide')}
       </h1>
       <p className="text-slate-500 mb-8">
-        {'Everything you need to know about ordering, your profile & address, custom requirements, and tracking on SNE Platform.'}
+        {t('Everything you need to know about ordering, your profile & address, custom requirements, and tracking on SNE Platform.')}
       </p>
 
-      <Section icon={PackageCheck} title="Placing an Order">
+      <Section icon={PackageCheck} title={t('Placing an Order')}>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5">
           {steps.map((s, i) => {
             const Icon = s.icon;
@@ -128,8 +131,8 @@ export default function UserGuide() {
                   <Icon size={15} strokeWidth={2.25} />
                 </div>
                 <div>
-                  <div className="font-bold text-sm text-slate-900">{i + 1}. {s.title}</div>
-                  <div className="text-xs text-slate-500">{s.body}</div>
+                  <div className="font-bold text-sm text-slate-900">{i + 1}. {t(s.title)}</div>
+                  <div className="text-xs text-slate-500">{t(s.body)}</div>
                 </div>
               </div>
             );
@@ -137,69 +140,69 @@ export default function UserGuide() {
         </div>
         <div className="border-t border-slate-100 pt-4">
           <h3 className="text-sm font-bold text-slate-800 mb-2">
-            {'Payment Options'}
+            {t('Payment Options')}
           </h3>
           <div className="space-y-2">
             {paymentMethods.map((p, i) => (
               <div key={i} className="text-sm">
-                <span className="font-bold text-slate-800">{p.label}</span>
-                <span className="text-slate-500"> — {p.desc}</span>
+                <span className="font-bold text-slate-800">{t(p.label)}</span>
+                <span className="text-slate-500"> — {t(p.desc)}</span>
               </div>
             ))}
           </div>
         </div>
       </Section>
 
-      <Section icon={MapPin} title="Your Profile & Address">
+      <Section icon={MapPin} title={t('Your Profile & Address')}>
         <p className="text-sm text-slate-500 mb-4">
-          {'Tap the account icon at the top and open "Edit Profile" — this is also where your delivery address lives.'}
+          {t('Tap the account icon at the top and open "Edit Profile" — this is also where your delivery address lives.')}
         </p>
         <div className="space-y-2 mb-4">
           {profileFields.map((f, i) => (
             <div key={i} className="text-sm">
-              <span className="font-bold text-slate-800">{f.label}</span>
-              <span className="text-slate-500"> — {f.desc}</span>
+              <span className="font-bold text-slate-800">{t(f.label)}</span>
+              <span className="text-slate-500"> — {t(f.desc)}</span>
             </div>
           ))}
         </div>
         <button onClick={() => navigate('/account')} className="text-sm font-bold text-primary hover:underline">
-          {'Go to Account Settings →'}
+          {t('Go to Account Settings →')}
         </button>
       </Section>
 
-      <Section icon={MessageSquareText} title="Submit Your Suggestion & Quotations">
+      <Section icon={MessageSquareText} title={t('Submit Your Suggestion & Quotations')}>
         <p className="text-sm text-slate-500 mb-3">
-          {"Can't find something in the catalogue? Use \"Submit Your Suggestion\" to describe what you need and enter an estimated quantity."}
+          {t("Can't find something in the catalogue? Use \"Submit Your Suggestion\" to describe what you need and enter an estimated quantity.")}
         </p>
         <p className="text-sm text-slate-500 mb-4">
-          {"If the requirement isn't priced yet, the order is held as \"Pending Quotation\". Our team reviews it and sends a quotation. You can then accept it — the order moves to \"Payment Due\" so you can pay — or reject it, and our team can send a revised one."}
+          {t("If the requirement isn't priced yet, the order is held as \"Pending Quotation\". Our team reviews it and sends a quotation. You can then accept it — the order moves to \"Payment Due\" so you can pay — or reject it, and our team can send a revised one.")}
         </p>
         <button
           onClick={() => navigate('/add-requirement')}
           className="text-sm font-bold text-primary hover:underline"
         >
-          {'Go to Submit Your Suggestion →'}
+          {t('Go to Submit Your Suggestion →')}
         </button>
       </Section>
 
-      <Section icon={FileText} title="Order & Payment Status Guide">
-        <h3 className="text-sm font-bold text-slate-800 mb-2">{'Order Status'}</h3>
+      <Section icon={FileText} title={t('Order & Payment Status Guide')}>
+        <h3 className="text-sm font-bold text-slate-800 mb-2">{t('Order Status')}</h3>
         <StatusTable rows={orderStatuses} />
-        <h3 className="text-sm font-bold text-slate-800 mb-2 mt-5">{'Payment Status'}</h3>
+        <h3 className="text-sm font-bold text-slate-800 mb-2 mt-5">{t('Payment Status')}</h3>
         <StatusTable rows={paymentStatuses} />
-        <h3 className="text-sm font-bold text-slate-800 mb-2 mt-5">{'Quotation Status'}</h3>
+        <h3 className="text-sm font-bold text-slate-800 mb-2 mt-5">{t('Quotation Status')}</h3>
         <StatusTable rows={quotationStatuses} />
       </Section>
 
-      <Section icon={Truck} title="Tracking & Invoices">
+      <Section icon={Truck} title={t('Tracking & Invoices')}>
         <p className="text-sm text-slate-500">
-          {'Open "My Orders" to see every order you\'ve placed. Tap an order to see its tracking timeline and current status. Every order — paid or not — has a "View Invoice" button to see its bill.'}
+          {t('Open "My Orders" to see every order you\'ve placed. Tap an order to see its tracking timeline and current status. Every order — paid or not — has a "View Invoice" button to see its bill.')}
         </p>
       </Section>
 
-      <Section icon={HelpCircle} title="Need Help?">
+      <Section icon={HelpCircle} title={t('Need Help?')}>
         <p className="text-sm text-slate-500 mb-4">
-          {'The Help page has FAQs and delivery/returns info. Or reach us directly:'}
+          {t('The Help page has FAQs and delivery/returns info. Or reach us directly:')}
         </p>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
           <a href="tel:+918875137569" className="flex items-center gap-3 border border-slate-200 rounded-xl p-3 hover:border-primary transition-colors">
@@ -208,11 +211,11 @@ export default function UserGuide() {
           </a>
           <a href="https://wa.me/918875137569" target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 border border-slate-200 rounded-xl p-3 hover:border-[#16A34A] transition-colors">
             <MessageCircle className="h-5 w-5 text-[#16A34A] shrink-0" />
-            <span className="text-sm font-semibold text-slate-800">{'WhatsApp'}</span>
+            <span className="text-sm font-semibold text-slate-800">{t('WhatsApp')}</span>
           </a>
         </div>
         <button onClick={() => navigate('/help')} className="text-sm font-bold text-primary hover:underline">
-          {'Go to Help →'}
+          {t('Go to Help →')}
         </button>
       </Section>
     </div>

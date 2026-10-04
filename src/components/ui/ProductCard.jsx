@@ -3,15 +3,17 @@ import { useCart } from '../../contexts/CartContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { Plus, Minus } from 'lucide-react';
 import { Button } from './Button';
+import { useLang } from '../../lib/i18n';
 
 export default function ProductCard({ product, onClick, compareMode = false, compareSelected = false, onToggleCompare }) {
+  const { t, tf } = useLang();
   const { addToCart, updateQty, cart } = useCart();
   const { user } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
-  const name = product.nameEn;
-  const unit = product.unitEn;
+  const name = tf(product, 'name');
+  const unit = tf(product, 'unit');
 
   // A cart item's shape differs by source: the persisted (logged-in) cart from
   // GET /cart has `.id` as the CartItem row's own id and the product
@@ -72,7 +74,7 @@ export default function ProductCard({ product, onClick, compareMode = false, com
               onChange={(e) => { e.stopPropagation(); onToggleCompare?.(product.id); }}
               onClick={(e) => e.stopPropagation()}
               className="w-4 h-4 accent-primary cursor-pointer"
-              aria-label={`Compare ${product.nameEn}`}
+              aria-label={`Compare ${tf(product, 'name')}`}
             />
           </label>
         )}
@@ -86,14 +88,14 @@ export default function ProductCard({ product, onClick, compareMode = false, com
         {!product.inStock && (
           <div className="absolute inset-0 bg-white/80 flex items-center justify-center backdrop-blur-[1px]">
             <span className="bg-slate-800 text-white px-3 py-1 rounded text-xs font-bold shadow-xs">
-              {'Out of Stock'}
+              {t('Out of Stock')}
             </span>
           </div>
         )}
         {/* Min order badge */}
         {product.minOrder > 1 && product.inStock && (
           <div className="absolute top-2 left-2 bg-white/90 backdrop-blur-xs px-2 py-0.5 rounded text-[10px] font-bold text-slate-700 border border-slate-200 shadow-xs">
-            Min {product.minOrder}
+            {t('Min')} {product.minOrder}
           </div>
         )}
         {/* Brand badge */}
@@ -139,7 +141,7 @@ export default function ProductCard({ product, onClick, compareMode = false, com
               variant="default"
               className={`w-full h-10 text-xs font-bold rounded-lg shadow-xs ${product.inStock ? 'bg-cta hover:bg-cta-hover text-cta-foreground' : 'bg-slate-100 text-slate-400'}`}
             >
-              {product.inStock ? `+ ${'Add to Cart'}` : ('Unavailable')}
+              {product.inStock ? `+ ${t('Add to Cart')}` : (t('Unavailable'))}
             </Button>
           )}
         </div>

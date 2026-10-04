@@ -1,4 +1,5 @@
 import { PhoneCall, MessageCircle, Clock, HelpCircle, FileText, Truck } from 'lucide-react';
+import { useLang } from '../lib/i18n';
 
 const faqList = [
   { q: 'How long does delivery take?', a: 'Standard delivery takes 3–7 business days depending on your location. For remote areas it may take up to 10 days.' },
@@ -9,12 +10,13 @@ const faqList = [
 ];
 
 export default function Help() {
+  const { t } = useLang();
 
   return (
     <div className="animate-fade-in" style={{ maxWidth: '700px', margin: '0 auto', paddingBottom: '64px' }}>
-      <h1 style={{ marginBottom: '8px' }}>{'Help'}</h1>
+      <h1 style={{ marginBottom: '8px' }}>{t('Help')}</h1>
       <p style={{ marginBottom: '32px' }}>
-        {'We\'re here to help. Contact us or find answers below.'}
+        {t('We\'re here to help. Contact us or find answers below.')}
       </p>
 
       {/* Contact Options */}
@@ -29,10 +31,10 @@ export default function Help() {
             cursor: 'pointer'
           }}>
             <PhoneCall size={28} color="var(--text-main)" style={{ marginBottom: '10px' }} />
-            <h3 style={{ fontSize: '0.95rem', lineHeight: '1.2', minHeight: '2.3rem', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '4px' }}>{'Call Us'}</h3>
+            <h3 style={{ fontSize: '0.95rem', lineHeight: '1.2', minHeight: '2.3rem', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '4px' }}>{t('Call Us')}</h3>
             <p style={{ fontSize: '0.8rem' }}>+91 88751 37569</p>
             <p style={{ fontSize: '0.75rem', lineHeight: '1.3', minHeight: '2rem', marginTop: '4px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              {'Mon–Sat, 9am–6pm'}
+              {t('Mon–Sat, 9am–6pm')}
             </p>
           </div>
         </a>
@@ -47,10 +49,10 @@ export default function Help() {
             cursor: 'pointer'
           }}>
             <MessageCircle size={28} color="#16a34a" style={{ marginBottom: '10px' }} />
-            <h3 style={{ fontSize: '0.95rem', lineHeight: '1.2', minHeight: '2.3rem', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '4px' }}>{'WhatsApp Us'}</h3>
+            <h3 style={{ fontSize: '0.95rem', lineHeight: '1.2', minHeight: '2.3rem', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '4px' }}>{t('WhatsApp Us')}</h3>
             <p style={{ fontSize: '0.8rem' }}>+91 88751 37569</p>
             <p style={{ fontSize: '0.75rem', lineHeight: '1.3', minHeight: '2rem', marginTop: '4px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              {'Usually replies in 1 hr'}
+              {t('Usually replies in 1 hr')}
             </p>
           </div>
         </a>
@@ -61,27 +63,27 @@ export default function Help() {
         <div style={{ display: 'flex', gap: '16px', backgroundColor: 'var(--surface-color)', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-md)', padding: '16px' }}>
           <Truck size={24} color="var(--text-muted)" style={{ flexShrink: 0, marginTop: '2px' }} />
           <div>
-            <h3 style={{ fontSize: '0.95rem', marginBottom: '4px' }}>{'Delivery Coverage'}</h3>
+            <h3 style={{ fontSize: '0.95rem', marginBottom: '4px' }}>{t('Delivery Coverage')}</h3>
             <p style={{ fontSize: '0.875rem' }}>
-              {'We deliver across rural and semi-urban India. Remote areas may take additional 2–3 days.'}
+              {t('We deliver across rural and semi-urban India. Remote areas may take additional 2–3 days.')}
             </p>
           </div>
         </div>
         <div style={{ display: 'flex', gap: '16px', backgroundColor: 'var(--surface-color)', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-md)', padding: '16px' }}>
           <Clock size={24} color="var(--text-muted)" style={{ flexShrink: 0, marginTop: '2px' }} />
           <div>
-            <h3 style={{ fontSize: '0.95rem', marginBottom: '4px' }}>{'Business Hours'}</h3>
+            <h3 style={{ fontSize: '0.95rem', marginBottom: '4px' }}>{t('Business Hours')}</h3>
             <p style={{ fontSize: '0.875rem' }}>
-              {'Orders accepted 24/7. Processing happens Mon–Sat, 9 AM – 6 PM IST.'}
+              {t('Orders accepted 24/7. Processing happens Mon–Sat, 9 AM – 6 PM IST.')}
             </p>
           </div>
         </div>
         <div style={{ display: 'flex', gap: '16px', backgroundColor: 'var(--surface-color)', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-md)', padding: '16px' }}>
           <FileText size={24} color="var(--text-muted)" style={{ flexShrink: 0, marginTop: '2px' }} />
           <div>
-            <h3 style={{ fontSize: '0.95rem', marginBottom: '4px' }}>{'Returns & Cancellations'}</h3>
+            <h3 style={{ fontSize: '0.95rem', marginBottom: '4px' }}>{t('Returns & Cancellations')}</h3>
             <p style={{ fontSize: '0.875rem' }}>
-              {'Contact us within 48 hours of delivery for any quality issues. Cancellations must be made before dispatch.'}
+              {t('Contact us within 48 hours of delivery for any quality issues. Cancellations must be made before dispatch.')}
             </p>
           </div>
         </div>
@@ -91,7 +93,7 @@ export default function Help() {
       <div>
         <h2 style={{ marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '8px' }}>
           <HelpCircle size={22} />
-          {'Frequently Asked Questions'}
+          {t('Frequently Asked Questions')}
         </h2>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
           {faqList.map((faq, idx) => (

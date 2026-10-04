@@ -4,6 +4,7 @@ import { apiFetch } from '../lib/api';
 import ProductCard from '../components/ui/ProductCard';
 import EmptyState from '../components/ui/EmptyState';
 import { Search, SlidersHorizontal, X, Columns3, ArrowRight } from 'lucide-react';
+import { useLang } from '../lib/i18n';
 
 const COMPARE_LIMIT = 4;
 
@@ -38,6 +39,7 @@ function FilterChip({ label, active, onClick }) {
 }
 
 export default function ProductCatalogue() {
+  const { t, tf } = useLang();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
 
@@ -131,10 +133,10 @@ export default function ProductCatalogue() {
   const subId = sub?.id ?? null;
 
   let pageTitle = sub
-    ? sub.nameEn
+    ? tf(sub, 'name')
     : cat
-      ? cat.nameEn
-      : 'Catalogue';
+      ? tf(cat, 'name')
+      : t('Catalogue');
 
   // Brands relevant to this category/subcategory
   const relevantBrands = useMemo(() => {
@@ -163,7 +165,7 @@ export default function ProductCatalogue() {
 
     if (debouncedSearchQuery.trim()) {
       const q = debouncedSearchQuery.toLowerCase();
-      list = list.filter(p => p.nameEn.toLowerCase().includes(q));
+      list = list.filter(p => `${p.nameEn} ${p.nameHi || ''}`.toLowerCase().includes(q));
     }
 
     if (selectedBrands.length > 0) {
@@ -213,7 +215,7 @@ export default function ProductCatalogue() {
       <div className="mb-5">
         <h1 className="text-2xl mb-1">{pageTitle}</h1>
         <p className="m-0 text-sm">
-          {filteredProducts.length} {'products'}
+          {filteredProducts.length} {t('products')}
         </p>
       </div>
 
@@ -223,7 +225,7 @@ export default function ProductCatalogue() {
           <div className="flex-1 flex items-center gap-2.5 bg-white py-2.5 px-3.5 rounded-md border border-(--border-color) shadow-[0_2px_4px_rgba(0,0,0,0.02)]">
             <Search size={18} className="text-(--text-muted)" />
             <input
-              type="text" placeholder="Search products..." value={searchQuery}
+              type="text" placeholder={t('Search products...')} value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
               className="border-none outline-hidden w-full text-[0.95rem] bg-transparent"
             />
@@ -236,7 +238,7 @@ export default function ProductCatalogue() {
             }`}
           >
             <SlidersHorizontal size={18} />
-            {'Filter'}
+            {t('Filter')}
             {activeFilterCount > 0 && (
               <span className="bg-white text-(--primary-color) rounded-full w-[18px] h-[18px] text-[0.7rem] font-bold flex items-center justify-center">
                 {activeFilterCount}
@@ -250,7 +252,7 @@ export default function ProductCatalogue() {
             }`}
           >
             <Columns3 size={18} />
-            {compareMode ? ('Cancel') : ('Compare')}
+            {compareMode ? (t('Cancel')) : (t('Compare'))}
           </button>
         </div>
       </div>
@@ -262,7 +264,7 @@ export default function ProductCatalogue() {
           {/* Sort */}
           <div className="mb-5">
             <h3 className="text-[0.9rem] font-bold mb-2.5 uppercase tracking-wider text-(--text-muted)">
-              {'Sort By'}
+              {t('Sort By')}
             </h3>
             <div className="flex flex-wrap gap-2">
               {SORT_OPTIONS.map(opt => (
@@ -274,7 +276,7 @@ export default function ProductCatalogue() {
           {/* Stock Status */}
           <div className="mb-5">
             <h3 className="text-[0.9rem] font-bold mb-2.5 uppercase tracking-wider text-(--text-muted)">
-              {'Stock Status'}
+              {t('Stock Status')}
             </h3>
             <div className="flex flex-wrap gap-2">
               {STOCK_OPTIONS.map(opt => (
@@ -287,7 +289,7 @@ export default function ProductCatalogue() {
           {relevantBrands.length > 0 && (
             <div className="mb-4">
               <h3 className="text-[0.9rem] font-bold mb-2.5 uppercase tracking-wider text-(--text-muted)">
-                {'Brand'}
+                {t('Brand')}
               </h3>
               <div className="flex flex-wrap gap-2">
                 {relevantBrands.map(b => (
@@ -302,7 +304,7 @@ export default function ProductCatalogue() {
               onClick={clearFilters}
               className="mt-2 text-(--danger-color) font-semibold text-sm flex items-center gap-1"
             >
-              <X size={14} /> {'Clear all filters'}
+              <X size={14} /> {t('Clear all filters')}
             </button>
           )}
         </div>
@@ -314,14 +316,14 @@ export default function ProductCatalogue() {
           {sortBy !== 'default' && <span className="text-[0.8rem] bg-gray-100 py-[3px] px-2.5 rounded-full text-(--text-main)">{SORT_OPTIONS.find(o => o.value === sortBy)?.['labelEn']}</span>}
           {stockFilter !== 'all' && <span className="text-[0.8rem] bg-gray-100 py-[3px] px-2.5 rounded-full text-(--text-main)">{STOCK_OPTIONS.find(o => o.value === stockFilter)?.['labelEn']}</span>}
           {selectedBrands.map(b => <span key={b} className="text-[0.8rem] bg-gray-100 py-[3px] px-2.5 rounded-full text-(--text-main)">{b}</span>)}
-          <button onClick={clearFilters} className="text-[0.8rem] text-(--danger-color) font-semibold">✕ {'Clear'}</button>
+          <button onClick={clearFilters} className="text-[0.8rem] text-(--danger-color) font-semibold">✕ {t('Clear')}</button>
         </div>
       )}
 
       {/* Results */}
       {loading || isFiltering ? (
         <div className="text-center py-12 text-slate-500 animate-pulse">
-          {'Searching products...'}
+          {t('Searching products...')}
         </div>
       ) : filteredProducts.length === 0 && showFuzzyResults ? (
         <div className="mt-4">
@@ -348,14 +350,14 @@ export default function ProductCatalogue() {
                   onClick={() => { clearFilters(); setSearchQuery(''); }}
                   className="px-5 py-2.5 rounded-lg font-bold text-sm bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors"
                 >
-                  {'Clear Filters'}
+                  {t('Clear Filters')}
                 </button>
               )}
               <button
                 onClick={() => navigate('/add-requirement')}
                 className="px-5 py-2.5 rounded-lg font-bold text-sm bg-primary hover:bg-primary-hover text-white shadow-xs transition-colors"
               >
-                + {'Submit Your Suggestion'}
+                + {t('Submit Your Suggestion')}
               </button>
             </div>
           )}
@@ -379,14 +381,14 @@ export default function ProductCatalogue() {
       {compareMode && compareIds.length > 0 && (
         <div className="fixed bottom-[76px] md:bottom-6 left-1/2 -translate-x-1/2 z-40 flex items-center gap-3 bg-slate-900 text-white pl-5 pr-2 py-2 rounded-full shadow-xl">
           <span className="font-semibold text-sm whitespace-nowrap">
-            {compareIds.length} {compareIds.length === 1 ? 'product' : 'products'} selected
+            {compareIds.length} {compareIds.length === 1 ? t('product') : t('products')} {t('selected')}
           </span>
           <button
             onClick={() => navigate(`/compare?ids=${compareIds.join(',')}`)}
             disabled={compareIds.length < 2}
             className="flex items-center gap-1.5 bg-primary hover:bg-primary-hover disabled:bg-slate-600 disabled:cursor-not-allowed text-white font-bold text-sm px-4 py-2 rounded-full transition-colors whitespace-nowrap"
           >
-            {'Compare'} <ArrowRight className="h-4 w-4" />
+            {t('Compare')} <ArrowRight className="h-4 w-4" />
           </button>
         </div>
       )}

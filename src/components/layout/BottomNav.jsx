@@ -1,9 +1,11 @@
 import { NavLink } from 'react-router-dom';
 import { Home, LayoutGrid, BarChart2 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
+import { useLang } from '../../lib/i18n';
 
 export default function BottomNav() {
   const { user } = useAuth();
+  const { t } = useLang();
 
   const navItems = [
     {
@@ -29,7 +31,7 @@ export default function BottomNav() {
 
   return (
     <nav
-      aria-label="Bottom navigation"
+      aria-label={t('Bottom navigation')}
       className="fixed bottom-0 left-0 right-0 bg-white border-t border-border z-50 md:hidden flex justify-around items-center h-[64px] px-2 shadow-[0_-4px_16px_rgba(15,23,42,0.04)]"
       style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
     >
@@ -50,7 +52,7 @@ export default function BottomNav() {
               narrow phone instead of wrapping to a second line and
               throwing off the row's vertical alignment. */}
           <span className="text-[10px] font-medium leading-none max-w-full truncate">
-            {item.label}
+            {t(item.label)}
           </span>
         </NavLink>
       ))}

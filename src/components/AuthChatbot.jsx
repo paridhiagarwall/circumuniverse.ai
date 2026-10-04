@@ -4,6 +4,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { isStrongPassword, PASSWORD_POLICY_MESSAGE } from '../lib/passwordRules';
 import { isValidMobileNumber, mobilePlaceholder, mobileErrorMessage } from '../lib/phoneValidation';
 import { Bot, User, Send, Eye, EyeOff } from 'lucide-react';
+import { useLang } from '../lib/i18n';
 
 // Scripted, rule-based flow (no LLM calls) — same shape as the earlier
 // SignupChatbot.jsx (PR #63, reverted in PR #64 because it fully replaced the
@@ -38,6 +39,7 @@ let msgId = 0;
 const nextId = () => ++msgId;
 
 export default function AuthChatbot() {
+  const { t } = useLang();
   const { login, verifyLoginOtp, register, verifyEmail, forgotPassword, resetPassword, user } = useAuth();
   const navigate = useNavigate();
 
@@ -63,12 +65,12 @@ export default function AuthChatbot() {
   useEffect(() => {
     if (user && !user.isVerified) {
       setPendingEmail(user.email || '');
-      bot(`Welcome back! We sent a verification code to ${user.email}. What's the 4-digit code?`);
+      bot(t('Welcome back! We sent a verification code to {email}. What\'s the 4-digit code?', { email: user.email }));
       setStep(STEPS.VERIFY_OTP);
     } else if (user && user.isVerified) {
       navigate('/');
     } else {
-      bot("Hi! I'm the SNE Platform assistant. Are you signing in or creating a new account?");
+      bot(t('Hi! I\'m the SNE Platform assistant. Are you signing in or creating a new account?'));
       setStep(STEPS.INTENT);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -83,12 +85,12 @@ export default function AuthChatbot() {
   }, [step]);
 
   const chooseIntent = (choice) => {
-    say(choice === 'login' ? 'Sign in' : 'Create an account');
+    say(choice === 'login' ? t('Sign in') : t('Create an account'));
     if (choice === 'login') {
-      bot("Sure — what's your email address?");
+      bot(t('Sure — what\'s your email address?'));
       setStep(STEPS.LOGIN_EMAIL);
     } else {
-      bot("Great, let's get you set up. What's your full name?");
+      bot(t('Great, let\'s get you set up. What\'s your full name?'));
       setStep(STEPS.REG_NAME);
     }
   };
@@ -101,7 +103,7 @@ export default function AuthChatbot() {
       say(value);
       setPendingEmail(value);
       setInput('');
-      bot('And your password?');
+      bot(t('And your password?'));
       setStep(STEPS.LOGIN_PASSWORD);
       return;
     }
@@ -113,15 +115,15 @@ export default function AuthChatbot() {
       const res = await login(pendingEmail, value);
       setLoading(false);
       if (!res.success) {
-        bot(`${res.message} Try your password again, or type "forgot password".`);
+        bot(t('{message} Try your password again, or type "forgot password".', { message: res.message }));
         return;
       }
       if (res.requiresTwoFactor) {
-        bot(`This account needs a second step — we sent a login code to ${res.email}. What's the code?`);
+        bot(t('This account needs a second step — we sent a login code to {email}. What\'s the code?', { email: res.email }));
         setStep(STEPS.LOGIN_2FA);
         return;
       }
-      bot("You're in! Redirecting you now...");
+      bot(t('You\'re in! Redirecting you now...'));
       setStep(STEPS.DONE);
       return;
     }
@@ -129,7 +131,7 @@ export default function AuthChatbot() {
     if (step === STEPS.LOGIN_2FA) {
       const code = value.replace(/\D/g, '');
       if (code.length !== 4) {
-        bot('The code is exactly 4 digits.');
+        bot(t('The code is exactly 4 digits.'));
         return;
       }
       say(code);
@@ -138,23 +140,23 @@ export default function AuthChatbot() {
       const res = await verifyLoginOtp(pendingEmail, code);
       setLoading(false);
       if (!res.success) {
-        bot(`${res.message} Try the code again.`);
+        bot(t('{message} Try the code again.', { message: res.message }));
         return;
       }
-      bot("You're in! Redirecting you now...");
+      bot(t('You\'re in! Redirecting you now...'));
       setStep(STEPS.DONE);
       return;
     }
 
     if (step === STEPS.REG_NAME) {
       if (!value || value.length > 100) {
-        bot('Please enter a valid name (up to 100 characters).');
+        bot(t('Please enter a valid name (up to 100 characters).'));
         return;
       }
       say(value);
       setPendingName(value);
       setInput('');
-      bot(`Thanks ${value}! What's your 10-digit Indian mobile number?`);
+      bot(t('Thanks {name}! What\'s your 10-digit Indian mobile number?', { name: value }));
       setStep(STEPS.REG_PHONE);
       return;
     }
@@ -162,13 +164,13 @@ export default function AuthChatbot() {
     if (step === STEPS.REG_PHONE) {
       const digits = value.replace(/\D/g, '');
       if (!isValidMobileNumber(digits, PHONE_COUNTRY)) {
-        bot(`${mobileErrorMessage(PHONE_COUNTRY, 'India')} Outside India? Switch to Form above instead.`);
+        bot(t('{error} Outside India? Switch to Form above instead.', { error: mobileErrorMessage(PHONE_COUNTRY, 'India') }));
         return;
       }
       say(digits);
       setPendingPhone(digits);
       setInput('');
-      bot("Got it. What's your email address?");
+      bot(t('Got it. What\'s your email address?'));
       setStep(STEPS.REG_EMAIL);
       return;
     }
@@ -177,20 +179,20 @@ export default function AuthChatbot() {
       say(value);
       setPendingEmail(value);
       setInput('');
-      bot(`Now pick a password. ${PASSWORD_POLICY_MESSAGE}`);
+      bot(t('Now pick a password. {policy}', { policy: t(PASSWORD_POLICY_MESSAGE) }));
       setStep(STEPS.REG_PASSWORD);
       return;
     }
 
     if (step === STEPS.REG_PASSWORD) {
       if (!isStrongPassword(value)) {
-        bot(PASSWORD_POLICY_MESSAGE);
+        bot(t(PASSWORD_POLICY_MESSAGE));
         return;
       }
       say('•'.repeat(value.length));
       setPendingPassword(value);
       setInput('');
-      bot('Type it again to confirm.');
+      bot(t('Type it again to confirm.'));
       setStep(STEPS.REG_CONFIRM);
       return;
     }
@@ -199,7 +201,7 @@ export default function AuthChatbot() {
       say('•'.repeat(value.length));
       setInput('');
       if (value !== pendingPassword) {
-        bot("Those don't match. Please type your password again.");
+        bot(t('Those don\'t match. Please type your password again.'));
         setStep(STEPS.REG_PASSWORD);
         return;
       }
@@ -217,15 +219,15 @@ export default function AuthChatbot() {
         // specific step instead of always re-asking for email, which
         // leaves a phone-number collision unfixable in a loop.
         if (/mobile number/i.test(res.message)) {
-          bot(`${res.message} What's a different mobile number?`);
+          bot(t('{message} What\'s a different mobile number?', { message: res.message }));
           setStep(STEPS.REG_PHONE);
         } else {
-          bot(`${res.message} What's a different email address?`);
+          bot(t('{message} What\'s a different email address?', { message: res.message }));
           setStep(STEPS.REG_EMAIL);
         }
         return;
       }
-      bot(`Account created! We sent a 4-digit verification code to ${pendingEmail}. What's the code?`);
+      bot(t('Account created! We sent a 4-digit verification code to {email}. What\'s the code?', { email: pendingEmail }));
       setStep(STEPS.VERIFY_OTP);
       return;
     }
@@ -233,7 +235,7 @@ export default function AuthChatbot() {
     if (step === STEPS.VERIFY_OTP) {
       const otp = value.replace(/\D/g, '');
       if (otp.length !== 4) {
-        bot('The code is exactly 4 digits.');
+        bot(t('The code is exactly 4 digits.'));
         return;
       }
       say(otp);
@@ -242,10 +244,10 @@ export default function AuthChatbot() {
       const res = await verifyEmail(otp);
       setLoading(false);
       if (!res.success) {
-        bot(`${res.message} Try the code again.`);
+        bot(t('{message} Try the code again.', { message: res.message }));
         return;
       }
-      bot('Email verified! Redirecting you now...');
+      bot(t('Email verified! Redirecting you now...'));
       setStep(STEPS.DONE);
       return;
     }
@@ -258,10 +260,10 @@ export default function AuthChatbot() {
       const res = await forgotPassword(value);
       setLoading(false);
       if (!res.success) {
-        bot(`${res.message} Try that email again.`);
+        bot(t('{message} Try that email again.', { message: res.message }));
         return;
       }
-      bot(`${res.message} What's the 4-digit code?`);
+      bot(t('{message} What\'s the 4-digit code?', { message: res.message }));
       setStep(STEPS.RESET_OTP);
       return;
     }
@@ -269,26 +271,26 @@ export default function AuthChatbot() {
     if (step === STEPS.RESET_OTP) {
       const otp = value.replace(/\D/g, '');
       if (otp.length !== 4) {
-        bot('The code is exactly 4 digits.');
+        bot(t('The code is exactly 4 digits.'));
         return;
       }
       say(otp);
       setPendingOtp(otp);
       setInput('');
-      bot(`Now choose a new password. ${PASSWORD_POLICY_MESSAGE}`);
+      bot(t('Now choose a new password. {policy}', { policy: t(PASSWORD_POLICY_MESSAGE) }));
       setStep(STEPS.RESET_PASSWORD);
       return;
     }
 
     if (step === STEPS.RESET_PASSWORD) {
       if (!isStrongPassword(value)) {
-        bot(PASSWORD_POLICY_MESSAGE);
+        bot(t(PASSWORD_POLICY_MESSAGE));
         return;
       }
       say('•'.repeat(value.length));
       setInput('');
       setPendingPassword(value);
-      bot('Type it again to confirm.');
+      bot(t('Type it again to confirm.'));
       setStep(STEPS.RESET_CONFIRM);
       return;
     }
@@ -297,7 +299,7 @@ export default function AuthChatbot() {
       say('•'.repeat(value.length));
       setInput('');
       if (value !== pendingPassword) {
-        bot("Those don't match. Please type your new password again.");
+        bot(t('Those don\'t match. Please type your new password again.'));
         setStep(STEPS.RESET_PASSWORD);
         return;
       }
@@ -305,30 +307,30 @@ export default function AuthChatbot() {
       const res = await resetPassword(pendingEmail, pendingOtp, pendingPassword);
       setLoading(false);
       if (!res.success) {
-        bot(`${res.message} Let's start over — what's the code?`);
+        bot(t('{message} Let\'s start over — what\'s the code?', { message: res.message }));
         setStep(STEPS.RESET_OTP);
         return;
       }
-      bot('Password updated! You can sign in now — what\'s your password?');
+      bot(t('Password updated! You can sign in now — what\'s your password?'));
       setStep(STEPS.LOGIN_PASSWORD);
       return;
     }
   };
 
   const startForgotPassword = () => {
-    say('Forgot password');
-    bot(pendingEmail ? `Sending a code to ${pendingEmail}...` : "What's your email address?");
+    say(t('Forgot password'));
+    bot(pendingEmail ? t('Sending a code to {email}...', { email: pendingEmail }) : t("What's your email address?"));
     setInput('');
     if (pendingEmail) {
       setLoading(true);
       forgotPassword(pendingEmail).then((res) => {
         setLoading(false);
         if (!res.success) {
-          bot(`${res.message} What's your email address?`);
+          bot(t('{message} What\'s your email address?', { message: res.message }));
           setStep(STEPS.FORGOT_EMAIL);
           return;
         }
-        bot(`${res.message} What's the 4-digit code?`);
+        bot(t('{message} What\'s the 4-digit code?', { message: res.message }));
         setStep(STEPS.RESET_OTP);
       });
     } else {
@@ -353,11 +355,11 @@ export default function AuthChatbot() {
   const isOtpStep = [STEPS.VERIFY_OTP, STEPS.RESET_OTP, STEPS.LOGIN_2FA].includes(step);
   const placeholderFor = () => {
     if (step === STEPS.LOGIN_EMAIL || step === STEPS.REG_EMAIL || step === STEPS.FORGOT_EMAIL) return 'user@example.com';
-    if (step === STEPS.REG_PHONE) return mobilePlaceholder(PHONE_COUNTRY) ? `e.g. ${mobilePlaceholder(PHONE_COUNTRY)}` : 'Mobile number';
-    if (isOtpStep) return '4-digit code';
+    if (step === STEPS.REG_PHONE) return mobilePlaceholder(PHONE_COUNTRY) ? `${t('e.g.')} ${mobilePlaceholder(PHONE_COUNTRY)}` : t('Mobile number');
+    if (isOtpStep) return t('4-digit code');
     if (isPasswordStep) return '••••••••';
-    if (step === STEPS.REG_NAME) return 'Your full name';
-    return 'Type a message...';
+    if (step === STEPS.REG_NAME) return t('Your full name');
+    return t('Type a message...');
   };
 
   return (
@@ -391,7 +393,7 @@ export default function AuthChatbot() {
             <div className="w-7 h-7 rounded-full bg-primary text-white flex items-center justify-center shrink-0">
               <Bot className="h-4 w-4" />
             </div>
-            <div className="bg-gray-100 text-gray-500 px-4 py-2.5 rounded-2xl rounded-bl-sm text-sm">Typing...</div>
+            <div className="bg-gray-100 text-gray-500 px-4 py-2.5 rounded-2xl rounded-bl-sm text-sm">{t('Typing...')}</div>
           </div>
         )}
         <div ref={bottomRef} />
@@ -404,17 +406,17 @@ export default function AuthChatbot() {
               onClick={() => chooseIntent('login')}
               className="flex-1 py-2.5 rounded-lg border border-primary text-primary font-semibold hover:bg-primary-tint transition-colors"
             >
-              Sign In
+              {t('Sign In')}
             </button>
             <button
               onClick={() => chooseIntent('register')}
               className="flex-1 py-2.5 rounded-lg bg-primary text-white font-semibold hover:bg-primary-hover transition-colors"
             >
-              Create Account
+              {t('Create Account')}
             </button>
           </div>
         ) : step === STEPS.DONE ? (
-          <div className="text-center text-sm text-gray-400 py-2">Redirecting...</div>
+          <div className="text-center text-sm text-gray-400 py-2">{t('Redirecting...')}</div>
         ) : (
           <>
             {step === STEPS.LOGIN_PASSWORD && (
@@ -423,7 +425,7 @@ export default function AuthChatbot() {
                 onClick={startForgotPassword}
                 className="text-xs font-medium text-primary hover:underline mb-2"
               >
-                Forgot password?
+                {t('Forgot password?')}
               </button>
             )}
             <div className="flex items-center gap-2">
@@ -444,7 +446,7 @@ export default function AuthChatbot() {
                   <button
                     type="button"
                     onClick={() => setShowPassword((v) => !v)}
-                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    aria-label={showPassword ? t('Hide password') : t('Show password')}
                     className="absolute right-1 top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center text-gray-400 hover:text-gray-600"
                   >
                     {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -454,7 +456,7 @@ export default function AuthChatbot() {
               <button
                 onClick={submitInput}
                 disabled={loading || !input.trim()}
-                aria-label="Send"
+                aria-label={t('Send')}
                 className="w-10 h-10 shrink-0 flex items-center justify-center rounded-lg bg-primary text-white disabled:bg-gray-300 hover:bg-primary-hover transition-colors"
               >
                 <Send className="h-4 w-4" />

@@ -4,6 +4,7 @@ import { apiFetch, uploadRequirementFile } from '../lib/api';
 import { Button } from '../components/ui/Button';
 import Card from '../components/ui/Card';
 import { CheckCircle2, Image as ImageIcon, FileText, X, AlertCircle, Loader2 } from 'lucide-react';
+import { useLang } from '../lib/i18n';
 
 const ALLOWED_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.heic', '.heif', '.mpo', '.pdf'];
 const ACCEPT_ATTR = '.jpg,.jpeg,.png,.heic,.heif,.mpo,.pdf,image/jpeg,image/png,image/heic,image/heif,application/pdf';
@@ -16,6 +17,7 @@ const formatFileSize = (bytes) => {
 };
 
 export default function AddRequirement() {
+  const { t } = useLang();
   const navigate = useNavigate();
 
   const [desc, setDesc] = useState('');
@@ -111,10 +113,10 @@ export default function AddRequirement() {
           <CheckCircle2 className="w-12 h-12 text-[#16A34A]" />
         </div>
         <h2 className="text-2xl font-bold text-slate-900 mb-2">
-          {'Submitted successfully!'}
+          {t('Submitted successfully!')}
         </h2>
         <p className="text-slate-500">
-          {'Taking you to your submitted requirements...'}
+          {t('Taking you to your submitted requirements...')}
         </p>
       </div>
     );
@@ -124,10 +126,10 @@ export default function AddRequirement() {
     <div className="animate-in fade-in max-w-2xl mx-auto pb-16">
       <div className="mb-8">
         <h1 className="text-2xl md:text-3xl font-bold text-slate-900 mb-2">
-          {'Submit Your Suggestion'}
+          {t('Submit Your Suggestion')}
         </h1>
         <p className="text-slate-500">
-          {'Tell us what you need'}
+          {t('Tell us what you need')}
         </p>
       </div>
 
@@ -152,13 +154,13 @@ export default function AddRequirement() {
                 <ImageIcon className="w-8 h-8 text-slate-400 group-hover:text-primary" />
               </div>
               <h3 className="text-lg font-bold text-slate-700 mb-1">
-                {'Upload Product Photo'}
+                {t('Upload Product Photo')}
               </h3>
               <p className="text-sm text-slate-500 mb-1">
-                {'Tap to browse or take a picture'}
+                {t('Tap to browse or take a picture')}
               </p>
               <p className="text-xs text-slate-400 font-medium">
-                {'JPG, JPEG, PNG, HEIC/HEIF, MPO or PDF — up to 10 MB'}
+                {t('JPG, JPEG, PNG, HEIC/HEIF, MPO or PDF — up to 10 MB')}
               </p>
             </div>
           ) : (
@@ -177,7 +179,7 @@ export default function AddRequirement() {
               <button
                 type="button"
                 onClick={removeFile}
-                aria-label={'Remove file'}
+                aria-label={t('Remove file')}
                 className="w-9 h-9 rounded-full flex items-center justify-center text-slate-400 hover:text-red-500 hover:bg-red-50 transition-colors shrink-0"
               >
                 <X className="w-5 h-5" />
@@ -197,18 +199,18 @@ export default function AddRequirement() {
           <div className="flex items-center gap-2 border-b border-slate-100 pb-3 mb-5">
             <FileText className="w-5 h-5 text-slate-400" />
             <h3 className="font-bold text-slate-800 text-lg">
-              {'Requirement Details'}
+              {t('Requirement Details')}
             </h3>
           </div>
 
           <div className="space-y-1.5">
             <label className="block text-sm font-bold text-slate-700">
-              {'Product Description / Name'}
+              {t('Product Description / Name')}
             </label>
             <textarea
               value={desc}
               onChange={(e) => setDesc(e.target.value)}
-              placeholder={'E.g., 200 bags of Ambuja Cement'}
+              placeholder={t('E.g., 200 bags of Ambuja Cement')}
               required
               rows={3}
               className="w-full px-4 py-3 bg-white border border-slate-300 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all resize-none text-slate-900"
@@ -217,7 +219,7 @@ export default function AddRequirement() {
 
           <div className="space-y-1.5">
             <label className="block text-sm font-bold text-slate-700">
-              {'Estimated Quantity'}
+              {t('Estimated Quantity')}
             </label>
             <input
               type="number"
@@ -238,8 +240,8 @@ export default function AddRequirement() {
 
         <Button type="submit" disabled={submitting} className="w-full h-14 text-lg font-bold bg-cta hover:bg-cta-hover text-cta-foreground rounded-xl shadow-md disabled:opacity-70">
           {submitting
-            ? <span className="flex items-center justify-center gap-2"><Loader2 className="w-5 h-5 animate-spin" /> {'Submitting...'}</span>
-            : 'Submit Your Suggestion'}
+            ? <span className="flex items-center justify-center gap-2"><Loader2 className="w-5 h-5 animate-spin" /> {t('Submitting...')}</span>
+            : t('Submit Your Suggestion')}
         </Button>
       </form>
     </div>

@@ -6,6 +6,7 @@ import { Package, ChevronRight, CheckCircle2, Square, CheckSquare, Download } fr
 import { formatIST, getISTDateString } from '../lib/dateFormat';
 import EmptyState from '../components/ui/EmptyState';
 import Card from '../components/ui/Card';
+import { useLang } from '../lib/i18n';
 
 const statusConfig = {
   'Processing': { bg: 'bg-primary-tint', text: 'text-primary' },
@@ -16,6 +17,7 @@ const statusConfig = {
 };
 
 export default function MyOrders() {
+  const { t } = useLang();
   const navigate = useNavigate();
   const { user, loading: authLoading } = useAuth();
   const [orders, setOrders] = useState([]);
@@ -124,7 +126,7 @@ export default function MyOrders() {
     }
   };
 
-  if (loading) return <div className="text-center py-12 text-slate-500">Loading orders...</div>;
+  if (loading) return <div className="text-center py-12 text-slate-500">{t('Loading orders...')}</div>;
 
   const needsQuotationCount = orders.filter(o => o.hasPendingQuotationItems).length;
   // A requirement/suggestion order (every item type:'custom', nothing from the
@@ -141,15 +143,15 @@ export default function MyOrders() {
   return (
     <div className="animate-in fade-in max-w-3xl mx-auto pb-16">
       <div className="flex justify-between items-center mb-6">
-        <h1 className="text-2xl md:text-3xl font-bold text-slate-900 m-0">{isAdmin ? 'All Orders' : 'My Orders'}</h1>
+        <h1 className="text-2xl md:text-3xl font-bold text-slate-900 m-0">{isAdmin ? t('All Orders') : t('My Orders')}</h1>
         <div className="flex items-center gap-3">
           {isAdmin && visibleOrders.length > 0 && (
             <button onClick={exportOrders} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-200 text-slate-700 hover:border-primary">
-              <Download className="w-4 h-4" /> Export to Excel
+              <Download className="w-4 h-4" /> {t('Export to Excel')}
             </button>
           )}
           <span className="text-slate-500 font-semibold text-sm">
-            {visibleOrders.length} {'orders'}
+            {visibleOrders.length} {t('orders')}
           </span>
         </div>
       </div>
@@ -158,15 +160,15 @@ export default function MyOrders() {
         <div className="flex gap-2 mb-6">
           <button onClick={() => { setNeedsQuotationOnly(false); setBusinessOnly(false); }}
             className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors ${!needsQuotationOnly && !businessOnly ? 'bg-primary border-primary text-white' : 'bg-white border-slate-200 text-slate-600'}`}>
-            {'All'}
+            {t('All')}
           </button>
           <button onClick={() => setNeedsQuotationOnly(true)}
             className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors flex items-center gap-1.5 ${needsQuotationOnly ? 'bg-amber-500 border-amber-500 text-white' : 'bg-white border-slate-200 text-amber-700'}`}>
-            🟠 {'Needs Quotation'} ({needsQuotationCount})
+            🟠 {t('Needs Quotation')} ({needsQuotationCount})
           </button>
           <button onClick={() => setBusinessOnly(o => !o)}
             className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors flex items-center gap-1.5 ${businessOnly ? 'bg-[#7c3aed] border-[#7c3aed] text-white' : 'bg-white border-slate-200 text-[#7c3aed]'}`}>
-            🏢 {'Business'} ({businessCount})
+            🏢 {t('Business')} ({businessCount})
           </button>
         </div>
       )}
@@ -177,12 +179,12 @@ export default function MyOrders() {
             type="search"
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
-            placeholder="Search order id, customer name, email, phone"
-            aria-label="Search orders"
+            placeholder={t('Search order id, customer name, email, phone')}
+            aria-label={t('Search orders')}
             className="flex-1 min-w-[220px] text-sm border border-slate-200 rounded-lg px-3 py-2"
           />
-          <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} aria-label="From date" className="text-sm border border-slate-200 rounded-lg px-2 py-2" />
-          <input type="date" value={to} onChange={(e) => setTo(e.target.value)} aria-label="To date" className="text-sm border border-slate-200 rounded-lg px-2 py-2" />
+          <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} aria-label={t('From date')} className="text-sm border border-slate-200 rounded-lg px-2 py-2" />
+          <input type="date" value={to} onChange={(e) => setTo(e.target.value)} aria-label={t('To date')} className="text-sm border border-slate-200 rounded-lg px-2 py-2" />
         </div>
       )}
 
@@ -190,29 +192,29 @@ export default function MyOrders() {
         <Card variant="panel" className="p-3 mb-4 flex items-center gap-3 flex-wrap">
           {selectedIds.size > 0 && (
             <>
-              <span className="text-sm font-semibold text-slate-700">{selectedIds.size} selected</span>
+              <span className="text-sm font-semibold text-slate-700">{selectedIds.size} {t('selected')}</span>
               <select
                 value={bulkStatus}
                 onChange={(e) => setBulkStatus(e.target.value)}
                 className="text-sm border border-slate-200 rounded-lg px-2 py-1.5"
               >
-                <option value="Processing">Processing</option>
-                <option value="Dispatched">Dispatched</option>
-                <option value="Delivered">Delivered</option>
-                <option value="Cancelled">Cancelled</option>
+                <option value="Processing">{t('Processing')}</option>
+                <option value="Dispatched">{t('Dispatched')}</option>
+                <option value="Delivered">{t('Delivered')}</option>
+                <option value="Cancelled">{t('Cancelled')}</option>
               </select>
               <button
                 onClick={applyBulkStatus}
                 disabled={bulkApplying}
                 className="px-3 py-1.5 rounded-lg text-xs font-bold bg-primary text-white disabled:opacity-50"
               >
-                {bulkApplying ? 'Applying...' : 'Apply'}
+                {bulkApplying ? t('Applying...') : t('Apply')}
               </button>
               <button
                 onClick={() => { setSelectedIds(new Set()); setBulkMessage(''); }}
                 className="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-500"
               >
-                Clear
+                {t('Clear')}
               </button>
             </>
           )}
@@ -224,8 +226,8 @@ export default function MyOrders() {
         <EmptyState
           className="min-h-[50vh] bg-white border border-slate-200 rounded-xl shadow-xs"
           icon={Package} titleAs="h2"
-          title={'No Orders Yet'}
-          subtitle={'Your past orders will appear here.'}
+          title={t('No Orders Yet')}
+          subtitle={t('Your past orders will appear here.')}
         />
       ) : (
         <div className="flex flex-col gap-4">
@@ -259,31 +261,31 @@ export default function MyOrders() {
                     <div>
                       <h3 className="text-lg font-bold text-slate-900 mb-1">{order.id}</h3>
                       <p className="text-sm font-semibold text-slate-500 mb-2">
-                        {order.items.length} {'item(s)'} &bull; {order.paymentStatus === 'Pending Quotation'
-                          ? ('Pricing pending')
+                        {order.items.length} {t('item(s)')} &bull; {order.paymentStatus === 'Pending Quotation'
+                          ? (t('Pricing pending'))
                           : `₹${order.total.toLocaleString('en-IN')}`}
                       </p>
                       <div className="flex gap-2 items-center flex-wrap">
                         <span className={`text-[11px] font-bold px-2 py-0.5 rounded uppercase tracking-wider ${cfg.bg} ${cfg.text}`}>
-                          {order.status}
+                          {t(order.status)}
                         </span>
                         <span className="text-xs font-semibold text-slate-500 bg-slate-50 px-2 py-0.5 rounded border border-slate-200">
                           {order.orderType === 'now' ? '⚡' : '🕐'}
-                          {order.orderType === 'now' ? ' Immediate' : ' Scheduled'}
+                          {order.orderType === 'now' ? t(' Immediate') : t(' Scheduled')}
                         </span>
                         {order.gstNumber && (
                           <span className="text-[11px] font-bold px-2 py-0.5 rounded uppercase tracking-wider bg-[#F5F3FF] text-[#7c3aed]">
-                            🏢 {'Business'}
+                            🏢 {t('Business')}
                           </span>
                         )}
                         {order.paymentStatus === 'Pending Quotation' && (
                           <span className="text-[11px] font-bold px-2 py-0.5 rounded uppercase tracking-wider bg-amber-50 text-amber-700">
-                            🟠 {'Pending Quotation'}
+                            🟠 {t('Pending Quotation')}
                           </span>
                         )}
                         {order.paymentStatus !== 'Pending Quotation' && order.hasPendingQuotationItems && (
                           <span className="text-[11px] font-bold px-2 py-0.5 rounded uppercase tracking-wider bg-amber-50 text-amber-700">
-                            🟠 {order.pendingQuotationItemsCount} {'pending quote'}
+                            🟠 {order.pendingQuotationItemsCount} {t('pending quote')}
                           </span>
                         )}
                       </div>
@@ -307,7 +309,7 @@ export default function MyOrders() {
                   <div className="flex justify-between mt-2">
                     {order.timeline.map((step, idx) => (
                       <span key={idx} className={`text-[10px] md:text-xs flex-1 ${step.done ? 'text-slate-900 font-bold' : 'text-slate-400 font-medium'} ${idx === 0 ? 'text-left' : idx === order.timeline.length - 1 ? 'text-right' : 'text-center'}`}>
-                        {step.label}
+                        {t(step.label)}
                       </span>
                     ))}
                   </div>

@@ -3,9 +3,11 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { apiFetch } from '../../lib/api';
 import { Mail, Phone, MapPin } from 'lucide-react';
+import { useLang } from '../../lib/i18n';
 
 export default function Footer() {
   const { user } = useAuth();
+  const { t } = useLang();
   // Legal links only appear once the owner has published that document
   // (Business Settings); they used to be dead "#" placeholders.
   const [legal, setLegal] = useState({ terms: false, privacy: false });
@@ -43,7 +45,7 @@ export default function Footer() {
             <span style={{ fontWeight: '800', fontSize: '1.1rem', letterSpacing: '-0.5px' }}>SNE Platform</span>
           </div>
           <p style={{ color: 'rgba(255,255,255,0.55)', fontSize: '0.875rem', lineHeight: '1.7', maxWidth: '260px', marginBottom: '20px' }}>
-            {"India's premier B2B sourcing platform for local shopkeepers and small businesses."}
+            {t("India's premier B2B sourcing platform for local shopkeepers and small businesses.")}
           </p>
           <div style={{ display: 'flex', gap: '10px' }}>
             {['Facebook', 'Twitter', 'Instagram'].map(s => (
@@ -62,7 +64,7 @@ export default function Footer() {
         {user && (
           <div>
             <h4 style={{ fontSize: '0.75rem', fontWeight: '700', letterSpacing: '0.1em', textTransform: 'uppercase', color: 'rgba(255,255,255,0.4)', marginBottom: '16px' }}>
-              {'Quick Links'}
+              {t('Quick Links')}
             </h4>
             <ul style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '10px' }}>
               {[
@@ -76,7 +78,7 @@ export default function Footer() {
                   <a href={link.href} style={{ color: 'rgba(255,255,255,0.6)', fontSize: '0.9rem', transition: 'color 0.15s' }}
                     onMouseOver={e => e.currentTarget.style.color = 'white'}
                     onMouseOut={e => e.currentTarget.style.color = 'rgba(255,255,255,0.6)'}>
-                    {link.label}
+                    {t(link.label)}
                   </a>
                 </li>
               ))}
@@ -87,7 +89,7 @@ export default function Footer() {
         {/* Contact */}
         <div>
           <h4 style={{ fontSize: '0.75rem', fontWeight: '700', letterSpacing: '0.1em', textTransform: 'uppercase', color: 'rgba(255,255,255,0.4)', marginBottom: '16px' }}>
-            {'Contact Us'}
+            {t('Contact Us')}
           </h4>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
             {[
@@ -106,7 +108,7 @@ export default function Footer() {
         {/* App Info */}
         <div>
           <h4 style={{ fontSize: '0.75rem', fontWeight: '700', letterSpacing: '0.1em', textTransform: 'uppercase', color: 'rgba(255,255,255,0.4)', marginBottom: '16px' }}>
-            {'Why SNE?'}
+            {t('Why SNE?')}
           </h4>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
             {[
@@ -116,7 +118,7 @@ export default function Footer() {
             ].map((item, i) => (
               <div key={i} style={{ display: 'flex', gap: '8px', alignItems: 'flex-start' }}>
                 <span style={{ color: 'var(--accent-color)', fontWeight: '700', flexShrink: 0 }}>{item.icon}</span>
-                <span style={{ color: 'rgba(255,255,255,0.6)', fontSize: '0.875rem' }}>{item.text}</span>
+                <span style={{ color: 'rgba(255,255,255,0.6)', fontSize: '0.875rem' }}>{t(item.text)}</span>
               </div>
             ))}
           </div>
@@ -125,14 +127,14 @@ export default function Footer() {
 
       <div style={{ maxWidth: 'var(--max-width)', margin: '40px auto 0', paddingTop: '20px', borderTop: '1px solid rgba(255,255,255,0.08)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
         <p style={{ color: 'rgba(255,255,255,0.35)', fontSize: '0.8rem', margin: 0 }}>
-          © {new Date().getFullYear()} SNE Platform. {'All rights reserved.'}
+          © {new Date().getFullYear()} SNE Platform. {t('All rights reserved.')}
         </p>
         <div style={{ display: 'flex', gap: '16px' }}>
           {legalLinks.map(l => (
             <Link key={l.to} to={l.to} style={{ color: 'rgba(255,255,255,0.35)', fontSize: '0.8rem', transition: 'color 0.15s' }}
               onMouseOver={e => e.currentTarget.style.color = 'rgba(255,255,255,0.7)'}
               onMouseOut={e => e.currentTarget.style.color = 'rgba(255,255,255,0.35)'}>
-              {l.label}
+              {t(l.label)}
             </Link>
           ))}
         </div>

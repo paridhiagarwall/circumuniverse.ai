@@ -15,6 +15,7 @@ import DeleteAccountDialog from '../components/DeleteAccountDialog';
 import BrowserNotificationsRow from '../components/BrowserNotificationsRow';
 import { loadPublicSettings } from '../lib/publicSettings';
 import PasswordStrengthMeter from '../components/ui/PasswordStrengthMeter';
+import { useLang } from '../lib/i18n';
 
 const THEME_GROUPS = [...new Set(THEMES.map((t) => t.group || 'Professional'))];
 
@@ -191,6 +192,7 @@ const tdStyle = { padding: '12px 16px', fontSize: '0.85rem', color: 'var(--text-
 // exportable table. `items` is already flattened + sorted newest-first by the
 // caller (one row per custom OrderItem, across every order the user has placed).
 function RequirementsSection({ items, loading }) {
+  const { t } = useLang();
   const [fromDate, setFromDate] = useState('');
   const [toDate, setToDate] = useState('');
   // IST calendar date, not the browser's local/UTC date — this app is
@@ -252,17 +254,17 @@ function RequirementsSection({ items, loading }) {
     <>
       <div style={{ display: 'flex', alignItems: 'flex-end', flexWrap: 'wrap', gap: '12px', marginBottom: '4px' }}>
         <div style={{ minWidth: '160px' }}>
-          <Input type="date" label={'From'} value={fromDate} max={todayStr} onChange={e => setFromDate(clampToToday(e.target.value))} />
+          <Input type="date" label={t('From')} value={fromDate} max={todayStr} onChange={e => setFromDate(clampToToday(e.target.value))} />
         </div>
         <div style={{ minWidth: '160px' }}>
-          <Input type="date" label={'To'} value={toDate} max={todayStr} onChange={e => setToDate(clampToToday(e.target.value))} />
+          <Input type="date" label={t('To')} value={toDate} max={todayStr} onChange={e => setToDate(clampToToday(e.target.value))} />
         </div>
         {hasFilter && (
           <button
             onClick={() => { setFromDate(''); setToDate(''); }}
             style={{ display: 'flex', alignItems: 'center', gap: '4px', marginBottom: '16px', fontSize: '0.85rem', fontWeight: '600', color: 'var(--text-muted)' }}
           >
-            <XIcon size={14} /> {'Clear'}
+            <XIcon size={14} /> {t('Clear')}
           </button>
         )}
         <button
@@ -276,21 +278,21 @@ function RequirementsSection({ items, loading }) {
             cursor: filtered.length === 0 ? 'not-allowed' : 'pointer'
           }}
         >
-          <Download size={16} /> {'Export to Excel'}
+          <Download size={16} /> {t('Export to Excel')}
         </button>
       </div>
 
       {loading ? (
         <p style={{ textAlign: 'center', color: 'var(--text-muted)', padding: '32px 0' }}>
-          {'Loading...'}
+          {t('Loading...')}
         </p>
       ) : filtered.length === 0 ? (
         <div style={{ textAlign: 'center', padding: '48px 20px', backgroundColor: 'white', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-md)' }}>
           <ClipboardList size={40} color="var(--text-light)" style={{ marginBottom: '12px' }} />
           <p style={{ margin: 0, color: 'var(--text-muted)', fontWeight: '500' }}>
             {items.length === 0
-              ? ("You haven't submitted any custom requirements yet.")
-              : ('No requirements in this date range.')}
+              ? (t("You haven't submitted any custom requirements yet."))
+              : (t('No requirements in this date range.'))}
           </p>
         </div>
       ) : (
@@ -298,10 +300,10 @@ function RequirementsSection({ items, loading }) {
           <table style={{ width: '100%', borderCollapse: 'collapse' }}>
             <thead>
               <tr style={{ backgroundColor: '#f9fafb', borderBottom: '1px solid var(--border-color)' }}>
-                <th style={thStyle}>{'Date'}</th>
-                <th style={thStyle}>{'Requirement'}</th>
-                <th style={thStyle}>{'Qty'}</th>
-                <th style={thStyle}>{'Attachment'}</th>
+                <th style={thStyle}>{t('Date')}</th>
+                <th style={thStyle}>{t('Requirement')}</th>
+                <th style={thStyle}>{t('Qty')}</th>
+                <th style={thStyle}>{t('Attachment')}</th>
               </tr>
             </thead>
             <tbody>
@@ -319,7 +321,7 @@ function RequirementsSection({ items, loading }) {
                         onClick={(e) => { e.preventDefault(); openAttachment(item.attachmentUrl); }}
                         style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontWeight: '700', color: 'var(--primary-color)', whiteSpace: 'nowrap', cursor: 'pointer' }}
                       >
-                        <Paperclip size={12} /> {'View'}
+                        <Paperclip size={12} /> {t('View')}
                       </a>
                     ) : '—'}
                   </td>
@@ -334,6 +336,7 @@ function RequirementsSection({ items, loading }) {
 }
 
 export default function AccountSettings() {
+  const { t } = useLang();
   const { user, logout, updateUser } = useAuth();
   const navigate = useNavigate();
 
@@ -626,7 +629,7 @@ export default function AccountSettings() {
     return (
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '50vh', textAlign: 'center' }}>
         <CheckCircle2 size={64} color="#16a34a" style={{ marginBottom: '16px' }} />
-        <h2>{'Saved!'}</h2>
+        <h2>{t('Saved!')}</h2>
       </div>
     );
   }
@@ -636,11 +639,11 @@ export default function AccountSettings() {
     return (
       <div className="animate-fade-in" style={{ maxWidth: '600px', margin: '0 auto', paddingBottom: '48px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '24px' }}>
-          <button onClick={() => setActiveSection(null)} style={{ fontWeight: '600', color: 'var(--text-muted)' }}>← {'Back'}</button>
-          <h2>{'Edit Profile'}</h2>
+          <button onClick={() => setActiveSection(null)} style={{ fontWeight: '600', color: 'var(--text-muted)' }}>← {t('Back')}</button>
+          <h2>{t('Edit Profile')}</h2>
         </div>
         <Input
-          label={'Full Name'}
+          label={t('Full Name')}
           required
           maxLength={100}
           value={profile.name}
@@ -648,18 +651,18 @@ export default function AccountSettings() {
           onBlur={() => blurField('name')}
           error={errors.name} touched={touched.name}
         />
-        <Input type="tel" label={'Mobile Number'} value={profile.mobile} onChange={() => {}} disabled />
-        <Input label={'Business / Shop Name'} value={profile.businessName} onChange={e => setProfile(p => ({...p, businessName: e.target.value}))} />
+        <Input type="tel" label={t('Mobile Number')} value={profile.mobile} onChange={() => {}} disabled />
+        <Input label={t('Business / Shop Name')} value={profile.businessName} onChange={e => setProfile(p => ({...p, businessName: e.target.value}))} />
         <Select
-          label={'Type of Business'}
+          label={t('Type of Business')}
           value={profile.businessType}
           onChange={e => setProfile(p => ({ ...p, businessType: e.target.value }))}
           options={BUSINESS_TYPES.map(t => ({ value: t, label: t }))}
-          placeholder={'Select type of business'}
+          placeholder={t('Select type of business')}
         />
         <Input
-          label={'GSTIN'}
-          placeholder={'Optional — for GST-inclusive invoices'}
+          label={t('GSTIN')}
+          placeholder={t('Optional — for GST-inclusive invoices')}
           maxLength={15}
           value={profile.gstNumber}
           onChange={e => setField('gstNumber', e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 15))}
@@ -667,7 +670,7 @@ export default function AccountSettings() {
           error={errors.gstNumber} touched={touched.gstNumber}
         />
         <Input
-          label={'Email'}
+          label={t('Email')}
           required
           value={profile.email}
           onChange={e => setField('email', e.target.value)}
@@ -675,15 +678,15 @@ export default function AccountSettings() {
           error={errors.email} touched={touched.email}
         />
         <Input
-          label={'Full Address'}
+          label={t('Full Address')}
           multiline
-          placeholder={'House no., street, landmark...'}
+          placeholder={t('House no., street, landmark...')}
           value={profile.addressLine}
           onChange={e => setProfile(p => ({...p, addressLine: e.target.value}))}
         />
 
         <Input
-          label={'PIN Code'}
+          label={t('PIN Code')}
           required
           note={'(fills district & state below)'}
           value={profile.pincode}
@@ -698,12 +701,12 @@ export default function AccountSettings() {
         />
         {(pincodeStatus.loading || pincodeStatus.message) && (
           <p style={{ margin: '-10px 0 16px', fontSize: '0.8rem', fontWeight: '500', color: pincodeStatus.loading ? 'var(--text-muted)' : 'var(--primary-color)' }}>
-            {pincodeStatus.loading ? ('Looking up PIN code...') : pincodeStatus.message}
+            {pincodeStatus.loading ? (t('Looking up PIN code...')) : pincodeStatus.message}
           </p>
         )}
 
         <Select
-          label={'Country'}
+          label={t('Country')}
           required
           value={profile.country}
           onChange={e => {
@@ -713,11 +716,11 @@ export default function AccountSettings() {
           }}
           onBlur={() => blurField('country')}
           options={allCountries.map(c => ({ value: c.isoCode, label: `${c.flag} ${c.name}` }))}
-          placeholder={'Select country'}
+          placeholder={t('Select country')}
           error={errors.country} touched={touched.country}
         />
         <Select
-          label={'State'}
+          label={t('State')}
           required
           value={profile.stateCode}
           onChange={e => {
@@ -727,11 +730,11 @@ export default function AccountSettings() {
           }}
           onBlur={() => blurField('stateCode')}
           options={stateOptions}
-          placeholder={'Select state'}
+          placeholder={t('Select state')}
           error={errors.stateCode} touched={touched.stateCode}
         />
         <Select
-          label={'City'}
+          label={t('City')}
           required
           disabled={!profile.stateCode}
           value={profile.city}
@@ -741,9 +744,9 @@ export default function AccountSettings() {
           placeholder={profile.stateCode ? ('Select city') : ('Select state first')}
           error={errors.city} touched={touched.city}
         />
-        <Input label={'District'} value={profile.district} onChange={e => setProfile(p => ({...p, district: e.target.value}))} />
-        <Input label={'Village / Locality'} value={profile.village} onChange={e => setProfile(p => ({...p, village: e.target.value}))} />
-        <Button size="lg" className="w-full" onClick={handleSaveProfile}>{'Save Changes'}</Button>
+        <Input label={t('District')} value={profile.district} onChange={e => setProfile(p => ({...p, district: e.target.value}))} />
+        <Input label={t('Village / Locality')} value={profile.village} onChange={e => setProfile(p => ({...p, village: e.target.value}))} />
+        <Button size="lg" className="w-full" onClick={handleSaveProfile}>{t('Save Changes')}</Button>
       </div>
     );
   }
@@ -752,37 +755,37 @@ export default function AccountSettings() {
     return (
       <div className="animate-fade-in" style={{ maxWidth: '600px', margin: '0 auto', paddingBottom: '48px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '24px' }}>
-          <button onClick={() => setActiveSection(null)} style={{ fontWeight: '600', color: 'var(--text-muted)' }}>← {'Back'}</button>
-          <h2>{'Change Password'}</h2>
+          <button onClick={() => setActiveSection(null)} style={{ fontWeight: '600', color: 'var(--text-muted)' }}>← {t('Back')}</button>
+          <h2>{t('Change Password')}</h2>
         </div>
         <form onSubmit={handleChangePw}>
           <Input
             type={showPw.current ? 'text' : 'password'}
-            label={'Current Password'}
+            label={t('Current Password')}
             value={passwords.current}
             onChange={e => setPasswords(p => ({...p, current: e.target.value}))}
             required
-            endAdornment={<EyeToggle shown={showPw.current} onClick={() => setShowPw(p => ({...p, current: !p.current}))} label={'Toggle current password visibility'} />}
+            endAdornment={<EyeToggle shown={showPw.current} onClick={() => setShowPw(p => ({...p, current: !p.current}))} label={t('Toggle current password visibility')} />}
           />
           <Input
             type={showPw.newPw ? 'text' : 'password'}
-            label={'New Password'}
+            label={t('New Password')}
             value={passwords.newPw}
             onChange={e => setPasswords(p => ({...p, newPw: e.target.value}))}
             required
-            endAdornment={<EyeToggle shown={showPw.newPw} onClick={() => setShowPw(p => ({...p, newPw: !p.newPw}))} label={'Toggle new password visibility'} />}
+            endAdornment={<EyeToggle shown={showPw.newPw} onClick={() => setShowPw(p => ({...p, newPw: !p.newPw}))} label={t('Toggle new password visibility')} />}
           />
           <PasswordStrengthMeter password={passwords.newPw} />
           <Input
             type={showPw.confirm ? 'text' : 'password'}
-            label={'Confirm New Password'}
+            label={t('Confirm New Password')}
             value={passwords.confirm}
             onChange={e => setPasswords(p => ({...p, confirm: e.target.value}))}
             required
-            endAdornment={<EyeToggle shown={showPw.confirm} onClick={() => setShowPw(p => ({...p, confirm: !p.confirm}))} label={'Toggle confirm password visibility'} />}
+            endAdornment={<EyeToggle shown={showPw.confirm} onClick={() => setShowPw(p => ({...p, confirm: !p.confirm}))} label={t('Toggle confirm password visibility')} />}
           />
           <div style={{ marginTop: '8px' }}>
-            <Button size="lg" className="w-full" type="submit">{'Update Password'}</Button>
+            <Button size="lg" className="w-full" type="submit">{t('Update Password')}</Button>
           </div>
         </form>
       </div>
@@ -793,8 +796,8 @@ export default function AccountSettings() {
     return (
       <div className="animate-fade-in" style={{ maxWidth: '900px', margin: '0 auto', paddingBottom: '48px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '24px' }}>
-          <button onClick={() => setActiveSection(null)} style={{ fontWeight: '600', color: 'var(--text-muted)' }}>← {'Back'}</button>
-          <h2>{'My Submitted Requirements'}</h2>
+          <button onClick={() => setActiveSection(null)} style={{ fontWeight: '600', color: 'var(--text-muted)' }}>← {t('Back')}</button>
+          <h2>{t('My Submitted Requirements')}</h2>
         </div>
         <RequirementsSection items={reqItems} loading={reqLoading} />
       </div>
@@ -805,13 +808,13 @@ export default function AccountSettings() {
     return (
       <div className="animate-fade-in" style={{ maxWidth: '820px', margin: '0 auto', paddingBottom: '48px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '24px' }}>
-          <button onClick={() => setActiveSection(null)} style={{ fontWeight: '600', color: 'var(--text-muted)' }}>← {'Back'}</button>
-          <h2>{'Appearance'}</h2>
+          <button onClick={() => setActiveSection(null)} style={{ fontWeight: '600', color: 'var(--text-muted)' }}>← {t('Back')}</button>
+          <h2>{t('Appearance')}</h2>
         </div>
         <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginBottom: '16px' }}>
           {`Choose from ${THEMES.length} colour themes. It applies instantly and is remembered on this device.`}
         </p>
-        <div role="radiogroup" aria-label="Colour theme">
+        <div role="radiogroup" aria-label={t('Colour theme')}>
           {THEME_GROUPS.map((group) => (
             <section key={group} className="mb-6">
               <h3 style={{ fontSize: '0.8rem', textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-muted)', margin: '0 0 10px' }}>{group}</h3>
@@ -841,7 +844,7 @@ export default function AccountSettings() {
                   <span className="font-semibold text-sm text-slate-900">{t.label}</span>
                   {selected && (
                     <span className="inline-flex items-center gap-1 text-xs font-semibold text-primary">
-                      <Check size={14} />{'Active'}
+                      <Check size={14} />{t('Active')}
                     </span>
                   )}
                 </div>
@@ -861,15 +864,15 @@ export default function AccountSettings() {
     return (
       <div className="animate-fade-in" style={{ maxWidth: '600px', margin: '0 auto', paddingBottom: '48px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '24px' }}>
-          <button onClick={() => setActiveSection(null)} style={{ fontWeight: '600', color: 'var(--text-muted)' }}>← {'Back'}</button>
-          <h2>{'Active Sessions'}</h2>
+          <button onClick={() => setActiveSection(null)} style={{ fontWeight: '600', color: 'var(--text-muted)' }}>← {t('Back')}</button>
+          <h2>{t('Active Sessions')}</h2>
         </div>
         <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginBottom: '16px' }}>
-          {'Devices currently signed in to your account. Log out any you don\'t recognize.'}
+          {t('Devices currently signed in to your account. Log out any you don\'t recognize.')}
         </p>
         {sessionsLoading ? (
           <p style={{ color: 'var(--text-muted)', textAlign: 'center', padding: '24px 0' }}>
-            {'Loading...'}
+            {t('Loading...')}
           </p>
         ) : (
           <div style={{ backgroundColor: 'white', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-md)', overflow: 'hidden' }}>
@@ -885,12 +888,12 @@ export default function AccountSettings() {
                       {describeUserAgent(s.userAgent)}
                       {s.isCurrent && (
                         <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '0.7rem', fontWeight: '700', color: '#16a34a', backgroundColor: '#f0fdf4', padding: '2px 8px', borderRadius: '999px' }}>
-                          <ShieldCheck size={12} /> {'This device'}
+                          <ShieldCheck size={12} /> {t('This device')}
                         </span>
                       )}
                     </div>
                     <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-                      {'Last active'} {formatIST(s.lastActiveAt)}
+                      {t('Last active')} {formatIST(s.lastActiveAt)}
                       {s.ip ? ` · ${s.ip}` : ''}
                     </div>
                   </div>
@@ -901,7 +904,7 @@ export default function AccountSettings() {
                     disabled={revokingSessionId === s.id}
                     style={{ fontSize: '0.85rem', fontWeight: '600', color: '#dc2626', backgroundColor: 'transparent', flexShrink: 0 }}
                   >
-                    {revokingSessionId === s.id ? ('Logging out...') : ('Log out')}
+                    {revokingSessionId === s.id ? (t('Logging out...')) : (t('Log out'))}
                   </button>
                 )}
               </div>
@@ -911,9 +914,9 @@ export default function AccountSettings() {
 
         <ConfirmDialog
           open={!!revokeConfirmSessionId}
-          message={'Log out this device? It will need to sign in again.'}
-          confirmLabel={'Log Out Device'}
-          cancelLabel={'Cancel'}
+          message={t('Log out this device? It will need to sign in again.')}
+          confirmLabel={t('Log Out Device')}
+          cancelLabel={t('Cancel')}
           onCancel={() => setRevokeConfirmSessionId(null)}
           onConfirm={() => {
             const id = revokeConfirmSessionId;
@@ -941,16 +944,16 @@ export default function AccountSettings() {
       </div>
 
       {/* Account */}
-      <Section title={'Account'}>
-        <RowItem icon={User} label={'Edit Profile'} value={profile.name} onClick={() => setActiveSection('profile')} />
-        <RowItem icon={Lock} label={'Change Password'} onClick={() => setActiveSection('password')} />
-        <RowItem icon={ClipboardList} label={'My Submitted Requirements'} onClick={() => setActiveSection('requirements')} />
-        <RowItem icon={Smartphone} label={'Active Sessions'} onClick={() => setActiveSection('sessions')} />
-        <RowItem icon={Palette} label={'Appearance'} value={THEMES.find(t => t.id === theme)?.label} onClick={() => setActiveSection('appearance')} />
+      <Section title={t('Account')}>
+        <RowItem icon={User} label={t('Edit Profile')} value={profile.name} onClick={() => setActiveSection('profile')} />
+        <RowItem icon={Lock} label={t('Change Password')} onClick={() => setActiveSection('password')} />
+        <RowItem icon={ClipboardList} label={t('My Submitted Requirements')} onClick={() => setActiveSection('requirements')} />
+        <RowItem icon={Smartphone} label={t('Active Sessions')} onClick={() => setActiveSection('sessions')} />
+        <RowItem icon={Palette} label={t('Appearance')} value={THEMES.find(t => t.id === theme)?.label} onClick={() => setActiveSection('appearance')} />
       </Section>
 
       {/* Notifications */}
-      <Section title={'Notifications'}>
+      <Section title={t('Notifications')}>
         {[
           { key: 'orderUpdates', labelEn: 'Order Updates' },
           { key: 'paymentAlerts', labelEn: 'Payment Alerts' },
@@ -959,7 +962,7 @@ export default function AccountSettings() {
           <div key={item.key} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '14px 20px', borderBottom: '1px solid var(--border-color)' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
               <Bell size={18} color="var(--text-muted)" />
-              <span style={{ fontWeight: '500', fontSize: '0.95rem' }}>{item.labelEn}</span>
+              <span style={{ fontWeight: '500', fontSize: '0.95rem' }}>{t(item.labelEn)}</span>
             </div>
             <Toggle checked={notifications[item.key]} onChange={v => handleToggleNotification(item.key, v)} />
           </div>
@@ -968,16 +971,16 @@ export default function AccountSettings() {
       </Section>
 
       {/* Danger Zone */}
-      <Section title={'Account Actions'}>
-        <RowItem label={'Log Out'} onClick={() => setLogoutConfirmOpen(true)} />
-        <RowItem label={'Delete Account'} onClick={() => setDeleteConfirmOpen(true)} danger />
+      <Section title={t('Account Actions')}>
+        <RowItem label={t('Log Out')} onClick={() => setLogoutConfirmOpen(true)} />
+        <RowItem label={t('Delete Account')} onClick={() => setDeleteConfirmOpen(true)} danger />
       </Section>
 
       <ConfirmDialog
         open={logoutConfirmOpen}
-        message={'Are you sure you want to log out?'}
-        confirmLabel={'Log Out'}
-        cancelLabel={'Cancel'}
+        message={t('Are you sure you want to log out?')}
+        confirmLabel={t('Log Out')}
+        cancelLabel={t('Cancel')}
         onCancel={() => setLogoutConfirmOpen(false)}
         onConfirm={() => {
           setLogoutConfirmOpen(false);
@@ -996,9 +999,9 @@ export default function AccountSettings() {
       )}
       <ConfirmDialog
         open={deleteConfirmOpen && !accountDeletion.enabled}
-        message={'Accounts are deleted by our team so your order and GST invoice records stay intact. Continue to the Help page to request deletion.'}
-        confirmLabel={'Go to Help'}
-        cancelLabel={'Cancel'}
+        message={t('Accounts are deleted by our team so your order and GST invoice records stay intact. Continue to the Help page to request deletion.')}
+        confirmLabel={t('Go to Help')}
+        cancelLabel={t('Cancel')}
         onCancel={() => setDeleteConfirmOpen(false)}
         onConfirm={() => {
           setDeleteConfirmOpen(false);
@@ -1008,7 +1011,7 @@ export default function AccountSettings() {
 
       {/* App version */}
       <p style={{ textAlign: 'center', fontSize: '0.75rem', marginTop: '24px' }}>
-        SNE Platform v1.0.0 &nbsp;|&nbsp; {'Made for rural India'}
+        SNE Platform v1.0.0 &nbsp;|&nbsp; {t('Made for rural India')}
       </p>
     </div>
   );
