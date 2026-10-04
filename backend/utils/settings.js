@@ -1,4 +1,5 @@
 import { AppSetting } from '../models/index.js';
+import { DEFAULT_TENANT_ID } from '../models/tenantColumn.js';
 
 // Business rules the owner decides (seller details, cancellation window,
 // freight, loyalty, lead time, legal text). Every one ships with a default
@@ -89,14 +90,16 @@ export const validateSetting = (key, input) => {
   return { value: out };
 };
 
-export const getSetting = async (key) => {
-  const row = await AppSetting.findByPk(key);
+// tenantId defaults to Tenant 1 only while callers are being converted to pass
+// req.tenantId; the default is removed when the last caller is converted.
+export const getSetting = async (key, tenantId = DEFAULT_TENANT_ID) => {
+  const row = await AppSetting.findOne({ where: { key, tenantId } });
   // Merge over defaults so a field added later still has a value.
   return { ...defaultsFor(key), ...(row?.value || {}) };
 };
 
-export const getAllSettings = async (onlyPublic = false) => {
-  const rows = await AppSetting.findAll();
+export const getAllSettings = async (onlyPublic = false, tenantId = DEFAULT_TENANT_ID) => {
+  const rows = await AppSetting.findAll({ where: { tenantId } });
   const stored = Object.fromEntries(rows.map((r) => [r.key, r.value]));
   return Object.fromEntries(
     Object.keys(SETTINGS)

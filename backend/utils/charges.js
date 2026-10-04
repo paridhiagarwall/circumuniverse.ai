@@ -16,9 +16,9 @@ export const computeCharges = ({ subtotal, freight, loyalty, deliveredCount }) =
   return { freight: freightAmount, discountPercent };
 };
 
-export const loadChargeSettings = async () => ({
-  freight: await getSetting('freight'),
-  loyalty: await getSetting('loyalty')
+export const loadChargeSettings = async (tenantId) => ({
+  freight: await getSetting('freight', tenantId),
+  loyalty: await getSetting('loyalty', tenantId)
 });
 
 // Delivered orders is what "repeat customer" means: a cancelled or unpaid

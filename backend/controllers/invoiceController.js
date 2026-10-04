@@ -1,5 +1,6 @@
 import { Order, OrderItem, OrderCharge, Invoice, CreditNote, ProductTax, User, sequelize } from '../models/index.js';
 import { getSetting } from '../utils/settings.js';
+import { DEFAULT_TENANT_ID } from '../models/tenantColumn.js';
 import { buyerStateCode, splitTax, financialYear } from '../utils/gst.js';
 import { renderInvoicePdf } from '../utils/invoicePdf.js';
 
@@ -14,13 +15,13 @@ export const sellerProblem = (seller) => {
 
 // Next gap-free number for a kind within a financial year. The upsert is one
 // atomic statement, so two concurrent issues can never get the same number.
-export const nextDocumentNumber = async (kind, prefix, transaction, when = new Date()) => {
+export const nextDocumentNumber = async (kind, prefix, transaction, when = new Date(), tenantId = DEFAULT_TENANT_ID) => {
   const fy = financialYear(when);
   const [rows] = await sequelize.query(
-    `INSERT INTO "InvoiceCounter" ("kind", "fy", "last") VALUES (:kind, :fy, 1)
-     ON CONFLICT ("kind", "fy") DO UPDATE SET "last" = "InvoiceCounter"."last" + 1
+    `INSERT INTO "InvoiceCounter" ("tenantId", "kind", "fy", "last") VALUES (:tenantId, :kind, :fy, 1)
+     ON CONFLICT ("tenantId", "kind", "fy") DO UPDATE SET "last" = "InvoiceCounter"."last" + 1
      RETURNING "last"`,
-    { replacements: { kind, fy }, transaction }
+    { replacements: { tenantId, kind, fy }, transaction }
   );
   return `${prefix}/${fy}/${String(rows[0].last).padStart(4, '0')}`;
 };
@@ -53,7 +54,7 @@ const resolveInvoice = async (req, res) => {
       res.status(409).json({ code: 'not_eligible', message: 'An invoice is issued once every item is priced.' });
       return null;
     }
-    const seller = await getSetting('seller');
+    const seller = await getSetting('seller', order.tenantId);
     const problem = sellerProblem(seller);
     if (problem) {
       res.status(409).json({ code: 'seller_not_configured', message: 'Invoicing is not set up yet.' });
@@ -66,11 +67,12 @@ const resolveInvoice = async (req, res) => {
     let invoice;
     try {
       invoice = await sequelize.transaction(async (transaction) => {
-        const number = await nextDocumentNumber('INV', seller.invoicePrefix, transaction);
+        const number = await nextDocumentNumber('INV', seller.invoicePrefix, transaction, new Date(), order.tenantId);
         const tax = round2(order.gstAmount || 0);
         const taxable = round2(order.total - tax);
         const addr = order.shippingAddress || {};
         return Invoice.create({
+          tenantId: order.tenantId,
           orderId: order.id,
           number,
           seller: { legalName: seller.legalName, gstin: seller.gstin, address: seller.address, stateCode: seller.stateCode },
@@ -159,8 +161,9 @@ export const issueCreditNoteForRefund = async (order, refundAmount) => {
     const taxable = round2((invoice.tax.taxableValue * amount) / invoice.tax.total);
     const taxAmount = round2(amount - taxable);
     return await sequelize.transaction(async (transaction) => {
-      const number = await nextDocumentNumber('CN', 'CN', transaction);
+      const number = await nextDocumentNumber('CN', 'CN', transaction, new Date(), order.tenantId);
       return CreditNote.create({
+        tenantId: order.tenantId,
         invoiceId: invoice.id,
         orderId: order.id,
         number,
