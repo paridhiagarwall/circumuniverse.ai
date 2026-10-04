@@ -1,4 +1,5 @@
 import { SavedAddress } from '../models/index.js';
+import { tenantDb } from '../utils/tenantScope.js';
 import { isValidMobileForCountry, mobileValidationMessage, normalizeNationalNumber } from '../utils/phoneValidation.js';
 
 const MAX_ADDRESSES = 10;
@@ -6,8 +7,9 @@ const clean = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 
 // @route GET /api/addresses
 export const getAddresses = async (req, res) => {
+  const db = tenantDb(req.tenantId);
   try {
-    const addresses = await SavedAddress.findAll({ where: { userId: req.user.id }, order: [['createdAt', 'DESC']] });
+    const addresses = await db.SavedAddress.findAll({ where: { userId: req.user.id }, order: [['createdAt', 'DESC']] });
     res.json(addresses);
   } catch (error) {
     console.error('Error fetching addresses:', error);
@@ -17,6 +19,7 @@ export const getAddresses = async (req, res) => {
 
 // @route POST /api/addresses
 export const createAddress = async (req, res) => {
+  const db = tenantDb(req.tenantId);
   try {
     const country = clean(req.body.country, 2).toUpperCase();
     const fields = {
@@ -36,12 +39,12 @@ export const createAddress = async (req, res) => {
       return res.status(400).json({ message: mobileValidationMessage(country) });
     }
 
-    const existing = await SavedAddress.count({ where: { userId: req.user.id } });
+    const existing = await db.SavedAddress.count({ where: { userId: req.user.id } });
     if (existing >= MAX_ADDRESSES) {
       return res.status(400).json({ message: `You can save up to ${MAX_ADDRESSES} addresses. Remove one first.` });
     }
 
-    const saved = await SavedAddress.create({ ...fields, mobile, userId: req.user.id });
+    const saved = await db.SavedAddress.create({ ...fields, mobile, userId: req.user.id });
     res.status(201).json(saved);
   } catch (error) {
     console.error('Error saving address:', error);
@@ -51,8 +54,9 @@ export const createAddress = async (req, res) => {
 
 // @route DELETE /api/addresses/:id
 export const deleteAddress = async (req, res) => {
+  const db = tenantDb(req.tenantId);
   try {
-    const removed = await SavedAddress.destroy({ where: { id: req.params.id, userId: req.user.id } });
+    const removed = await db.SavedAddress.destroy({ where: { id: req.params.id, userId: req.user.id } });
     if (!removed) return res.status(404).json({ message: 'Address not found' });
     res.json({ message: 'Removed' });
   } catch (error) {

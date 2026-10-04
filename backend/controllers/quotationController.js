@@ -1,8 +1,9 @@
 import { recordAdminAction } from '../utils/auditLog.js';
 import { ensureCharges, chargesOf } from '../utils/charges.js';
 import {
-  Order, OrderItem, Timeline, Quotation, User, sequelize
+  OrderItem, Timeline, User, sequelize
 } from '../models/index.js';
+import { tenantDb } from '../utils/tenantScope.js';
 import {
   attachQuotationInfo, expireStaleQuotations, calculateGstAndTotal, sumPricedItems,
   QUOTATION_VALIDITY_DAYS
@@ -14,9 +15,10 @@ const isValidAmount = (n) => typeof n === 'number' && Number.isFinite(n) && n > 
 // quotation endpoint below. `requireOwnerOnly` excludes the admin view-all bypass —
 // used for accept/reject, where an admin must not be able to act on a customer's behalf.
 const loadOrderAndItem = async (req, res, { requireOwnerOnly = false } = {}) => {
+  const db = tenantDb(req.tenantId);
   const { orderId, orderItemId } = req.params;
 
-  const order = await Order.findByPk(orderId, { include: [{ model: OrderItem, as: 'items' }] });
+  const order = await db.Order.findByPk(orderId, { include: [{ model: OrderItem, as: 'items' }] });
   if (!order) {
     res.status(404).json({ message: 'Order not found' });
     return null;
@@ -47,6 +49,7 @@ const loadOrderAndItem = async (req, res, { requireOwnerOnly = false } = {}) => 
 // @route   POST /api/orders/:orderId/items/:orderItemId/quotations
 // @access  Private/Admin
 export const createQuotation = async (req, res) => {
+  const db = tenantDb(req.tenantId);
   let transaction = null;
   try {
     const { quotedAmount, adminNote } = req.body;
@@ -66,7 +69,7 @@ export const createQuotation = async (req, res) => {
 
     transaction = await sequelize.transaction();
 
-    const latest = await Quotation.findOne({
+    const latest = await db.Quotation.findOne({
       where: { orderItemId: item.id },
       order: [['version', 'DESC']],
       transaction
@@ -82,7 +85,7 @@ export const createQuotation = async (req, res) => {
     const now = new Date();
     const expiresAt = new Date(now.getTime() + QUOTATION_VALIDITY_DAYS * 24 * 60 * 60 * 1000);
 
-    const quotation = await Quotation.create({
+    const quotation = await db.Quotation.create({
       orderId: order.id,
       orderItemId: item.id,
       version: (latest?.version || 0) + 1,
@@ -94,7 +97,7 @@ export const createQuotation = async (req, res) => {
       expiresAt
     }, { transaction });
 
-    await Timeline.create({
+    await db.Timeline.create({
       status: 'quotation_provided',
       label: 'Quotation Provided',
       labelHi: 'कोटेशन भेजा गया',
@@ -106,6 +109,7 @@ export const createQuotation = async (req, res) => {
     await transaction.commit();
 
     await recordAdminAction({
+      tenantId: req.tenantId,
       adminId: req.user.id,
       action: 'provide_quotation',
       targetType: 'Order',
@@ -113,7 +117,7 @@ export const createQuotation = async (req, res) => {
       details: { quotedAmount, version: quotation.version, orderItemId: item.id }
     });
 
-    const updatedOrder = await Order.findByPk(order.id, {
+    const updatedOrder = await db.Order.findByPk(order.id, {
       include: [{ model: OrderItem, as: 'items' }, { model: Timeline, as: 'timeline' }]
     });
 
@@ -129,6 +133,7 @@ export const createQuotation = async (req, res) => {
 // @route   GET /api/orders/:orderId/items/:orderItemId/quotations
 // @access  Private (order owner) / Admin (any order)
 export const listQuotations = async (req, res) => {
+  const db = tenantDb(req.tenantId);
   try {
     const loaded = await loadOrderAndItem(req, res);
     if (!loaded) return;
@@ -136,7 +141,7 @@ export const listQuotations = async (req, res) => {
 
     await expireStaleQuotations(order.id);
 
-    const quotations = await Quotation.findAll({
+    const quotations = await db.Quotation.findAll({
       where: { orderItemId: item.id },
       include: [{ model: User, as: 'quotedBy', attributes: ['name'] }],
       order: [['version', 'DESC']]
@@ -153,6 +158,7 @@ export const listQuotations = async (req, res) => {
 // @route   POST /api/orders/:orderId/items/:orderItemId/quotations/:quotationId/accept
 // @access  Private (order owner only — not admin)
 export const acceptQuotation = async (req, res) => {
+  const db = tenantDb(req.tenantId);
   let transaction = null;
   try {
     const loaded = await loadOrderAndItem(req, res, { requireOwnerOnly: true });
@@ -161,7 +167,7 @@ export const acceptQuotation = async (req, res) => {
 
     await expireStaleQuotations(order.id);
 
-    const quotation = await Quotation.findOne({ where: { id: req.params.quotationId, orderItemId: item.id } });
+    const quotation = await db.Quotation.findOne({ where: { id: req.params.quotationId, orderItemId: item.id } });
     if (!quotation) {
       return res.status(404).json({ message: 'Quotation not found' });
     }
@@ -174,7 +180,7 @@ export const acceptQuotation = async (req, res) => {
     await quotation.update({ status: 'Accepted', respondedAt: new Date() }, { transaction });
     await item.update({ price: quotation.quotedAmount }, { transaction });
 
-    const allItems = await OrderItem.findAll({ where: { orderId: order.id }, transaction });
+    const allItems = await db.OrderItem.findAll({ where: { orderId: order.id }, transaction });
     const subtotal = sumPricedItems(allItems);
     await ensureCharges(order, transaction);
     const { gstAmount, total } = calculateGstAndTotal(subtotal, order.gstNumber, chargesOf(order));
@@ -187,7 +193,7 @@ export const acceptQuotation = async (req, res) => {
     }
     await order.update(orderUpdate, { transaction });
 
-    await Timeline.create({
+    await db.Timeline.create({
       status: 'quotation_accepted',
       label: 'Quotation Accepted',
       labelHi: 'कोटेशन स्वीकृत',
@@ -198,7 +204,7 @@ export const acceptQuotation = async (req, res) => {
 
     await transaction.commit();
 
-    const updatedOrder = await Order.findByPk(order.id, {
+    const updatedOrder = await db.Order.findByPk(order.id, {
       include: [{ model: OrderItem, as: 'items' }, { model: Timeline, as: 'timeline' }]
     });
 
@@ -214,6 +220,7 @@ export const acceptQuotation = async (req, res) => {
 // @route   POST /api/orders/:orderId/items/:orderItemId/quotations/:quotationId/reject
 // @access  Private (order owner only — not admin)
 export const rejectQuotation = async (req, res) => {
+  const db = tenantDb(req.tenantId);
   let transaction = null;
   try {
     const loaded = await loadOrderAndItem(req, res, { requireOwnerOnly: true });
@@ -222,7 +229,7 @@ export const rejectQuotation = async (req, res) => {
 
     await expireStaleQuotations(order.id);
 
-    const quotation = await Quotation.findOne({ where: { id: req.params.quotationId, orderItemId: item.id } });
+    const quotation = await db.Quotation.findOne({ where: { id: req.params.quotationId, orderItemId: item.id } });
     if (!quotation) {
       return res.status(404).json({ message: 'Quotation not found' });
     }
@@ -235,18 +242,18 @@ export const rejectQuotation = async (req, res) => {
     await quotation.update({ status: 'Rejected', respondedAt: new Date() }, { transaction });
 
     const now = new Date().toISOString();
-    await Timeline.create({
+    await db.Timeline.create({
       status: 'quotation_rejected', label: 'Quotation Rejected', labelHi: 'कोटेशन अस्वीकृत',
       done: true, date: now, orderId: order.id
     }, { transaction });
-    await Timeline.create({
+    await db.Timeline.create({
       status: 'pending_quotation', label: 'Pending Quotation', labelHi: 'कोटेशन लंबित',
       done: true, date: now, orderId: order.id
     }, { transaction });
 
     await transaction.commit();
 
-    const updatedOrder = await Order.findByPk(order.id, {
+    const updatedOrder = await db.Order.findByPk(order.id, {
       include: [{ model: OrderItem, as: 'items' }, { model: Timeline, as: 'timeline' }]
     });
 

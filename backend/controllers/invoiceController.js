@@ -1,6 +1,7 @@
 import { Order, OrderItem, OrderCharge, Invoice, CreditNote, ProductTax, User, sequelize } from '../models/index.js';
 import { getSetting } from '../utils/settings.js';
 import { DEFAULT_TENANT_ID } from '../models/tenantColumn.js';
+import { tenantDb } from '../utils/tenantScope.js';
 import { buyerStateCode, splitTax, financialYear } from '../utils/gst.js';
 import { renderInvoicePdf } from '../utils/invoicePdf.js';
 
@@ -34,7 +35,7 @@ const present = (invoice) => invoice.toJSON();
 // null when there is nothing to return.
 const resolveInvoice = async (req, res) => {
   try {
-    const order = await Order.findByPk(req.params.id, {
+    const order = await tenantDb(req.tenantId).Order.findByPk(req.params.id, {
       include: [{ model: OrderItem, as: 'items' }, { model: OrderCharge, as: 'charges' }, { model: User, as: 'user', attributes: ['name', 'companyName'] }]
     });
     if (!order) { res.status(404).json({ message: 'Order not found' }); return null; }
@@ -190,7 +191,7 @@ export const issueCreditNoteForRefund = async (order, refundAmount) => {
 // @route   GET /api/orders/:id/credit-note
 export const getOrderCreditNote = async (req, res) => {
   try {
-    const order = await Order.findByPk(req.params.id, { attributes: ['id', 'userId'] });
+    const order = await tenantDb(req.tenantId).Order.findByPk(req.params.id, { attributes: ['id', 'userId'] });
     if (!order) return res.status(404).json({ message: 'Order not found' });
     if (req.user.role !== 'admin' && order.userId !== req.user.id) {
       return res.status(403).json({ message: 'Not authorized to view this credit note' });
