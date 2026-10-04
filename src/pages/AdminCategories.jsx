@@ -186,7 +186,7 @@ export default function AdminCategories() {
       )}
 
       {categoryForm && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-100 flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-black/40" onClick={() => setCategoryForm(null)} aria-hidden="true" />
           <Card variant="elevated" className="relative w-full max-w-md p-6">
             <h2 className="text-lg font-bold text-slate-900 mb-4">
@@ -219,7 +219,7 @@ export default function AdminCategories() {
       )}
 
       {subcategoryForm && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-100 flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-black/40" onClick={() => setSubcategoryForm(null)} aria-hidden="true" />
           <Card variant="elevated" className="relative w-full max-w-md p-6">
             <h2 className="text-lg font-bold text-slate-900 mb-4">

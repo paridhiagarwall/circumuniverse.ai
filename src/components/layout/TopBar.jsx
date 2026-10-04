@@ -60,8 +60,8 @@ export default function TopBar() {
   const isActive = (path) => location.pathname === path;
 
   return (
-    <header className="fixed top-0 left-0 right-0 h-[64px] bg-white border-b border-border z-50 flex items-center shadow-sm">
-      <div className="w-full max-w-[var(--max-width)] mx-auto px-4 flex items-center justify-between gap-4">
+    <header className="fixed top-0 left-0 right-0 h-[64px] bg-white border-b border-border z-50 flex items-center shadow-xs">
+      <div className="w-full max-w-(--max-width) mx-auto px-4 flex items-center justify-between gap-4">
 
         {/* Logo */}
         <div className="flex items-center gap-3">
@@ -77,10 +77,10 @@ export default function TopBar() {
           )}
           
           <div onClick={() => navigate('/')} className="flex items-center gap-2 cursor-pointer">
-            <div className="w-8 h-8 bg-primary rounded-md flex items-center justify-center font-black text-sm text-primary-foreground tracking-tighter shadow-sm">
+            <div className="w-8 h-8 bg-primary rounded-md flex items-center justify-center font-black text-sm text-primary-foreground tracking-tighter shadow-xs">
               SNE
             </div>
-            <span className="text-foreground font-extrabold text-base sm:text-lg tracking-tight leading-tight whitespace-nowrap">
+            <span className="text-foreground font-extrabold text-base sm:text-lg tracking-tight leading-tight sm:leading-7 whitespace-nowrap">
               Platform
             </span>
           </div>
@@ -97,7 +97,7 @@ export default function TopBar() {
                 onClick={() => navigate(link.path)}
                 className={`px-4 py-2 font-bold rounded-xl transition-all duration-200 ease-in-out ${
                   isActive(link.path)
-                    ? 'bg-primary text-white shadow-sm hover:bg-primary hover:text-white'
+                    ? 'bg-primary text-white shadow-xs hover:bg-primary hover:text-white'
                     : 'text-slate-600 bg-transparent hover:bg-primary hover:text-white'
                 }`}
               >
@@ -122,7 +122,7 @@ export default function TopBar() {
               >
                 <ShoppingCart className="h-4 w-4" />
                 {cartCount > 0 && (
-                  <span className="absolute -top-1.5 -right-1.5 min-w-5 h-5 px-1 bg-primary text-primary-foreground text-[10px] font-bold rounded-full flex items-center justify-center border-2 border-white shadow-sm">
+                  <span className="absolute -top-1.5 -right-1.5 min-w-5 h-5 px-1 bg-primary text-primary-foreground text-[10px] font-bold rounded-full flex items-center justify-center border-2 border-white shadow-xs">
                     {cartCount}
                   </span>
                 )}
@@ -169,7 +169,7 @@ export default function TopBar() {
               >
                 <ShoppingCart className="h-4 w-4" />
                 {cartCount > 0 && (
-                  <span className="absolute -top-1.5 -right-1.5 min-w-5 h-5 px-1 bg-primary text-primary-foreground text-[10px] font-bold rounded-full flex items-center justify-center border-2 border-white shadow-sm">
+                  <span className="absolute -top-1.5 -right-1.5 min-w-5 h-5 px-1 bg-primary text-primary-foreground text-[10px] font-bold rounded-full flex items-center justify-center border-2 border-white shadow-xs">
                     {cartCount}
                   </span>
                 )}

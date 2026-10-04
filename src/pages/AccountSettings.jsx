@@ -825,7 +825,7 @@ export default function AccountSettings() {
                 role="radio"
                 aria-checked={selected}
                 onClick={() => setTheme(applyTheme(t.id))}
-                className={`text-left rounded-xl border bg-white p-3 transition-shadow hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary ${selected ? 'border-primary ring-2 ring-primary' : 'border-slate-200'}`}
+                className={`text-left rounded-xl border bg-white p-3 transition-shadow hover:shadow-md focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-primary ${selected ? 'border-primary ring-2 ring-primary' : 'border-slate-200'}`}
               >
                 {/* Mini preview drawn from the theme's own colours, not the active theme's */}
                 <div className="rounded-lg p-3 mb-3 border border-black/5" style={{ backgroundColor: t.colors.background }}>

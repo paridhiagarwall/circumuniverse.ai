@@ -194,7 +194,7 @@ export default function AddRequirement() {
 
         {/* Input Details */}
         <Card className="p-5 space-y-5">
-          <div className="flex items-center gap-2 border-b border-slate-100 pb-3 mb-2">
+          <div className="flex items-center gap-2 border-b border-slate-100 pb-3 mb-5">
             <FileText className="w-5 h-5 text-slate-400" />
             <h3 className="font-bold text-slate-800 text-lg">
               {'Requirement Details'}
@@ -211,7 +211,7 @@ export default function AddRequirement() {
               placeholder={'E.g., 200 bags of Ambuja Cement'}
               required
               rows={3}
-              className="w-full px-4 py-3 bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all resize-none text-slate-900"
+              className="w-full px-4 py-3 bg-white border border-slate-300 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all resize-none text-slate-900"
             />
           </div>
 
@@ -225,7 +225,7 @@ export default function AddRequirement() {
               onChange={(e) => setQty(e.target.value)}
               required
               min="1"
-              className="w-full px-4 py-3 bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all text-slate-900"
+              className="w-full px-4 py-3 bg-white border border-slate-300 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all text-slate-900"
             />
           </div>
         </Card>

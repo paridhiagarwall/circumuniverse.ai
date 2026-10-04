@@ -170,7 +170,7 @@ export default function Home() {
     <div className="animate-in pb-16">
 
       {/* ── Hero Section ─────────────────────────────────────── */}
-      <div className="bg-gradient-to-br from-primary to-primary-glow rounded-2xl p-6 md:p-12 mb-8 shadow-lg relative">
+      <div className="bg-linear-to-br from-primary to-primary-glow rounded-2xl p-6 md:p-12 mb-8 shadow-lg relative">
         {/* Clipped to the hero's own rounded corners in its own layer — the
             hero itself must NOT be overflow-hidden, or it also clips the
             search results dropdown below (a sibling descendant), cutting it
@@ -182,7 +182,7 @@ export default function Home() {
         <div className="relative z-10 grid grid-cols-1 md:grid-cols-[1.2fr_0.8fr] gap-8 items-center">
           {/* Left: value proposition + search + CTAs */}
           <div className="text-center md:text-left">
-            <h1 className="text-white text-3xl md:text-4xl font-bold mb-2 leading-tight">
+            <h1 className="text-white text-3xl md:text-4xl font-bold mb-2 leading-tight md:leading-10">
               {'Bulk sourcing, made simple'}
             </h1>
             <p className="text-white/80 text-sm md:text-base mb-6 max-w-md mx-auto md:mx-0">
@@ -198,7 +198,7 @@ export default function Home() {
                   placeholder={'Search products, brands...'}
                   value={searchQuery}
                   onChange={handleSearch}
-                  className="border-none outline-none w-full text-base bg-transparent text-slate-900 ml-3 placeholder:text-slate-400"
+                  className="border-none outline-hidden w-full text-base bg-transparent text-slate-900 ml-3 placeholder:text-slate-400"
                 />
               </div>
               {/* Search Results Dropdown — just names, no image/price/arrow,
@@ -234,7 +234,7 @@ export default function Home() {
               visual is composed from the same icon set used everywhere else,
               depicting the actual order → dispatch → delivery journey. */}
           <div className="hidden md:flex justify-center">
-            <div className="bg-white/10 backdrop-blur-sm border border-white/20 rounded-2xl p-6 w-full max-w-xs">
+            <div className="bg-white/10 backdrop-blur-xs border border-white/20 rounded-2xl p-6 w-full max-w-xs">
               <div className="flex items-center gap-3 mb-4 pb-4 border-b border-white/15">
                 <div className="w-11 h-11 rounded-xl bg-white/15 flex items-center justify-center">
                   <Package className="h-5 w-5 text-white" />
@@ -300,10 +300,10 @@ export default function Home() {
                 <div className="w-6 h-6 rounded-full bg-slate-100 text-slate-500 text-[11px] font-bold flex items-center justify-center">
                   {i + 1}
                 </div>
-                <div className="font-bold text-slate-900 text-xs sm:text-sm leading-tight mt-1">
+                <div className="font-bold text-slate-900 text-xs sm:text-sm leading-tight sm:leading-5 mt-1">
                   {step.label}
                 </div>
-                <div className="text-[10px] sm:text-xs text-slate-400 leading-snug">
+                <div className="text-[10px] sm:text-xs text-slate-400 leading-snug sm:leading-4">
                   {step.desc}
                 </div>
               </div>
@@ -333,7 +333,7 @@ export default function Home() {
             const isExpanded = expandedCategory === cat.id;
             return (
               <div key={cat.id}
-                className={`rounded-xl overflow-hidden border transition-all ${isExpanded ? 'bg-white border-primary shadow-sm' : 'bg-white border-slate-200'}`}
+                className={`rounded-xl overflow-hidden border transition-all ${isExpanded ? 'bg-white border-primary shadow-xs' : 'bg-white border-slate-200'}`}
               >
                 <button onClick={() => setExpandedCategory(isExpanded ? null : cat.id)}
                   aria-expanded={isExpanded}
@@ -369,7 +369,7 @@ export default function Home() {
                       {cat.subcategories.map(sub => (
                         <button key={sub.id} type="button"
                           onClick={(e) => { e.stopPropagation(); navigate(`/catalogue?cat=${cat.slug}&sub=${sub.slug}`); }}
-                          className="min-h-[44px] px-4 py-2.5 bg-white border border-slate-300 rounded-lg text-sm font-semibold text-slate-700 shadow-sm cursor-pointer transition-all hover:border-primary hover:text-primary hover:shadow active:scale-95"
+                          className="min-h-[44px] px-4 py-2.5 bg-white border border-slate-300 rounded-lg text-sm font-semibold text-slate-700 shadow-xs cursor-pointer transition-all hover:border-primary hover:text-primary hover:shadow-sm active:scale-95"
                         >
                           {sub.nameEn}
                         </button>
@@ -402,7 +402,7 @@ export default function Home() {
             action={'View all'}
             onAction={() => navigate(morePopularAvailable ? '/popular-products' : '/catalogue')}
           />
-          <div className="w-full bg-gradient-to-br from-[#FFFBEB] to-white border border-amber-200 rounded-2xl p-2 md:p-3">
+          <div className="w-full bg-linear-to-br from-[#FFFBEB] to-white border border-amber-200 rounded-2xl p-2 md:p-3">
             <div className="flex flex-col divide-y divide-amber-100">
               {popularProducts.map(p => (
                 <button

@@ -178,14 +178,14 @@ function QuotationPanel({ item, order, isAdmin, isOwner, onChanged }) {
           <div className="flex gap-2">
             <input type="number" min="1" step="1" value={amount} onChange={e => setAmount(e.target.value)}
               placeholder={'Amount per unit (₹)'}
-              className="flex-1 px-3 py-2 text-sm border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary" />
+              className="flex-1 px-3 py-2 text-sm border border-slate-300 rounded-lg outline-hidden focus:ring-2 focus:ring-primary/20 focus:border-primary" />
             <Button type="submit" size="sm" disabled={busy} className="bg-primary hover:bg-primary-hover text-white font-bold text-xs h-auto px-4 rounded-lg">
               <Send className="w-3.5 h-3.5 mr-1.5" /> {'Send'}
             </Button>
           </div>
           <input type="text" value={note} onChange={e => setNote(e.target.value)}
             placeholder={'Note to customer (optional)'}
-            className="px-3 py-2 text-sm border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary" />
+            className="px-3 py-2 text-sm border border-slate-300 rounded-lg outline-hidden focus:ring-2 focus:ring-primary/20 focus:border-primary" />
         </form>
       )}
 
@@ -507,7 +507,7 @@ export default function OrderDetails() {
                 <form onSubmit={handleReschedule} className="flex gap-2 mt-3">
                   <input type="date" required min={new Date(Date.now() + 86400000).toISOString().slice(0, 10)}
                     value={rescheduleDate} onChange={e => setRescheduleDate(e.target.value)}
-                    className="flex-1 px-3 py-2 text-sm border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary" />
+                    className="flex-1 px-3 py-2 text-sm border border-slate-300 rounded-lg outline-hidden focus:ring-2 focus:ring-primary/20 focus:border-primary" />
                   <Button type="submit" size="sm" disabled={rescheduling} className="bg-primary hover:bg-primary-hover text-white font-bold text-xs h-auto px-4 rounded-lg">
                     {rescheduling ? ('Saving…') : ('Confirm')}
                   </Button>
@@ -750,7 +750,7 @@ export default function OrderDetails() {
           variant="outline"
           disabled={reordering}
           onClick={handleReorder}
-          className="w-full h-14 text-base font-bold bg-white hover:bg-slate-50 border-slate-300 text-slate-700 rounded-xl shadow-sm mb-3"
+          className="w-full h-14 text-base font-bold bg-white hover:bg-slate-50 border-slate-300 text-slate-700 rounded-xl shadow-xs mb-3"
         >
           <RotateCcw className="w-5 h-5 mr-2" /> {reordering ? ('Adding to cart…') : ('Reorder')}
         </Button>
@@ -762,7 +762,7 @@ export default function OrderDetails() {
         <Button className="flex-1 h-14 text-base font-bold bg-primary hover:bg-primary-hover text-white rounded-xl shadow-md" onClick={() => navigate(`/invoice/${order.id}`)}>
           <Receipt className="w-5 h-5 mr-2" /> {'View Invoice'}
         </Button>
-        <Button variant="outline" onClick={() => navigate('/help')} className="flex-1 h-14 text-base font-bold bg-white hover:bg-slate-50 border-slate-300 text-slate-700 rounded-xl shadow-sm">
+        <Button variant="outline" onClick={() => navigate('/help')} className="flex-1 h-14 text-base font-bold bg-white hover:bg-slate-50 border-slate-300 text-slate-700 rounded-xl shadow-xs">
           <PhoneCall className="w-5 h-5 mr-2" /> {'Contact Support'}
         </Button>
       </div>

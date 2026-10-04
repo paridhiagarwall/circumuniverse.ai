@@ -133,7 +133,7 @@ function StyledSelect({ label, value, onChange, onBlur, options, placeholder, er
         value={value}
         onChange={onChange}
         onBlur={onBlur}
-        className={`w-full px-4 py-3 rounded-xl text-sm font-medium border bg-white outline-none cursor-pointer transition-all ${
+        className={`w-full px-4 py-3 rounded-xl text-sm font-medium border bg-white outline-hidden cursor-pointer transition-all ${
           isError ? 'border-red-500 focus:ring-4 focus:ring-red-500/20' : isValid ? 'border-green-500 focus:ring-4 focus:ring-green-500/20' : 'border-slate-300 focus:border-primary focus:ring-4 focus:ring-primary/20'
         }`}
       >
@@ -163,7 +163,7 @@ function Field({ label, value, onChange, onBlur, placeholder, error, touched, re
           id={inputId}
           name={name}
           value={value} onChange={onChange} onBlur={onBlur} placeholder={placeholder} maxLength={maxLength} rows={3}
-          className={`w-full px-4 py-3 rounded-xl text-sm font-medium border bg-white outline-none resize-y transition-all ${
+          className={`w-full px-4 py-3 rounded-xl text-sm font-medium border bg-white outline-hidden resize-y transition-all ${
             isError ? 'border-red-500 focus:ring-4 focus:ring-red-500/20' : isValid ? 'border-green-500 focus:ring-4 focus:ring-green-500/20' : 'border-slate-300 focus:border-primary focus:ring-4 focus:ring-primary/20'
           } ${extraClassName || ''}`}
         />
@@ -172,7 +172,7 @@ function Field({ label, value, onChange, onBlur, placeholder, error, touched, re
           id={inputId}
           name={name}
           type={type} value={value} onChange={onChange} onBlur={onBlur} placeholder={placeholder} maxLength={maxLength} min={min}
-          className={`w-full px-4 py-3 rounded-xl text-sm font-medium border bg-white outline-none transition-all ${
+          className={`w-full px-4 py-3 rounded-xl text-sm font-medium border bg-white outline-hidden transition-all ${
             isError ? 'border-red-500 focus:ring-4 focus:ring-red-500/20' : isValid ? 'border-green-500 focus:ring-4 focus:ring-green-500/20' : 'border-slate-300 focus:border-primary focus:ring-4 focus:ring-primary/20'
           } ${extraClassName || ''}`}
         />
@@ -193,7 +193,7 @@ function OrderTypeCard({ value, selected, onSelect, icon: Icon, label, sub }) {
   return (
     <button type="button" onClick={() => onSelect(value)} className={`
       w-full text-left cursor-pointer p-4 rounded-xl transition-all relative overflow-hidden border
-      ${selected ? 'bg-primary-tint border-primary shadow-sm' : 'bg-white border-slate-200 hover:border-primary'}
+      ${selected ? 'bg-primary-tint border-primary shadow-xs' : 'bg-white border-slate-200 hover:border-primary'}
     `}>
       <div className="flex items-start gap-3">
         <div className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 transition-colors ${selected ? 'bg-primary' : 'bg-slate-100'}`}>
@@ -520,7 +520,7 @@ export default function Checkout() {
   if (step === 2) {
     return (
       <div
-        className="animate-in fade-in duration-300 fixed inset-x-0 z-20 bg-[var(--bg-color)] flex flex-col md:static md:z-auto md:bg-transparent md:block md:max-w-xl md:mx-auto md:pb-8"
+        className="animate-in fade-in duration-300 fixed inset-x-0 z-20 bg-(--bg-color) flex flex-col md:static md:z-auto md:bg-transparent md:block md:max-w-xl md:mx-auto md:pb-8"
         style={{ top: 'var(--topbar-height)', bottom: 'calc(var(--bottomnav-height) + env(safe-area-inset-bottom))' }}
       >
         <div className="flex-1 overflow-y-auto md:overflow-visible md:flex-none px-4 pt-4 md:px-0 md:pt-0 max-w-xl mx-auto w-full">
@@ -529,7 +529,7 @@ export default function Checkout() {
         <p className="text-slate-500 mb-6">{'Check all details before placing your order.'}</p>
 
         {/* Order type badge */}
-        <div className={`flex items-start gap-3 p-4 rounded-xl mb-6 border shadow-sm ${orderType === 'now' ? 'bg-[#FFFBEB] border-[#FDE68A]' : 'bg-primary-tint border-primary-soft'}`}>
+        <div className={`flex items-start gap-3 p-4 rounded-xl mb-6 border shadow-xs ${orderType === 'now' ? 'bg-[#FFFBEB] border-[#FDE68A]' : 'bg-primary-tint border-primary-soft'}`}>
           <div className="mt-0.5">
             {orderType === 'now' ? <Zap className="w-5 h-5 text-amber-600" /> : <Clock className="w-5 h-5 text-primary" />}
           </div>
@@ -685,7 +685,7 @@ export default function Checkout() {
   // ── STEP 1: DETAILS ────────────────────────────────────────────────────────
   return (
     <div
-      className="animate-in fade-in duration-300 fixed inset-x-0 z-20 bg-[var(--bg-color)] flex flex-col md:static md:z-auto md:bg-transparent md:block md:max-w-xl md:mx-auto md:pb-8"
+      className="animate-in fade-in duration-300 fixed inset-x-0 z-20 bg-(--bg-color) flex flex-col md:static md:z-auto md:bg-transparent md:block md:max-w-xl md:mx-auto md:pb-8"
       style={{ top: 'var(--topbar-height)', bottom: 'calc(var(--bottomnav-height) + env(safe-area-inset-bottom))' }}
     >
       <div className="shrink-0 px-4 pt-4 md:px-0 md:pt-0 max-w-xl mx-auto w-full">
@@ -727,7 +727,7 @@ export default function Checkout() {
             <span className="text-xs text-slate-500 font-medium">{'18% GST will be added to subtotal'}</span>
           </div>
           <div onClick={() => setFormData(p => ({ ...p, applyGst: !p.applyGst }))} className={`w-14 h-8 rounded-full relative cursor-pointer transition-colors shrink-0 ${formData.applyGst ? 'bg-[#16A34A]' : 'bg-slate-200'}`}>
-            <div className={`absolute top-1 w-6 h-6 rounded-full bg-white shadow transition-all ${formData.applyGst ? 'left-7' : 'left-1'}`} />
+            <div className={`absolute top-1 w-6 h-6 rounded-full bg-white shadow-sm transition-all ${formData.applyGst ? 'left-7' : 'left-1'}`} />
           </div>
         </Card>
         {formData.applyGst && (
@@ -741,7 +741,7 @@ export default function Checkout() {
               placeholder="27AAPFU0939F1ZV"
             />
             {formData.gstNumber && !errors.gstNumber && (
-              <div className="bg-[#F0FDF4] border border-[#BBF7D0] p-4 rounded-xl mb-6 text-sm shadow-sm">
+              <div className="bg-[#F0FDF4] border border-[#BBF7D0] p-4 rounded-xl mb-6 text-sm shadow-xs">
                 <div className="flex justify-between mb-2"><span className="text-slate-600">Subtotal</span><span className="font-semibold text-slate-900">₹{subtotal.toLocaleString('en-IN')}</span></div>
                 <div className="flex justify-between mb-2 text-[#16A34A]"><span>+ GST @ 18%</span><span className="font-bold">₹{Math.round(taxableBase * GST_RATE).toLocaleString('en-IN')}</span></div>
                 <div className="flex justify-between font-bold border-t border-[#BBF7D0] pt-3 mt-2 text-slate-900"><span>{'Total with GST'}</span><span className="text-lg">₹{(taxableBase + Math.round(taxableBase * GST_RATE)).toLocaleString('en-IN')}</span></div>
@@ -774,7 +774,7 @@ export default function Checkout() {
         {/* ── PAYMENT ──────────────────────────────────────────── */}
         <SectionTitle>💳 {'Payment'}</SectionTitle>
         {isPendingQuotationOnly ? (
-          <div className="flex items-start gap-3 px-4 py-4 bg-amber-50 border border-amber-200 rounded-xl mb-3 shadow-sm">
+          <div className="flex items-start gap-3 px-4 py-4 bg-amber-50 border border-amber-200 rounded-xl mb-3 shadow-xs">
             <HelpCircle className="h-5 w-5 text-amber-600 shrink-0 mt-0.5" />
             <div>
               <p className="font-bold text-amber-800 text-sm mb-1">
@@ -788,7 +788,7 @@ export default function Checkout() {
         ) : (
           <>
             {pendingQuotationCount > 0 && (
-              <div className="flex items-center gap-2 px-4 py-3 bg-amber-50 border border-amber-200 rounded-xl mb-3 text-xs shadow-sm">
+              <div className="flex items-center gap-2 px-4 py-3 bg-amber-50 border border-amber-200 rounded-xl mb-3 text-xs shadow-xs">
                 <HelpCircle className="h-4 w-4 text-amber-600 shrink-0" />
                 <span className="text-amber-700 font-semibold">
                   {`${pendingQuotationCount} item(s) still need a quotation — the amount below only covers priced items and your final total may increase.`}
@@ -820,7 +820,7 @@ export default function Checkout() {
                 </p>
               )}
             </Card>
-            <div className="flex items-center gap-2 px-4 py-3 bg-[#F0FDF4] border border-[#BBF7D0] rounded-xl mb-2 text-sm shadow-sm">
+            <div className="flex items-center gap-2 px-4 py-3 bg-[#F0FDF4] border border-[#BBF7D0] rounded-xl mb-2 text-sm shadow-xs">
               <CheckCircle2 className="h-4 w-4 text-[#16A34A] shrink-0" />
               <span className="text-[#15803D] font-bold">
                 {'Pay Now:'} ₹{payableNow.toLocaleString('en-IN')}
@@ -878,7 +878,7 @@ export default function Checkout() {
               onChange={e => set('mobile', normalizeNationalNumber(e.target.value, formData.country))}
               onBlur={() => blur('mobile')}
               placeholder={mobilePlaceholder(formData.country) || ('Phone number')}
-              className="flex-1 px-4 py-3 border-none outline-none text-sm font-medium bg-transparent text-slate-900 placeholder:text-slate-400"
+              className="flex-1 px-4 py-3 border-none outline-hidden text-sm font-medium bg-transparent text-slate-900 placeholder:text-slate-400"
             />
           </div>
           {touched.mobile && errors.mobile && <FieldError msg={errors.mobile} />}
@@ -949,7 +949,7 @@ export default function Checkout() {
 
         {/* Error summary */}
         {submitAttempted && Object.values(errors).some(Boolean) && (
-          <div className="bg-red-50 border border-red-200 rounded-xl p-4 mb-6 flex gap-3 items-start shadow-sm animate-in shake">
+          <div className="bg-red-50 border border-red-200 rounded-xl p-4 mb-6 flex gap-3 items-start shadow-xs animate-in shake">
             <AlertCircle className="h-6 w-6 text-red-600 shrink-0" />
             <div>
               <div className="font-bold text-red-700 mb-1">

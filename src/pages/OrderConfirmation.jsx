@@ -83,7 +83,7 @@ export default function OrderConfirmation() {
     <div className="animate-in fade-in flex flex-col items-center justify-center min-h-[70vh] text-center max-w-md mx-auto px-4 pb-16">
 
       <div className="relative mb-8 mt-8">
-        <div className="w-24 h-24 bg-[#F0FDF4] rounded-full flex items-center justify-center shadow-sm border border-[#BBF7D0] z-10 relative">
+        <div className="w-24 h-24 bg-[#F0FDF4] rounded-full flex items-center justify-center shadow-xs border border-[#BBF7D0] z-10 relative">
           <CheckCircle2 className="w-12 h-12 text-[#16A34A]" />
         </div>
         <div className="absolute inset-0 bg-[#F0FDF4] rounded-full animate-ping opacity-20"></div>
@@ -104,7 +104,7 @@ export default function OrderConfirmation() {
             <h2 className="text-2xl font-black tracking-widest text-primary-hover m-0">{orderId}</h2>
             <button
               onClick={handleCopy}
-              className={`p-2 rounded-lg transition-colors ${copied ? 'bg-[#16A34A] text-white' : 'bg-white text-slate-400 hover:text-primary border border-slate-200 shadow-sm'}`}
+              className={`p-2 rounded-lg transition-colors ${copied ? 'bg-[#16A34A] text-white' : 'bg-white text-slate-400 hover:text-primary border border-slate-200 shadow-xs'}`}
             >
               {copied ? <CheckCircle2 className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
             </button>

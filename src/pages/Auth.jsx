@@ -182,13 +182,13 @@ export default function Auth() {
     // App.jsx's .auth-backdrop fills the space around it so the gap reads as an
     // intentional backdrop rather than empty page.
     <div className="flex items-center justify-center md:min-h-[70vh]">
-    <div className="grid grid-cols-1 md:grid-cols-2 rounded-2xl overflow-hidden shadow-sm border border-gray-100 my-6 md:my-10 w-full">
+    <div className="grid grid-cols-1 md:grid-cols-2 rounded-2xl overflow-hidden shadow-xs border border-gray-100 my-6 md:my-10 w-full">
 
       {/* Branding panel — hidden on mobile, where there's no spare width to fill.
           Content is top-anchored (not vertically centered) so it always renders
           immediately regardless of window height, instead of depending on
           100vh math that can leave a blank gap on short windows. */}
-      <div className="hidden md:flex flex-col bg-gradient-to-br from-primary to-primary-glow text-white px-12 lg:px-20 py-16 relative overflow-hidden">
+      <div className="hidden md:flex flex-col bg-linear-to-br from-primary to-primary-glow text-white px-12 lg:px-20 py-16 relative overflow-hidden">
         <div className="absolute top-0 right-0 w-96 h-96 bg-white opacity-5 rounded-full blur-3xl -translate-y-1/3 translate-x-1/4 pointer-events-none" />
         {/* The panel's lower half is otherwise empty (content above is
             top-anchored) — a low-opacity brand motif fills that whitespace
@@ -201,7 +201,7 @@ export default function Auth() {
             </div>
             <span className="font-extrabold text-lg tracking-tight">Platform</span>
           </div>
-          <h1 className="text-3xl lg:text-4xl font-bold leading-tight mb-4">
+          <h1 className="text-3xl lg:text-4xl font-bold leading-tight lg:leading-10 mb-4">
             India's premier B2B sourcing platform
           </h1>
           <p className="text-white/70 text-base leading-relaxed mb-10">
@@ -224,7 +224,7 @@ export default function Auth() {
 
           {/* Brand mark — shown here too since the panel above is hidden on mobile */}
           <div className="flex items-center justify-center gap-2 mb-6 md:hidden">
-            <div className="w-9 h-9 bg-primary rounded-lg flex items-center justify-center font-black text-sm text-white tracking-tighter shadow-sm">
+            <div className="w-9 h-9 bg-primary rounded-lg flex items-center justify-center font-black text-sm text-white tracking-tighter shadow-xs">
               SNE
             </div>
             <span className="text-gray-900 font-extrabold text-lg tracking-tight">Platform</span>
@@ -237,7 +237,7 @@ export default function Auth() {
               type="button"
               onClick={() => setMode('chat')}
               className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-md text-sm font-semibold transition-colors ${
-                mode === 'chat' ? 'bg-white text-primary shadow-sm' : 'text-gray-500 hover:text-gray-700'
+                mode === 'chat' ? 'bg-white text-primary shadow-xs' : 'text-gray-500 hover:text-gray-700'
               }`}
             >
               <MessageCircle className="h-4 w-4" /> Chat
@@ -246,7 +246,7 @@ export default function Auth() {
               type="button"
               onClick={() => setMode('form')}
               className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-md text-sm font-semibold transition-colors ${
-                mode === 'form' ? 'bg-white text-primary shadow-sm' : 'text-gray-500 hover:text-gray-700'
+                mode === 'form' ? 'bg-white text-primary shadow-xs' : 'text-gray-500 hover:text-gray-700'
               }`}
             >
               <FileText className="h-4 w-4" /> Form
@@ -299,7 +299,7 @@ export default function Auth() {
                 required
                 value={name}
                 onChange={e => setName(e.target.value)}
-                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all"
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-hidden transition-all"
                 placeholder="Enter your name"
               />
             </div>
@@ -319,7 +319,7 @@ export default function Auth() {
                     aria-label="Country code"
                     value={phoneCountry}
                     onChange={e => { setPhoneCountry(e.target.value); setPhoneTouched(true); }}
-                    className="px-2 py-3 bg-gray-50 border-r border-gray-200 text-sm font-semibold text-gray-700 outline-none shrink-0 max-w-[110px]"
+                    className="px-2 py-3 bg-gray-50 border-r border-gray-200 text-sm font-semibold text-gray-700 outline-hidden shrink-0 max-w-[110px]"
                   >
                     {allCountries.map(c => (
                       <option key={c.isoCode} value={c.isoCode}>
@@ -336,7 +336,7 @@ export default function Auth() {
                     value={phone}
                     onChange={e => setPhone(normalizeNationalNumber(e.target.value, phoneCountry))}
                     onBlur={() => setPhoneTouched(true)}
-                    className="flex-1 min-w-0 px-4 py-3 border-none outline-none text-gray-900 placeholder:text-gray-400"
+                    className="flex-1 min-w-0 px-4 py-3 border-none outline-hidden text-gray-900 placeholder:text-gray-400"
                     placeholder={placeholderExample ? `e.g. ${placeholderExample}` : 'Mobile number'}
                   />
                 </div>
@@ -359,7 +359,7 @@ export default function Auth() {
                 required
                 value={email}
                 onChange={e => setEmail(e.target.value)}
-                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all"
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-hidden transition-all"
                 placeholder="user@example.com"
               />
             </div>
@@ -377,7 +377,7 @@ export default function Auth() {
                 maxLength="4"
                 value={otp}
                 onChange={e => setOtp(e.target.value.replace(/\D/g, ''))}
-                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all text-center tracking-[0.5em] font-bold text-lg"
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-hidden transition-all text-center tracking-[0.5em] font-bold text-lg"
                 placeholder="_ _ _ _"
               />
               <p className="text-xs text-gray-400 mt-2 text-center">Check your email for the code — it expires in 10 minutes.</p>
@@ -396,7 +396,7 @@ export default function Auth() {
                   required
                   value={password}
                   onChange={e => setPassword(e.target.value)}
-                  className="w-full px-4 py-3 pr-11 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all"
+                  className="w-full px-4 py-3 pr-11 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-hidden transition-all"
                   placeholder="••••••••"
                 />
                 <button
@@ -425,7 +425,7 @@ export default function Auth() {
                   required
                   value={confirmPassword}
                   onChange={e => setConfirmPassword(e.target.value)}
-                  className="w-full px-4 py-3 pr-11 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all"
+                  className="w-full px-4 py-3 pr-11 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-hidden transition-all"
                   placeholder="••••••••"
                 />
                 <button
@@ -456,7 +456,7 @@ export default function Auth() {
           <button
             type="submit"
             disabled={loading}
-            className={`w-full text-cta-foreground py-3.5 rounded-lg font-bold text-lg transition-colors shadow-sm mt-4 flex items-center justify-center ${loading ? 'bg-gray-400 cursor-not-allowed' : 'bg-cta hover:bg-cta-hover'}`}
+            className={`w-full text-cta-foreground py-3.5 rounded-lg font-bold text-lg transition-colors shadow-xs mt-4 flex items-center justify-center ${loading ? 'bg-gray-400 cursor-not-allowed' : 'bg-cta hover:bg-cta-hover'}`}
           >
             {loading ? (
               <span className="flex items-center gap-2">

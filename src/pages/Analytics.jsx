@@ -56,11 +56,11 @@ function StatCard({ icon, label, value, sub, color, bg, onClick, highlight }) {
         backgroundColor: highlight ? color : (bg || 'white'),
         borderColor: highlight ? color : 'var(--border-color)',
       }}
-      className={`relative overflow-hidden rounded-[var(--radius-md)] py-[18px] px-4 border-[1.5px] transition-all duration-150 ${
+      className={`relative overflow-hidden rounded-md py-[18px] px-4 border-[1.5px] transition-all duration-150 ${
         onClick ? 'cursor-pointer hover:-translate-y-0.5 hover:shadow-md' : 'cursor-default'
       }`}
     >
-      {highlight && <div className="absolute -top-5 -right-5 w-20 h-20 rounded-full bg-white/[0.12] pointer-events-none" />}
+      {highlight && <div className="absolute -top-5 -right-5 w-20 h-20 rounded-full bg-white/12 pointer-events-none" />}
       <div className="flex justify-between items-start mb-2.5">
         <div style={{ backgroundColor: highlight ? 'rgba(255,255,255,0.2)' : (bg || '#f3f4f6') }} className="p-[7px] rounded-lg">
           <Icon size={18} color={highlight ? 'white' : color} />
@@ -70,10 +70,10 @@ function StatCard({ icon, label, value, sub, color, bg, onClick, highlight }) {
       <div style={{ color: highlight ? 'white' : color }} className="text-[1.6rem] font-extrabold leading-none mb-1">
         {value}
       </div>
-      <div className={`text-[0.78rem] font-semibold ${sub ? 'mb-1' : 'mb-0'} ${highlight ? 'text-white/85' : 'text-[color:var(--text-muted)]'}`}>
+      <div className={`text-[0.78rem] font-semibold ${sub ? 'mb-1' : 'mb-0'} ${highlight ? 'text-white/85' : 'text-(--text-muted)'}`}>
         {label}
       </div>
-      {sub && <div className={`text-[0.72rem] ${highlight ? 'text-white/60' : 'text-[color:var(--text-light)]'}`}>{sub}</div>}
+      {sub && <div className={`text-[0.72rem] ${highlight ? 'text-white/60' : 'text-(--text-light)'}`}>{sub}</div>}
     </div>
   );
 }
@@ -118,7 +118,7 @@ export default function Analytics() {
 
   if (loading && !hasLoadedOnce) {
     return (
-      <div className="p-12 text-center text-[color:var(--text-muted)]">
+      <div className="p-12 text-center text-(--text-muted)">
         {'Loading your dashboard...'}
       </div>
     );
@@ -136,11 +136,11 @@ export default function Analytics() {
           </p>
         </div>
         <div className="flex flex-col items-end gap-2 min-w-0 max-w-full">
-          <div className="flex gap-1.5 bg-gray-100 p-1 rounded-[var(--radius-full)] overflow-x-auto max-w-full">
+          <div className="flex gap-1.5 bg-gray-100 p-1 rounded-(--radius-full) overflow-x-auto max-w-full">
             {['all', '3m', '1m', 'custom'].map(p => (
               <button key={p} onClick={() => setPeriod(p)}
-                className={`py-[5px] px-3.5 rounded-[var(--radius-full)] font-semibold text-[0.8rem] transition-all duration-150 whitespace-nowrap shrink-0 ${
-                  period === p ? 'bg-white text-[color:var(--text-main)] shadow-[var(--shadow-sm)]' : 'bg-transparent text-[color:var(--text-muted)] shadow-none'
+                className={`py-[5px] px-3.5 rounded-(--radius-full) font-semibold text-[0.8rem] transition-all duration-150 whitespace-nowrap shrink-0 ${
+                  period === p ? 'bg-white text-(--text-main) shadow-(--elevation-sm)' : 'bg-transparent text-(--text-muted) shadow-none'
                 }`}>
                 {p === 'all' ? ('All Time')
                   : p === '3m' ? ('3 Months')
@@ -151,20 +151,20 @@ export default function Analytics() {
           </div>
           {period === 'custom' && (
             <div className="flex gap-2 items-center flex-wrap">
-              <label className="flex flex-col text-[0.7rem] text-[color:var(--text-muted)] font-semibold">
+              <label className="flex flex-col text-[0.7rem] text-(--text-muted) font-semibold">
                 {'From'}
                 <input
                   type="date" value={customFrom} max={customTo || todayIST}
                   onChange={e => setCustomFrom(e.target.value)}
-                  className="py-[5px] px-2 rounded-[var(--radius-sm)] border border-[color:var(--border-color)] text-[0.8rem]"
+                  className="py-[5px] px-2 rounded-sm border border-(--border-color) text-[0.8rem]"
                 />
               </label>
-              <label className="flex flex-col text-[0.7rem] text-[color:var(--text-muted)] font-semibold">
+              <label className="flex flex-col text-[0.7rem] text-(--text-muted) font-semibold">
                 {'To'}
                 <input
                   type="date" value={customTo} min={customFrom || undefined} max={todayIST}
                   onChange={e => setCustomTo(e.target.value)}
-                  className="py-[5px] px-2 rounded-[var(--radius-sm)] border border-[color:var(--border-color)] text-[0.8rem]"
+                  className="py-[5px] px-2 rounded-sm border border-(--border-color) text-[0.8rem]"
                 />
               </label>
             </div>
@@ -201,7 +201,7 @@ export default function Analytics() {
       <div className="grid grid-cols-[repeat(auto-fit,minmax(300px,1fr))] gap-4 mb-7">
 
         {/* Monthly Spending Trend */}
-        <div className="bg-white border border-[color:var(--border-color)] rounded-[var(--radius-md)] p-[22px]">
+        <div className="bg-white border border-(--border-color) rounded-md p-[22px]">
           <SectionHeader title="Monthly Spending (₹)" />
           {/* Bar heights are computed per-datapoint from live spend data —
               genuinely dynamic, kept as inline style; everything else in
@@ -212,26 +212,26 @@ export default function Analytics() {
               const isLatest = i === d.monthlyOrders.length - 1;
               return (
                 <div key={i} className="flex-1 flex flex-col items-center gap-1 h-full justify-end">
-                  {m.spent > 0 && <span className={`text-[0.6rem] font-bold ${isLatest ? 'text-[color:var(--accent-color)]' : 'text-[color:var(--text-muted)]'}`}>₹{(m.spent/1000).toFixed(0)}k</span>}
+                  {m.spent > 0 && <span className={`text-[0.6rem] font-bold ${isLatest ? 'text-(--accent-color)' : 'text-(--text-muted)'}`}>₹{(m.spent/1000).toFixed(0)}k</span>}
                   <div style={{
                     height: `${barH}px`,
                     background: m.spent > 0
                       ? (isLatest ? 'linear-gradient(to top, var(--accent-color), #fb923c)' : 'linear-gradient(to top, #1a1a2e, #334155)')
                       : '#f3f4f6',
                   }} className="w-full rounded-t-[5px] transition-[height] duration-500 ease-out" />
-                  <span className={`text-[0.68rem] ${isLatest ? 'text-[color:var(--accent-color)] font-bold' : 'text-[color:var(--text-muted)] font-medium'}`}>{m.month}</span>
+                  <span className={`text-[0.68rem] ${isLatest ? 'text-(--accent-color) font-bold' : 'text-(--text-muted) font-medium'}`}>{m.month}</span>
                 </div>
               );
             })}
           </div>
-          <div className="border-t border-[color:var(--border-color)] pt-3 mt-3 flex justify-between text-[0.8rem]">
-            <span className="text-[color:var(--text-muted)]">{'Total this year'}</span>
-            <span className="font-bold text-[color:var(--text-main)]">₹{d.totalSpent.toLocaleString('en-IN')}</span>
+          <div className="border-t border-(--border-color) pt-3 mt-3 flex justify-between text-[0.8rem]">
+            <span className="text-(--text-muted)">{'Total this year'}</span>
+            <span className="font-bold text-(--text-main)">₹{d.totalSpent.toLocaleString('en-IN')}</span>
           </div>
         </div>
 
         {/* Category Spend Breakdown */}
-        <div className="bg-white border border-[color:var(--border-color)] rounded-[var(--radius-md)] p-[22px]">
+        <div className="bg-white border border-(--border-color) rounded-md p-[22px]">
           <SectionHeader title="Spending by Category" />
           <div className="flex flex-col gap-3.5">
             {d.categorySpend.map((c, i) => {
@@ -243,12 +243,12 @@ export default function Analytics() {
                       <span className="text-[1.1rem]">{c.icon}</span>
                       <div>
                         <div className="font-semibold text-sm">{c.nameEn}</div>
-                        <div className="text-[0.72rem] text-[color:var(--text-muted)]">{c.orders} {'orders'}</div>
+                        <div className="text-[0.72rem] text-(--text-muted)">{c.orders} {'orders'}</div>
                       </div>
                     </div>
                     <div className="text-right">
                       <div className="font-bold text-[0.9rem]">₹{c.spent.toLocaleString('en-IN')}</div>
-                      <div className="text-[0.72rem] text-[color:var(--text-muted)]">{pct.toFixed(0)}%</div>
+                      <div className="text-[0.72rem] text-(--text-muted)">{pct.toFixed(0)}%</div>
                     </div>
                   </div>
                   {/* Category color and computed percentage width are live
@@ -260,20 +260,20 @@ export default function Analytics() {
               );
             })}
           </div>
-          <div className="border-t border-[color:var(--border-color)] pt-3 mt-3 flex gap-3 text-[0.8rem]">
+          <div className="border-t border-(--border-color) pt-3 mt-3 flex gap-3 text-[0.8rem]">
             <div className="flex-1 text-center">
-              <div className="font-bold text-[color:var(--text-main)]">{d.immediateOrders}</div>
-              <div className="text-[color:var(--text-muted)]">{'⚡ Immediate'}</div>
+              <div className="font-bold text-(--text-main)">{d.immediateOrders}</div>
+              <div className="text-(--text-muted)">{'⚡ Immediate'}</div>
             </div>
-            <div className="w-px bg-[color:var(--border-color)]" />
+            <div className="w-px bg-(--border-color)" />
             <div className="flex-1 text-center">
-              <div className="font-bold text-[color:var(--text-main)]">{d.scheduledOrders}</div>
-              <div className="text-[color:var(--text-muted)]">{'🕐 Scheduled'}</div>
+              <div className="font-bold text-(--text-main)">{d.scheduledOrders}</div>
+              <div className="text-(--text-muted)">{'🕐 Scheduled'}</div>
             </div>
-            <div className="w-px bg-[color:var(--border-color)]" />
+            <div className="w-px bg-(--border-color)" />
             <div className="flex-1 text-center">
-              <div className="font-bold text-[color:var(--text-main)]">{d.businessOrders}</div>
-              <div className="text-[color:var(--text-muted)]">{'🏢 Business'}</div>
+              <div className="font-bold text-(--text-main)">{d.businessOrders}</div>
+              <div className="text-(--text-muted)">{'🏢 Business'}</div>
             </div>
           </div>
         </div>
@@ -283,34 +283,34 @@ export default function Analytics() {
       <div className="grid grid-cols-[repeat(auto-fit,minmax(280px,1fr))] gap-4">
 
         {/* Top Products */}
-        <div className="bg-white border border-[color:var(--border-color)] rounded-[var(--radius-md)] p-[22px]">
+        <div className="bg-white border border-(--border-color) rounded-md p-[22px]">
           <SectionHeader title="Most Ordered Products" action={"Reorder"} onAction={() => navigate("/catalogue")} />
           {d.topProducts.map((p, i) => (
-            <div key={i} className={`flex items-center gap-3 pb-3 mb-3 ${i < d.topProducts.length - 1 ? 'border-b border-[color:var(--border-subtle)]' : ''}`}>
-              <div className="w-9 h-9 rounded-[var(--radius-sm)] bg-gray-100 flex items-center justify-center text-[1.1rem] shrink-0">
+            <div key={i} className={`flex items-center gap-3 pb-3 mb-3 ${i < d.topProducts.length - 1 ? 'border-b border-(--border-subtle)' : ''}`}>
+              <div className="w-9 h-9 rounded-sm bg-gray-100 flex items-center justify-center text-[1.1rem] shrink-0">
                 {i === 0 ? '🥇' : i === 1 ? '🥈' : '🥉'}
               </div>
               <div className="flex-1 min-w-0">
                 <div className="font-semibold text-[0.85rem] whitespace-nowrap overflow-hidden text-ellipsis">
                   {p.nameEn}
                 </div>
-                <div className="text-[0.72rem] text-[color:var(--text-muted)]">
+                <div className="text-[0.72rem] text-(--text-muted)">
                   {`Last: ${p.lastOrdered}`}
                 </div>
               </div>
               <div className="text-right shrink-0">
                 <div className="font-bold text-[0.9rem]">{p.timesOrdered}×</div>
-                <div className="text-[0.72rem] text-[color:var(--text-muted)]">Qty {p.totalQty}</div>
+                <div className="text-[0.72rem] text-(--text-muted)">Qty {p.totalQty}</div>
               </div>
             </div>
           ))}
-          <button onClick={() => navigate('/catalogue')} className="w-full py-[9px] border-[1.5px] border-dashed border-[color:var(--border-color)] rounded-[var(--radius-sm)] text-[0.82rem] font-semibold text-[color:var(--accent-color)] bg-transparent mt-1 cursor-pointer">
+          <button onClick={() => navigate('/catalogue')} className="w-full py-[9px] border-[1.5px] border-dashed border-(--border-color) rounded-sm text-[0.82rem] font-semibold text-(--accent-color) bg-transparent mt-1 cursor-pointer">
             + {'Place Reorder'}
           </button>
         </div>
 
         {/* Delivery Performance */}
-        <div className="bg-white border border-[color:var(--border-color)] rounded-[var(--radius-md)] p-[22px]">
+        <div className="bg-white border border-(--border-color) rounded-md p-[22px]">
           <SectionHeader title="Delivery Performance" />
           <div className="grid grid-cols-2 gap-3 mb-5">
             {[
@@ -319,10 +319,10 @@ export default function Analytics() {
               { icon: '📅', labelEn: 'Avg. Delivery Days', value: `${d.avgDeliveryDays}d`, textClass: 'text-primary', bgClass: 'bg-primary-tint' },
               { icon: '🚚', labelEn: 'Completed Orders', value: d.delivered, textClass: 'text-violet-600', bgClass: 'bg-violet-50' },
             ].map((item, i) => (
-              <div key={i} className={`${item.bgClass} rounded-[var(--radius-sm)] p-3 text-center`}>
+              <div key={i} className={`${item.bgClass} rounded-sm p-3 text-center`}>
                 <div className="text-[1.3rem] mb-1">{item.icon}</div>
                 <div className={`font-extrabold text-[1.2rem] ${item.textClass}`}>{item.value}</div>
-                <div className="text-[0.7rem] text-[color:var(--text-muted)] font-semibold leading-[1.3] mt-0.5">
+                <div className="text-[0.7rem] text-(--text-muted) font-semibold leading-[1.3] mt-0.5">
                   {item.labelEn}
                 </div>
               </div>
@@ -332,7 +332,7 @@ export default function Analytics() {
           {/* Savings highlight — every color here (#f0fdf4/#dcfce7/#bbf7d0/
               #15803d/#16a34a) is an exact Tailwind green-50/100/200/700/600
               match, and 135deg is exactly bg-gradient-to-br. */}
-          <div className="bg-gradient-to-br from-green-50 to-green-100 border-[1.5px] border-green-200 rounded-[var(--radius-sm)] p-3.5 flex items-center gap-3">
+          <div className="bg-linear-to-br from-green-50 to-green-100 border-[1.5px] border-green-200 rounded-sm p-3.5 flex items-center gap-3">
             <span className="text-2xl">💰</span>
             <div>
               <div className="font-bold text-green-700 text-base">₹{d.savedAmount.toLocaleString('en-IN')} {'Saved'}</div>
@@ -342,23 +342,23 @@ export default function Analytics() {
         </div>
 
         {/* Recent Activity Feed */}
-        <div className="bg-white border border-[color:var(--border-color)] rounded-[var(--radius-md)] p-[22px]">
+        <div className="bg-white border border-(--border-color) rounded-md p-[22px]">
           <SectionHeader title="Recent Activity" action={"My Orders"} onAction={() => navigate("/orders")} />
           <div className="flex flex-col">
             {d.recentActivity.map((a, i) => (
-              <div key={i} className={`relative flex gap-3 pb-3.5 mb-3.5 ${i < d.recentActivity.length - 1 ? 'border-b border-[color:var(--border-subtle)]' : ''}`}>
-                {i < d.recentActivity.length - 1 && <div className="absolute left-[17px] top-8 -bottom-3.5 w-0.5 bg-[color:var(--border-subtle)]" />}
+              <div key={i} className={`relative flex gap-3 pb-3.5 mb-3.5 ${i < d.recentActivity.length - 1 ? 'border-b border-(--border-subtle)' : ''}`}>
+                {i < d.recentActivity.length - 1 && <div className="absolute left-[17px] top-8 -bottom-3.5 w-0.5 bg-(--border-subtle)" />}
                 {/* a.color is per-activity-type data (arbitrary hex) with an
                     alpha-hex suffix for a translucent icon background — no
                     static class can express that, kept dynamic. */}
-                <div style={{ backgroundColor: `${a.color}18` }} className="w-[34px] h-[34px] rounded-full flex items-center justify-center shrink-0 text-[0.9rem] z-[1]">
+                <div style={{ backgroundColor: `${a.color}18` }} className="w-[34px] h-[34px] rounded-full flex items-center justify-center shrink-0 text-[0.9rem] z-1">
                   {a.icon}
                 </div>
                 <div className="flex-1">
-                  <div className="font-semibold text-[0.85rem] text-[color:var(--text-main)] mb-0.5">
+                  <div className="font-semibold text-[0.85rem] text-(--text-main) mb-0.5">
                     {a.messageEn}
                   </div>
-                  <div className="text-[0.72rem] text-[color:var(--text-muted)]">{a.date}</div>
+                  <div className="text-[0.72rem] text-(--text-muted)">{a.date}</div>
                 </div>
               </div>
             ))}
@@ -366,10 +366,10 @@ export default function Analytics() {
 
           {/* Quick action buttons */}
           <div className="flex flex-col gap-2 mt-2">
-            <button onClick={() => navigate('/cart')} className="w-full py-2.5 bg-[color:var(--primary-color)] text-white rounded-[var(--radius-sm)] font-bold text-sm flex items-center justify-center gap-1.5 cursor-pointer">
+            <button onClick={() => navigate('/cart')} className="w-full py-2.5 bg-(--primary-color) text-white rounded-sm font-bold text-sm flex items-center justify-center gap-1.5 cursor-pointer">
               <Package size={15} /> {'Start New Order'}
             </button>
-            <button onClick={() => navigate('/add-requirement')} className="w-full py-2.5 bg-[color:var(--accent-light)] text-[color:var(--accent-color)] border-[1.5px] border-[color:var(--accent-color)] rounded-[var(--radius-sm)] font-bold text-sm flex items-center justify-center gap-1.5 cursor-pointer">
+            <button onClick={() => navigate('/add-requirement')} className="w-full py-2.5 bg-(--accent-light) text-(--accent-color) border-[1.5px] border-(--accent-color) rounded-sm font-bold text-sm flex items-center justify-center gap-1.5 cursor-pointer">
               <RefreshCw size={15} /> {'Submit Your Suggestion'}
             </button>
           </div>

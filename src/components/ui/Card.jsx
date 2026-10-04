@@ -14,7 +14,7 @@
 import { cn } from '../../lib/utils';
 
 const variantClasses = {
-  panel: 'bg-white rounded-xl border border-slate-200 shadow-sm',
+  panel: 'bg-white rounded-xl border border-slate-200 shadow-xs',
   subtle: 'bg-white rounded-xl border border-slate-100',
   elevated: 'bg-white rounded-xl border border-slate-200 shadow-md',
 };
