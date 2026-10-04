@@ -16,9 +16,17 @@ export const protect = async (req, res, next) => {
       token = req.headers.authorization.split(' ')[1];
       const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
-      req.user = await User.findByPk(decoded.id, {
-        attributes: ['id', 'name', 'phone', 'phoneCountry', 'email', 'role', 'companyName', 'businessType', 'gstNumber', 'address', 'notificationPrefs', 'isVerified', 'tokenVersion']
-      });
+      // The user and the session are independent lookups, so they run together:
+      // with the database in another datacentre each round trip costs real time
+      // and this runs on every authenticated request. The checks below happen in
+      // the same order as before.
+      const [user, session] = await Promise.all([
+        User.findByPk(decoded.id, {
+          attributes: ['id', 'name', 'phone', 'phoneCountry', 'email', 'role', 'companyName', 'businessType', 'gstNumber', 'address', 'notificationPrefs', 'isVerified', 'tokenVersion']
+        }),
+        decoded.sessionId ? Session.findByPk(decoded.sessionId) : null,
+      ]);
+      req.user = user;
 
       if (!req.user) {
         return res.status(401).json({ message: 'Not authorized, user not found' });
@@ -35,7 +43,6 @@ export const protect = async (req, res, next) => {
       // existing session at once. Only tokens that do carry one (every login
       // going forward) get the single-device revoke check.
       if (decoded.sessionId) {
-        const session = await Session.findByPk(decoded.sessionId);
         if (!session || session.revokedAt) {
           return res.status(401).json({ message: 'Session expired. Please log in again.' });
         }

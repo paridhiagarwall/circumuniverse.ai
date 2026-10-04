@@ -1,5 +1,6 @@
 import { createContext, useState, useContext, useEffect } from 'react';
 import { apiFetch } from '../lib/api';
+import { takePrefetched } from '../lib/prefetch';
 import { useAuth } from './AuthContext';
 import { cartLineUnitPrice } from '../lib/pricing';
 
@@ -24,7 +25,7 @@ export function CartProvider({ children }) {
   useEffect(() => {
     if (user) {
       setCartLoading(true);
-      apiFetch('/cart')
+      takePrefetched('/cart')
         .then(data => setCart(data))
         .catch(err => console.error('Failed to load cart:', err))
         .finally(() => setCartLoading(false));

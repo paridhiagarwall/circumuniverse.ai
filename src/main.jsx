@@ -4,11 +4,22 @@ import * as Sentry from '@sentry/react'
 import './styles/index.css'
 import App from './App.jsx'
 import { applyTheme, getStoredTheme } from './lib/themes'
+import { startPrefetch } from './lib/prefetch'
 import { translate, getStoredLang } from './lib/i18n'
 
 // The inline script in index.html already set data-theme before first paint;
 // this validates the stored value and syncs the browser theme-color meta.
 applyTheme(getStoredTheme(), { persist: false })
+
+// Landing on Home while signed in: start the data it needs now, in parallel with
+// the "who am I?" and cart requests, instead of after them.
+try {
+  if (window.location.pathname === '/' && localStorage.getItem('sne_token')) {
+    ['/categories', '/products?pageSize=1000', '/products/popular-list?limit=5', '/cart'].forEach(startPrefetch);
+  }
+} catch {
+  // storage unavailable: no prefetch, everything still loads normally
+}
 
 // No-ops entirely if VITE_SENTRY_DSN isn't set (unset locally is fine).
 if (import.meta.env.VITE_SENTRY_DSN) {
