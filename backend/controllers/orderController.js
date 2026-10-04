@@ -1,13 +1,13 @@
 import { Op } from 'sequelize';
 import crypto from 'node:crypto';
-import { Order, OrderItem, OrderCharge, Timeline, Product, User, Category, Subcategory, Quotation, sequelize } from '../models/index.js';
+import { Order, OrderItem, OrderCharge, Timeline, Product, User, Category, Subcategory, Quotation, Payment, sequelize } from '../models/index.js';
 import { tenantDb } from '../utils/tenantScope.js';
 import { assertWithinPlan, sendPlanLimit } from '../utils/entitlements.js';
 import { isValidMobileForCountry, mobileValidationMessage, normalizeNationalNumber } from '../utils/phoneValidation.js';
 import { isOwnUploadUrl } from '../config/supabaseStorage.js';
 import getRazorpayClient from '../config/razorpay.js';
 import { recordAdminAction } from '../utils/auditLog.js';
-import { getSetting } from '../utils/settings.js';
+import { getSetting, getPaymentCredentials } from '../utils/settings.js';
 import { issueCreditNoteForRefund } from './invoiceController.js';
 import { effectiveUnitPrice, loadTiers } from '../utils/priceTiers.js';
 import { reserveStock, releaseStock, restoreStockForOrder, StockError } from '../utils/stock.js';
@@ -623,6 +623,72 @@ export const payOrder = async (req, res) => {
   }
 };
 
+
+// Constant-time comparison of two hex digests (signatures).
+const safeEqualHex = (a, b) => {
+  const x = Buffer.from(String(a), 'utf8');
+  const y = Buffer.from(String(b), 'utf8');
+  return x.length === y.length && crypto.timingSafeEqual(x, y);
+};
+
+const reloadOrder = (db, id) => db.Order.findByPk(id, {
+  include: [{ model: OrderItem, as: 'items' }, { model: Timeline, as: 'timeline' }, { model: OrderCharge, as: 'charges' }],
+  order: TIMELINE_ORDER
+});
+
+// Applies one confirmed gateway payment to an order, exactly once. Used by both
+// the customer's browser callback (verify) and the gateway's own webhook, so the
+// order ends up the same whichever arrives first, and the second is harmless.
+// A row in Payment, unique on the gateway's payment id, is claimed FIRST: if two
+// confirmations race, only one wins and the other reports `duplicate`.
+export const settleRazorpayPayment = async ({ order, creds, razorpayPaymentId, source, paymentMethod }) => {
+  const claimOrderId = order.id;
+  const method = paymentMethod || order.paymentMethod;
+  const razorpayOrder = await getRazorpayClient(creds).orders.fetch(order.razorpayOrderId);
+  const alreadyPaid = (await Payment.sum('amount', { where: { orderId: claimOrderId, status: 'captured' } })) || 0;
+  const delta = Math.max(0, razorpayOrder.amount_paid - alreadyPaid);
+
+  // Money arriving for an order that was cancelled or refunded must not reopen
+  // it. It is recorded so an admin can see it and refund it.
+  const closed = order.status === 'Cancelled' || order.status === 'Failed' || order.paymentStatus === 'Refunded';
+
+  let claim;
+  try {
+    claim = await Payment.create({
+      tenantId: order.tenantId, orderId: claimOrderId, provider: 'razorpay', providerOrderId: order.razorpayOrderId,
+      providerPaymentId: razorpayPaymentId, amount: delta, status: 'captured', source,
+      note: closed ? 'Received after the order was cancelled; needs a refund' : null,
+    });
+  } catch (error) {
+    if (error.name === 'SequelizeUniqueConstraintError') return { duplicate: true, order: await reloadOrder(tenantDb(order.tenantId), claimOrderId) };
+    throw error;
+  }
+
+  if (closed) {
+    await recordAdminAction({
+      tenantId: order.tenantId, adminId: order.userId, action: 'payment_after_close', targetType: 'Order', targetId: order.id,
+      details: { razorpayPaymentId, amount: delta / 100, status: order.status },
+    });
+    return { duplicate: false, closed: true, order: await reloadOrder(tenantDb(order.tenantId), claimOrderId) };
+  }
+
+  const advance = razorpayOrder.amount_paid / 100;
+  const fullyPaid = razorpayOrder.amount_due === 0;
+  try {
+    const updated = await finalizeOrderPayment(order, {
+      paymentMethod: method, advance,
+      paymentStatus: fullyPaid ? 'Paid' : 'Advance Paid',
+      paymentStatusHi: fullyPaid ? 'भुगतान हो गया' : 'अग्रिम भुगतान हो गया',
+      fullyPaid, extraFields: { razorpayPaymentId }, writeInitiatedEvent: false,
+    });
+    return { duplicate: false, order: updated };
+  } catch (error) {
+    // Release the claim so the same payment can be applied on a retry.
+    await claim.destroy();
+    throw error;
+  }
+};
+
 // @desc    Start (or resume) a real (test-mode) Razorpay payment for an
 //          order. Does NOT mark the order paid — only verifyRazorpayPayment
 //          does that, once it's confirmed a real signature, not just a
@@ -664,6 +730,14 @@ export const createRazorpayOrder = async (req, res) => {
       return res.status(403).json({ message: 'Not authorized to pay for this order' });
     }
 
+    // Customers pay into the business's own gateway account. A business that has
+    // not connected one cannot take online payment (never the platform's account).
+    const creds = await getPaymentCredentials(order.tenantId);
+    if (!creds) {
+      return res.status(409).json({ code: 'PAYMENTS_NOT_CONFIGURED', message: 'Online payment is not set up for this business yet.' });
+    }
+    const razorpay = getRazorpayClient(creds);
+
     await expireStaleQuotations(order.id);
     await ensureCharges(order);
     const reason = getPaymentIneligibilityReason(order);
@@ -672,7 +746,7 @@ export const createRazorpayOrder = async (req, res) => {
     }
 
     if (order.razorpayOrderId) {
-      const existing = await getRazorpayClient().orders.fetch(order.razorpayOrderId);
+      const existing = await razorpay.orders.fetch(order.razorpayOrderId);
       if (existing.amount_due > 0) {
         // A retry (pay_now, or the first 20% of a scheduled order that never
         // completed) vs. actually collecting what's left of a scheduled
@@ -691,7 +765,7 @@ export const createRazorpayOrder = async (req, res) => {
           razorpayOrderId: existing.id,
           amount: existing.amount_due, // remaining balance only, not the full order amount
           currency: existing.currency,
-          keyId: process.env.RAZORPAY_KEY_ID
+          keyId: creds.keyId
         });
       }
       // amount_due === 0 here would mean fully paid, but getPaymentIneligibilityReason
@@ -716,7 +790,7 @@ export const createRazorpayOrder = async (req, res) => {
       createParams.first_payment_min_amount = firstPaymentAmount;
     }
 
-    const razorpayOrder = await getRazorpayClient().orders.create(createParams);
+    const razorpayOrder = await razorpay.orders.create(createParams);
 
     await order.update({ razorpayOrderId: razorpayOrder.id, paymentMethod });
     // No existing razorpayOrderId means this is necessarily the first (and,
@@ -731,7 +805,7 @@ export const createRazorpayOrder = async (req, res) => {
       razorpayOrderId: razorpayOrder.id,
       amount: firstPaymentAmount,
       currency: razorpayOrder.currency,
-      keyId: process.env.RAZORPAY_KEY_ID
+      keyId: creds.keyId
     });
   } catch (error) {
     console.error('Error creating Razorpay order:', error);
@@ -770,12 +844,24 @@ export const verifyRazorpayPayment = async (req, res) => {
       return res.status(400).json({ message: 'This payment does not match a Razorpay order created for this order' });
     }
 
+    const creds = await getPaymentCredentials(order.tenantId);
+    if (!creds) {
+      return res.status(409).json({ code: 'PAYMENTS_NOT_CONFIGURED', message: 'Online payment is not set up for this business yet.' });
+    }
     const expectedSignature = crypto
-      .createHmac('sha256', process.env.RAZORPAY_KEY_SECRET)
+      .createHmac('sha256', creds.keySecret)
       .update(`${razorpay_order_id}|${razorpay_payment_id}`)
       .digest('hex');
-    if (expectedSignature !== razorpay_signature) {
+    if (!safeEqualHex(expectedSignature, razorpay_signature)) {
       return res.status(400).json({ message: 'Payment signature verification failed' });
+    }
+
+    // The same payment can be confirmed twice (a double submit, or the gateway's
+    // webhook arriving first). That is not an error: answer with the order as it
+    // already stands, without applying the payment again.
+    const already = await Payment.findOne({ where: { tenantId: order.tenantId, provider: 'razorpay', providerPaymentId: razorpay_payment_id } });
+    if (already) {
+      return res.json(attachQuotationInfo(await reloadOrder(db, order.id)));
     }
 
     // Never trust eligibility either, even past a verified signature — re-sweep
@@ -788,21 +874,7 @@ export const verifyRazorpayPayment = async (req, res) => {
       return res.status(400).json({ message: PAYMENT_INELIGIBLE_MESSAGES[reason], reason });
     }
 
-    // Source of truth for how much has actually been paid is Razorpay's own
-    // order record, not a hand-computed 20%/100% split — this is what makes
-    // a second (remaining-balance) payment against the same razorpay_order_id
-    // land correctly instead of re-charging the full total.
-    const razorpayOrder = await getRazorpayClient().orders.fetch(razorpay_order_id);
-    const advance = razorpayOrder.amount_paid / 100;
-    const fullyPaid = razorpayOrder.amount_due === 0;
-    const paymentStatus = fullyPaid ? 'Paid' : 'Advance Paid';
-    const paymentStatusHi = fullyPaid ? 'भुगतान हो गया' : 'अग्रिम भुगतान हो गया';
-
-    const updatedOrder = await finalizeOrderPayment(order, {
-      paymentMethod, advance, paymentStatus, paymentStatusHi, fullyPaid,
-      extraFields: { razorpayPaymentId: razorpay_payment_id },
-      writeInitiatedEvent: false
-    });
+    const { order: updatedOrder } = await settleRazorpayPayment({ order, creds, razorpayPaymentId: razorpay_payment_id, source: 'verify', paymentMethod });
     res.json(attachQuotationInfo(updatedOrder));
   } catch (error) {
     console.error('Error verifying Razorpay payment:', error);
@@ -900,7 +972,27 @@ export const refundOrder = async (req, res) => {
       return res.status(400).json({ message: `Refund amount must be between 0 and the ₹${order.advance} already paid` });
     }
 
-    await getRazorpayClient().payments.refund(order.razorpayPaymentId, { amount: Math.round(refundAmount * 100) });
+    const creds = await getPaymentCredentials(order.tenantId);
+    if (!creds) {
+      return res.status(409).json({ code: 'PAYMENTS_NOT_CONFIGURED', message: 'Online payment is not set up for this business, so it cannot be refunded here.' });
+    }
+
+    // Claim the refund atomically before touching the gateway: two admins clicking
+    // at once (or a retry) can never both refund the same payment.
+    const previousPaymentStatus = order.paymentStatus;
+    const [claimed] = await db.Order.update(
+      { paymentStatus: 'Refund in progress' },
+      { where: { id: order.id, paymentStatus: { [Op.notIn]: ['Refunded', 'Refund in progress'] } } }
+    );
+    if (!claimed) {
+      return res.status(409).json({ message: 'A refund for this order is already in progress or done' });
+    }
+    try {
+      await getRazorpayClient(creds).payments.refund(order.razorpayPaymentId, { amount: Math.round(refundAmount * 100) });
+    } catch (gatewayError) {
+      await db.Order.update({ paymentStatus: previousPaymentStatus }, { where: { id: order.id } });
+      throw gatewayError;
+    }
 
     await order.update({ paymentStatus: 'Refunded', paymentStatusHi: 'रिफंड हो गया' });
     await db.Timeline.create({
