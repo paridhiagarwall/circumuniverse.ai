@@ -1,6 +1,7 @@
 import request from 'supertest';
 import app from '../app.js';
-import { User, Category, Subcategory, Product } from '../models/index.js';
+import jwt from 'jsonwebtoken';
+import { User, Category, Subcategory, Product, Tenant, TenantMembership, Session } from '../models/index.js';
 
 let counter = 0;
 const uniq = () => `${Date.now()}${process.hrtime.bigint()}${counter++}`;
@@ -28,6 +29,7 @@ export const createUser = async ({ role = 'user', password = STRONG_PASSWORD, ph
   let token = res.body.token;
   if (role === 'admin') {
     await User.update({ role: 'admin' }, { where: { id: res.body.id } });
+    await TenantMembership.update({ role: 'admin' }, { where: { userId: res.body.id } });
     // role is embedded server-side via req.user lookup on every request, not in the
     // JWT itself, so no new token is needed — but re-login keeps this explicit/safe.
     // Admin login now requires a second factor (email OTP) — the real
@@ -86,3 +88,28 @@ export const seedProduct = async (overrides = {}) => {
 };
 
 export { app };
+
+// A second (or Nth) workspace, for tests that prove one tenant cannot see another.
+export const createTenant = async ({ name, status = 'active' } = {}) => {
+  const id = uniq();
+  return Tenant.create({ slug: `t-${id}`, name: name || `Tenant ${id}`, status });
+};
+
+// A user whose only membership is in `tenantId`, with a ready bearer token.
+// Created directly through the models (the public register endpoint always
+// joins the default workspace), mirroring what an invite or onboarding does.
+export const createUserIn = async (tenantId, { role = 'customer', userRole } = {}) => {
+  const id = uniq();
+  const user = await User.create({
+    name: `Tenant User ${id}`,
+    email: `tu_${id}@example.com`,
+    phone: `8${id.toString().slice(-9).padStart(9, '0')}`,
+    password: 'not-used-in-these-tests',
+    role: userRole || (['owner', 'admin'].includes(role) ? 'admin' : 'user'),
+    isVerified: true,
+  });
+  await TenantMembership.create({ userId: user.id, tenantId, role });
+  const session = await Session.create({ userId: user.id, userAgent: 'test', ip: '127.0.0.1' });
+  const token = jwt.sign({ id: user.id, tokenVersion: 0, sessionId: session.id }, process.env.JWT_SECRET, { expiresIn: '1h' });
+  return { id: user.id, token, tenantId, role };
+};

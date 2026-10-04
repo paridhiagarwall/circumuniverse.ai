@@ -1,4 +1,5 @@
-import { Category, Subcategory, Product } from '../models/index.js';
+import { Subcategory } from '../models/index.js';
+import { tenantDb } from '../utils/tenantScope.js';
 import { uniqueSlug } from '../utils/slug.js';
 import { recordAdminAction } from '../utils/auditLog.js';
 
@@ -7,7 +8,8 @@ import { recordAdminAction } from '../utils/auditLog.js';
 // @access  Private (any authenticated user)
 export const getCategories = async (req, res) => {
   try {
-    const categories = await Category.findAll({
+    const db = tenantDb(req.tenantId);
+    const categories = await db.Category.findAll({
       include: [{ model: Subcategory, as: 'subcategories' }],
       order: [['createdAt', 'ASC']]
     });
@@ -23,7 +25,8 @@ export const getCategories = async (req, res) => {
 // @access  Private (any authenticated user)
 export const getCategoryById = async (req, res) => {
   try {
-    const category = await Category.findByPk(req.params.id, {
+    const db = tenantDb(req.tenantId);
+    const category = await db.Category.findByPk(req.params.id, {
       include: [{ model: Subcategory, as: 'subcategories' }]
     });
 
@@ -43,13 +46,14 @@ export const getCategoryById = async (req, res) => {
 // @access  Private/Admin
 export const createCategory = async (req, res) => {
   try {
+    const db = tenantDb(req.tenantId);
     const { nameEn, nameHi, icon } = req.body;
 
     if (!nameEn || !nameHi) {
       return res.status(400).json({ message: 'Missing required fields' });
     }
 
-    const category = await Category.create({ slug: await uniqueSlug(Category, nameEn), nameEn, nameHi, icon: icon || null });
+    const category = await db.Category.create({ slug: await uniqueSlug(db.Category, nameEn), nameEn, nameHi, icon: icon || null });
     res.status(201).json(category);
   } catch (error) {
     console.error('Error creating category:', error);
@@ -62,8 +66,9 @@ export const createCategory = async (req, res) => {
 // @access  Private/Admin
 export const updateCategory = async (req, res) => {
   try {
+    const db = tenantDb(req.tenantId);
     const { nameEn, nameHi, icon } = req.body;
-    const category = await Category.findByPk(req.params.id);
+    const category = await db.Category.findByPk(req.params.id);
 
     if (!category) {
       return res.status(404).json({ message: 'Category not found' });
@@ -73,7 +78,7 @@ export const updateCategory = async (req, res) => {
       nameEn: nameEn || category.nameEn,
       nameHi: nameHi || category.nameHi,
       icon: icon !== undefined ? icon : category.icon,
-      slug: nameEn ? await uniqueSlug(Category, nameEn, category.id) : category.slug
+      slug: nameEn ? await uniqueSlug(db.Category, nameEn, category.id) : category.slug
     });
     res.json(category);
   } catch (error) {
@@ -87,13 +92,14 @@ export const updateCategory = async (req, res) => {
 // @access  Private/Admin
 export const deleteCategory = async (req, res) => {
   try {
-    const category = await Category.findByPk(req.params.id);
+    const db = tenantDb(req.tenantId);
+    const category = await db.Category.findByPk(req.params.id);
 
     if (!category) {
       return res.status(404).json({ message: 'Category not found' });
     }
 
-    const subcategoryCount = await Subcategory.count({ where: { categoryId: category.id } });
+    const subcategoryCount = await db.Subcategory.count({ where: { categoryId: category.id } });
     if (subcategoryCount > 0) {
       return res.status(400).json({ message: 'Cannot delete a category that still has subcategories. Delete or reassign them first.' });
     }
@@ -101,6 +107,7 @@ export const deleteCategory = async (req, res) => {
     // Recorded before destroy() — the row (and its name) won't exist to look
     // up afterward (issue #171: no audit trail on a destructive admin action).
     await recordAdminAction({
+      tenantId: req.tenantId,
       adminId: req.user.id, action: 'delete_category', targetType: 'Category', targetId: category.id,
       details: { nameEn: category.nameEn, nameHi: category.nameHi, slug: category.slug }
     });
@@ -117,6 +124,7 @@ export const deleteCategory = async (req, res) => {
 // @access  Private/Admin
 export const createSubcategory = async (req, res) => {
   try {
+    const db = tenantDb(req.tenantId);
     const { categoryId } = req.params;
     const { nameEn, nameHi } = req.body;
 
@@ -124,12 +132,12 @@ export const createSubcategory = async (req, res) => {
       return res.status(400).json({ message: 'Missing required fields' });
     }
 
-    const category = await Category.findByPk(categoryId);
+    const category = await db.Category.findByPk(categoryId);
     if (!category) {
       return res.status(404).json({ message: 'Category not found' });
     }
 
-    const subcategory = await Subcategory.create({ slug: await uniqueSlug(Subcategory, nameEn), nameEn, nameHi, categoryId });
+    const subcategory = await db.Subcategory.create({ slug: await uniqueSlug(db.Subcategory, nameEn), nameEn, nameHi, categoryId });
     res.status(201).json(subcategory);
   } catch (error) {
     console.error('Error creating subcategory:', error);
@@ -142,8 +150,9 @@ export const createSubcategory = async (req, res) => {
 // @access  Private/Admin
 export const updateSubcategory = async (req, res) => {
   try {
+    const db = tenantDb(req.tenantId);
     const { nameEn, nameHi } = req.body;
-    const subcategory = await Subcategory.findByPk(req.params.id);
+    const subcategory = await db.Subcategory.findByPk(req.params.id);
 
     if (!subcategory) {
       return res.status(404).json({ message: 'Subcategory not found' });
@@ -152,7 +161,7 @@ export const updateSubcategory = async (req, res) => {
     await subcategory.update({
       nameEn: nameEn || subcategory.nameEn,
       nameHi: nameHi || subcategory.nameHi,
-      slug: nameEn ? await uniqueSlug(Subcategory, nameEn, subcategory.id) : subcategory.slug
+      slug: nameEn ? await uniqueSlug(db.Subcategory, nameEn, subcategory.id) : subcategory.slug
     });
     res.json(subcategory);
   } catch (error) {
@@ -166,18 +175,20 @@ export const updateSubcategory = async (req, res) => {
 // @access  Private/Admin
 export const deleteSubcategory = async (req, res) => {
   try {
-    const subcategory = await Subcategory.findByPk(req.params.id);
+    const db = tenantDb(req.tenantId);
+    const subcategory = await db.Subcategory.findByPk(req.params.id);
 
     if (!subcategory) {
       return res.status(404).json({ message: 'Subcategory not found' });
     }
 
-    const productCount = await Product.count({ where: { subcategoryId: subcategory.id, deletedAt: null } });
+    const productCount = await db.Product.count({ where: { subcategoryId: subcategory.id, deletedAt: null } });
     if (productCount > 0) {
       return res.status(400).json({ message: 'Cannot delete a subcategory that still has products. Reassign or delete them first.' });
     }
 
     await recordAdminAction({
+      tenantId: req.tenantId,
       adminId: req.user.id, action: 'delete_subcategory', targetType: 'Subcategory', targetId: subcategory.id,
       details: { nameEn: subcategory.nameEn, nameHi: subcategory.nameHi, slug: subcategory.slug, categoryId: subcategory.categoryId }
     });

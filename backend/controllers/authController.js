@@ -3,7 +3,8 @@ import jwt from 'jsonwebtoken';
 import fs from 'node:fs';
 import path from 'node:path';
 import { Op } from 'sequelize';
-import { User, Session } from '../models/index.js';
+import { User, Session, TenantMembership, sequelize } from '../models/index.js';
+import { DEFAULT_TENANT_ID } from '../models/tenantColumn.js';
 import { isValidMobileForCountry, mobileValidationMessage, normalizeNationalNumber } from '../utils/phoneValidation.js';
 import { generateOtp, hashOtp, compareOtp, isOtpUsable, clearOtp, OTP_TTL_MS, MAX_OTP_ATTEMPTS } from '../utils/otp.js';
 import { sendEmail } from '../utils/sendEmail.js';
@@ -110,7 +111,11 @@ export const registerUser = async (req, res) => {
     const hashedPassword = await bcrypt.hash(password, salt);
 
     const otp = generateOtp();
-    const user = await User.create({
+    // Until workspace signup exists (self-service onboarding), a new account
+    // is a customer of the default workspace. The user and the membership are
+    // created together so an account can never exist without a workspace.
+    const user = await sequelize.transaction(async (transaction) => {
+      const created = await User.create({
       name: name.trim(),
       phone: cleanPhone,
       phoneCountry: cleanPhoneCountry,
@@ -123,6 +128,9 @@ export const registerUser = async (req, res) => {
       otpExpiresAt: new Date(Date.now() + OTP_TTL_MS),
       otpPurpose: 'verify',
       otpAttempts: 0,
+    }, { transaction });
+      await TenantMembership.create({ userId: created.id, tenantId: DEFAULT_TENANT_ID, role: 'customer' }, { transaction });
+      return created;
     });
 
     if (user) {

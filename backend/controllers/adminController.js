@@ -1,5 +1,5 @@
 import { Op } from 'sequelize';
-import { AdminAuditLog, User, Order, OrderItem, Product, Category, Quotation } from '../models/index.js';
+import { AdminAuditLog, User, Order, OrderItem, Product, Category, Quotation, TenantMembership } from '../models/index.js';
 import { recordAdminAction } from '../utils/auditLog.js';
 
 // Same IST-anchoring convention getAnalytics uses — deliveryDate is stored as
@@ -176,6 +176,12 @@ export const updateUserRole = async (req, res) => {
     const previousRole = target.role;
     if (previousRole !== role) {
       await target.update({ role });
+      // Keep the membership role in step with the legacy role until
+      // authorization reads memberships directly.
+      await TenantMembership.update(
+        { role: role === 'admin' ? 'admin' : 'customer' },
+        { where: { userId: target.id, tenantId: req.tenantId, role: { [Op.notIn]: ['owner'] } } }
+      );
       await recordAdminAction({
         adminId: req.user.id,
         action: 'change_user_role',

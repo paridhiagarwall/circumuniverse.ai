@@ -30,6 +30,7 @@ DROP TABLE IF EXISTS "ProductSpec" CASCADE;
 DROP TABLE IF EXISTS "Product" CASCADE;
 DROP TABLE IF EXISTS "Subcategory" CASCADE;
 DROP TABLE IF EXISTS "Category" CASCADE;
+DROP TABLE IF EXISTS "TenantMembership" CASCADE;
 DROP TABLE IF EXISTS "User" CASCADE;
 DROP TABLE IF EXISTS "Tenant" CASCADE;
 
@@ -73,6 +74,16 @@ CREATE TABLE "User" (
   "otpAttempts" INTEGER NOT NULL DEFAULT 0,
   "createdAt" TIMESTAMP NOT NULL DEFAULT NOW(),
   "updatedAt" TIMESTAMP NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE "TenantMembership" (
+  "id" TEXT PRIMARY KEY,
+  "userId" TEXT NOT NULL REFERENCES "User"("id") ON DELETE CASCADE,
+  "tenantId" TEXT NOT NULL REFERENCES "Tenant"("id"),
+  "role" TEXT NOT NULL DEFAULT 'customer',
+  "status" TEXT NOT NULL DEFAULT 'active',
+  "joinedAt" TIMESTAMPTZ DEFAULT now(),
+  UNIQUE ("userId", "tenantId")
 );
 
 CREATE TABLE "Category" (
