@@ -16,6 +16,7 @@ import { getPublicSettings, getLegalDocument } from './controllers/settingsContr
 import { publicTenant } from './middleware/tenantContext.js';
 import workspaceRoutes from './routes/workspaceRoutes.js';
 import platformRoutes from './routes/platformRoutes.js';
+import aiRoutes from './routes/aiRoutes.js';
 import { deleteMyAccount } from './controllers/accountController.js';
 import { protect } from './middleware/authMiddleware.js';
 import { createLimiter } from './middleware/rateLimiter.js';
@@ -102,6 +103,7 @@ app.use('/api/circumly', circumlyRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/workspaces', workspaceRoutes);
 app.use('/api/platform', platformRoutes);
+app.use('/api/ai', aiRoutes);
 // Serving uploaded files (GET) needs no auth — the URL itself (a random UUID
 // filename) is the only thing gating access, same tradeoff as any other
 // unguessable-link file host. Uploading (POST, below) does require auth.
