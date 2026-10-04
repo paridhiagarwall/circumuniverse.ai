@@ -1,7 +1,8 @@
 import { Op } from 'sequelize';
 import { User, Order, OrderItem, Category, TenantMembership } from '../models/index.js';
 import { tenantDb, memberFilter } from '../utils/tenantScope.js';
-import { ROLES, legacyRole } from '../utils/permissions.js';
+import { ROLES, legacyRole, isStaffRole } from '../utils/permissions.js';
+import { assertWithinPlan, sendPlanLimit } from '../utils/entitlements.js';
 import { recordAdminAction } from '../utils/auditLog.js';
 
 // Same IST-anchoring convention getAnalytics uses — deliveryDate is stored as
@@ -207,6 +208,12 @@ export const updateUserRole = async (req, res) => {
         const owners = await TenantMembership.count({ where: { tenantId: req.tenantId, role: 'owner', status: 'active' } });
         if (owners <= 1) {
           return res.status(400).json({ message: 'A workspace must keep at least one owner' });
+        }
+      }
+      if (isStaffRole(requested) && !isStaffRole(previousRole)) {
+        try { await assertWithinPlan(req.tenantId, 'user'); } catch (limitError) {
+          if (sendPlanLimit(res, limitError)) return;
+          throw limitError;
         }
       }
       await membership.update({ role: requested });

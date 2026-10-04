@@ -1,4 +1,5 @@
 import { tenantDb } from '../utils/tenantScope.js';
+import { assertWithinPlan, sendPlanLimit } from '../utils/entitlements.js';
 import { uniqueSlug } from '../utils/slug.js';
 import { recordAdminAction } from '../utils/auditLog.js';
 import { hasDevanagari, HINDI_NAME_MESSAGE } from '../utils/devanagari.js';
@@ -74,6 +75,14 @@ export const bulkImportProducts = async (req, res) => {
     const summary = { valid: valid.length, invalid: rows.length - valid.length };
     if (dryRun) {
       return res.json({ dryRun: true, ...summary, results });
+    }
+
+    try {
+      await assertWithinPlan(req.tenantId, 'bulkImport');
+      await assertWithinPlan(req.tenantId, 'product', { adding: valid.length });
+    } catch (limitError) {
+      if (sendPlanLimit(res, limitError)) return;
+      throw limitError;
     }
 
     let imported = 0;

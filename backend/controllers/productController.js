@@ -1,6 +1,7 @@
 import { Op, QueryTypes } from 'sequelize';
 import { ProductSpec, sequelize } from '../models/index.js';
 import { tenantDb } from '../utils/tenantScope.js';
+import { assertWithinPlan, sendPlanLimit } from '../utils/entitlements.js';
 import { uniqueSlug } from '../utils/slug.js';
 import { hasDevanagari, HINDI_NAME_MESSAGE } from '../utils/devanagari.js';
 import { recordAdminAction } from '../utils/auditLog.js';
@@ -286,6 +287,10 @@ export const createProduct = async (req, res) => {
 
     const taxonomyError = await checkTaxonomy(db, categoryId, subcategoryId);
     if (taxonomyError) return res.status(400).json({ message: taxonomyError });
+    try { await assertWithinPlan(req.tenantId, 'product'); } catch (limitError) {
+      if (sendPlanLimit(res, limitError)) return;
+      throw limitError;
+    }
 
     // Was nameEn.toLowerCase().replace(/ /g, '-') — threw an unhandled
     // SequelizeUniqueConstraintError (500) on two same-named products, and

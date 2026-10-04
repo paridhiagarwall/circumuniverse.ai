@@ -1,0 +1,170 @@
+import jwt from 'jsonwebtoken';
+import { sequelize, Tenant, TenantMembership, Subscription, Plan, BillingEvent, AppSetting, Category, Subcategory } from '../models/index.js';
+import { uniqueSlug, slugify } from '../utils/slug.js';
+import { validateSetting } from '../utils/settings.js';
+import { INDUSTRY_TEMPLATES, templateKeys } from '../utils/industryTemplates.js';
+import { getEntitlements, currentUsage } from '../utils/entitlements.js';
+import { recordAdminAction } from '../utils/auditLog.js';
+import { resolveMembership } from '../middleware/tenantContext.js';
+
+const MAX_OWNED_WORKSPACES = 3;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+const isTimeZone = (tz) => {
+  try { new Intl.DateTimeFormat('en', { timeZone: tz }); return true; } catch { return false; }
+};
+const str = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
+
+const present = (tenant, membership) => ({
+  id: tenant.id, slug: tenant.slug, name: tenant.name, status: tenant.status,
+  industryTemplate: tenant.industryTemplate, country: tenant.country, currency: tenant.currency, timezone: tenant.timezone,
+  ...(membership ? { role: membership.role } : {}),
+});
+
+const signToken = (req, tenantId) => jwt.sign(
+  { id: req.user.id, tokenVersion: req.user.tokenVersion, sessionId: req.sessionId, tenantId },
+  process.env.JWT_SECRET,
+  { expiresIn: '30d' }
+);
+
+// @route GET /api/workspaces/templates   (public)
+export const listTemplates = (req, res) => {
+  res.json(templateKeys().map((key) => ({ key, name: INDUSTRY_TEMPLATES[key].name })));
+};
+
+// @desc    Self-service signup of a business: creates the workspace, makes the
+//          caller its owner, starts a trial and seeds the chosen template.
+// @route   POST /api/workspaces
+export const createWorkspace = async (req, res) => {
+  try {
+    if (!req.user.isVerified) {
+      return res.status(403).json({ message: 'Verify your email before creating a workspace.' });
+    }
+    const name = str(req.body.name, 100);
+    if (name.length < 2) return res.status(400).json({ message: 'Business name must be at least 2 characters.' });
+
+    const industryTemplate = req.body.industryTemplate || 'general';
+    if (!templateKeys().includes(industryTemplate)) {
+      return res.status(400).json({ message: `industryTemplate must be one of: ${templateKeys().join(', ')}` });
+    }
+    const country = (str(req.body.country, 20) || 'IN').toUpperCase();
+    if (!/^[A-Z]{2}$/.test(country)) return res.status(400).json({ message: 'country must be a 2-letter code' });
+    const currency = (str(req.body.currency, 20) || 'INR').toUpperCase();
+    if (!/^[A-Z]{3}$/.test(currency)) return res.status(400).json({ message: 'currency must be a 3-letter code' });
+    const timezone = str(req.body.timezone, 60) || 'Asia/Kolkata';
+    if (!isTimeZone(timezone)) return res.status(400).json({ message: 'timezone is not valid' });
+
+    // Seller details printed on invoices. Optional now; invoicing refuses to
+    // issue until they are complete, so nothing wrong is ever printed.
+    const seller = { legalName: name, gstin: str(req.body.gstin, 15), address: str(req.body.address, 400), invoicePrefix: '', stateCode: '' };
+    if (seller.gstin) seller.stateCode = seller.gstin.slice(0, 2);
+    const sellerCheck = validateSetting('seller', seller);
+    if (sellerCheck.error) return res.status(400).json({ message: sellerCheck.error });
+
+    const owned = await TenantMembership.count({ where: { userId: req.user.id, role: 'owner', status: 'active' } });
+    if (owned >= MAX_OWNED_WORKSPACES) {
+      return res.status(400).json({ message: `You can own at most ${MAX_OWNED_WORKSPACES} workspaces.` });
+    }
+
+    const trialPlan = await Plan.findByPk('trial');
+    if (!trialPlan) return res.status(503).json({ message: 'Signup is not available right now.' });
+
+    const tenant = await sequelize.transaction(async (transaction) => {
+      const created = await Tenant.create({
+        slug: await uniqueSlug(Tenant, name), name, status: 'trial', industryTemplate, country, currency, timezone,
+      }, { transaction });
+      await TenantMembership.create({ userId: req.user.id, tenantId: created.id, role: 'owner' }, { transaction });
+      await AppSetting.upsert({ tenantId: created.id, key: 'seller', value: sellerCheck.value, updatedBy: req.user.id, updatedAt: new Date() }, { transaction });
+      await Subscription.create({
+        tenantId: created.id, planKey: trialPlan.key, status: 'trial',
+        trialEndsAt: new Date(Date.now() + trialPlan.trialDays * DAY_MS),
+      }, { transaction });
+      await BillingEvent.create({ tenantId: created.id, type: 'trial_started', payload: { planKey: trialPlan.key, trialDays: trialPlan.trialDays }, actor: req.user.id }, { transaction });
+      for (const cat of INDUSTRY_TEMPLATES[industryTemplate].categories) {
+        // eslint-disable-next-line no-await-in-loop
+        const c = await Category.create({ tenantId: created.id, slug: await uniqueSlugIn(Category, created.id, cat.nameEn, transaction), nameEn: cat.nameEn, nameHi: cat.nameHi, icon: cat.icon || null }, { transaction });
+        for (const sub of cat.subcategories) {
+          // eslint-disable-next-line no-await-in-loop
+          await Subcategory.create({ tenantId: created.id, slug: await uniqueSlugIn(Subcategory, created.id, sub.nameEn, transaction), nameEn: sub.nameEn, nameHi: sub.nameHi, categoryId: c.id }, { transaction });
+        }
+      }
+      return created;
+    });
+
+    await recordAdminAction({ tenantId: tenant.id, adminId: req.user.id, action: 'create_workspace', targetType: 'Tenant', targetId: tenant.id, details: { name, industryTemplate } });
+    res.status(201).json({
+      workspace: present(tenant, { role: 'owner' }),
+      // A token that already points at the new workspace, so the client can switch at once.
+      token: signToken(req, tenant.id),
+    });
+  } catch (error) {
+    console.error('Error creating workspace:', error);
+    res.status(500).json({ message: 'Server Error' });
+  }
+};
+
+// Slug unique within one tenant (slugs are per tenant now), for rows inserted
+// inside a transaction before the tenant is visible to the scoped helper.
+const uniqueSlugIn = async (Model, tenantId, name, transaction) => {
+  const base = slugify(name);
+  let slug = base; let n = 2;
+  // eslint-disable-next-line no-await-in-loop
+  while (await Model.findOne({ where: { tenantId, slug }, transaction })) { slug = `${base}-${n}`; n += 1; }
+  return slug;
+};
+
+// @route GET /api/workspaces   — the workspaces the caller belongs to
+export const listWorkspaces = async (req, res) => {
+  try {
+    const memberships = await TenantMembership.findAll({
+      where: { userId: req.user.id, status: 'active' },
+      include: [{ model: Tenant, as: 'tenant' }],
+      order: [['joinedAt', 'ASC']],
+    });
+    res.json({
+      activeWorkspaceId: req.tenantId || null,
+      workspaces: memberships.map((m) => present(m.tenant, m)),
+    });
+  } catch (error) {
+    console.error('Error listing workspaces:', error);
+    res.status(500).json({ message: 'Server Error' });
+  }
+};
+
+// @route POST /api/workspaces/switch   body: { tenantId }
+export const switchWorkspace = async (req, res) => {
+  try {
+    const { tenantId } = req.body || {};
+    if (typeof tenantId !== 'string') return res.status(400).json({ message: 'tenantId is required' });
+    const resolved = await resolveMembership(req.user.id, tenantId);
+    // resolveMembership falls back to the first workspace when the hint is not
+    // a membership; switching must be an exact match or it is refused.
+    if (resolved.error || resolved.membership.tenantId !== tenantId) {
+      return res.status(403).json({ message: 'You are not a member of that workspace' });
+    }
+    res.json({ workspace: present(resolved.tenant, resolved.membership), token: signToken(req, tenantId) });
+  } catch (error) {
+    console.error('Error switching workspace:', error);
+    res.status(500).json({ message: 'Server Error' });
+  }
+};
+
+// @route GET /api/workspaces/current — plan, limits and usage for the active workspace
+export const getCurrentWorkspace = async (req, res) => {
+  try {
+    if (!req.tenant) return res.status(403).json({ message: 'No active workspace for this account' });
+    const ent = await getEntitlements(req.tenantId);
+    res.json({
+      workspace: present(req.tenant, req.membership),
+      subscription: ent.subscription && {
+        planKey: ent.subscription.planKey, planName: ent.plan?.name, status: ent.subscription.status, state: ent.state,
+        trialEndsAt: ent.subscription.trialEndsAt, currentPeriodEnd: ent.subscription.currentPeriodEnd,
+      },
+      limits: ent.limits,
+      usage: await currentUsage(req.tenantId),
+    });
+  } catch (error) {
+    console.error('Error loading workspace:', error);
+    res.status(500).json({ message: 'Server Error' });
+  }
+};

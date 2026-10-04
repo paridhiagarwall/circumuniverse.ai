@@ -3,7 +3,8 @@ import jwt from 'jsonwebtoken';
 import fs from 'node:fs';
 import path from 'node:path';
 import { Op } from 'sequelize';
-import { User, Session, TenantMembership, sequelize } from '../models/index.js';
+import { User, Session, Tenant, TenantMembership, sequelize } from '../models/index.js';
+import { assertWithinPlan, sendPlanLimit } from '../utils/entitlements.js';
 import { DEFAULT_TENANT_ID } from '../models/tenantColumn.js';
 import { resolveMembership } from '../middleware/tenantContext.js';
 import { isStaffRole, legacyRole } from '../utils/permissions.js';
@@ -120,10 +121,28 @@ export const registerUser = async (req, res) => {
     const salt = await bcrypt.genSalt(10);
     const hashedPassword = await bcrypt.hash(password, salt);
 
+    // Who is signing up. A customer joins a workspace's storefront (the default
+    // workspace unless a workspace slug is given); a business account joins no
+    // workspace here and creates its own right after verifying (POST /api/workspaces).
+    const isBusiness = req.body.accountType === 'business';
+    let joinTenantId = DEFAULT_TENANT_ID;
+    if (!isBusiness && req.body.tenantSlug) {
+      const target = await Tenant.findOne({ where: { slug: String(req.body.tenantSlug) } });
+      if (!target || !['trial', 'active'].includes(target.status)) {
+        return res.status(404).json({ message: 'Workspace not found' });
+      }
+      joinTenantId = target.id;
+    }
+    if (!isBusiness) {
+      try { await assertWithinPlan(joinTenantId, 'customer'); } catch (limitError) {
+        if (sendPlanLimit(res, limitError)) return;
+        throw limitError;
+      }
+    }
+
     const otp = generateOtp();
-    // Until workspace signup exists (self-service onboarding), a new account
-    // is a customer of the default workspace. The user and the membership are
-    // created together so an account can never exist without a workspace.
+    // The user and the membership are created together so a customer account
+    // can never exist without a workspace.
     const user = await sequelize.transaction(async (transaction) => {
       const created = await User.create({
       name: name.trim(),
@@ -139,7 +158,9 @@ export const registerUser = async (req, res) => {
       otpPurpose: 'verify',
       otpAttempts: 0,
     }, { transaction });
-      await TenantMembership.create({ userId: created.id, tenantId: DEFAULT_TENANT_ID, role: 'customer' }, { transaction });
+      if (!isBusiness) {
+        await TenantMembership.create({ userId: created.id, tenantId: joinTenantId, role: 'customer' }, { transaction });
+      }
       return created;
     });
 
@@ -401,8 +422,12 @@ export const getMe = async (req, res) => {
   // Whitelist explicitly rather than dumping req.user — it may carry internal fields
   // (e.g. tokenVersion) that authMiddleware needs but clients shouldn't see.
   const { id, name, phone, phoneCountry, email, companyName, businessType, gstNumber, address, notificationPrefs, isVerified } = req.user;
-  const role = legacyRole(req.membership.role);
-  res.status(200).json({ id, name, phone, phoneCountry, email, role, companyName, businessType, gstNumber, address, notificationPrefs, isVerified });
+  const role = legacyRole(req.membership?.role);
+  res.status(200).json({
+    id, name, phone, phoneCountry, email, role, companyName, businessType, gstNumber, address, notificationPrefs, isVerified,
+    // null until the account has created or joined a workspace
+    workspace: req.tenant ? { id: req.tenant.id, slug: req.tenant.slug, name: req.tenant.name, status: req.tenant.status, role: req.membership.role } : null
+  });
 };
 
 // @desc    Update user profile

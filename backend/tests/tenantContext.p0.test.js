@@ -5,7 +5,8 @@ import { app, createUser, createTenant, createUserIn, authed } from './helpers.j
 import { TenantMembership, Tenant, User } from '../models/index.js';
 import { DEFAULT_TENANT_ID } from '../models/tenantColumn.js';
 
-const me = (token) => authed(token)(request(app).get('/api/auth/me'));
+// A route that needs a workspace (unlike /api/auth/me, which works without one).
+const me = (token) => authed(token)(request(app).get('/api/cart'));
 
 describe('tenant context: registration and membership', () => {
   it('registering creates a customer membership in the default workspace', async () => {
