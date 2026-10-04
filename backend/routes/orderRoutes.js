@@ -47,7 +47,17 @@ router.get('/:id/invoice', protect, getOrderInvoice);
 router.get('/:id/credit-note', protect, getOrderCreditNote);
 router.get('/:id/invoice.pdf', protect, getOrderInvoicePdf);
 
-router.post('/:id/pay', protect, payOrder);
+// POST /:id/pay marks an order paid WITHOUT any payment (it predates the Razorpay
+// flow and nothing in the app calls it). In production that is a way for any
+// customer to mark their own order paid, so it only exists outside production,
+// where tests and local demos use it, unless ALLOW_SIMULATED_PAYMENTS=true.
+const simulatedPaymentsOnly = (req, res, next) => {
+  if (process.env.NODE_ENV === 'production' && process.env.ALLOW_SIMULATED_PAYMENTS !== 'true') {
+    return res.status(404).json({ message: 'Not found' });
+  }
+  return next();
+};
+router.post('/:id/pay', protect, simulatedPaymentsOnly, payOrder);
 router.post('/:id/razorpay/create', protect, createRazorpayOrder);
 router.post('/:id/razorpay/verify', protect, verifyRazorpayPayment);
 router.put('/:id/reschedule', protect, rescheduleOrder);
