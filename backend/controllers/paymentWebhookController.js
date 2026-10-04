@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { Tenant, Order, Payment } from '../models/index.js';
+import { Tenant, Order, OrderItem, Payment } from '../models/index.js';
 import { getPaymentCredentials } from '../utils/settings.js';
 import { settleRazorpayPayment } from './orderController.js';
 
@@ -45,7 +45,7 @@ export const razorpayWebhook = async (req, res) => {
     if (!razorpayOrderId || !razorpayPaymentId) return res.json({ received: true, ignored: true });
 
     // Only an order of THIS business carrying that gateway order id.
-    const order = await Order.findOne({ where: { tenantId: tenant.id, razorpayOrderId } });
+    const order = await Order.findOne({ where: { tenantId: tenant.id, razorpayOrderId }, include: [{ model: OrderItem, as: 'items' }] });
     if (!order) return res.json({ received: true, ignored: true });
 
     if (event.event === 'payment.failed') {

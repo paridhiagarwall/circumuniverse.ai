@@ -16,6 +16,7 @@ import pushRoutes from './routes/pushRoutes.js';
 import { getPublicSettings, getLegalDocument } from './controllers/settingsController.js';
 import { publicTenant } from './middleware/tenantContext.js';
 import workspaceRoutes from './routes/workspaceRoutes.js';
+import { razorpayWebhook } from './controllers/paymentWebhookController.js';
 import platformRoutes from './routes/platformRoutes.js';
 import { deleteMyAccount } from './controllers/accountController.js';
 import { protect } from './middleware/authMiddleware.js';
@@ -75,6 +76,10 @@ app.use(cors({
 // Explicit rather than relying on Express's implicit default — every JSON
 // body in this app is small (auth, cart, order payloads); file uploads go
 // through multer, which enforces its own limit separately.
+// Razorpay signs the exact bytes it sends, so this one route reads the body raw.
+// It must come before the JSON parser below, which would consume and re-encode it.
+app.post('/api/payments/razorpay/webhook/:tenantSlug', express.raw({ type: '*/*', limit: '200kb' }), razorpayWebhook);
+
 app.use(express.json({ limit: '100kb' }));
 
 app.get('/', (req, res) => {
