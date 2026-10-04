@@ -148,7 +148,7 @@ async function seed() {
       subcategoryId: subFilters.id,
       slug: 'oil-filter-x200',
       nameEn: 'Oil Filter X-200',
-      nameHi: 'तेल फ़िल्टर एक्स-200',
+      nameHi: 'ऑयल फ़िल्टर एक्स-200',
       sku: 'SKU-AP-003',
       detailsEn: 'High efficiency oil filter.',
       detailsHi: 'हाई एफिशिएंसी तेल फ़िल्टर।',
