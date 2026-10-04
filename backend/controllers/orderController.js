@@ -243,7 +243,7 @@ export const addOrderItems = async (req, res) => {
     // Freight and the repeat-customer discount come from the owner's settings
     // (both off by default) and are decided here on the server, never taken
     // from the client; they are frozen on the order (OrderCharge).
-    const chargeSettings = await loadChargeSettings();
+    const chargeSettings = await loadChargeSettings(req.tenantId);
     const orderCharges = computeCharges({
       subtotal: calculatedTotal,
       freight: chargeSettings.freight,
@@ -1218,7 +1218,7 @@ export const cancelOwnOrder = async (req, res) => {
     if (!order) return res.status(404).json({ message: 'Order not found' });
     if (order.userId !== req.user.id) return res.status(403).json({ message: 'Not authorized to cancel this order' });
 
-    const { windowHours } = await getSetting('cancellation');
+    const { windowHours } = await getSetting('cancellation', req.tenantId);
     if (windowHours === null || windowHours === undefined) {
       return res.status(403).json({ message: 'Online cancellation is not available. Please contact support.' });
     }
@@ -1248,7 +1248,7 @@ export const getChargesPreview = async (req, res) => {
     if (!Number.isFinite(subtotal) || subtotal < 0) {
       return res.status(400).json({ message: 'subtotal must be a non-negative number' });
     }
-    const settings = await loadChargeSettings();
+    const settings = await loadChargeSettings(req.tenantId);
     const charges = computeCharges({ subtotal, freight: settings.freight, loyalty: settings.loyalty, deliveredCount: await countDeliveredOrders(req.user.id) });
     const { discount } = applyCharges(subtotal, charges, false);
     res.json({ freight: charges.freight, discountPercent: charges.discountPercent, discount });
@@ -1338,7 +1338,7 @@ export const editOrder = async (req, res) => {
 
     const updatedItems = await OrderItem.findAll({ where: { orderId: order.id }, transaction });
     const subtotal = sumPricedItems(updatedItems);
-    const chargeSettings = await loadChargeSettings();
+    const chargeSettings = await loadChargeSettings(req.tenantId);
     const charges = computeCharges({
       subtotal, freight: chargeSettings.freight, loyalty: chargeSettings.loyalty, deliveredCount: await countDeliveredOrders(req.user.id)
     });

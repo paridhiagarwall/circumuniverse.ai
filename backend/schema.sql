@@ -89,27 +89,29 @@ CREATE TABLE "TenantMembership" (
 CREATE TABLE "Category" (
   "tenantId" TEXT NOT NULL DEFAULT '00000000-0000-0000-0000-000000000001' REFERENCES "Tenant"("id"),
   "id" TEXT PRIMARY KEY DEFAULT uuid_generate_v4()::text,
-  "slug" TEXT UNIQUE NOT NULL,
+  "slug" TEXT NOT NULL,
   "nameEn" TEXT NOT NULL,
   "nameHi" TEXT NOT NULL,
   "icon" TEXT,
   "createdAt" TIMESTAMP NOT NULL DEFAULT NOW(),
-  "updatedAt" TIMESTAMP NOT NULL DEFAULT NOW()
+  "updatedAt" TIMESTAMP NOT NULL DEFAULT NOW(),
+  UNIQUE ("tenantId", "slug")
 );
 
 CREATE TABLE "Subcategory" (
   "tenantId" TEXT NOT NULL DEFAULT '00000000-0000-0000-0000-000000000001' REFERENCES "Tenant"("id"),
   "id" TEXT PRIMARY KEY DEFAULT uuid_generate_v4()::text,
-  "slug" TEXT UNIQUE NOT NULL,
+  "slug" TEXT NOT NULL,
   "nameEn" TEXT NOT NULL,
   "nameHi" TEXT NOT NULL,
-  "categoryId" TEXT NOT NULL REFERENCES "Category"("id") ON DELETE CASCADE
+  "categoryId" TEXT NOT NULL REFERENCES "Category"("id") ON DELETE CASCADE,
+  UNIQUE ("tenantId", "slug")
 );
 
 CREATE TABLE "Product" (
   "tenantId" TEXT NOT NULL DEFAULT '00000000-0000-0000-0000-000000000001' REFERENCES "Tenant"("id"),
   "id" TEXT PRIMARY KEY DEFAULT uuid_generate_v4()::text,
-  "slug" TEXT UNIQUE NOT NULL,
+  "slug" TEXT NOT NULL,
   "nameEn" TEXT NOT NULL,
   "nameHi" TEXT NOT NULL,
   "categoryId" TEXT NOT NULL REFERENCES "Category"("id"),
@@ -128,7 +130,8 @@ CREATE TABLE "Product" (
   "ordersCount" INTEGER NOT NULL DEFAULT 0,
   "deletedAt" TIMESTAMPTZ, -- soft-delete: NULL = active, set = hidden everywhere but the row (and any OrderItem.productId pointing at it) still resolves
   "createdAt" TIMESTAMP NOT NULL DEFAULT NOW(),
-  "updatedAt" TIMESTAMP NOT NULL DEFAULT NOW()
+  "updatedAt" TIMESTAMP NOT NULL DEFAULT NOW(),
+  UNIQUE ("tenantId", "slug")
 );
 
 -- See backend/scripts/add-product-search-trigram-indexes.sql — same indexes,
@@ -323,10 +326,11 @@ CREATE INDEX "ordermessage_order_idx" ON "OrderMessage" ("orderId", "createdAt")
 
 CREATE TABLE "AppSetting" (
   "tenantId" TEXT NOT NULL DEFAULT '00000000-0000-0000-0000-000000000001' REFERENCES "Tenant"("id"),
-  "key" TEXT PRIMARY KEY,
+  "key" TEXT NOT NULL,
   "value" JSONB NOT NULL,
   "updatedBy" TEXT,
-  "updatedAt" TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  "updatedAt" TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  PRIMARY KEY ("tenantId", "key")
 );
 
 CREATE TABLE "ProductTax" (
@@ -393,19 +397,20 @@ CREATE TABLE "InvoiceCounter" (
   "kind" TEXT NOT NULL,
   "fy" TEXT NOT NULL,
   "last" INTEGER NOT NULL DEFAULT 0,
-  PRIMARY KEY ("kind", "fy")
+  PRIMARY KEY ("tenantId", "kind", "fy")
 );
 
 CREATE TABLE "Invoice" (
   "tenantId" TEXT NOT NULL DEFAULT '00000000-0000-0000-0000-000000000001' REFERENCES "Tenant"("id"),
   "id" TEXT PRIMARY KEY DEFAULT uuid_generate_v4()::text,
   "orderId" TEXT NOT NULL UNIQUE REFERENCES "Order"("id") ON DELETE CASCADE,
-  "number" TEXT NOT NULL UNIQUE,
+  "number" TEXT NOT NULL,
   "issuedAt" TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   "seller" JSONB NOT NULL,
   "buyer" JSONB NOT NULL,
   "lines" JSONB NOT NULL,
-  "tax" JSONB NOT NULL
+  "tax" JSONB NOT NULL,
+  UNIQUE ("tenantId", "number")
 );
 
 CREATE TABLE "CreditNote" (
@@ -413,14 +418,15 @@ CREATE TABLE "CreditNote" (
   "id" TEXT PRIMARY KEY DEFAULT uuid_generate_v4()::text,
   "invoiceId" TEXT NOT NULL REFERENCES "Invoice"("id") ON DELETE CASCADE,
   "orderId" TEXT NOT NULL,
-  "number" TEXT NOT NULL UNIQUE,
+  "number" TEXT NOT NULL,
   "issuedAt" TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   "invoiceNumber" TEXT NOT NULL,
   "invoiceDate" TIMESTAMPTZ NOT NULL,
   "seller" JSONB NOT NULL,
   "buyer" JSONB NOT NULL,
   "reason" TEXT NOT NULL,
-  "tax" JSONB NOT NULL
+  "tax" JSONB NOT NULL,
+  UNIQUE ("tenantId", "number")
 );
 
 CREATE INDEX "creditnote_order_idx" ON "CreditNote" ("orderId");

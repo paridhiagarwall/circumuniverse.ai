@@ -13,6 +13,7 @@ import wishlistRoutes from './routes/wishlistRoutes.js';
 import addressRoutes from './routes/addressRoutes.js';
 import pushRoutes from './routes/pushRoutes.js';
 import { getPublicSettings, getLegalDocument } from './controllers/settingsController.js';
+import { publicTenant } from './middleware/tenantContext.js';
 import { deleteMyAccount } from './controllers/accountController.js';
 import { protect } from './middleware/authMiddleware.js';
 import { createLimiter } from './middleware/rateLimiter.js';
@@ -91,10 +92,10 @@ app.use('/api/cart', cartRoutes);
 app.use('/api/wishlist', wishlistRoutes);
 app.use('/api/addresses', addressRoutes);
 app.use('/api/push', pushRoutes);
-app.get('/api/settings/public', getPublicSettings);
+app.get('/api/settings/public', publicTenant, getPublicSettings);
 // Password-guarded and irreversible, so rate limited like the auth endpoints.
 app.post('/api/account/delete', protect, createLimiter(5), deleteMyAccount);
-app.get('/api/settings/legal/:doc', getLegalDocument);
+app.get('/api/settings/legal/:doc', publicTenant, getLegalDocument);
 app.use('/api/circumly', circumlyRoutes);
 app.use('/api/admin', adminRoutes);
 // Serving uploaded files (GET) needs no auth — the URL itself (a random UUID

@@ -10,7 +10,7 @@ const CreditNote = sequelize.define('CreditNote', {
   id: { type: DataTypes.TEXT, primaryKey: true, defaultValue: DataTypes.UUIDV4 },
   invoiceId: { type: DataTypes.TEXT, allowNull: false },
   orderId: { type: DataTypes.TEXT, allowNull: false },
-  number: { type: DataTypes.TEXT, allowNull: false, unique: true },
+  number: { type: DataTypes.TEXT, allowNull: false },
   issuedAt: { type: DataTypes.DATE, defaultValue: DataTypes.NOW },
   invoiceNumber: { type: DataTypes.TEXT, allowNull: false },
   invoiceDate: { type: DataTypes.DATE, allowNull: false },
@@ -18,6 +18,9 @@ const CreditNote = sequelize.define('CreditNote', {
   buyer: { type: DataTypes.JSONB, allowNull: false },
   reason: { type: DataTypes.TEXT, allowNull: false },
   tax: { type: DataTypes.JSONB, allowNull: false }
-}, { timestamps: false });
+}, {
+  timestamps: false,
+  indexes: [{ unique: true, fields: ['tenantId', 'number'], name: 'CreditNote_tenantId_number_key' }]
+});
 
 export default CreditNote;

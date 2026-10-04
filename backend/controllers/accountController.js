@@ -13,7 +13,7 @@ import { getSetting } from '../utils/settings.js';
 // @route   POST /api/account/delete   body: { password }
 export const deleteMyAccount = async (req, res) => {
   try {
-    const { orderRecordYears } = await getSetting('retention');
+    const { orderRecordYears } = await getSetting('retention', req.tenantId);
     if (orderRecordYears === null || orderRecordYears === undefined) {
       return res.status(403).json({ message: 'Account deletion is not available online. Please contact support.' });
     }
