@@ -30,6 +30,7 @@ DROP TABLE IF EXISTS "ProductSpec" CASCADE;
 DROP TABLE IF EXISTS "Product" CASCADE;
 DROP TABLE IF EXISTS "Subcategory" CASCADE;
 DROP TABLE IF EXISTS "Category" CASCADE;
+DROP TABLE IF EXISTS "Payment" CASCADE;
 DROP TABLE IF EXISTS "SupportAccessGrant" CASCADE;
 DROP TABLE IF EXISTS "BillingEvent" CASCADE;
 DROP TABLE IF EXISTS "UsageRecord" CASCADE;
@@ -238,6 +239,22 @@ CREATE TABLE "Order" (
   -- the same key must not collide (a bare UNIQUE("idempotencyKey") did exactly that).
   UNIQUE ("userId", "idempotencyKey")
 );
+
+CREATE TABLE "Payment" (
+  "tenantId" TEXT NOT NULL DEFAULT '00000000-0000-0000-0000-000000000001' REFERENCES "Tenant"("id"),
+  "id" TEXT PRIMARY KEY,
+  "orderId" TEXT NOT NULL REFERENCES "Order"("id") ON DELETE CASCADE,
+  "provider" TEXT NOT NULL DEFAULT 'razorpay',
+  "providerOrderId" TEXT,
+  "providerPaymentId" TEXT NOT NULL,
+  "amount" INTEGER NOT NULL DEFAULT 0,
+  "status" TEXT NOT NULL DEFAULT 'captured',
+  "source" TEXT NOT NULL DEFAULT 'verify',
+  "note" TEXT,
+  "createdAt" TIMESTAMPTZ DEFAULT now(),
+  UNIQUE ("tenantId", "provider", "providerPaymentId")
+);
+CREATE INDEX "Payment_orderId_idx" ON "Payment" ("orderId");
 
 CREATE TABLE "OrderItem" (
   "tenantId" TEXT NOT NULL DEFAULT '00000000-0000-0000-0000-000000000001' REFERENCES "Tenant"("id"),

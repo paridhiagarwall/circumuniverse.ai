@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { apiFetch } from '../lib/api';
+import { takePrefetched } from '../lib/prefetch';
 import {
   Search, ChevronRight, PlusCircle, Package, ArrowRight,
   Zap, ClipboardList, MessageSquareText, FileCheck2, Truck,
@@ -89,15 +89,15 @@ export default function Home() {
       // in one (e.g. /products/popular erroring) must not prevent the other two
       // from rendering — each section degrades to its own empty state on its own.
       const [catsResult, prodsResult, popularResult] = await Promise.allSettled([
-        apiFetch('/categories'),
+        takePrefetched('/categories'),
         // GET /products defaults to a 10-item page — this page needs the full
         // catalogue in memory for its own search box (filters client-side).
-        apiFetch('/products?pageSize=1000'),
+        takePrefetched('/products?pageSize=1000'),
         // Fetch one past the Home cap (4) so we can tell whether there's a
         // 5th+ ranked product without a separate count call — that's what
         // decides whether "View all" goes to the popular-products page or
         // straight to the catalogue.
-        apiFetch(`/products/popular-list?limit=${HOME_POPULAR_LIMIT + 1}`)
+        takePrefetched(`/products/popular-list?limit=${HOME_POPULAR_LIMIT + 1}`)
       ]);
 
       if (catsResult.status === 'fulfilled') {

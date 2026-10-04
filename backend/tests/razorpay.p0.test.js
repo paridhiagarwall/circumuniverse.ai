@@ -126,8 +126,8 @@ describe('SNE-TC-0932: createRazorpayOrder reuses an existing not-fully-paid Raz
     await request(app).post(`/api/orders/${order.id}/razorpay/verify`).set('Authorization', `Bearer ${user.token}`)
       .send({
         razorpay_order_id: firstCreate.body.razorpayOrderId,
-        razorpay_payment_id: 'pay_first',
-        razorpay_signature: validSignature(firstCreate.body.razorpayOrderId, 'pay_first'),
+        razorpay_payment_id: 'pay_first_a',
+        razorpay_signature: validSignature(firstCreate.body.razorpayOrderId, 'pay_first_a'),
         paymentMethod: 'scheduled'
       });
 
@@ -263,8 +263,8 @@ describe('SNE-TC-0933: the remaining 80% on a scheduled order can be paid afterw
     await request(app).post(`/api/orders/${order.id}/razorpay/verify`).set('Authorization', `Bearer ${user.token}`)
       .send({
         razorpay_order_id: firstCreate.body.razorpayOrderId,
-        razorpay_payment_id: 'pay_first',
-        razorpay_signature: validSignature(firstCreate.body.razorpayOrderId, 'pay_first'),
+        razorpay_payment_id: 'pay_first_b',
+        razorpay_signature: validSignature(firstCreate.body.razorpayOrderId, 'pay_first_b'),
         paymentMethod: 'scheduled'
       });
 
@@ -315,9 +315,19 @@ describe('SNE-TC-0930: verifyRazorpayPayment rejects a replayed verify once the 
     expect(first.status).toBe(200);
     expect(first.body.paymentStatus).toBe('Paid');
 
+    // The same confirmation arriving twice (a retry after a dropped response, or
+    // the webhook landing first) is answered idempotently, not applied again.
     const second = await request(app).post(`/api/orders/${order.id}/razorpay/verify`).set('Authorization', `Bearer ${user.token}`).send(verifyBody);
-    expect(second.status).toBe(400);
-    expect(second.body.reason).toBe('already_paid');
+    expect(second.status).toBe(200);
+    expect(second.body.paymentStatus).toBe('Paid');
+    expect(second.body.timeline.length).toBe(first.body.timeline.length);
+
+    // A DIFFERENT payment on an order that is already fully paid is still refused.
+    const otherId = 'pay_test_replay_other';
+    const third = await request(app).post(`/api/orders/${order.id}/razorpay/verify`).set('Authorization', `Bearer ${user.token}`)
+      .send({ ...verifyBody, razorpay_payment_id: otherId, razorpay_signature: validSignature(createRes.body.razorpayOrderId, otherId) });
+    expect(third.status).toBe(400);
+    expect(third.body.reason).toBe('already_paid');
   });
 });
 

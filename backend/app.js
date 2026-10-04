@@ -1,6 +1,7 @@
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
+import compression from 'compression';
 import * as Sentry from '@sentry/node';
 import path from 'node:path';
 
@@ -15,6 +16,7 @@ import pushRoutes from './routes/pushRoutes.js';
 import { getPublicSettings, getLegalDocument } from './controllers/settingsController.js';
 import { publicTenant } from './middleware/tenantContext.js';
 import workspaceRoutes from './routes/workspaceRoutes.js';
+import { razorpayWebhook } from './controllers/paymentWebhookController.js';
 import platformRoutes from './routes/platformRoutes.js';
 import aiRoutes from './routes/aiRoutes.js';
 import { deleteMyAccount } from './controllers/accountController.js';
@@ -49,6 +51,9 @@ const allowedOrigins = [
 ].filter(Boolean);
 
 app.use(helmet());
+// Gzip JSON responses (catalogue and order lists compress well); the app sits
+// far from most of its users, so fewer bytes on the wire is real time saved.
+app.use(compression());
 app.use(cors({
   origin(origin, callback) {
     // No Origin header (curl, server-to-server, same-origin) — allow.
@@ -59,6 +64,11 @@ app.use(cors({
     }
   },
   credentials: true,
+  // Every API call carries an Authorization header, so the browser sends a
+  // CORS preflight (OPTIONS) first. Without this the browser remembers the
+  // answer for only 5 seconds, so almost every request cost two round trips to
+  // a server that is slow to answer; browsers cap this at 2 hours.
+  maxAge: 7200,
   // The frontend (Vercel) and API (Render) are different origins, so the
   // browser hides this header from fetch() unless it is exposed; invoice PDF
   // downloads read the filename from it.
@@ -67,6 +77,10 @@ app.use(cors({
 // Explicit rather than relying on Express's implicit default — every JSON
 // body in this app is small (auth, cart, order payloads); file uploads go
 // through multer, which enforces its own limit separately.
+// Razorpay signs the exact bytes it sends, so this one route reads the body raw.
+// It must come before the JSON parser below, which would consume and re-encode it.
+app.post('/api/payments/razorpay/webhook/:tenantSlug', express.raw({ type: '*/*', limit: '200kb' }), razorpayWebhook);
+
 app.use(express.json({ limit: '100kb' }));
 
 app.get('/', (req, res) => {
