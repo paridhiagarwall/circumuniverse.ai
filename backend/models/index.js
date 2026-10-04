@@ -7,6 +7,7 @@ import Subscription from './Subscription.js';
 import UsageRecord from './UsageRecord.js';
 import BillingEvent from './BillingEvent.js';
 import SupportAccessGrant from './SupportAccessGrant.js';
+import Payment from './Payment.js';
 import User from './User.js';
 import Category from './Category.js';
 import Subcategory from './Subcategory.js';
@@ -59,6 +60,9 @@ User.hasMany(Order, { foreignKey: 'userId', as: 'orders' });
 Order.belongsTo(User, { foreignKey: 'userId', as: 'user' });
 
 // Order -> Items, Timeline
+Order.hasMany(Payment, { foreignKey: 'orderId', as: 'payments', onDelete: 'CASCADE' });
+Payment.belongsTo(Order, { foreignKey: 'orderId', as: 'order' });
+
 Order.hasMany(OrderItem, { foreignKey: 'orderId', as: 'items', onDelete: 'CASCADE' });
 OrderItem.belongsTo(Order, { foreignKey: 'orderId', as: 'order' });
 
@@ -172,6 +176,7 @@ export {
   UsageRecord,
   BillingEvent,
   SupportAccessGrant,
+  Payment,
   User,
   Category,
   Subcategory,

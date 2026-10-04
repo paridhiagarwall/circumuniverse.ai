@@ -1,5 +1,5 @@
 import { AppSetting } from '../models/index.js';
-import { SETTINGS, validateSetting, getAllSettings, getSetting, settingsSchema } from '../utils/settings.js';
+import { SETTINGS, validateSetting, getAllSettings, getSetting, settingsSchema, prepareForStorage, finalizeSecrets, SECRET_MASK } from '../utils/settings.js';
 import { recordAdminAction } from '../utils/auditLog.js';
 
 // The public slice only: never seller GSTIN/address or retention rules, and
@@ -38,8 +38,19 @@ export const updateSetting = async (req, res) => {
   try {
     const { key } = req.params;
     if (!SETTINGS[key]) return res.status(404).json({ message: 'Unknown setting' });
-    const { value, error } = validateSetting(key, req.body);
+    const { value: validated, error } = validateSetting(key, req.body);
     if (error) return res.status(400).json({ message: error });
+
+    // Secrets (payment gateway keys) are encrypted before storing and never echoed back.
+    let value = validated;
+    const prepared = await prepareForStorage(key, req.body, req.tenantId);
+    if (prepared?.error) return res.status(503).json({ message: prepared.error });
+    if (prepared) {
+      value = finalizeSecrets(validated, prepared);
+      if (key === 'payments' && Boolean(value.razorpayKeyId) !== Boolean(value.razorpayKeySecret)) {
+        return res.status(400).json({ message: 'Enter both the Razorpay key id and the key secret, or neither.' });
+      }
+    }
 
     await AppSetting.upsert({ key, tenantId: req.tenantId, value, updatedBy: req.user.id, updatedAt: new Date() });
     await recordAdminAction({
@@ -48,7 +59,9 @@ export const updateSetting = async (req, res) => {
       // Legal text can be huge; the log only needs to say what changed, not copy it.
       details: { fields: Object.keys(value) }
     });
-    res.json({ key, value });
+    // Never return secrets, only that one is set.
+    const shown = prepared ? { ...value, ...Object.fromEntries(Object.entries(SETTINGS[key].fields).filter(([, f]) => f.type === 'secret').map(([n]) => [n, value[n] ? SECRET_MASK : ''])) } : value;
+    res.json({ key, value: shown });
   } catch (error) {
     console.error('Error updating setting:', error);
     res.status(500).json({ message: 'Server Error' });
