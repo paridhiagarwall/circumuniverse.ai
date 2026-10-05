@@ -6,6 +6,7 @@ import { LangProvider } from './lib/i18n';
 import ProtectedRoute from './components/ProtectedRoute';
 import AdminRoute from './components/AdminRoute';
 import TopBar from './components/layout/TopBar';
+import PlanBanner from './components/PlanBanner';
 import Footer from './components/layout/Footer';
 import BottomNav from './components/layout/BottomNav';
 import PrintGuard from './components/PrintGuard';
@@ -47,6 +48,8 @@ const AdminQuotations = lazy(() => import('./pages/AdminQuotations'));
 const AdminOutOfStock = lazy(() => import('./pages/AdminOutOfStock'));
 const AdminCustomers = lazy(() => import('./pages/AdminCustomers'));
 const Wishlist = lazy(() => import('./pages/Wishlist'));
+const WorkspaceNew = lazy(() => import('./pages/WorkspaceNew'));
+const PlatformAdmin = lazy(() => import('./pages/PlatformAdmin'));
 const NotFound = lazy(() => import('./pages/NotFound'));
 
 // Same loading state ProtectedRoute already shows while auth is resolving —
@@ -101,6 +104,7 @@ function AppLayout() {
       {isAuthPage && <div className="auth-backdrop" aria-hidden="true" />}
       <PrintGuard />
       <TopBar />
+      <PlanBanner />
       <main className="page-container">
         <Suspense fallback={<RouteFallback />}>
           <Outlet />
@@ -127,6 +131,8 @@ function App() {
             <Route element={<AppLayout />}>
               {/* Public route */}
               <Route path="/auth" element={<Auth />} />
+              <Route path="/workspace/new" element={P(<WorkspaceNew />)} />
+              <Route path="/platform" element={<PlatformAdmin />} />
 
               <Route path="/terms" element={<LegalPage doc="terms" />} />
               <Route path="/privacy" element={<LegalPage doc="privacy" />} />

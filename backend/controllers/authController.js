@@ -420,15 +420,28 @@ export const resetPassword = async (req, res) => {
 // @route   GET /api/auth/me
 // @access  Private
 export const getMe = async (req, res) => {
-  // Whitelist explicitly rather than dumping req.user — it may carry internal fields
-  // (e.g. tokenVersion) that authMiddleware needs but clients shouldn't see.
-  const { id, name, phone, phoneCountry, email, companyName, businessType, gstNumber, address, notificationPrefs, isVerified } = req.user;
-  const role = legacyRole(req.membership?.role);
-  res.status(200).json({
-    id, name, phone, phoneCountry, email, role, companyName, businessType, gstNumber, address, notificationPrefs, isVerified,
-    // null until the account has created or joined a workspace
-    workspace: req.tenant ? { id: req.tenant.id, slug: req.tenant.slug, name: req.tenant.name, status: req.tenant.status, role: req.membership.role } : null
-  });
+  try {
+    // Whitelist explicitly rather than dumping req.user — it may carry internal fields
+    // (e.g. tokenVersion) that authMiddleware needs but clients shouldn't see.
+    const { id, name, phone, phoneCountry, email, companyName, businessType, gstNumber, address, notificationPrefs, isVerified } = req.user;
+    const role = legacyRole(req.membership?.role);
+    const memberships = await TenantMembership.findAll({
+      where: { userId: id, status: 'active' },
+      include: [{ model: Tenant, as: 'tenant', attributes: ['id', 'name'] }]
+    });
+    const workspaces = memberships
+      .filter((m) => m.tenant)
+      .map((m) => ({ id: m.tenant.id, name: m.tenant.name, role: m.role }));
+    res.status(200).json({
+      id, name, phone, phoneCountry, email, role, companyName, businessType, gstNumber, address, notificationPrefs, isVerified,
+      // null until the account has created or joined a workspace
+      workspace: req.tenant ? { id: req.tenant.id, slug: req.tenant.slug, name: req.tenant.name, status: req.tenant.status, role: req.membership.role } : null,
+      workspaces,
+      platformAdmin: isPlatformAdmin(req.user)
+    });
+  } catch (error) {
+    res.status(500).json({ message: 'Server error' });
+  }
 };
 
 // @desc    Update user profile

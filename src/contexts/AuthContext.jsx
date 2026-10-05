@@ -33,6 +33,22 @@ export function AuthProvider({ children }) {
     return () => window.removeEventListener('session_expired', handleSessionExpiry);
   }, []);
 
+  // Login/register responses carry only the account basics. /auth/me adds the
+  // workspace, the workspace list and the platform-admin flag, so every sign-in
+  // path ends by loading it.
+  const loadMe = async () => {
+    const me = await apiFetch('/auth/me');
+    setUser(me);
+    return me;
+  };
+
+  // Used after creating or switching a workspace: the server hands back a token
+  // scoped to that workspace.
+  const adoptToken = async (token) => {
+    localStorage.setItem('sne_token', token);
+    return loadMe();
+  };
+
   const login = async (email, password) => {
     try {
       const data = await apiFetch('/auth/login', {
@@ -45,7 +61,7 @@ export function AuthProvider({ children }) {
         return { success: true, requiresTwoFactor: true, email: data.email };
       }
       localStorage.setItem('sne_token', data.token);
-      setUser(data);
+      await loadMe();
       return { success: true };
     } catch (error) {
       return { success: false, message: error.message };
@@ -59,7 +75,7 @@ export function AuthProvider({ children }) {
         body: JSON.stringify({ email, otp })
       });
       localStorage.setItem('sne_token', data.token);
-      setUser(data);
+      await loadMe();
       return { success: true };
     } catch (error) {
       return { success: false, message: error.message };
@@ -73,7 +89,7 @@ export function AuthProvider({ children }) {
         body: JSON.stringify(userData)
       });
       localStorage.setItem('sne_token', data.token);
-      setUser(data);
+      await loadMe();
       return { success: true };
     } catch (error) {
       return { success: false, message: error.message };
@@ -133,7 +149,7 @@ export function AuthProvider({ children }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, verifyLoginOtp, register, verifyEmail, forgotPassword, resetPassword, logout, updateUser }}>
+    <AuthContext.Provider value={{ user, loading, login, verifyLoginOtp, register, verifyEmail, forgotPassword, resetPassword, logout, updateUser, adoptToken, refreshUser: loadMe }}>
       {children}
     </AuthContext.Provider>
   );

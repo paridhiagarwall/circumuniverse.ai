@@ -22,5 +22,10 @@ export default function ProtectedRoute({ children }) {
     return <Navigate to="/auth" state={{ from: location }} replace />;
   }
 
+  // A verified business account that has not set up its workspace yet.
+  if (user.isVerified && !user.workspace && location.pathname !== '/workspace/new') {
+    return <Navigate to="/workspace/new" replace />;
+  }
+
   return children;
 }
