@@ -26,6 +26,7 @@ export default function Auth() {
   const [phone, setPhone] = useState('');
   const [phoneCountry, setPhoneCountry] = useState('IN');
   const [phoneTouched, setPhoneTouched] = useState(false);
+  const [isBusiness, setIsBusiness] = useState(false);
   const [otp, setOtp] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -50,7 +51,9 @@ export default function Auth() {
       // to what they were looking at (issue #106).
       const from = location.state?.from;
       const back = from?.pathname && from.pathname !== '/auth' ? `${from.pathname}${from.search || ''}` : null;
-      navigate(user.role === 'admin' ? '/admin' : (back || '/'));
+      // A platform operator with no business of their own lands on the platform console.
+      if (user.platformAdmin && !user.workspace) navigate('/platform');
+      else navigate(user.role === 'admin' ? '/admin' : (back || '/'));
     }
   }, [user, navigate, location.state]);
 
@@ -108,7 +111,7 @@ export default function Auth() {
         return setError('Passwords do not match.');
       }
 
-      const res = await register({ name: cleanName, email: cleanEmail, phone: cleanPhone, phoneCountry, password });
+      const res = await register({ name: cleanName, email: cleanEmail, phone: cleanPhone, phoneCountry, password, accountType: isBusiness ? 'business' : 'customer' });
       if (!res.success) {
         setError(res.message);
       } else {
@@ -305,6 +308,18 @@ export default function Auth() {
                 placeholder={t('Enter your name')}
               />
             </div>
+          )}
+
+          {(view === 'REGISTER') && (
+            <label className="flex items-start gap-2 text-sm text-gray-700">
+              <input
+                type="checkbox"
+                checked={isBusiness}
+                onChange={e => setIsBusiness(e.target.checked)}
+                className="mt-1"
+              />
+              <span>{t('I am setting up my own business on CircumUniverse')}</span>
+            </label>
           )}
 
           {(view === 'REGISTER') && (() => {

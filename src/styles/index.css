@@ -272,12 +272,12 @@ p  { font-size: 0.95rem; color: var(--text-muted); line-height: 1.6; }
      fixed shell, independent of this padding. Adding it here on top of
      Footer's real height was pure dead space at the bottom of every page. */
   padding: 16px 16px calc(env(safe-area-inset-bottom) + 24px);
-  padding-top: calc(var(--topbar-height) + 16px);
+  padding-top: calc(var(--topbar-height) + var(--plan-banner-height, 0px) + 16px);
 }
 @media (min-width: 768px) {
   .page-container {
     padding: 32px 32px 64px;
-    padding-top: calc(var(--topbar-height) + 32px);
+    padding-top: calc(var(--topbar-height) + var(--plan-banner-height, 0px) + 32px);
   }
 }
 

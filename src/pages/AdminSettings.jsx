@@ -38,7 +38,7 @@ function SettingForm({ settingKey, schema, initial }) {
             <textarea id={`${settingKey}-${name}`} rows={5} value={form[name] ?? ''} onChange={(e) => setForm({ ...form, [name]: e.target.value })}
               className="w-full text-sm border border-slate-200 rounded-lg px-3 py-2" />
           ) : (
-            <input id={`${settingKey}-${name}`} type={f.type === 'number' ? 'number' : 'text'} value={form[name] ?? ''}
+            <input id={`${settingKey}-${name}`} type={f.type === 'number' ? 'number' : f.type === 'secret' ? 'password' : 'text'} value={form[name] ?? ''}
               onChange={(e) => setForm({ ...form, [name]: f.type === 'number' ? (e.target.value === '' ? null : e.target.value) : e.target.value })}
               className="w-full text-sm border border-slate-200 rounded-lg px-3 py-2" />
           )}
