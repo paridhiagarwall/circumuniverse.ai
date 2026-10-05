@@ -18,6 +18,25 @@ describe('Hindi locale', () => {
   });
 });
 
+// Formal words the UI Hindi no longer uses (docs/HINDI_STYLE.md). Each has an everyday
+// replacement, so a translation containing one is a regression, not a choice.
+const RETIRED = ['भुगतान', 'ग्राहक', 'निलंबित', 'पुष्टि', 'रद्द', 'अनुरोध', 'सारांश', 'शुल्क', 'अग्रिम', 'खाता', 'सूची', 'वैकल्पिक', 'अनिवार्य', 'निर्यात', 'विवरण', 'मात्रा', 'स्थिति', 'राशि'];
+
+describe('Hindi stays simple', () => {
+  it('uses no retired formal word in any translation', () => {
+    const offenders = Object.entries(hi)
+      .filter(([, v]) => RETIRED.some((w) => v.includes(w)))
+      .map(([k]) => k);
+    expect(offenders).toEqual([]);
+  });
+  it('keeps everyday loanwords for the core shop words', () => {
+    expect(hi['Cart']).toBe('कार्ट');
+    expect(hi['My Orders']).toContain('ऑर्डर');
+    expect(hi['Payment']).toBe('पेमेंट');
+    expect(hi['Account']).toBe('अकाउंट');
+  });
+});
+
 describe('translate', () => {
   it('returns Hindi for a known key and falls back to English for an unknown one', () => {
     expect(translate('hi', 'Place Order')).toBe(hi['Place Order']);

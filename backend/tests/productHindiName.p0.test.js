@@ -65,3 +65,19 @@ describe('product Hindi name must be written in Hindi letters', () => {
     expect(res.body.results[0].errors[0]).toMatch(/Hindi letters/);
   });
 });
+
+describe('category and subcategory Hindi names follow the same rule', () => {
+  it('rejects an English-only Hindi name on create and update, accepts Hindi letters', async () => {
+    const admin = await createUser({ role: 'admin' });
+    const bad = await request(app).post('/api/categories').set(auth(admin)).send({ nameEn: `Lubricants ${Date.now()}`, nameHi: 'Lubricants' });
+    expect(bad.status).toBe(400);
+    expect(bad.body.message).toMatch(/Hindi letters/);
+    const ok = await request(app).post('/api/categories').set(auth(admin)).send({ nameEn: `Lubricants ${Date.now()}`, nameHi: 'लुब्रिकेंट' });
+    expect(ok.status).toBe(201);
+    expect((await request(app).put(`/api/categories/${ok.body.id}`).set(auth(admin)).send({ nameHi: 'Oil' })).status).toBe(400);
+    expect((await request(app).post(`/api/categories/${ok.body.id}/subcategories`).set(auth(admin)).send({ nameEn: 'Engine Oil', nameHi: 'Engine Oil' })).status).toBe(400);
+    const sub = await request(app).post(`/api/categories/${ok.body.id}/subcategories`).set(auth(admin)).send({ nameEn: 'Engine Oil', nameHi: 'इंजन ऑयल' });
+    expect(sub.status).toBe(201);
+    expect((await request(app).put(`/api/categories/subcategories/${sub.body.id}`).set(auth(admin)).send({ nameHi: 'Engine' })).status).toBe(400);
+  });
+});

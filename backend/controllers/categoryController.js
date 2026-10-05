@@ -1,6 +1,7 @@
 import { Subcategory } from '../models/index.js';
 import { tenantDb } from '../utils/tenantScope.js';
 import { uniqueSlug } from '../utils/slug.js';
+import { hasDevanagari, HINDI_NAME_MESSAGE } from '../utils/devanagari.js';
 import { recordAdminAction } from '../utils/auditLog.js';
 
 // @desc    Fetch all categories with subcategories
@@ -52,6 +53,9 @@ export const createCategory = async (req, res) => {
     if (!nameEn || !nameHi) {
       return res.status(400).json({ message: 'Missing required fields' });
     }
+    if (!hasDevanagari(nameHi)) {
+      return res.status(400).json({ message: HINDI_NAME_MESSAGE });
+    }
 
     const category = await db.Category.create({ slug: await uniqueSlug(db.Category, nameEn), nameEn, nameHi, icon: icon || null });
     res.status(201).json(category);
@@ -68,6 +72,9 @@ export const updateCategory = async (req, res) => {
   try {
     const db = tenantDb(req.tenantId);
     const { nameEn, nameHi, icon } = req.body;
+    if (nameHi && !hasDevanagari(nameHi)) {
+      return res.status(400).json({ message: HINDI_NAME_MESSAGE });
+    }
     const category = await db.Category.findByPk(req.params.id);
 
     if (!category) {
@@ -131,6 +138,9 @@ export const createSubcategory = async (req, res) => {
     if (!nameEn || !nameHi) {
       return res.status(400).json({ message: 'Missing required fields' });
     }
+    if (!hasDevanagari(nameHi)) {
+      return res.status(400).json({ message: HINDI_NAME_MESSAGE });
+    }
 
     const category = await db.Category.findByPk(categoryId);
     if (!category) {
@@ -152,6 +162,9 @@ export const updateSubcategory = async (req, res) => {
   try {
     const db = tenantDb(req.tenantId);
     const { nameEn, nameHi } = req.body;
+    if (nameHi && !hasDevanagari(nameHi)) {
+      return res.status(400).json({ message: HINDI_NAME_MESSAGE });
+    }
     const subcategory = await db.Subcategory.findByPk(req.params.id);
 
     if (!subcategory) {
