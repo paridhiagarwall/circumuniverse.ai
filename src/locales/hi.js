@@ -604,4 +604,6 @@ export default {
   'Your plan has ended. Renew soon to keep all features.': 'आपका प्लान खत्म हो गया है। सारे फ़ीचर चालू रखने के लिए जल्दी रिन्यू करें।',
   'Your plan has ended. Some features are limited.': 'आपका प्लान खत्म हो गया है। कुछ फ़ीचर बंद हैं।',
   'This workspace is suspended. Contact support.': 'यह वर्कस्पेस सस्पेंड है। सपोर्ट से बात करें।',
+  'Save draft': 'ड्राफ्ट सेव करें',
+  'Draft': 'ड्राफ्ट',
 };
