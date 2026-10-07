@@ -1,11 +1,14 @@
 import jwt from 'jsonwebtoken';
 import { sequelize, Tenant, TenantMembership, Subscription, Plan, BillingEvent, AppSetting, Category, Subcategory, ProductAttributeDefinition } from '../models/index.js';
 import { uniqueSlug, slugify } from '../utils/slug.js';
-import { validateSetting } from '../utils/settings.js';
+import { validateSetting, getSetting } from '../utils/settings.js';
 import { INDUSTRY_TEMPLATES, templateKeys } from '../utils/industryTemplates.js';
 import { getEntitlements, currentUsage } from '../utils/entitlements.js';
 import { recordAdminAction } from '../utils/auditLog.js';
 import { resolveMembership } from '../middleware/tenantContext.js';
+import { tenantDb } from '../utils/tenantScope.js';
+import { STAFF_ROLES } from '../utils/permissions.js';
+import { Op } from 'sequelize';
 import { validateBrand, presentStorefront } from '../utils/brand.js';
 
 const MAX_OWNED_WORKSPACES = 3;
@@ -205,6 +208,35 @@ export const getStorefront = async (req, res) => {
     res.json(presentStorefront(tenant));
   } catch (error) {
     console.error('Error loading storefront:', error);
+    res.status(500).json({ message: 'Server Error' });
+  }
+};
+
+// @route GET /api/workspaces/current/checklist — first-steps list worked out from
+// the workspace's real data, so a step is done only when it really is.
+// @access admin.access
+export const getChecklist = async (req, res) => {
+  try {
+    const db = tenantDb(req.tenantId);
+    const [seller, categories, products, orders, staff] = await Promise.all([
+      getSetting('seller', req.tenantId),
+      db.Category.count(),
+      db.Product.count({ where: { deletedAt: null } }),
+      db.Order.count(),
+      TenantMembership.count({ where: { tenantId: req.tenantId, status: 'active', role: { [Op.in]: STAFF_ROLES } } }),
+    ]);
+    const brand = req.tenant.brand || {};
+    const steps = [
+      { key: 'seller', title: 'Add your business details', path: '/admin/settings', done: !!(seller.legalName && String(seller.legalName).trim()) },
+      { key: 'category', title: 'Create a category', path: '/admin/categories', done: categories > 0 },
+      { key: 'product', title: 'Add your first product', path: '/admin/products', done: products > 0 },
+      { key: 'brand', title: 'Set up your storefront look', path: '/admin/settings', done: !!(brand.tagline || brand.primaryColor || brand.logoUrl) },
+      { key: 'team', title: 'Add a teammate', path: '/admin/users', done: staff > 1 },
+      { key: 'order', title: 'Receive your first order', path: `/t/${req.tenant.slug}`, done: orders > 0 },
+    ];
+    res.json({ steps, completed: steps.filter((s) => s.done).length, total: steps.length });
+  } catch (error) {
+    console.error('Error building checklist:', error);
     res.status(500).json({ message: 'Server Error' });
   }
 };

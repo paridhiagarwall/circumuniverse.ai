@@ -30,7 +30,7 @@ Size against `main` at the time of writing: 165 files changed, 7,930 insertions,
 
 ## Verification that was run
 
-- Backend test suite (Vitest + Supertest): **75 files, 869 tests**, last full run before PR #340. One run in that session had a single failure, a transient `socket hang up` in `webPush.p0`; that file passed 3 of 3 when run alone. An earlier full run had one unidentified failure that did not repeat.
+- Backend test suite (Vitest + Supertest): **76 files, 872 tests**, last full run (before the onboarding checklist PR it was 75 files, 870 tests). One run in that session had a single failure, a transient `socket hang up` in `webPush.p0`; that file passed 3 of 3 when run alone. An earlier full run had one unidentified failure that did not repeat.
 - Test files in `backend/tests`: 77 (including helpers).
 - Lint (oxlint): exit 0. Frontend build: succeeds. Bundle budget: JS 1,438 kB of 1,600 kB, CSS 115 kB of 200 kB (last measured on the storefront frontend PR).
 - CI on every merged PR: backend tests, frontend lint and build, dependency audit passed.
@@ -53,7 +53,7 @@ Not covered by that run: the scratch server was Postgres 14 not 17, and producti
 
 ## Not implemented (see `REQUIREMENT_TRACEABILITY.md` for the full list)
 
-Custom roles per tenant; onboarding checklist and AI-assisted onboarding; reserved vs available stock and backorder; saved or scheduled orders; customer groups and promotional or contract pricing; integer minor-unit money storage; billing provider and prices; AI assistants beyond product drafts; notification provider abstraction; backup failure alerts and a tested restore; custom domains; per-store sign-in page, emails and PDFs. Naming (PR #344): platform surfaces now say CircumUniverse (page title, manifest, sign-in page, assistant greeting, account and OTP emails, Razorpay default name, API banner). Order and support mail and the support-thread sender name use the business's own name, and the invoice header shows the seller's name instead of a hard-coded "SNE" (those were wrong for any second business). Left as "SNE" on purpose because they are Tenant 1's own identity: the top bar and footer shown on the main store (including its address and phone), the "SNE GET" help entry, the Tenant 1 row (`name: 'SNE'`), and technical identifiers.
+Custom roles per tenant; AI-assisted onboarding; reserved vs available stock and backorder; saved or scheduled orders; customer groups and promotional or contract pricing; integer minor-unit money storage; billing provider and prices; AI assistants beyond product drafts; notification provider abstraction; backup failure alerts and a tested restore; custom domains; per-store sign-in page, emails and PDFs. Naming (PR #344): platform surfaces now say CircumUniverse (page title, manifest, sign-in page, assistant greeting, account and OTP emails, Razorpay default name, API banner). Order and support mail and the support-thread sender name use the business's own name, and the invoice header shows the seller's name instead of a hard-coded "SNE" (those were wrong for any second business). Left as "SNE" on purpose because they are Tenant 1's own identity: the top bar and footer shown on the main store (including its address and phone), the "SNE GET" help entry, the Tenant 1 row (`name: 'SNE'`), and technical identifiers.
 
 ## Known risks
 

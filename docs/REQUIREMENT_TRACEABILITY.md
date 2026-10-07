@@ -1,6 +1,6 @@
 # Requirement traceability
 
-Status values are literal: **Implemented** (works end to end in the backend and has passing automated tests), **Partial** (some of the requirement works; the gap is named), **Not implemented**. "Backend only" means there is no screen for it yet. Test files are in `backend/tests`; the per-scenario list is `TEST_CASES.md`. "Tested" always means an automated test ran and passed in the last full run (75 files, 869 tests; one run had a transient `socket hang up` in the web-push test, which passes alone); it does not mean tested against real third-party services.
+Status values are literal: **Implemented** (works end to end in the backend and has passing automated tests), **Partial** (some of the requirement works; the gap is named), **Not implemented**. "Backend only" means there is no screen for it yet. Test files are in `backend/tests`; the per-scenario list is `TEST_CASES.md`. "Tested" always means an automated test ran and passed in the last full run (76 files, 872 tests; one run had a transient `socket hang up` in the web-push test, which passes alone); it does not mean tested against real third-party services.
 
 | Req | Requirement (short) | Status | Evidence / gap |
 |---|---|---|---|
@@ -12,7 +12,7 @@ Status values are literal: **Implemented** (works end to end in the backend and 
 | R-T6 | Platform admin with controlled support access | Implemented (console screen for tenants/plans/status; support-access grants are API only) | `platformAdmin` |
 | R-O1 | Self-service signup and workspace creation | Implemented (sign-up checkbox and `/workspace/new` screen) | `onboarding` |
 | R-O2 | Trial assigned, owner created | Implemented | `onboarding` |
-| R-O3 | Onboarding checklist | Not implemented | |
+| R-O3 | Onboarding checklist | Implemented | six first steps worked out from real data (business details, category, product, storefront look, teammate, first order); card on the Admin page, hidden when done; `setupChecklist` |
 | R-O4 | AI-assisted onboarding | Not implemented | Circumly completes a customer's profile only |
 | R-C1 | Catalogue tenant-owned, per-tenant slugs | Implemented | `tenantIsolation.*`, `tenantUniqueness` |
 | R-C2 | Industry templates as data | Implemented | automotive template of fields and categories; `catalogueModels`, `onboarding` |
