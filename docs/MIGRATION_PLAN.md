@@ -16,6 +16,7 @@ All changes are additive and idempotent, applied by the existing runner (`npm ru
 | `saas-06-payments.sql` | `Payment` (unique per tenant, provider, payment id). |
 | `saas-07-customer-prices.sql` | `CustomerPrice`. |
 | `saas-08-suppliers-profiles-attributes.sql` | `Supplier`, `SupplierProduct`, `CustomerProfile`, `ProductAttributeDefinition`, `ProductAttributeValue`. |
+| `saas-09-tenant-brand.sql` | `Tenant.brand` JSONB (storefront tagline, colour, logo). Smoke-tested twice on a scratch Postgres. |
 
 The earlier `add-*.sql` scripts are also pending on a database that never used the runner; they are idempotent, so running them is safe (the rehearsal applies all of them).
 

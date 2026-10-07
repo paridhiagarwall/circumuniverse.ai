@@ -14,6 +14,8 @@ const Tenant = sequelize.define('Tenant', {
   country: { type: DataTypes.TEXT, allowNull: false, defaultValue: 'IN' },
   currency: { type: DataTypes.TEXT, allowNull: false, defaultValue: 'INR' },
   timezone: { type: DataTypes.TEXT, allowNull: false, defaultValue: 'Asia/Kolkata' },
+  // { tagline, primaryColor, logoUrl } — see utils/brand.js
+  brand: { type: DataTypes.JSONB },
   createdAt: { type: DataTypes.DATE, defaultValue: DataTypes.NOW },
   updatedAt: { type: DataTypes.DATE, defaultValue: DataTypes.NOW },
 });

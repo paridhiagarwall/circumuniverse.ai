@@ -6,6 +6,7 @@ import { INDUSTRY_TEMPLATES, templateKeys } from '../utils/industryTemplates.js'
 import { getEntitlements, currentUsage } from '../utils/entitlements.js';
 import { recordAdminAction } from '../utils/auditLog.js';
 import { resolveMembership } from '../middleware/tenantContext.js';
+import { validateBrand, presentStorefront } from '../utils/brand.js';
 
 const MAX_OWNED_WORKSPACES = 3;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -18,6 +19,7 @@ const str = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 const present = (tenant, membership) => ({
   id: tenant.id, slug: tenant.slug, name: tenant.name, status: tenant.status,
   industryTemplate: tenant.industryTemplate, country: tenant.country, currency: tenant.currency, timezone: tenant.timezone,
+  brand: tenant.brand || {},
   ...(membership ? { role: membership.role } : {}),
 });
 
@@ -169,6 +171,40 @@ export const getCurrentWorkspace = async (req, res) => {
     });
   } catch (error) {
     console.error('Error loading workspace:', error);
+    res.status(500).json({ message: 'Server Error' });
+  }
+};
+
+// @route PUT /api/workspaces/current/brand   body: { tagline?, primaryColor?, logoUrl? }
+// @access settings.write
+export const updateBrand = async (req, res) => {
+  try {
+    const checked = validateBrand(req.body);
+    if (checked.error) return res.status(400).json({ message: checked.error });
+    // Merge: fields not sent stay; a field sent empty is cleared by validateBrand omitting it.
+    const merged = { ...(req.tenant.brand || {}) };
+    for (const key of ['tagline', 'primaryColor', 'logoUrl']) {
+      if (req.body[key] !== undefined) {
+        if (checked.value[key] === undefined) delete merged[key]; else merged[key] = checked.value[key];
+      }
+    }
+    await Tenant.update({ brand: merged, updatedAt: new Date() }, { where: { id: req.tenantId } });
+    await recordAdminAction({ tenantId: req.tenantId, adminId: req.user.id, action: 'update_brand', targetType: 'Tenant', targetId: req.tenantId, details: { fields: Object.keys(checked.value) } });
+    res.json({ brand: merged });
+  } catch (error) {
+    console.error('Error updating brand:', error);
+    res.status(500).json({ message: 'Server Error' });
+  }
+};
+
+// @route GET /api/storefront/:slug   (public) — name and brand of an open storefront
+export const getStorefront = async (req, res) => {
+  try {
+    const tenant = await Tenant.findOne({ where: { slug: String(req.params.slug).toLowerCase().slice(0, 80) } });
+    if (!tenant || !['trial', 'active'].includes(tenant.status)) return res.status(404).json({ message: 'Store not found' });
+    res.json(presentStorefront(tenant));
+  } catch (error) {
+    console.error('Error loading storefront:', error);
     res.status(500).json({ message: 'Server Error' });
   }
 };
