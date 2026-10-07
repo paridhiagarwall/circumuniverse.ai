@@ -1,6 +1,6 @@
 # Requirement traceability
 
-Status values are literal: **Implemented** (works end to end in the backend and has passing automated tests), **Partial** (some of the requirement works; the gap is named), **Not implemented**. "Backend only" means there is no screen for it yet. Test files are in `backend/tests`; the per-scenario list is `TEST_CASES.md`. "Tested" always means an automated test ran and passed in the last full run (73 files, 849 tests, 0 failed); it does not mean tested against real third-party services.
+Status values are literal: **Implemented** (works end to end in the backend and has passing automated tests), **Partial** (some of the requirement works; the gap is named), **Not implemented**. "Backend only" means there is no screen for it yet. Test files are in `backend/tests`; the per-scenario list is `TEST_CASES.md`. "Tested" always means an automated test ran and passed in the last full run (75 files, 869 tests; one run had a transient `socket hang up` in the web-push test, which passes alone); it does not mean tested against real third-party services.
 
 | Req | Requirement (short) | Status | Evidence / gap |
 |---|---|---|---|
@@ -9,8 +9,8 @@ Status values are literal: **Implemented** (works end to end in the backend and 
 | R-T3 | Memberships and roles; one active workspace | Implemented | `tenantContext`, `onboarding` (switching). Several memberships per user exist in the model |
 | R-T4 | Roles and permissions enforced in the backend | Implemented | `permissions`, `rbac` (static role table) |
 | R-T5 | Custom roles per tenant | Not implemented | roles are a fixed table |
-| R-T6 | Platform admin with controlled support access | Implemented (backend only) | `platformAdmin` |
-| R-O1 | Self-service signup and workspace creation | Implemented (backend only) | `onboarding` |
+| R-T6 | Platform admin with controlled support access | Implemented (console screen for tenants/plans/status; support-access grants are API only) | `platformAdmin` |
+| R-O1 | Self-service signup and workspace creation | Implemented (sign-up checkbox and `/workspace/new` screen) | `onboarding` |
 | R-O2 | Trial assigned, owner created | Implemented | `onboarding` |
 | R-O3 | Onboarding checklist | Not implemented | |
 | R-O4 | AI-assisted onboarding | Not implemented | Circumly completes a customer's profile only |
@@ -28,7 +28,7 @@ Status values are literal: **Implemented** (works end to end in the backend and 
 | R-N1 | Order state machine | Implemented | `orderState` |
 | R-N2 | Order Now and advance-payment Order Later keep working | Implemented | the pre-existing order, payment and scheduling suites pass unchanged |
 | R-N3 | Saved/scheduled orders | Not implemented | decision 4 |
-| R-Q1 | Quotation lifecycle incl. Draft | Partial | Provided/Accepted/Rejected/Expired/Superseded exist and accept/reject are atomic (`concurrency`); no Draft state |
+| R-Q1 | Quotation lifecycle incl. Draft | Implemented | Draft (staff-only, edited in place), send-to-publish, Provided/Accepted/Rejected/Expired/Superseded; accept/reject are atomic (`concurrency`, `quotationDraft`). Admin screen has Save draft |
 | R-Q2 | Custom requirements, tenant-scoped files | Partial | order and attachment links are tenant-scoped (`tenantIsolation.orders`); object keys are not tenant-prefixed and the bucket is shared |
 | R-F1 | Per-tenant seller details, numbering, GST | Partial | per-tenant settings and invoice sequence, GST by state (existing); no UI to preview a first invoice; HSN existing |
 | R-F2 | Invoices immutable | Implemented | `invoicing` (pre-existing snapshots) |
@@ -41,8 +41,8 @@ Status values are literal: **Implemented** (works end to end in the backend and 
 | R-A3 | Confirmation for high-impact AI actions | Not applicable yet | no AI action changes anything but the caller's own profile fields; no mutation framework was built |
 | R-A4 | Per-tenant AI metering and limits | Implemented | `aiScope` |
 | R-A5 | AI assistants | Partial | product-draft assistant only (no import, analytics, order or quotation assistants) |
-| R-S1 | Tenant storefront and branding | Not implemented | customers can register into a named workspace; no `/t/:slug` storefront, no logo/colours per tenant |
-| R-S2 | Tenant and platform dashboards | Partial | platform summary and tenant list APIs; the existing admin summary; no new screens |
+| R-S1 | Tenant storefront and branding | Partial | `/t/:slug` page, public `GET /api/storefront/:slug`, per-store catalogue via `X-Tenant-Slug`, brand tagline/colour/logo with an edit card (`storefront`). Not done: custom domains, per-store customer sign-in page, store-specific emails and PDFs, product-page deep links under `/t/:slug` (the catalogue stays on `/catalogue` and remembers the store for the visit) |
+| R-S2 | Tenant and platform dashboards | Partial | `/platform` console (summary, tenant search, plan change, suspend/reactivate) and the existing admin summary; no per-tenant usage dashboard |
 | R-S3 | Loading/empty/error/restricted states | Not verified | the frontend was not changed for the new flows |
 | R-S4 | English and Hindi | Implemented for existing screens | new APIs return English messages; there are no new screens to translate |
 | R-S5 | Themes preserved | Implemented | untouched |
