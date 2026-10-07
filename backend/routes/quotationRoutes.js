@@ -1,6 +1,7 @@
 import express from 'express';
 import {
   createQuotation,
+  sendQuotation,
   listQuotations,
   acceptQuotation,
   rejectQuotation
@@ -20,6 +21,7 @@ router.route('/')
   .post(protect, requirePermission('quotation.write'), quotationCreateLimiter, createQuotation)   // admin only — creates or revises
   .get(protect, listQuotations);           // admin (any order) or the order's owner
 
+router.post('/:quotationId/send', protect, requirePermission('quotation.write'), quotationCreateLimiter, sendQuotation); // admin only — publishes a draft
 router.post('/:quotationId/accept', protect, acceptQuotation); // order owner only
 router.post('/:quotationId/reject', protect, rejectQuotation); // order owner only
 
