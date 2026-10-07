@@ -36,7 +36,7 @@ export const getOrderMessages = async (req, res) => {
     res.json(messages.map((m) => ({
       id: m.id,
       senderRole: m.senderRole,
-      senderName: m.senderRole === 'admin' ? 'SNE Support' : (m.sender?.name || 'Customer'),
+      senderName: m.senderRole === 'admin' ? `${req.tenant?.name || 'Support'} Support` : (m.sender?.name || 'Customer'),
       body: m.body,
       createdAt: m.createdAt
     })));

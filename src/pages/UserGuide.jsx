@@ -118,7 +118,7 @@ export default function UserGuide() {
         {t('User Guide')}
       </h1>
       <p className="text-slate-500 mb-8">
-        {t('Everything you need to know about ordering, your profile & address, custom requirements, and tracking on SNE Platform.')}
+        {t('Everything you need to know about ordering, your profile & address, custom requirements, and tracking on CircumUniverse.')}
       </p>
 
       <Section icon={PackageCheck} title={t('Placing an Order')}>

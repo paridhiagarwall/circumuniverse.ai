@@ -1011,7 +1011,7 @@ export default function AccountSettings() {
 
       {/* App version */}
       <p style={{ textAlign: 'center', fontSize: '0.75rem', marginTop: '24px' }}>
-        SNE Platform v1.0.0 &nbsp;|&nbsp; {t('Made for rural India')}
+        CircumUniverse v1.0.0 &nbsp;|&nbsp; {t('Made for rural India')}
       </p>
     </div>
   );

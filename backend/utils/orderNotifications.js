@@ -1,4 +1,4 @@
-import { User } from '../models/index.js';
+import { User, Tenant, Order } from '../models/index.js';
 import { sendEmail } from './sendEmail.js';
 import { pushToUser } from './push.js';
 
@@ -17,6 +17,10 @@ import { pushToUser } from './push.js';
 // Every send is fire-and-forget in effect: a failed or declined
 // notification must never fail the order/payment action itself, the same
 // tolerance notifyOtp (authController.js) already has for SMTP being down.
+// Mail about an order is sent in the name of the business it was placed with.
+const storeNameFor = async (tenantId) => (tenantId && (await Tenant.findByPk(tenantId))?.name) || 'CircumUniverse';
+const storeNameForOrder = async (orderId) => storeNameFor(orderId && (await Order.findByPk(orderId, { attributes: ['tenantId'] }))?.tenantId);
+
 const send = async (user, subject, text) => {
   try {
     await sendEmail({ to: user.email, subject, text });
@@ -28,10 +32,11 @@ const send = async (user, subject, text) => {
 export const notifyOrderPlaced = async (userId, order) => {
   const user = await User.findByPk(userId);
   if (!user || user.notificationPrefs?.orderUpdates === false) return;
+  const store = await storeNameFor(order.tenantId);
   const itemLines = (order.items || []).map((i) => `  - ${i.nameEn} x${i.qty}`).join('\n');
   await send(
     user,
-    'Your SNE Platform order has been placed',
+    `Your ${store} order has been placed`,
     `Hi ${user.name},\n\nYour order has been placed.\n\n${itemLines}\n\nTotal: Rs. ${order.total.toLocaleString('en-IN')}\n\nWe'll keep you posted as it moves. Track it anytime in My Orders.`
   );
 };
@@ -39,15 +44,16 @@ export const notifyOrderPlaced = async (userId, order) => {
 export const notifyOrderStatusChanged = async (userId, status, orderId) => {
   const user = await User.findByPk(userId);
   if (!user || user.notificationPrefs?.orderUpdates === false) return;
+  const store = await storeNameForOrder(orderId);
   await send(
     user,
-    `Your SNE Platform order is now ${status}`,
+    `Your ${store} order is now ${status}`,
     `Hi ${user.name},\n\nYour order's status has changed to: ${status}.\n\nTrack it anytime in My Orders.`
   );
   // Issue #108: the same order-update preference gates the browser notification.
   await pushToUser(user.id, {
     title: `Order ${status}`,
-    body: `Your SNE Platform order is now ${status}.`,
+    body: `Your ${store} order is now ${status}.`,
     url: orderId ? `/order/${orderId}` : '/orders'
   });
 };
@@ -55,9 +61,10 @@ export const notifyOrderStatusChanged = async (userId, status, orderId) => {
 export const notifyPaymentReceived = async (userId, order, { fullyPaid }) => {
   const user = await User.findByPk(userId);
   if (!user || user.notificationPrefs?.paymentAlerts === false) return;
+  const store = await storeNameFor(order.tenantId);
   await send(
     user,
-    fullyPaid ? 'Payment received - SNE Platform' : 'Partial payment received - SNE Platform',
+    fullyPaid ? `Payment received - ${store}` : `Partial payment received - ${store}`,
     `Hi ${user.name},\n\nWe have received ${fullyPaid ? 'your full payment' : 'your advance payment'} of Rs. ${order.advance.toLocaleString('en-IN')} for your order.\n\nTrack it anytime in My Orders.`
   );
 };
@@ -65,9 +72,10 @@ export const notifyPaymentReceived = async (userId, order, { fullyPaid }) => {
 export const notifySupportReply = async (userId, orderId) => {
   const user = await User.findByPk(userId);
   if (!user || user.notificationPrefs?.orderUpdates === false) return;
+  const store = await storeNameForOrder(orderId);
   await send(
     user,
-    'SNE Platform support replied about your order',
+    `${store} support replied about your order`,
     `Hi ${user.name},\n\nOur team replied to your question about order ${orderId}.\n\nOpen the order in My Orders to read it and reply.`
   );
   await pushToUser(user.id, { title: 'Support replied', body: 'Our team replied about your order.', url: `/order/${orderId}` });

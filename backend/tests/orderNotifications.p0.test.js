@@ -146,3 +146,16 @@ describe('SNE-TC-1342: notificationPrefs.paymentAlerts gates a real payment-rece
     expect(res.body.paymentStatus).toBe('Paid');
   });
 });
+
+describe('order mail is sent in the name of the business the order belongs to', () => {
+  it('uses the tenant name, not the platform name', async () => {
+    const { createTenant } = await import('./helpers.js');
+    const tenant = await createTenant({ name: 'Zeta Traders' });
+    const user = await createUser();
+    globalThis.__sentEmails = [];
+    await notifyPaymentReceived(user.id, { advance: 100, tenantId: tenant.id }, { fullyPaid: true });
+    const mail = emailsTo(user.email);
+    expect(mail).toHaveLength(1);
+    expect(mail[0].subject).toBe('Payment received - Zeta Traders');
+  });
+});

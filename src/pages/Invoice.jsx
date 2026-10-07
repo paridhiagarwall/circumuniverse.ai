@@ -112,7 +112,7 @@ export default function Invoice() {
         {/* Header */}
         <div className="p-8 md:p-10 border-b border-slate-200 flex flex-col md:flex-row justify-between items-start gap-6">
           <div>
-            <h1 className="text-4xl md:text-5xl font-black text-primary tracking-tighter leading-none m-0">SNE</h1>
+            <h1 className="text-3xl md:text-4xl font-black text-primary tracking-tighter leading-none m-0">{taxInvoice?.seller?.legalName || user?.workspace?.name || 'Invoice'}</h1>
             <p className="text-slate-500 mt-2 text-sm font-semibold tracking-wide">B2B Sourcing Platform · India</p>
           </div>
           <div className="text-left md:text-right w-full md:w-auto">
