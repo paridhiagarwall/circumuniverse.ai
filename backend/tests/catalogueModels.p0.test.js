@@ -213,15 +213,15 @@ describe('customer profiles', () => {
   beforeAll(async () => { W = await workspace(); O = await workspace(); });
 
   it('stores payment terms, credit limit and notes, and shows them on the customer detail', async () => {
-    expect((await call('get', W.sales, `/api/admin/customers/${W.customer.id}/profile`)).body).toEqual({ paymentTermsDays: null, creditLimit: null, notes: '' });
+    expect((await call('get', W.sales, `/api/admin/customers/${W.customer.id}/profile`)).body).toEqual({ paymentTermsDays: null, creditLimit: null, notes: '', groupId: null });
     const save = await call('put', W.sales, `/api/admin/customers/${W.customer.id}/profile`, { paymentTermsDays: 30, creditLimit: 250000, notes: ' Pays on the 5th ' });
     expect(save.status).toBe(200);
     expect(await CustomerProfile.count({ where: { userId: W.customer.id, tenantId: W.t.id } })).toBe(1);
     const detail = await call('get', W.owner, `/api/admin/customers/${W.customer.id}`);
-    expect(detail.body.profile).toEqual({ paymentTermsDays: 30, creditLimit: 250000, notes: 'Pays on the 5th' });
+    expect(detail.body.profile).toEqual({ paymentTermsDays: 30, creditLimit: 250000, notes: 'Pays on the 5th', groupId: null });
     // partial update keeps the rest
     await call('put', W.finance, `/api/admin/customers/${W.customer.id}/profile`, { creditLimit: null });
-    expect((await call('get', W.owner, `/api/admin/customers/${W.customer.id}/profile`)).body).toEqual({ paymentTermsDays: 30, creditLimit: null, notes: 'Pays on the 5th' });
+    expect((await call('get', W.owner, `/api/admin/customers/${W.customer.id}/profile`)).body).toEqual({ paymentTermsDays: 30, creditLimit: null, notes: 'Pays on the 5th', groupId: null });
   });
 
   it('validates values and refuses people who may only read', async () => {

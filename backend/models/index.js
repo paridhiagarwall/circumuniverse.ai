@@ -12,6 +12,7 @@ import CustomerPrice from './CustomerPrice.js';
 import Supplier from './Supplier.js';
 import SupplierProduct from './SupplierProduct.js';
 import CustomerProfile from './CustomerProfile.js';
+import CustomerGroup from './CustomerGroup.js';
 import ProductAttributeDefinition from './ProductAttributeDefinition.js';
 import ProductAttributeValue from './ProductAttributeValue.js';
 import User from './User.js';
@@ -193,6 +194,7 @@ export {
   Supplier,
   SupplierProduct,
   CustomerProfile,
+  CustomerGroup,
   ProductAttributeDefinition,
   ProductAttributeValue,
   User,

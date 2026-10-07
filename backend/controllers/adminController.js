@@ -123,7 +123,7 @@ export const getCustomerDetail = async (req, res) => {
     const profile = await db.CustomerProfile.findByPk(customer.id);
     res.json({
       customer,
-      profile: { paymentTermsDays: profile?.paymentTermsDays ?? null, creditLimit: profile?.creditLimit ?? null, notes: profile?.notes ?? '' },
+      profile: { paymentTermsDays: profile?.paymentTermsDays ?? null, creditLimit: profile?.creditLimit ?? null, notes: profile?.notes ?? '', groupId: profile?.groupId ?? null },
       orders,
       orderCount: orders.length,
       lifetimeValue

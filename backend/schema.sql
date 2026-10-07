@@ -33,6 +33,7 @@ DROP TABLE IF EXISTS "Category" CASCADE;
 DROP TABLE IF EXISTS "ProductAttributeValue" CASCADE;
 DROP TABLE IF EXISTS "ProductAttributeDefinition" CASCADE;
 DROP TABLE IF EXISTS "CustomerProfile" CASCADE;
+DROP TABLE IF EXISTS "CustomerGroup" CASCADE;
 DROP TABLE IF EXISTS "SupplierProduct" CASCADE;
 DROP TABLE IF EXISTS "Supplier" CASCADE;
 DROP TABLE IF EXISTS "CustomerPrice" CASCADE;
@@ -299,12 +300,23 @@ CREATE TABLE "SupplierProduct" (
   UNIQUE ("tenantId", "supplierId", "productId")
 );
 
+CREATE TABLE "CustomerGroup" (
+  "tenantId" TEXT NOT NULL DEFAULT '00000000-0000-0000-0000-000000000001' REFERENCES "Tenant"("id"),
+  "id" TEXT PRIMARY KEY,
+  "name" TEXT NOT NULL,
+  "discountPercent" DOUBLE PRECISION NOT NULL DEFAULT 0 CHECK ("discountPercent" >= 0 AND "discountPercent" <= 50),
+  "createdAt" TIMESTAMPTZ DEFAULT now(),
+  "updatedAt" TIMESTAMPTZ DEFAULT now(),
+  UNIQUE ("tenantId", "name")
+);
+
 CREATE TABLE "CustomerProfile" (
   "tenantId" TEXT NOT NULL DEFAULT '00000000-0000-0000-0000-000000000001' REFERENCES "Tenant"("id"),
   "userId" TEXT PRIMARY KEY REFERENCES "User"("id") ON DELETE CASCADE,
   "paymentTermsDays" INTEGER,
   "creditLimit" DOUBLE PRECISION,
   "notes" TEXT,
+  "groupId" TEXT REFERENCES "CustomerGroup"("id") ON DELETE SET NULL,
   "updatedBy" TEXT,
   "updatedAt" TIMESTAMPTZ DEFAULT now()
 );
