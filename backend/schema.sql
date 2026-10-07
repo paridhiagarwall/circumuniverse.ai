@@ -55,6 +55,7 @@ CREATE TABLE "Tenant" (
   "country" TEXT NOT NULL DEFAULT 'IN',
   "currency" TEXT NOT NULL DEFAULT 'INR',
   "timezone" TEXT NOT NULL DEFAULT 'Asia/Kolkata',
+  "brand" JSONB,
   "createdAt" TIMESTAMPTZ DEFAULT now(),
   "updatedAt" TIMESTAMPTZ DEFAULT now()
 );

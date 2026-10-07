@@ -52,12 +52,27 @@ export const applyTenantContext = (req, { membership, tenant, support = false })
 // token just means "default workspace".
 export const publicTenant = async (req, res, next) => {
   req.tenantId = DEFAULT_TENANT_ID;
+  // A storefront page (/t/:slug) names its store in this header. It only chooses
+  // which store's public catalogue is read; it never grants any access. An
+  // unknown or closed store is a 404 rather than silently showing another's goods.
+  let storeId = null;
+  const slug = req.headers['x-tenant-slug'];
+  if (typeof slug === 'string' && slug) {
+    const store = await Tenant.findOne({ where: { slug: slug.toLowerCase().slice(0, 80) } });
+    if (!store || !USABLE_TENANT_STATUSES.includes(store.status)) {
+      return res.status(404).json({ message: 'Store not found' });
+    }
+    storeId = store.id;
+    req.tenantId = storeId;
+  }
   const header = req.headers.authorization;
   if (header && header.startsWith('Bearer')) {
     try {
       const decoded = jwt.verify(header.split(' ')[1], process.env.JWT_SECRET);
-      const resolved = await resolveMembership(decoded.id, decoded.tenantId);
-      if (!resolved.error) applyTenantContext(req, resolved);
+      // Ask for the store's membership when one was named, so a member browsing
+      // their own store keeps their member context (prices, role).
+      const resolved = await resolveMembership(decoded.id, storeId || decoded.tenantId);
+      if (!resolved.error && (!storeId || resolved.tenant.id === storeId)) applyTenantContext(req, resolved);
     } catch {
       // Invalid token on a public route: treat as a guest.
     }

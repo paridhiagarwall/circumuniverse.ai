@@ -1,7 +1,7 @@
 import express from 'express';
-import { protectUser, protect } from '../middleware/authMiddleware.js';
+import { protectUser, protect, requirePermission } from '../middleware/authMiddleware.js';
 import { createLimiter } from '../middleware/rateLimiter.js';
-import { listTemplates, createWorkspace, listWorkspaces, switchWorkspace, getCurrentWorkspace } from '../controllers/workspaceController.js';
+import { listTemplates, createWorkspace, listWorkspaces, switchWorkspace, getCurrentWorkspace, updateBrand } from '../controllers/workspaceController.js';
 
 const router = express.Router();
 
@@ -10,5 +10,6 @@ router.post('/', protectUser, createLimiter(10), createWorkspace);
 router.get('/', protectUser, listWorkspaces);
 router.post('/switch', protectUser, createLimiter(60), switchWorkspace);
 router.get('/current', protect, getCurrentWorkspace);
+router.put('/current/brand', protect, requirePermission('settings.write'), createLimiter(30), updateBrand);
 
 export default router;
