@@ -37,10 +37,15 @@ Size against `main` at the time of writing: 165 files changed, 7,930 insertions,
 - Migrations `saas-01` to `saas-09`: each smoke-tested on a legacy-schema Postgres, including a second run to prove idempotence. The rehearsal script (`backend/scripts/rehearse-tenant-migration.sh`) passes on a good dump and fails on a bad one.
 - Screens rendered with a scripted API and checked by eye, no console errors: `/workspace/new`, `/platform`, plan banner, `/t/:slug`, the brand edit card.
 
+## Migration rehearsal on a real production dump
+
+Run on 2026-10-08: a read-only `pg_dump` (client 17 against the Supabase Postgres 17 server) was restored into a throw-away local database, then `saas-01` to `saas-09` were applied with the real runner (the 30 earlier scripts were already applied in production). Result of `rehearse-tenant-migration.sh`: **PASS**. Row counts, ownership, invoice counters and issued invoices unchanged; every user has a membership; Tenant 1 has an owner and a subscription; the app's boot check passed. Production data at that time was small (for example 2 orders, 3 order items). Five restore errors were all Supabase-internal objects (the `vault` extension, a `storage` index using `NULLS NOT DISTINCT`, `transaction_timeout`) because the scratch server was Postgres 14; none touched an app table. The dump was deleted after the run. Production itself was only read, never changed.
+
+Not covered by that run: the scratch server was Postgres 14 not 17, and production grows between the dump and the real migration, so run the rehearsal again on a fresh dump right before applying.
+
 ## What was not run or not verified
 
 - The Playwright suite was not run, so end-to-end browser behaviour on the real backend is unverified.
-- The migration was never rehearsed on a real production dump.
 - Razorpay, email, WhatsApp/SMS and AI providers were never called with real credentials in tests.
 - No load or performance test of the multi-tenant queries; no search-specific indexes were added.
 - Hindi strings were written to the style rules but not reviewed by a native speaker.
@@ -59,7 +64,7 @@ Custom roles per tenant; onboarding checklist and AI-assisted onboarding; reserv
 ## Steps only the owner can do before merging to `main`
 
 1. Rotate the production database password (Supabase); update `DATABASE_URL` on Render and `PROD_DATABASE_URL` in GitHub.
-2. Take a dump of production and run `rehearse-tenant-migration.sh` against it; read the result.
+2. Take a fresh dump of production right before the change and run `rehearse-tenant-migration.sh` against it (it passed on the 2026-10-08 dump); read the result.
 3. Set `APP_ENCRYPTION_KEY`, `PLATFORM_ADMIN_EMAILS` and `RAZORPAY_WEBHOOK_SECRET` on Render.
 4. Apply `saas-01` to `saas-09` to production (`npm run migrate apply --yes`), then merge `saas/circumuniverse` to `main`.
 5. Add an UptimeRobot ping on `/health` (5 minutes); consider moving Render to Singapore.
