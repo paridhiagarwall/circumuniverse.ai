@@ -11,6 +11,7 @@ const CustomerProfile = sequelize.define('CustomerProfile', {
   paymentTermsDays: { type: DataTypes.INTEGER },
   creditLimit: { type: DataTypes.DOUBLE },
   notes: { type: DataTypes.TEXT },
+  groupId: { type: DataTypes.TEXT, references: { model: 'CustomerGroup', key: 'id' }, onDelete: 'SET NULL' },
   updatedBy: { type: DataTypes.TEXT },
   updatedAt: { type: DataTypes.DATE, defaultValue: DataTypes.NOW },
 }, { timestamps: false });

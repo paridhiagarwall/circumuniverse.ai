@@ -11,7 +11,7 @@ import { recordAdminAction } from '../utils/auditLog.js';
 import { getSetting, getPaymentCredentials } from '../utils/settings.js';
 import { issueCreditNoteForRefund } from './invoiceController.js';
 import { loadTiers } from '../utils/priceTiers.js';
-import { unitPriceFor, loadCustomerPrices } from '../utils/pricing.js';
+import { unitPriceFor, loadCustomerPrices, loadGroupDiscount } from '../utils/pricing.js';
 import { reserveStock, releaseStock, restoreStockForOrder, StockError } from '../utils/stock.js';
 import { applyCharges, chargesOf, ensureCharges, computeCharges, loadChargeSettings, countDeliveredOrders } from '../utils/charges.js';
 import { notifyOrderPlaced, notifyOrderStatusChanged, notifyPaymentReceived } from '../utils/orderNotifications.js';
@@ -200,6 +200,7 @@ export const addOrderItems = async (req, res) => {
     const validatedItems = [];
     const tiersByProduct = await loadTiers(items.filter((i) => i.type === 'product').map((i) => i.productId));
     const customerPrices = await loadCustomerPrices(req.tenantId, req.user.id, items.filter((i) => i.type === 'product').map((i) => i.productId));
+    const groupDiscountPercent = await loadGroupDiscount(req.tenantId, req.user.id);
 
     for (const item of items) {
       if (!isValidQty(item.qty)) {
@@ -226,7 +227,7 @@ export const addOrderItems = async (req, res) => {
         // tiers, never from a client-sent price. OrderItem.price stores the
         // unit price actually charged, so every later total recomputed from
         // the items stays consistent with it.
-        const { unitPrice } = unitPriceFor({ basePrice: product.price, tiers: tiersByProduct[product.id], qty: item.qty, customerPrice: customerPrices[product.id] });
+        const { unitPrice } = unitPriceFor({ basePrice: product.price, tiers: tiersByProduct[product.id], qty: item.qty, customerPrice: customerPrices[product.id], groupDiscountPercent });
         calculatedTotal += unitPrice * item.qty;
 
         validatedItems.push({
@@ -1449,6 +1450,7 @@ export const editOrder = async (req, res) => {
 
     const tiers = await loadTiers(items.map((i) => i.productId));
     const customerPrices = await loadCustomerPrices(order.tenantId, order.userId, items.map((i) => i.productId));
+    const groupDiscountPercent = await loadGroupDiscount(order.tenantId, order.userId);
     for (const e of edits) {
       const item = byId.get(e.orderItemId);
       if (e.qty === item.qty) continue;
@@ -1468,7 +1470,7 @@ export const editOrder = async (req, res) => {
         // Reprice from the product's current price and breaks for the new
         // quantity; a deleted product keeps the price already agreed.
         const unitPrice = product && !product.deletedAt
-          ? unitPriceFor({ basePrice: product.price, tiers: tiers[item.productId], qty: e.qty, customerPrice: customerPrices[item.productId] }).unitPrice
+          ? unitPriceFor({ basePrice: product.price, tiers: tiers[item.productId], qty: e.qty, customerPrice: customerPrices[item.productId], groupDiscountPercent }).unitPrice
           : item.price;
         await item.update({ qty: e.qty, price: unitPrice }, { transaction });
       }

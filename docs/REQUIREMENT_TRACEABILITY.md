@@ -1,6 +1,6 @@
 # Requirement traceability
 
-Status values are literal: **Implemented** (works end to end in the backend and has passing automated tests), **Partial** (some of the requirement works; the gap is named), **Not implemented**. "Backend only" means there is no screen for it yet. Test files are in `backend/tests`; the per-scenario list is `TEST_CASES.md`. "Tested" always means an automated test ran and passed in the last full run (76 files, 872 tests; one run had a transient `socket hang up` in the web-push test, which passes alone); it does not mean tested against real third-party services.
+Status values are literal: **Implemented** (works end to end in the backend and has passing automated tests), **Partial** (some of the requirement works; the gap is named), **Not implemented**. "Backend only" means there is no screen for it yet. Test files are in `backend/tests`; the per-scenario list is `TEST_CASES.md`. "Tested" always means an automated test ran and passed in the last full run (77 files, 884 tests; one run had a transient `socket hang up` in the web-push test, which passes alone); it does not mean tested against real third-party services.
 
 | Req | Requirement (short) | Status | Evidence / gap |
 |---|---|---|---|
@@ -17,10 +17,10 @@ Status values are literal: **Implemented** (works end to end in the backend and 
 | R-C1 | Catalogue tenant-owned, per-tenant slugs | Implemented | `tenantIsolation.*`, `tenantUniqueness` |
 | R-C2 | Industry templates as data | Implemented | automotive template of fields and categories; `catalogueModels`, `onboarding` |
 | R-C3 | Tenant edits fields (rename, hide, require, add, remove) | Implemented (API only) | `catalogueModels` |
-| R-C4 | Business customer model | Partial | customers stay users with a `customer` membership plus `CustomerProfile` (terms, credit limit, notes). Contacts, groups, communication history and credit enforcement are missing |
+| R-C4 | Business customer model | Partial | customers stay users with a `customer` membership plus `CustomerProfile` (terms, credit limit, notes). Contacts, communication history and credit enforcement are missing |
 | R-C5 | Suppliers, private | Implemented (API only) | `catalogueModels` |
 | R-C6 | Tenant-scoped, indexed search | Partial | products, orders (admin), customers, users are tenant-scoped; quotation and supplier-product search are not; no search-specific indexes were added |
-| R-P1 | One pricing service with documented precedence | Partial | agreed customer price, quantity breaks, base price. Customer-group, promotional and contract pricing are not implemented; `pricing` |
+| R-P1 | One pricing service with documented precedence | Partial | agreed customer price, then customer-group percentage discount, then quantity breaks (only when lower), then base price. Promotional and contract-period pricing are not implemented; `pricing`, `customerGroups`. Prices shown in the catalogue are still the base price; the group or agreed price is applied when the order is placed |
 | R-P2 | Quantity-break behaviour preserved | Implemented | `pricing`, `priceBreaks` |
 | R-P3 | Money without drift; tamper rejected | Partial | server decides prices and rounds to paise; client prices ignored (tested). Amounts are still stored as floating point, not integer minor units |
 | R-I1 | Atomic, ledgered stock; no oversell | Implemented | `concurrency`, `stockTracking` |

@@ -5,6 +5,7 @@ import { listCustomerPrices, setCustomerPrice } from '../controllers/customerPri
 import { listAttributes, createAttribute, updateAttribute, deleteAttribute, applyTemplate } from '../controllers/attributeController.js';
 import { listSuppliers, getSupplier, createSupplier, updateSupplier, deleteSupplier, linkSupplierProduct, unlinkSupplierProduct } from '../controllers/supplierController.js';
 import { getCustomerProfile, setCustomerProfile } from '../controllers/customerProfileController.js';
+import { listCustomerGroups, createCustomerGroup, updateCustomerGroup, deleteCustomerGroup } from '../controllers/customerGroupController.js';
 import { getAdminSettings, updateSetting } from '../controllers/settingsController.js';
 import { getHsnMap, setHsn } from '../controllers/hsnController.js';
 import { getStockMap, updateStock, getLowStock } from '../controllers/stockController.js';
@@ -33,6 +34,10 @@ router.put('/suppliers/:id/products/:productId', protect, requirePermission('sup
 router.delete('/suppliers/:id/products/:productId', protect, requirePermission('supplier.manage'), unlinkSupplierProduct);
 router.get('/customers/:id/profile', protect, requirePermission('customer.read'), getCustomerProfile);
 router.put('/customers/:id/profile', protect, requirePermission('customer.manage'), setCustomerProfile);
+router.get('/customer-groups', protect, requirePermission('customer.read'), listCustomerGroups);
+router.post('/customer-groups', protect, requirePermission('customer.manage'), createCustomerGroup);
+router.put('/customer-groups/:id', protect, requirePermission('customer.manage'), updateCustomerGroup);
+router.delete('/customer-groups/:id', protect, requirePermission('customer.manage'), deleteCustomerGroup);
 router.get('/customer-prices', protect, requirePermission('price.write'), listCustomerPrices);
 router.put('/customer-prices/:userId/:productId', protect, requirePermission('price.write'), setCustomerPrice);
 router.get('/price-tiers', protect, requirePermission('stock.read'), getAllTiers);

@@ -14,19 +14,19 @@ export const getCustomerProfile = async (req, res) => {
     const customer = await findCustomer(req);
     if (!customer) return res.status(404).json({ message: 'Customer not found' });
     const profile = await tenantDb(req.tenantId).CustomerProfile.findByPk(customer.id);
-    res.json({ paymentTermsDays: profile?.paymentTermsDays ?? null, creditLimit: profile?.creditLimit ?? null, notes: profile?.notes ?? '' });
+    res.json({ paymentTermsDays: profile?.paymentTermsDays ?? null, creditLimit: profile?.creditLimit ?? null, notes: profile?.notes ?? '', groupId: profile?.groupId ?? null });
   } catch (error) {
     console.error('Error loading customer profile:', error);
     res.status(500).json({ message: 'Server Error' });
   }
 };
 
-// @route PUT /api/admin/customers/:id/profile   body: { paymentTermsDays?, creditLimit?, notes? }   (customer.manage)
+// @route PUT /api/admin/customers/:id/profile   body: { paymentTermsDays?, creditLimit?, notes?, groupId? }   (customer.manage)
 export const setCustomerProfile = async (req, res) => {
   try {
     const customer = await findCustomer(req);
     if (!customer) return res.status(404).json({ message: 'Customer not found' });
-    const { paymentTermsDays, creditLimit, notes } = req.body || {};
+    const { paymentTermsDays, creditLimit, notes, groupId } = req.body || {};
     const values = {};
     if (paymentTermsDays !== undefined) {
       if (paymentTermsDays !== null && !(Number.isInteger(paymentTermsDays) && paymentTermsDays >= 0 && paymentTermsDays <= 365)) return res.status(400).json({ message: 'paymentTermsDays must be 0 to 365 days, or null' });
@@ -39,6 +39,14 @@ export const setCustomerProfile = async (req, res) => {
     if (notes !== undefined) {
       if (notes !== null && (typeof notes !== 'string' || notes.length > 2000)) return res.status(400).json({ message: 'notes must be text of at most 2000 characters' });
       values.notes = notes === null ? null : notes.trim();
+    }
+    if (groupId !== undefined) {
+      if (groupId !== null) {
+        // The group must belong to this workspace; another workspace's id finds nothing.
+        const group = typeof groupId === 'string' ? await tenantDb(req.tenantId).CustomerGroup.findByPk(groupId) : null;
+        if (!group) return res.status(400).json({ message: 'Unknown customer group' });
+      }
+      values.groupId = groupId;
     }
     if (!Object.keys(values).length) return res.status(400).json({ message: 'Nothing to change' });
     await tenantDb(req.tenantId).CustomerProfile.upsert({ userId: customer.id, ...values, updatedBy: req.user.id, updatedAt: new Date() });
