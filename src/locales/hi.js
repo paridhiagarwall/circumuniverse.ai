@@ -606,4 +606,9 @@ export default {
   'This workspace is suspended. Contact support.': 'यह वर्कस्पेस सस्पेंड है। सपोर्ट से बात करें।',
   'Save draft': 'ड्राफ्ट सेव करें',
   'Draft': 'ड्राफ्ट',
+  'Store not found': 'स्टोर नहीं मिला',
+  'This store does not exist or is not open right now.': 'यह स्टोर है नहीं, या अभी खुला नहीं है।',
+  'Go to the main store': 'मुख्य स्टोर पर जाएँ',
+  'Back to the main store': 'मुख्य स्टोर पर वापस जाएँ',
+  'Browse the catalogue': 'कैटलॉग देखें',
 };

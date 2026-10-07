@@ -8,6 +8,7 @@ import ConfirmDialog from '../ui/ConfirmDialog';
 import LanguageToggle from '../ui/LanguageToggle';
 import { useLang } from '../../lib/i18n';
 import { apiFetch } from '../../lib/api';
+import { getStore } from '../../lib/storefront';
 
 export default function TopBar() {
   const { cartCount } = useCart();
@@ -73,6 +74,9 @@ export default function TopBar() {
     }
   };
 
+  // Browsing a business's storefront (/t/:slug): show its name instead of ours.
+  const store = getStore();
+
   const isActive = (path) => location.pathname === path;
 
   return (
@@ -92,12 +96,14 @@ export default function TopBar() {
             </Button>
           )}
           
-          <div onClick={() => navigate('/')} className="flex items-center gap-2 cursor-pointer">
+          <div onClick={() => navigate(store ? `/t/${store.slug}` : '/')} className="flex items-center gap-2 cursor-pointer">
             <div className="w-8 h-8 bg-primary rounded-md flex items-center justify-center font-black text-sm text-primary-foreground tracking-tighter shadow-xs">
-              SNE
+              {store ? (store.brand?.logoUrl
+                ? <img src={store.brand.logoUrl} alt="" className="w-full h-full object-contain rounded-md" referrerPolicy="no-referrer" />
+                : store.name.slice(0, 2).toUpperCase()) : 'SNE'}
             </div>
-            <span className="text-foreground font-extrabold text-base sm:text-lg tracking-tight leading-tight sm:leading-7 whitespace-nowrap">
-              Platform
+            <span className="text-foreground font-extrabold text-base sm:text-lg tracking-tight leading-tight sm:leading-7 whitespace-nowrap max-w-40 sm:max-w-64 truncate">
+              {store ? store.name : 'Platform'}
             </span>
           </div>
         </div>
