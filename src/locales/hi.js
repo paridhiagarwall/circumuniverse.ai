@@ -437,7 +437,7 @@ export default {
   'Go to Account Settings →': 'अकाउंट सेटिंग पर जाएँ →',
   'Go to Submit Your Suggestion →': 'अपनी ज़रूरत भेजें पर जाएँ →',
   'Go to Help →': 'मदद पर जाएँ →',
-  'Everything you need to know about ordering, your profile & address, custom requirements, and tracking on SNE Platform.': 'SNE Platform पर ऑर्डर देने, प्रोफ़ाइल और पता, अपनी ज़रूरत भेजने और ट्रैकिंग के बारे में सब कुछ।',
+  'Everything you need to know about ordering, your profile & address, custom requirements, and tracking on CircumUniverse.': 'CircumUniverse पर ऑर्डर देने, प्रोफ़ाइल और पता, अपनी ज़रूरत भेजने और ट्रैकिंग के बारे में सब कुछ।',
   'Search from Home, or open a category from Home or the Catalogue page.': 'होम से सर्च करें, या होम अथवा कैटलॉग पेज से कोई कैटेगरी खोलें।',
   'Add products to your requirement cart from their card or product page.': 'प्रोडक्ट के कार्ड या प्रोडक्ट पेज से उसे अपने ज़रूरत कार्ट में जोड़ें।',
   'Check items and quantities in your cart — tap the Cart icon in the header, or use "View Cart" after adding a product.': 'अपने कार्ट में आइटम और क्वांटिटी जाँचें — ऊपर कार्ट आइकन पर टैप करें, या प्रोडक्ट जोड़ने के बाद "कार्ट देखें" दबाएँ।',
@@ -477,7 +477,7 @@ export default {
 
   // Auth chatbot
   "Welcome back! We sent a verification code to {email}. What's the 4-digit code?": 'वापसी पर स्वागत है! हमने {email} पर वेरिफ़िकेशन कोड भेजा है। 4 अंकों का कोड क्या है?',
-  "Hi! I'm the SNE Platform assistant. Are you signing in or creating a new account?": 'नमस्ते! मैं SNE Platform का असिस्टेंट हूँ। आप साइन इन करना चाहते हैं या नया अकाउंट बनाना चाहते हैं?',
+  "Hi! I'm the CircumUniverse assistant. Are you signing in or creating a new account?": 'नमस्ते! मैं CircumUniverse का असिस्टेंट हूँ। आप साइन इन करना चाहते हैं या नया अकाउंट बनाना चाहते हैं?',
   'Sign in': 'साइन इन',
   'Create an account': 'अकाउंट बनाएँ',
   "Sure — what's your email address?": 'ज़रूर — आपका ईमेल पता क्या है?',

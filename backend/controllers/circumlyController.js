@@ -304,7 +304,7 @@ export const sendTranscript = async (req, res) => {
       await sendEmail({
         to: user.email,
         subject: 'Your Circumly chat transcript',
-        text: `Here is a copy of your chat with Circumly on SNE Platform.\n\n${lines.join('\n\n')}`,
+        text: `Here is a copy of your chat with Circumly on CircumUniverse.\n\n${lines.join('\n\n')}`,
       });
     } catch (emailErr) {
       console.error('Circumly Transcript Email Error:', emailErr.message);

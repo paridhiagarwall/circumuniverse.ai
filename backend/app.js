@@ -87,7 +87,7 @@ app.post('/api/payments/razorpay/webhook/:tenantSlug', express.raw({ type: '*/*'
 app.use(express.json({ limit: '100kb' }));
 
 app.get('/', (req, res) => {
-  res.send('SNE B2B API (Sequelize ORM Edition) is running...');
+  res.send('CircumUniverse API is running...');
 });
 
 // Reports real DB connectivity (unlike '/', which only proves the process is

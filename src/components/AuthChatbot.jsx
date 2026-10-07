@@ -70,7 +70,7 @@ export default function AuthChatbot() {
     } else if (user && user.isVerified) {
       navigate('/');
     } else {
-      bot(t('Hi! I\'m the SNE Platform assistant. Are you signing in or creating a new account?'));
+      bot(t('Hi! I\'m the CircumUniverse assistant. Are you signing in or creating a new account?'));
       setStep(STEPS.INTENT);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps

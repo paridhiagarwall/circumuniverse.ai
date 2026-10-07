@@ -48,7 +48,7 @@ Size against `main` at the time of writing: 165 files changed, 7,930 insertions,
 
 ## Not implemented (see `REQUIREMENT_TRACEABILITY.md` for the full list)
 
-Custom roles per tenant; onboarding checklist and AI-assisted onboarding; reserved vs available stock and backorder; saved or scheduled orders; customer groups and promotional or contract pricing; integer minor-unit money storage; billing provider and prices; AI assistants beyond product drafts; notification provider abstraction; backup failure alerts and a tested restore; custom domains; per-store sign-in page, emails and PDFs. The visible name "SNE" has not yet been replaced by "CircumUniverse".
+Custom roles per tenant; onboarding checklist and AI-assisted onboarding; reserved vs available stock and backorder; saved or scheduled orders; customer groups and promotional or contract pricing; integer minor-unit money storage; billing provider and prices; AI assistants beyond product drafts; notification provider abstraction; backup failure alerts and a tested restore; custom domains; per-store sign-in page, emails and PDFs. Naming (PR #344): platform surfaces now say CircumUniverse (page title, manifest, sign-in page, assistant greeting, account and OTP emails, Razorpay default name, API banner). Order and support mail and the support-thread sender name use the business's own name, and the invoice header shows the seller's name instead of a hard-coded "SNE" (those were wrong for any second business). Left as "SNE" on purpose because they are Tenant 1's own identity: the top bar and footer shown on the main store (including its address and phone), the "SNE GET" help entry, the Tenant 1 row (`name: 'SNE'`), and technical identifiers.
 
 ## Known risks
 
