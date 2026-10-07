@@ -5,6 +5,7 @@ import { apiFetch } from '../lib/api';
 import Card from '../components/ui/Card';
 import SectionHeader from '../components/ui/SectionHeader';
 import { Button } from '../components/ui/Button';
+import StorefrontBrandCard from '../components/StorefrontBrandCard';
 
 // Business rules the owner decides. Everything defaults to "does nothing";
 // the form is generated from the server's schema so a new setting needs no
@@ -74,6 +75,7 @@ export default function AdminSettings() {
       {data && Object.entries(data.schema).map(([key, schema]) => (
         <SettingForm key={key} settingKey={key} schema={schema} initial={data.values[key]} />
       ))}
+      {data && <StorefrontBrandCard />}
     </div>
   );
 }
