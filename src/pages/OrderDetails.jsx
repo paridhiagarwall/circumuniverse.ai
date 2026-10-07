@@ -36,7 +36,8 @@ const QUOTATION_STATUS_STYLE = {
   Accepted: { bg: 'bg-[#F0FDF4]', text: 'text-[#16A34A]', label: 'Quotation Accepted' },
   Rejected: { bg: 'bg-red-50', text: 'text-red-600', label: 'Quotation Rejected' },
   Expired: { bg: 'bg-slate-100', text: 'text-slate-600', label: 'Quotation Expired' },
-  Superseded: { bg: 'bg-slate-100', text: 'text-slate-500', label: 'Superseded' }
+  Superseded: { bg: 'bg-slate-100', text: 'text-slate-500', label: 'Superseded' },
+  Draft: { bg: 'bg-blue-50', text: 'text-blue-700', label: 'Draft' }
 };
 
 // ── Quotation panel for a single custom item ────────────────────────────────
@@ -55,6 +56,9 @@ function QuotationPanel({ item, order, isAdmin, isOwner, onChanged }) {
     try {
       const data = await apiFetch(`/orders/${order.id}/items/${item.id}/quotations`);
       setHistory(data);
+      // Staff come back to an unsent draft: put its values back in the form.
+      const draft = data.find(q => q.status === 'Draft');
+      if (draft) { setAmount(String(draft.quotedAmount)); setNote(draft.adminNote || ''); }
     } catch (err) {
       setError(err.message);
     } finally {
@@ -88,16 +92,20 @@ function QuotationPanel({ item, order, isAdmin, isOwner, onChanged }) {
   const handleReject = () => runAction(() =>
     apiFetch(`/orders/${order.id}/items/${item.id}/quotations/${active.id}/reject`, { method: 'POST' })
   );
-  const handleQuote = (e) => {
-    e.preventDefault();
+  const submitQuote = (draft) => {
     const amt = Number(amount);
     if (!amt || amt <= 0) { setError('Enter an amount greater than ₹0.'); return; }
     runAction(async () => {
       await apiFetch(`/orders/${order.id}/items/${item.id}/quotations`, {
-        method: 'POST', body: JSON.stringify({ quotedAmount: amt, adminNote: note || undefined })
+        method: 'POST', body: JSON.stringify({ quotedAmount: amt, adminNote: note || undefined, draft })
       });
-      setAmount(''); setNote('');
+      // A saved draft stays in the form (loadHistory refills it); a sent quotation clears it.
+      if (!draft) { setAmount(''); setNote(''); }
     });
+  };
+  const handleQuote = (e) => {
+    e.preventDefault();
+    submitQuote(false);
   };
 
   if (loading) return <p className="text-xs text-slate-400 font-medium">{t('Loading quotation…')}</p>;
@@ -181,6 +189,9 @@ function QuotationPanel({ item, order, isAdmin, isOwner, onChanged }) {
             <input type="number" min="1" step="1" value={amount} onChange={e => setAmount(e.target.value)}
               placeholder={t('Amount per unit (₹)')}
               className="flex-1 px-3 py-2 text-sm border border-slate-300 rounded-lg outline-hidden focus:ring-2 focus:ring-primary/20 focus:border-primary" />
+            <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => submitQuote(true)} className="font-bold text-xs h-auto px-4 rounded-lg">
+              {t('Save draft')}
+            </Button>
             <Button type="submit" size="sm" disabled={busy} className="bg-primary hover:bg-primary-hover text-white font-bold text-xs h-auto px-4 rounded-lg">
               <Send className="w-3.5 h-3.5 mr-1.5" /> {t('Send')}
             </Button>

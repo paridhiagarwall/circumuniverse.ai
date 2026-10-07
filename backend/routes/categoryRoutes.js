@@ -9,7 +9,8 @@ import {
   updateSubcategory,
   deleteSubcategory
 } from '../controllers/categoryController.js';
-import { protect, admin } from '../middleware/authMiddleware.js';
+import { protect, requirePermission } from '../middleware/authMiddleware.js';
+import { publicTenant } from '../middleware/tenantContext.js';
 import { createLimiter } from '../middleware/rateLimiter.js';
 
 const router = express.Router();
@@ -18,17 +19,17 @@ const router = express.Router();
 const publicReadLimiter = createLimiter(300);
 
 router.route('/')
-  .get(publicReadLimiter, getCategories)
-  .post(protect, admin, createCategory);
+  .get(publicReadLimiter, publicTenant, getCategories)
+  .post(protect, requirePermission('category.write'), createCategory);
 
-router.post('/:categoryId/subcategories', protect, admin, createSubcategory);
+router.post('/:categoryId/subcategories', protect, requirePermission('category.write'), createSubcategory);
 router.route('/subcategories/:id')
-  .put(protect, admin, updateSubcategory)
-  .delete(protect, admin, deleteSubcategory);
+  .put(protect, requirePermission('category.write'), updateSubcategory)
+  .delete(protect, requirePermission('category.write'), deleteSubcategory);
 
 router.route('/:id')
-  .get(publicReadLimiter, getCategoryById)
-  .put(protect, admin, updateCategory)
-  .delete(protect, admin, deleteCategory);
+  .get(publicReadLimiter, publicTenant, getCategoryById)
+  .put(protect, requirePermission('category.write'), updateCategory)
+  .delete(protect, requirePermission('category.write'), deleteCategory);
 
 export default router;

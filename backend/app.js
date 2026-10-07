@@ -14,8 +14,16 @@ import wishlistRoutes from './routes/wishlistRoutes.js';
 import addressRoutes from './routes/addressRoutes.js';
 import pushRoutes from './routes/pushRoutes.js';
 import { getPublicSettings, getLegalDocument } from './controllers/settingsController.js';
-import { deleteMyAccount } from './controllers/accountController.js';
+import { publicTenant } from './middleware/tenantContext.js';
+import workspaceRoutes from './routes/workspaceRoutes.js';
+import { getStorefront } from './controllers/workspaceController.js';
+import { razorpayWebhook } from './controllers/paymentWebhookController.js';
 import { protect } from './middleware/authMiddleware.js';
+import { myPrices } from './controllers/customerPriceController.js';
+import { listVisibleAttributes } from './controllers/attributeController.js';
+import platformRoutes from './routes/platformRoutes.js';
+import aiRoutes from './routes/aiRoutes.js';
+import { deleteMyAccount } from './controllers/accountController.js';
 import { createLimiter } from './middleware/rateLimiter.js';
 import uploadRoutes from './routes/uploadRoutes.js';
 import circumlyRoutes from './routes/circumlyRoutes.js';
@@ -72,10 +80,14 @@ app.use(cors({
 // Explicit rather than relying on Express's implicit default — every JSON
 // body in this app is small (auth, cart, order payloads); file uploads go
 // through multer, which enforces its own limit separately.
+// Razorpay signs the exact bytes it sends, so this one route reads the body raw.
+// It must come before the JSON parser below, which would consume and re-encode it.
+app.post('/api/payments/razorpay/webhook/:tenantSlug', express.raw({ type: '*/*', limit: '200kb' }), razorpayWebhook);
+
 app.use(express.json({ limit: '100kb' }));
 
 app.get('/', (req, res) => {
-  res.send('SNE B2B API (Sequelize ORM Edition) is running...');
+  res.send('CircumUniverse API is running...');
 });
 
 // Reports real DB connectivity (unlike '/', which only proves the process is
@@ -100,12 +112,18 @@ app.use('/api/cart', cartRoutes);
 app.use('/api/wishlist', wishlistRoutes);
 app.use('/api/addresses', addressRoutes);
 app.use('/api/push', pushRoutes);
-app.get('/api/settings/public', getPublicSettings);
+app.get('/api/settings/public', publicTenant, getPublicSettings);
 // Password-guarded and irreversible, so rate limited like the auth endpoints.
 app.post('/api/account/delete', protect, createLimiter(5), deleteMyAccount);
-app.get('/api/settings/legal/:doc', getLegalDocument);
+app.get('/api/settings/legal/:doc', publicTenant, getLegalDocument);
 app.use('/api/circumly', circumlyRoutes);
 app.use('/api/admin', adminRoutes);
+app.use('/api/workspaces', workspaceRoutes);
+app.get('/api/storefront/:slug', createLimiter(300), getStorefront);
+app.get('/api/prices/mine', protect, myPrices);
+app.get('/api/attributes', publicTenant, listVisibleAttributes);
+app.use('/api/platform', platformRoutes);
+app.use('/api/ai', aiRoutes);
 // Serving uploaded files (GET) needs no auth — the URL itself (a random UUID
 // filename) is the only thing gating access, same tradeoff as any other
 // unguessable-link file host. Uploading (POST, below) does require auth.

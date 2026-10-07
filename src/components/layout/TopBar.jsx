@@ -7,10 +7,12 @@ import { Button } from '../ui/Button';
 import ConfirmDialog from '../ui/ConfirmDialog';
 import LanguageToggle from '../ui/LanguageToggle';
 import { useLang } from '../../lib/i18n';
+import { apiFetch } from '../../lib/api';
+import { getStore } from '../../lib/storefront';
 
 export default function TopBar() {
   const { cartCount } = useCart();
-  const { user, logout } = useAuth();
+  const { user, logout, adoptToken } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const { t } = useLang();
@@ -58,7 +60,22 @@ export default function TopBar() {
     { path: '/add-requirement', label: 'Requirements', icon: ShoppingCart },
     { path: '/help', label: 'Help', icon: HelpCircle },
     ...(user?.role === 'admin' ? [{ path: '/admin', label: 'Admin', icon: Shield }] : []),
+    ...(user?.platformAdmin ? [{ path: '/platform', label: 'Platform', icon: Shield }] : []),
   ];
+
+  const switchWorkspace = async (tenantId) => {
+    if (tenantId === user?.workspace?.id) return;
+    try {
+      const data = await apiFetch('/workspaces/switch', { method: 'POST', body: JSON.stringify({ tenantId }) });
+      await adoptToken(data.token);
+      navigate('/');
+    } catch {
+      // Stay in the current workspace; the select snaps back to it.
+    }
+  };
+
+  // Browsing a business's storefront (/t/:slug): show its name instead of ours.
+  const store = getStore();
 
   const isActive = (path) => location.pathname === path;
 
@@ -79,12 +96,14 @@ export default function TopBar() {
             </Button>
           )}
           
-          <div onClick={() => navigate('/')} className="flex items-center gap-2 cursor-pointer">
+          <div onClick={() => navigate(store ? `/t/${store.slug}` : '/')} className="flex items-center gap-2 cursor-pointer">
             <div className="w-8 h-8 bg-primary rounded-md flex items-center justify-center font-black text-sm text-primary-foreground tracking-tighter shadow-xs">
-              SNE
+              {store ? (store.brand?.logoUrl
+                ? <img src={store.brand.logoUrl} alt="" className="w-full h-full object-contain rounded-md" referrerPolicy="no-referrer" />
+                : store.name.slice(0, 2).toUpperCase()) : 'SNE'}
             </div>
-            <span className="text-foreground font-extrabold text-base sm:text-lg tracking-tight leading-tight sm:leading-7 whitespace-nowrap">
-              Platform
+            <span className="text-foreground font-extrabold text-base sm:text-lg tracking-tight leading-tight sm:leading-7 whitespace-nowrap max-w-40 sm:max-w-64 truncate">
+              {store ? store.name : 'Platform'}
             </span>
           </div>
         </div>
@@ -112,6 +131,16 @@ export default function TopBar() {
 
         {/* Right Actions */}
         <div className="flex items-center gap-2">
+          {user?.workspaces?.length > 1 && (
+            <select
+              value={user.workspace?.id || ''}
+              onChange={(e) => switchWorkspace(e.target.value)}
+              aria-label={t('Workspace')}
+              className="hidden sm:block max-w-40 text-sm font-semibold border border-slate-200 rounded-lg px-2 py-1.5 bg-white"
+            >
+              {user.workspaces.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
+            </select>
+          )}
           <LanguageToggle />
           {/* Account or Auth */}
           {user ? (

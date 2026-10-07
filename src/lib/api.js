@@ -1,4 +1,5 @@
 // Simple API fetch wrapper
+import { storeHeaders } from './storefront';
 const BASE_URL = import.meta.env.VITE_API_URL || '/api';
 
 export const apiFetch = async (endpoint, options = {}) => {
@@ -6,6 +7,7 @@ export const apiFetch = async (endpoint, options = {}) => {
   
   const headers = {
     'Content-Type': 'application/json',
+    ...storeHeaders(endpoint),
     ...options.headers,
   };
 

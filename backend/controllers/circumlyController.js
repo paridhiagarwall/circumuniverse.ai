@@ -1,7 +1,9 @@
-import { User, CircumlyFeedback } from '../models/index.js';
+import { User } from '../models/index.js';
+import { tenantDb } from '../utils/tenantScope.js';
 import { sendEmail } from '../utils/sendEmail.js';
 import { ollamaChat, isOllamaConfigured, OllamaError } from '../utils/ollama.js';
 import { BUSINESS_TYPES, effectiveCountry, getMissingFields, sanitizeUpdates } from '../utils/profileFields.js';
+import { assertWithinPlan, recordUsage, sendPlanLimit } from '../utils/entitlements.js';
 
 // Only the most recent turns go to the model; anything beyond MAX_MESSAGES_ACCEPTED
 // is treated as abuse rather than a long-running but legitimate chat.
@@ -71,10 +73,13 @@ const profileSummary = (user) => {
   };
 };
 
-const buildSystemPrompt = (user, extraNote) => {
+// The assistant only ever sees this user's own profile and the NAME of the
+// workspace they are acting in. It is given no orders, customers, prices or
+// anything belonging to another workspace, so there is nothing for it to leak.
+const buildSystemPrompt = (user, extraNote, workspaceName) => {
   const missing = getMissingFields(user);
   return [
-    'You are Circumly, the friendly assistant of SNE Platform, a B2B platform where businesses order automotive and industrial supplies.',
+    `You are Circumly, the friendly assistant of ${workspaceName || 'this business'}, which takes B2B orders on the CircumUniverse platform.`,
     'Your main job is onboarding: collect the customer\'s business profile through a short, warm conversation so they never need customer support.',
     '',
     'Rules:',
@@ -174,6 +179,12 @@ export const chat = async (req, res) => {
     // The opening turn has no customer message yet — seed one so the model greets.
     const turns = history.length ? history : [{ role: 'user', content: 'Hello' }];
 
+    // Over the plan's AI allowance, nothing is sent to the model.
+    try { await assertWithinPlan(req.tenantId, 'ai'); } catch (limitError) {
+      if (sendPlanLimit(res, limitError)) return;
+      throw limitError;
+    }
+
     const user = await User.findByPk(req.user.id);
     const saved = new Set();
     const rejectedByField = new Map();
@@ -184,9 +195,11 @@ export const chat = async (req, res) => {
     // value, so the reply the customer sees never contradicts what was saved.
     for (let attempt = 0; attempt < 2; attempt += 1) {
       const content = await ollamaChat({
-        messages: [{ role: 'system', content: buildSystemPrompt(user, note) }, ...turns],
+        messages: [{ role: 'system', content: buildSystemPrompt(user, note, req.tenant?.name) }, ...turns],
         format: RESPONSE_FORMAT,
       });
+      // Each call to the provider counts toward the tenant's AI usage.
+      await recordUsage(req.tenantId, 'ai_request', 1, { feature: 'circumly_chat', userId: req.user.id });
       const parsed = parseModelOutput(content);
       reply = parsed.reply;
 
@@ -236,7 +249,7 @@ export const submitFeedback = async (req, res) => {
     if (rating !== 'good' && rating !== 'bad') {
       return res.status(400).json({ message: 'Rating must be "good" or "bad".' });
     }
-    const feedback = await CircumlyFeedback.create({ userId: req.user.id, rating });
+    const feedback = await tenantDb(req.tenantId).CircumlyFeedback.create({ userId: req.user.id, rating });
     res.status(201).json({ id: feedback.id, rating: feedback.rating });
   } catch (error) {
     console.error('Circumly Feedback Error:', error);
@@ -254,7 +267,7 @@ export const addFeedbackComment = async (req, res) => {
       return res.status(400).json({ message: `Comment must be 1-${MAX_COMMENT_CHARS} characters.` });
     }
     // Scoped to the caller: another user's id looks exactly like a missing one.
-    const feedback = await CircumlyFeedback.findOne({ where: { id: req.params.id, userId: req.user.id } });
+    const feedback = await tenantDb(req.tenantId).CircumlyFeedback.findOne({ where: { id: req.params.id, userId: req.user.id } });
     if (!feedback) {
       return res.status(404).json({ message: 'Feedback not found.' });
     }
@@ -291,7 +304,7 @@ export const sendTranscript = async (req, res) => {
       await sendEmail({
         to: user.email,
         subject: 'Your Circumly chat transcript',
-        text: `Here is a copy of your chat with Circumly on SNE Platform.\n\n${lines.join('\n\n')}`,
+        text: `Here is a copy of your chat with Circumly on CircumUniverse.\n\n${lines.join('\n\n')}`,
       });
     } catch (emailErr) {
       console.error('Circumly Transcript Email Error:', emailErr.message);

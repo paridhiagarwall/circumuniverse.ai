@@ -1,4 +1,20 @@
 import sequelize from '../config/database.js';
+import { DEFAULT_TENANT_ID } from './tenantColumn.js';
+import Tenant from './Tenant.js';
+import TenantMembership from './TenantMembership.js';
+import Plan from './Plan.js';
+import Subscription from './Subscription.js';
+import UsageRecord from './UsageRecord.js';
+import BillingEvent from './BillingEvent.js';
+import SupportAccessGrant from './SupportAccessGrant.js';
+import Payment from './Payment.js';
+import CustomerPrice from './CustomerPrice.js';
+import Supplier from './Supplier.js';
+import SupplierProduct from './SupplierProduct.js';
+import CustomerProfile from './CustomerProfile.js';
+import CustomerGroup from './CustomerGroup.js';
+import ProductAttributeDefinition from './ProductAttributeDefinition.js';
+import ProductAttributeValue from './ProductAttributeValue.js';
 import User from './User.js';
 import Category from './Category.js';
 import Subcategory from './Subcategory.js';
@@ -51,6 +67,15 @@ User.hasMany(Order, { foreignKey: 'userId', as: 'orders' });
 Order.belongsTo(User, { foreignKey: 'userId', as: 'user' });
 
 // Order -> Items, Timeline
+Supplier.hasMany(SupplierProduct, { foreignKey: 'supplierId', as: 'products', onDelete: 'CASCADE' });
+SupplierProduct.belongsTo(Supplier, { foreignKey: 'supplierId', as: 'supplier' });
+SupplierProduct.belongsTo(Product, { foreignKey: 'productId', as: 'product' });
+Product.hasMany(ProductAttributeValue, { foreignKey: 'productId', as: 'attributeValues', onDelete: 'CASCADE' });
+ProductAttributeValue.belongsTo(ProductAttributeDefinition, { foreignKey: 'definitionId', as: 'definition' });
+
+Order.hasMany(Payment, { foreignKey: 'orderId', as: 'payments', onDelete: 'CASCADE' });
+Payment.belongsTo(Order, { foreignKey: 'orderId', as: 'order' });
+
 Order.hasMany(OrderItem, { foreignKey: 'orderId', as: 'items', onDelete: 'CASCADE' });
 OrderItem.belongsTo(Order, { foreignKey: 'orderId', as: 'order' });
 
@@ -117,6 +142,15 @@ Session.belongsTo(User, { foreignKey: 'userId', as: 'user' });
 User.hasMany(CircumlyFeedback, { foreignKey: 'userId', as: 'circumlyFeedback', onDelete: 'CASCADE' });
 CircumlyFeedback.belongsTo(User, { foreignKey: 'userId', as: 'user' });
 
+Tenant.hasOne(Subscription, { foreignKey: 'tenantId', as: 'subscription' });
+Subscription.belongsTo(Tenant, { foreignKey: 'tenantId', as: 'tenant' });
+Subscription.belongsTo(Plan, { foreignKey: 'planKey', as: 'plan' });
+
+User.hasMany(TenantMembership, { foreignKey: 'userId', as: 'memberships' });
+TenantMembership.belongsTo(User, { foreignKey: 'userId', as: 'user' });
+Tenant.hasMany(TenantMembership, { foreignKey: 'tenantId', as: 'memberships' });
+TenantMembership.belongsTo(Tenant, { foreignKey: 'tenantId', as: 'tenant' });
+
 // User (admin) -> AdminAuditLog — never cascaded: the log must survive even
 // if the admin account that performed the action is later removed.
 User.hasMany(AdminAuditLog, { foreignKey: 'adminId', as: 'adminAuditLogs' });
@@ -127,8 +161,42 @@ export const syncDb = async () => {
   await sequelize.sync({ alter: false });
 };
 
+// Makes sure Tenant 1 (the original business) exists. The production migration
+// inserts it; this covers a brand new database built by sync() and is a no-op
+// everywhere else.
+export const ensureDefaultTenant = async () => {
+  await Tenant.findOrCreate({
+    where: { id: DEFAULT_TENANT_ID },
+    defaults: { id: DEFAULT_TENANT_ID, slug: 'sne', name: 'SNE', status: 'active' },
+  });
+};
+
+// Plans must exist before any subscription references them.
+export const ensureDefaultSubscription = async () => {
+  await Plan.findOrCreate({ where: { key: 'internal' }, defaults: { key: 'internal', name: 'Internal', trialDays: 0, active: false, limits: {} } });
+  await Subscription.findOrCreate({
+    where: { tenantId: DEFAULT_TENANT_ID },
+    defaults: { tenantId: DEFAULT_TENANT_ID, planKey: 'internal', status: 'active' },
+  });
+};
+
 export {
   sequelize,
+  Tenant,
+  TenantMembership,
+  Plan,
+  Subscription,
+  UsageRecord,
+  BillingEvent,
+  SupportAccessGrant,
+  Payment,
+  CustomerPrice,
+  Supplier,
+  SupplierProduct,
+  CustomerProfile,
+  CustomerGroup,
+  ProductAttributeDefinition,
+  ProductAttributeValue,
   User,
   Category,
   Subcategory,

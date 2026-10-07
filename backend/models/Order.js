@@ -1,7 +1,9 @@
 import { DataTypes } from 'sequelize';
 import sequelize from '../config/database.js';
+import { tenantColumn } from './tenantColumn.js';
 
 const Order = sequelize.define('Order', {
+  tenantId: tenantColumn,
   id: { type: DataTypes.TEXT, primaryKey: true, defaultValue: DataTypes.UUIDV4 },
   userId: { type: DataTypes.TEXT, allowNull: false },
   orderType: { type: DataTypes.TEXT, allowNull: false },

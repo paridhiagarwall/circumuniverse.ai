@@ -6,6 +6,8 @@ import { LangProvider } from './lib/i18n';
 import ProtectedRoute from './components/ProtectedRoute';
 import AdminRoute from './components/AdminRoute';
 import TopBar from './components/layout/TopBar';
+import PlanBanner from './components/PlanBanner';
+import { getStore, applyBrandColor } from './lib/storefront';
 import Footer from './components/layout/Footer';
 import BottomNav from './components/layout/BottomNav';
 import PrintGuard from './components/PrintGuard';
@@ -47,6 +49,9 @@ const AdminQuotations = lazy(() => import('./pages/AdminQuotations'));
 const AdminOutOfStock = lazy(() => import('./pages/AdminOutOfStock'));
 const AdminCustomers = lazy(() => import('./pages/AdminCustomers'));
 const Wishlist = lazy(() => import('./pages/Wishlist'));
+const WorkspaceNew = lazy(() => import('./pages/WorkspaceNew'));
+const PlatformAdmin = lazy(() => import('./pages/PlatformAdmin'));
+const Storefront = lazy(() => import('./pages/Storefront'));
 const NotFound = lazy(() => import('./pages/NotFound'));
 
 // Same loading state ProtectedRoute already shows while auth is resolving —
@@ -68,6 +73,8 @@ function AppLayout() {
   // bullets) — the full marketing Footer below it repeated the exact same
   // content, which read as redundant clutter on a login screen.
   const { pathname } = useLocation();
+  // A page reload mid-visit keeps the store's colour.
+  useEffect(() => { applyBrandColor(getStore()?.brand?.primaryColor); }, []);
   const isAuthPage = pathname === '/auth';
   // Checkout renders its mobile steps as a fixed-position shell pinned between
   // TopBar and BottomNav (so its button bar can never detach mid-scroll) —
@@ -101,6 +108,7 @@ function AppLayout() {
       {isAuthPage && <div className="auth-backdrop" aria-hidden="true" />}
       <PrintGuard />
       <TopBar />
+      <PlanBanner />
       <main className="page-container">
         <Suspense fallback={<RouteFallback />}>
           <Outlet />
@@ -127,6 +135,9 @@ function App() {
             <Route element={<AppLayout />}>
               {/* Public route */}
               <Route path="/auth" element={<Auth />} />
+              <Route path="/workspace/new" element={P(<WorkspaceNew />)} />
+              <Route path="/platform" element={<PlatformAdmin />} />
+              <Route path="/t/:slug" element={<Storefront />} />
 
               <Route path="/terms" element={<LegalPage doc="terms" />} />
               <Route path="/privacy" element={<LegalPage doc="privacy" />} />

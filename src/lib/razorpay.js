@@ -30,7 +30,7 @@ export async function openRazorpayCheckout({ keyId, razorpayOrderId, amount, cur
       order_id: razorpayOrderId,
       amount,
       currency,
-      name: name || 'SNE Platform',
+      name: name || 'CircumUniverse',
       description,
       prefill,
       theme: { color: getPrimaryHex() },

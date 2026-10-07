@@ -26,6 +26,7 @@ export default function Auth() {
   const [phone, setPhone] = useState('');
   const [phoneCountry, setPhoneCountry] = useState('IN');
   const [phoneTouched, setPhoneTouched] = useState(false);
+  const [isBusiness, setIsBusiness] = useState(false);
   const [otp, setOtp] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -50,7 +51,9 @@ export default function Auth() {
       // to what they were looking at (issue #106).
       const from = location.state?.from;
       const back = from?.pathname && from.pathname !== '/auth' ? `${from.pathname}${from.search || ''}` : null;
-      navigate(user.role === 'admin' ? '/admin' : (back || '/'));
+      // A platform operator with no business of their own lands on the platform console.
+      if (user.platformAdmin && !user.workspace) navigate('/platform');
+      else navigate(user.role === 'admin' ? '/admin' : (back || '/'));
     }
   }, [user, navigate, location.state]);
 
@@ -108,7 +111,7 @@ export default function Auth() {
         return setError('Passwords do not match.');
       }
 
-      const res = await register({ name: cleanName, email: cleanEmail, phone: cleanPhone, phoneCountry, password });
+      const res = await register({ name: cleanName, email: cleanEmail, phone: cleanPhone, phoneCountry, password, accountType: isBusiness ? 'business' : 'customer' });
       if (!res.success) {
         setError(res.message);
       } else {
@@ -199,9 +202,9 @@ export default function Auth() {
         <div className="relative z-10 max-w-md">
           <div className="flex items-center gap-2 mb-8">
             <div className="w-9 h-9 bg-white/15 border border-white/20 rounded-lg flex items-center justify-center font-black text-sm tracking-tighter">
-              {t('SNE')}
+              CU
             </div>
-            <span className="font-extrabold text-lg tracking-tight">{t('Platform')}</span>
+            <span className="font-extrabold text-lg tracking-tight">CircumUniverse</span>
           </div>
           <h1 className="text-3xl lg:text-4xl font-bold leading-tight lg:leading-10 mb-4">
             {t('India\'s premier B2B sourcing platform')}
@@ -227,9 +230,9 @@ export default function Auth() {
           {/* Brand mark — shown here too since the panel above is hidden on mobile */}
           <div className="flex items-center justify-center gap-2 mb-6 md:hidden">
             <div className="w-9 h-9 bg-primary rounded-lg flex items-center justify-center font-black text-sm text-white tracking-tighter shadow-xs">
-              {t('SNE')}
+              CU
             </div>
-            <span className="text-gray-900 font-extrabold text-lg tracking-tight">{t('Platform')}</span>
+            <span className="text-gray-900 font-extrabold text-lg tracking-tight">CircumUniverse</span>
           </div>
 
         <Card className="p-8 border-gray-100">
@@ -305,6 +308,18 @@ export default function Auth() {
                 placeholder={t('Enter your name')}
               />
             </div>
+          )}
+
+          {(view === 'REGISTER') && (
+            <label className="flex items-start gap-2 text-sm text-gray-700">
+              <input
+                type="checkbox"
+                checked={isBusiness}
+                onChange={e => setIsBusiness(e.target.checked)}
+                className="mt-1"
+              />
+              <span>{t('I am setting up my own business on CircumUniverse')}</span>
+            </label>
           )}
 
           {(view === 'REGISTER') && (() => {

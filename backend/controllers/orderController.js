@@ -1,16 +1,21 @@
 import { Op } from 'sequelize';
 import crypto from 'node:crypto';
-import { Order, OrderItem, OrderCharge, Timeline, Product, User, Category, Subcategory, Quotation, sequelize } from '../models/index.js';
+import { Order, OrderItem, OrderCharge, Timeline, Product, User, Category, Subcategory, Quotation, Payment, sequelize } from '../models/index.js';
+import { tenantDb } from '../utils/tenantScope.js';
+import { ORDER_STATUSES, isOrderStatus, canTransition, ADMIN_SETTABLE_PAYMENT_STATUSES } from '../utils/orderState.js';
+import { assertWithinPlan, sendPlanLimit } from '../utils/entitlements.js';
 import { isValidMobileForCountry, mobileValidationMessage, normalizeNationalNumber } from '../utils/phoneValidation.js';
 import { isOwnUploadUrl } from '../config/supabaseStorage.js';
 import getRazorpayClient from '../config/razorpay.js';
 import { recordAdminAction } from '../utils/auditLog.js';
-import { getSetting } from '../utils/settings.js';
+import { getSetting, getPaymentCredentials } from '../utils/settings.js';
 import { issueCreditNoteForRefund } from './invoiceController.js';
-import { effectiveUnitPrice, loadTiers } from '../utils/priceTiers.js';
+import { loadTiers } from '../utils/priceTiers.js';
+import { unitPriceFor, loadCustomerPrices, loadGroupDiscount } from '../utils/pricing.js';
 import { reserveStock, releaseStock, restoreStockForOrder, StockError } from '../utils/stock.js';
 import { applyCharges, chargesOf, ensureCharges, computeCharges, loadChargeSettings, countDeliveredOrders } from '../utils/charges.js';
 import { notifyOrderPlaced, notifyOrderStatusChanged, notifyPaymentReceived } from '../utils/orderNotifications.js';
+import { can, isStaffRole } from '../utils/permissions.js';
 
 const CATEGORY_COLORS = ['#2563eb', '#f97316', '#7c3aed', '#0891b2', '#16a34a', '#dc2626'];
 
@@ -59,6 +64,8 @@ const TIMELINE_ORDER = [[{ model: Timeline, as: 'timeline' }, 'date', 'ASC']];
 // actually happens — otherwise it lingers, sorted after that real event by
 // NULLS LAST, looking like a step still pending after the thing it was
 // waiting for already occurred.
+// orderId is globally unique and callers only pass the id of an order they already
+// loaded inside their own workspace, so this needs no tenant filter of its own.
 const clearPendingTimelineStep = (orderId, status, transaction) =>
   Timeline.destroy({ where: { orderId, status, done: false }, transaction });
 
@@ -126,6 +133,7 @@ export const expireStaleQuotations = async (orderId, transaction) => {
     if (new Date(q.expiresAt) < now) {
       await q.update({ status: 'Expired' }, { transaction });
       await Timeline.create({
+        tenantId: q.tenantId,
         status: 'quotation_expired',
         label: 'Quotation Expired',
         labelHi: 'कोटेशन समाप्त हो गया',
@@ -141,6 +149,7 @@ export const expireStaleQuotations = async (orderId, transaction) => {
 // @route   POST /api/orders
 // @access  Private
 export const addOrderItems = async (req, res) => {
+  const db = tenantDb(req.tenantId);
   let transaction = null;
   try {
     const { orderType, items, shippingAddress, applyGst, gstNumber, paymentMethod, idempotencyKey } = req.body;
@@ -167,7 +176,7 @@ export const addOrderItems = async (req, res) => {
 
     // Idempotency: if this key was already used, return the existing order
     if (idempotencyKey) {
-      const existingOrder = await Order.findOne({
+      const existingOrder = await db.Order.findOne({
         where: { idempotencyKey, userId: req.user.id },
         include: [
           { model: OrderItem, as: 'items' },
@@ -180,9 +189,18 @@ export const addOrderItems = async (req, res) => {
       }
     }
 
+    // A replayed request returned above without creating anything, so it never
+    // counts against the plan; only a genuinely new order does.
+    try { await assertWithinPlan(req.tenantId, 'order'); } catch (limitError) {
+      if (sendPlanLimit(res, limitError)) return;
+      throw limitError;
+    }
+
     let calculatedTotal = 0;
     const validatedItems = [];
     const tiersByProduct = await loadTiers(items.filter((i) => i.type === 'product').map((i) => i.productId));
+    const customerPrices = await loadCustomerPrices(req.tenantId, req.user.id, items.filter((i) => i.type === 'product').map((i) => i.productId));
+    const groupDiscountPercent = await loadGroupDiscount(req.tenantId, req.user.id);
 
     for (const item of items) {
       if (!isValidQty(item.qty)) {
@@ -190,7 +208,7 @@ export const addOrderItems = async (req, res) => {
       }
 
       if (item.type === 'product' && item.productId) {
-        const product = await Product.findByPk(item.productId, {
+        const product = await db.Product.findByPk(item.productId, {
           include: [
             { model: Category, as: 'category' },
             { model: Subcategory, as: 'subcategory' }
@@ -209,7 +227,7 @@ export const addOrderItems = async (req, res) => {
         // tiers, never from a client-sent price. OrderItem.price stores the
         // unit price actually charged, so every later total recomputed from
         // the items stays consistent with it.
-        const unitPrice = effectiveUnitPrice(product.price, tiersByProduct[product.id], item.qty);
+        const { unitPrice } = unitPriceFor({ basePrice: product.price, tiers: tiersByProduct[product.id], qty: item.qty, customerPrice: customerPrices[product.id], groupDiscountPercent });
         calculatedTotal += unitPrice * item.qty;
 
         validatedItems.push({
@@ -243,12 +261,12 @@ export const addOrderItems = async (req, res) => {
     // Freight and the repeat-customer discount come from the owner's settings
     // (both off by default) and are decided here on the server, never taken
     // from the client; they are frozen on the order (OrderCharge).
-    const chargeSettings = await loadChargeSettings();
+    const chargeSettings = await loadChargeSettings(req.tenantId);
     const orderCharges = computeCharges({
       subtotal: calculatedTotal,
       freight: chargeSettings.freight,
       loyalty: chargeSettings.loyalty,
-      deliveredCount: await countDeliveredOrders(req.user.id)
+      deliveredCount: await countDeliveredOrders(req.user.id, req.tenantId)
     });
     const { gstAmount: calculatedGst, total: finalTotal } = calculateGstAndTotal(calculatedTotal, applyGst ? gstNumber : null, orderCharges);
 
@@ -276,7 +294,7 @@ export const addOrderItems = async (req, res) => {
 
     transaction = await sequelize.transaction();
 
-    const order = await Order.create({
+    const order = await db.Order.create({
       userId: req.user.id,
       orderType,
       total: finalTotal,
@@ -297,12 +315,12 @@ export const addOrderItems = async (req, res) => {
     }, { transaction });
 
     if (orderCharges.freight > 0 || orderCharges.discountPercent > 0) {
-      await OrderCharge.create({ orderId: order.id, ...orderCharges }, { transaction });
+      await db.OrderCharge.create({ orderId: order.id, ...orderCharges }, { transaction });
     }
 
     for (const vItem of validatedItems) {
       vItem.orderId = order.id;
-      await OrderItem.create(vItem, { transaction });
+      await db.OrderItem.create(vItem, { transaction });
       if (vItem.productId) {
         await Product.increment('ordersCount', { by: 1, where: { id: vItem.productId }, transaction });
       }
@@ -317,7 +335,7 @@ export const addOrderItems = async (req, res) => {
       // Genuinely a bare requirement at this point — nothing priced, nothing
       // payable — so the quotation-oriented wording is accurate: an admin
       // still has to price it before this becomes a real payable order.
-      await Timeline.create({
+      await db.Timeline.create({
         status: 'pending',
         label: 'Requirement Received',
         labelHi: 'आवश्यकता प्राप्त हुई',
@@ -326,7 +344,7 @@ export const addOrderItems = async (req, res) => {
         orderId: order.id
       }, { transaction });
 
-      await Timeline.create({
+      await db.Timeline.create({
         status: 'processing',
         label: 'Quotation Shared',
         labelHi: 'कोटेशन भेजा गया',
@@ -338,7 +356,7 @@ export const addOrderItems = async (req, res) => {
       // quotation-flow wording above doesn't apply, no quotation is involved.
       // Payment-lifecycle steps (Payment Initiated/Paid, etc.) get appended
       // by createRazorpayOrder/finalizeOrderPayment as they actually happen.
-      await Timeline.create({
+      await db.Timeline.create({
         status: 'order_placed',
         label: 'Order Placed',
         labelHi: 'ऑर्डर दिया गया',
@@ -351,7 +369,7 @@ export const addOrderItems = async (req, res) => {
     await transaction.commit();
 
     // Fetch complete order with associations
-    const createdOrder = await Order.findByPk(order.id, {
+    const createdOrder = await db.Order.findByPk(order.id, {
       include: [
         { model: OrderItem, as: 'items' },
         { model: Timeline, as: 'timeline' }
@@ -375,7 +393,7 @@ export const addOrderItems = async (req, res) => {
     // surface that as a raw 500, fall back to the same "return the existing order"
     // behavior the pre-check does for the non-racing case.
     if (error.name === 'SequelizeUniqueConstraintError' && req.body.idempotencyKey) {
-      const existingOrder = await Order.findOne({
+      const existingOrder = await db.Order.findOne({
         where: { idempotencyKey: req.body.idempotencyKey, userId: req.user.id },
         include: [{ model: OrderItem, as: 'items' }, { model: Timeline, as: 'timeline' }],
         order: TIMELINE_ORDER
@@ -393,8 +411,9 @@ export const addOrderItems = async (req, res) => {
 // @route   GET /api/orders
 // @access  Private
 export const getOrders = async (req, res) => {
+  const db = tenantDb(req.tenantId);
   try {
-    const isAdmin = req.user.role === 'admin';
+    const isAdmin = can(req, 'order.read_all');
     const where = isAdmin ? {} : { userId: req.user.id };
 
     // Admin-only filters (issue #83: the admin list had no search by customer,
@@ -419,7 +438,7 @@ export const getOrders = async (req, res) => {
       }
     }
 
-    const orders = await Order.findAll({
+    const orders = await db.Order.findAll({
       where,
       include: [
         { model: OrderItem, as: 'items' },
@@ -440,8 +459,9 @@ export const getOrders = async (req, res) => {
 // @route   GET /api/orders/:id
 // @access  Private
 export const getOrderById = async (req, res) => {
+  const db = tenantDb(req.tenantId);
   try {
-    const order = await Order.findByPk(req.params.id, {
+    const order = await db.Order.findByPk(req.params.id, {
       include: [
         { model: OrderItem, as: 'items' },
         { model: Timeline, as: 'timeline' },
@@ -452,7 +472,7 @@ export const getOrderById = async (req, res) => {
     });
 
     if (order) {
-      if (req.user.role !== 'admin' && order.userId !== req.user.id) {
+      if (!can(req, 'order.read_all') && order.userId !== req.user.id) {
         return res.status(403).json({ message: 'Not authorized to view this order' });
       }
       res.json(attachQuotationInfo(order));
@@ -490,6 +510,7 @@ export const getOrderById = async (req, res) => {
 // both. Once fully paid, a "Ready to Dispatch" placeholder is appended so
 // the tracker always shows what's next until an admin marks it Dispatched.
 const finalizeOrderPayment = async (order, { paymentMethod, advance, paymentStatus, paymentStatusHi, fullyPaid = true, extraFields = {}, writeInitiatedEvent = true }) => {
+  const db = tenantDb(order.tenantId);
   await ensureCharges(order);
   const subtotal = sumPricedItems(order.items);
   const { gstAmount, total } = calculateGstAndTotal(subtotal, order.gstNumber, chargesOf(order));
@@ -515,31 +536,31 @@ const finalizeOrderPayment = async (order, { paymentMethod, advance, paymentStat
 
     const now = new Date().toISOString();
     if (writeInitiatedEvent) {
-      await Timeline.create({
+      await db.Timeline.create({
         status: 'payment_initiated', label: 'Payment Initiated', labelHi: 'भुगतान शुरू हुआ',
         done: true, date: now, orderId: order.id
       }, { transaction });
     }
 
     if (fullyPaid) {
-      await Timeline.create(
+      await db.Timeline.create(
         isScheduled
           ? { status: 'full_payment_paid', label: 'Full Payment Paid', labelHi: 'पूरा भुगतान हो गया', done: true, date: now, orderId: order.id }
           : { status: 'payment_paid', label: 'Payment Paid', labelHi: 'भुगतान हो गया', done: true, date: now, orderId: order.id },
         { transaction }
       );
       await clearPendingTimelineStep(order.id, 'remaining_payment_pending', transaction);
-      await Timeline.create({
+      await db.Timeline.create({
         status: 'ready_to_dispatch', label: 'Ready to Dispatch', labelHi: 'डिस्पैच के लिए तैयार',
         done: false, orderId: order.id
       }, { transaction });
     } else {
-      await Timeline.create({
+      await db.Timeline.create({
         status: 'partial_payment_paid', label: `Partial Payment Paid (₹${advance} of ₹${total})`, labelHi: `आंशिक भुगतान हुआ (₹${total} में से ₹${advance})`,
         done: true, date: now, orderId: order.id
       }, { transaction });
       await clearPendingTimelineStep(order.id, 'remaining_payment_pending', transaction);
-      await Timeline.create({
+      await db.Timeline.create({
         status: 'remaining_payment_pending', label: 'Remaining Payment Pending', labelHi: 'शेष भुगतान लंबित',
         done: false, orderId: order.id
       }, { transaction });
@@ -555,7 +576,7 @@ const finalizeOrderPayment = async (order, { paymentMethod, advance, paymentStat
   // fail the payment itself, which has already been committed above.
   await notifyPaymentReceived(order.userId, order, { fullyPaid });
 
-  return Order.findByPk(order.id, {
+  return db.Order.findByPk(order.id, {
     include: [
       { model: OrderItem, as: 'items' },
       { model: Timeline, as: 'timeline' }
@@ -567,13 +588,14 @@ const finalizeOrderPayment = async (order, { paymentMethod, advance, paymentStat
 // @route   POST /api/orders/:id/pay
 // @access  Private (order owner only)
 export const payOrder = async (req, res) => {
+  const db = tenantDb(req.tenantId);
   try {
     const { paymentMethod } = req.body;
     if (paymentMethod !== 'pay_now' && paymentMethod !== 'advance') {
       return res.status(400).json({ message: 'paymentMethod must be pay_now or advance' });
     }
 
-    const order = await Order.findByPk(req.params.id, {
+    const order = await db.Order.findByPk(req.params.id, {
       include: [{ model: OrderItem, as: 'items' }]
     });
     if (!order) {
@@ -605,6 +627,72 @@ export const payOrder = async (req, res) => {
   }
 };
 
+
+// Constant-time comparison of two hex digests (signatures).
+const safeEqualHex = (a, b) => {
+  const x = Buffer.from(String(a), 'utf8');
+  const y = Buffer.from(String(b), 'utf8');
+  return x.length === y.length && crypto.timingSafeEqual(x, y);
+};
+
+const reloadOrder = (db, id) => db.Order.findByPk(id, {
+  include: [{ model: OrderItem, as: 'items' }, { model: Timeline, as: 'timeline' }, { model: OrderCharge, as: 'charges' }],
+  order: TIMELINE_ORDER
+});
+
+// Applies one confirmed gateway payment to an order, exactly once. Used by both
+// the customer's browser callback (verify) and the gateway's own webhook, so the
+// order ends up the same whichever arrives first, and the second is harmless.
+// A row in Payment, unique on the gateway's payment id, is claimed FIRST: if two
+// confirmations race, only one wins and the other reports `duplicate`.
+export const settleRazorpayPayment = async ({ order, creds, razorpayPaymentId, source, paymentMethod }) => {
+  const claimOrderId = order.id;
+  const method = paymentMethod || order.paymentMethod;
+  const razorpayOrder = await getRazorpayClient(creds).orders.fetch(order.razorpayOrderId);
+  const alreadyPaid = (await Payment.sum('amount', { where: { orderId: claimOrderId, status: 'captured' } })) || 0;
+  const delta = Math.max(0, razorpayOrder.amount_paid - alreadyPaid);
+
+  // Money arriving for an order that was cancelled or refunded must not reopen
+  // it. It is recorded so an admin can see it and refund it.
+  const closed = order.status === 'Cancelled' || order.status === 'Failed' || order.paymentStatus === 'Refunded';
+
+  let claim;
+  try {
+    claim = await Payment.create({
+      tenantId: order.tenantId, orderId: claimOrderId, provider: 'razorpay', providerOrderId: order.razorpayOrderId,
+      providerPaymentId: razorpayPaymentId, amount: delta, status: 'captured', source,
+      note: closed ? 'Received after the order was cancelled; needs a refund' : null,
+    });
+  } catch (error) {
+    if (error.name === 'SequelizeUniqueConstraintError') return { duplicate: true, order: await reloadOrder(tenantDb(order.tenantId), claimOrderId) };
+    throw error;
+  }
+
+  if (closed) {
+    await recordAdminAction({
+      tenantId: order.tenantId, adminId: order.userId, action: 'payment_after_close', targetType: 'Order', targetId: order.id,
+      details: { razorpayPaymentId, amount: delta / 100, status: order.status },
+    });
+    return { duplicate: false, closed: true, order: await reloadOrder(tenantDb(order.tenantId), claimOrderId) };
+  }
+
+  const advance = razorpayOrder.amount_paid / 100;
+  const fullyPaid = razorpayOrder.amount_due === 0;
+  try {
+    const updated = await finalizeOrderPayment(order, {
+      paymentMethod: method, advance,
+      paymentStatus: fullyPaid ? 'Paid' : 'Advance Paid',
+      paymentStatusHi: fullyPaid ? 'भुगतान हो गया' : 'अग्रिम भुगतान हो गया',
+      fullyPaid, extraFields: { razorpayPaymentId }, writeInitiatedEvent: false,
+    });
+    return { duplicate: false, order: updated };
+  } catch (error) {
+    // Release the claim so the same payment can be applied on a retry.
+    await claim.destroy();
+    throw error;
+  }
+};
+
 // @desc    Start (or resume) a real (test-mode) Razorpay payment for an
 //          order. Does NOT mark the order paid — only verifyRazorpayPayment
 //          does that, once it's confirmed a real signature, not just a
@@ -629,13 +717,14 @@ export const payOrder = async (req, res) => {
 // @route   POST /api/orders/:id/razorpay/create
 // @access  Private (order owner only)
 export const createRazorpayOrder = async (req, res) => {
+  const db = tenantDb(req.tenantId);
   try {
     const { paymentMethod } = req.body;
     if (paymentMethod !== 'pay_now' && paymentMethod !== 'scheduled') {
       return res.status(400).json({ message: 'paymentMethod must be pay_now or scheduled' });
     }
 
-    const order = await Order.findByPk(req.params.id, {
+    const order = await db.Order.findByPk(req.params.id, {
       include: [{ model: OrderItem, as: 'items' }]
     });
     if (!order) {
@@ -645,6 +734,14 @@ export const createRazorpayOrder = async (req, res) => {
       return res.status(403).json({ message: 'Not authorized to pay for this order' });
     }
 
+    // Customers pay into the business's own gateway account. A business that has
+    // not connected one cannot take online payment (never the platform's account).
+    const creds = await getPaymentCredentials(order.tenantId);
+    if (!creds) {
+      return res.status(409).json({ code: 'PAYMENTS_NOT_CONFIGURED', message: 'Online payment is not set up for this business yet.' });
+    }
+    const razorpay = getRazorpayClient(creds);
+
     await expireStaleQuotations(order.id);
     await ensureCharges(order);
     const reason = getPaymentIneligibilityReason(order);
@@ -653,7 +750,7 @@ export const createRazorpayOrder = async (req, res) => {
     }
 
     if (order.razorpayOrderId) {
-      const existing = await getRazorpayClient().orders.fetch(order.razorpayOrderId);
+      const existing = await razorpay.orders.fetch(order.razorpayOrderId);
       if (existing.amount_due > 0) {
         // A retry (pay_now, or the first 20% of a scheduled order that never
         // completed) vs. actually collecting what's left of a scheduled
@@ -666,13 +763,13 @@ export const createRazorpayOrder = async (req, res) => {
           : retryingFirstInstallment
           ? { status: 'partial_payment_initiated', label: 'Partial Payment Initiated', labelHi: 'आंशिक भुगतान शुरू हुआ' }
           : { status: 'remaining_payment_initiated', label: 'Remaining Payment Initiated', labelHi: 'शेष भुगतान शुरू हुआ' };
-        await Timeline.create({ ...initiatedLabel, done: true, date: new Date().toISOString(), orderId: order.id });
+        await db.Timeline.create({ ...initiatedLabel, done: true, date: new Date().toISOString(), orderId: order.id });
 
         return res.json({
           razorpayOrderId: existing.id,
           amount: existing.amount_due, // remaining balance only, not the full order amount
           currency: existing.currency,
-          keyId: process.env.RAZORPAY_KEY_ID
+          keyId: creds.keyId
         });
       }
       // amount_due === 0 here would mean fully paid, but getPaymentIneligibilityReason
@@ -697,12 +794,12 @@ export const createRazorpayOrder = async (req, res) => {
       createParams.first_payment_min_amount = firstPaymentAmount;
     }
 
-    const razorpayOrder = await getRazorpayClient().orders.create(createParams);
+    const razorpayOrder = await razorpay.orders.create(createParams);
 
     await order.update({ razorpayOrderId: razorpayOrder.id, paymentMethod });
     // No existing razorpayOrderId means this is necessarily the first (and,
     // for pay_now, only) installment.
-    await Timeline.create(
+    await db.Timeline.create(
       paymentMethod === 'pay_now'
         ? { status: 'payment_initiated', label: 'Payment Initiated', labelHi: 'भुगतान शुरू हुआ', done: true, date: new Date().toISOString(), orderId: order.id }
         : { status: 'partial_payment_initiated', label: 'Partial Payment Initiated', labelHi: 'आंशिक भुगतान शुरू हुआ', done: true, date: new Date().toISOString(), orderId: order.id }
@@ -712,7 +809,7 @@ export const createRazorpayOrder = async (req, res) => {
       razorpayOrderId: razorpayOrder.id,
       amount: firstPaymentAmount,
       currency: razorpayOrder.currency,
-      keyId: process.env.RAZORPAY_KEY_ID
+      keyId: creds.keyId
     });
   } catch (error) {
     console.error('Error creating Razorpay order:', error);
@@ -728,6 +825,7 @@ export const createRazorpayOrder = async (req, res) => {
 // @route   POST /api/orders/:id/razorpay/verify
 // @access  Private (order owner only)
 export const verifyRazorpayPayment = async (req, res) => {
+  const db = tenantDb(req.tenantId);
   try {
     const { razorpay_order_id, razorpay_payment_id, razorpay_signature, paymentMethod } = req.body;
     if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature) {
@@ -737,7 +835,7 @@ export const verifyRazorpayPayment = async (req, res) => {
       return res.status(400).json({ message: 'paymentMethod must be pay_now or scheduled' });
     }
 
-    const order = await Order.findByPk(req.params.id, {
+    const order = await db.Order.findByPk(req.params.id, {
       include: [{ model: OrderItem, as: 'items' }]
     });
     if (!order) {
@@ -750,12 +848,24 @@ export const verifyRazorpayPayment = async (req, res) => {
       return res.status(400).json({ message: 'This payment does not match a Razorpay order created for this order' });
     }
 
+    const creds = await getPaymentCredentials(order.tenantId);
+    if (!creds) {
+      return res.status(409).json({ code: 'PAYMENTS_NOT_CONFIGURED', message: 'Online payment is not set up for this business yet.' });
+    }
     const expectedSignature = crypto
-      .createHmac('sha256', process.env.RAZORPAY_KEY_SECRET)
+      .createHmac('sha256', creds.keySecret)
       .update(`${razorpay_order_id}|${razorpay_payment_id}`)
       .digest('hex');
-    if (expectedSignature !== razorpay_signature) {
+    if (!safeEqualHex(expectedSignature, razorpay_signature)) {
       return res.status(400).json({ message: 'Payment signature verification failed' });
+    }
+
+    // The same payment can be confirmed twice (a double submit, or the gateway's
+    // webhook arriving first). That is not an error: answer with the order as it
+    // already stands, without applying the payment again.
+    const already = await Payment.findOne({ where: { tenantId: order.tenantId, provider: 'razorpay', providerPaymentId: razorpay_payment_id } });
+    if (already) {
+      return res.json(attachQuotationInfo(await reloadOrder(db, order.id)));
     }
 
     // Never trust eligibility either, even past a verified signature — re-sweep
@@ -768,21 +878,7 @@ export const verifyRazorpayPayment = async (req, res) => {
       return res.status(400).json({ message: PAYMENT_INELIGIBLE_MESSAGES[reason], reason });
     }
 
-    // Source of truth for how much has actually been paid is Razorpay's own
-    // order record, not a hand-computed 20%/100% split — this is what makes
-    // a second (remaining-balance) payment against the same razorpay_order_id
-    // land correctly instead of re-charging the full total.
-    const razorpayOrder = await getRazorpayClient().orders.fetch(razorpay_order_id);
-    const advance = razorpayOrder.amount_paid / 100;
-    const fullyPaid = razorpayOrder.amount_due === 0;
-    const paymentStatus = fullyPaid ? 'Paid' : 'Advance Paid';
-    const paymentStatusHi = fullyPaid ? 'भुगतान हो गया' : 'अग्रिम भुगतान हो गया';
-
-    const updatedOrder = await finalizeOrderPayment(order, {
-      paymentMethod, advance, paymentStatus, paymentStatusHi, fullyPaid,
-      extraFields: { razorpayPaymentId: razorpay_payment_id },
-      writeInitiatedEvent: false
-    });
+    const { order: updatedOrder } = await settleRazorpayPayment({ order, creds, razorpayPaymentId: razorpay_payment_id, source: 'verify', paymentMethod });
     res.json(attachQuotationInfo(updatedOrder));
   } catch (error) {
     console.error('Error verifying Razorpay payment:', error);
@@ -796,13 +892,14 @@ export const verifyRazorpayPayment = async (req, res) => {
 // @route   PUT /api/orders/:id/reschedule
 // @access  Private (order owner only)
 export const rescheduleOrder = async (req, res) => {
+  const db = tenantDb(req.tenantId);
   try {
     const { deliveryDate } = req.body;
     if (!deliveryDate) {
       return res.status(400).json({ message: 'A new dispatch date is required' });
     }
 
-    const order = await Order.findByPk(req.params.id);
+    const order = await db.Order.findByPk(req.params.id);
     if (!order) {
       return res.status(404).json({ message: 'Order not found' });
     }
@@ -829,14 +926,14 @@ export const rescheduleOrder = async (req, res) => {
     }
 
     await order.update({ deliveryDate, rescheduleCount: order.rescheduleCount + 1 });
-    await Timeline.create({
+    await db.Timeline.create({
       status: 'rescheduled',
       label: `Dispatch Rescheduled to ${deliveryDate}`,
       labelHi: `डिस्पैच की तारीख बदली गई: ${deliveryDate}`,
       done: true, date: new Date().toISOString(), orderId: order.id
     });
 
-    const updatedOrder = await Order.findByPk(order.id, {
+    const updatedOrder = await db.Order.findByPk(order.id, {
       include: [
         { model: OrderItem, as: 'items' },
         { model: Timeline, as: 'timeline' }
@@ -856,10 +953,11 @@ export const rescheduleOrder = async (req, res) => {
 // @route   POST /api/orders/:id/refund
 // @access  Private/Admin
 export const refundOrder = async (req, res) => {
+  const db = tenantDb(req.tenantId);
   try {
     const { amount } = req.body;
 
-    const order = await Order.findByPk(req.params.id);
+    const order = await db.Order.findByPk(req.params.id);
     if (!order) {
       return res.status(404).json({ message: 'Order not found' });
     }
@@ -878,10 +976,30 @@ export const refundOrder = async (req, res) => {
       return res.status(400).json({ message: `Refund amount must be between 0 and the ₹${order.advance} already paid` });
     }
 
-    await getRazorpayClient().payments.refund(order.razorpayPaymentId, { amount: Math.round(refundAmount * 100) });
+    const creds = await getPaymentCredentials(order.tenantId);
+    if (!creds) {
+      return res.status(409).json({ code: 'PAYMENTS_NOT_CONFIGURED', message: 'Online payment is not set up for this business, so it cannot be refunded here.' });
+    }
+
+    // Claim the refund atomically before touching the gateway: two admins clicking
+    // at once (or a retry) can never both refund the same payment.
+    const previousPaymentStatus = order.paymentStatus;
+    const [claimed] = await db.Order.update(
+      { paymentStatus: 'Refund in progress' },
+      { where: { id: order.id, paymentStatus: { [Op.notIn]: ['Refunded', 'Refund in progress'] } } }
+    );
+    if (!claimed) {
+      return res.status(409).json({ message: 'A refund for this order is already in progress or done' });
+    }
+    try {
+      await getRazorpayClient(creds).payments.refund(order.razorpayPaymentId, { amount: Math.round(refundAmount * 100) });
+    } catch (gatewayError) {
+      await db.Order.update({ paymentStatus: previousPaymentStatus }, { where: { id: order.id } });
+      throw gatewayError;
+    }
 
     await order.update({ paymentStatus: 'Refunded', paymentStatusHi: 'रिफंड हो गया' });
-    await Timeline.create({
+    await db.Timeline.create({
       status: 'refunded',
       label: `Refunded ₹${refundAmount}`,
       labelHi: `₹${refundAmount} रिफंड हो गया`,
@@ -889,6 +1007,7 @@ export const refundOrder = async (req, res) => {
     });
     await issueCreditNoteForRefund(order, refundAmount);
     await recordAdminAction({
+      tenantId: req.tenantId,
       adminId: req.user.id,
       action: 'refund_order',
       targetType: 'Order',
@@ -896,7 +1015,7 @@ export const refundOrder = async (req, res) => {
       details: { amount: refundAmount }
     });
 
-    const updatedOrder = await Order.findByPk(order.id, {
+    const updatedOrder = await db.Order.findByPk(order.id, {
       include: [
         { model: OrderItem, as: 'items' },
         { model: Timeline, as: 'timeline' }
@@ -917,6 +1036,16 @@ export const refundOrder = async (req, res) => {
 // regardless of payment state. Returns { ok: false, status, message } on a
 // rejected transition, or { ok: true, order } with the fully reloaded order.
 const applyOrderStatusUpdate = async (order, { status, statusHi, paymentStatus }, adminId) => {
+  const db = tenantDb(order.tenantId);
+  if (status !== undefined && status !== null && !isOrderStatus(status)) {
+    return { ok: false, status: 400, message: `Unknown order status "${status}". Use one of: ${ORDER_STATUSES.join(', ')}.` };
+  }
+  if (status && !canTransition(order.status, status)) {
+    return { ok: false, status: 400, message: `An order that is ${order.status} cannot be moved to ${status}.` };
+  }
+  if (paymentStatus && paymentStatus !== order.paymentStatus && !ADMIN_SETTABLE_PAYMENT_STATUSES.includes(paymentStatus)) {
+    return { ok: false, status: 400, message: `Payment status "${paymentStatus}" cannot be set by hand (refunds go through the refund action).` };
+  }
   const dispatchingStatuses = ['Dispatched', 'Delivered'];
   const effectivePaymentStatus = paymentStatus || order.paymentStatus;
   if (status && dispatchingStatuses.includes(status) && effectivePaymentStatus !== 'Paid') {
@@ -936,6 +1065,7 @@ const applyOrderStatusUpdate = async (order, { status, statusHi, paymentStatus }
   // Issue #82: Timeline entries never said which admin made the change.
   if ((statusChanged || paymentChanged) && adminId) {
     await recordAdminAction({
+      tenantId: order.tenantId,
       adminId,
       action: 'update_order',
       targetType: 'Order',
@@ -961,7 +1091,7 @@ const applyOrderStatusUpdate = async (order, { status, statusHi, paymentStatus }
       // completed — otherwise it lingers after the real Dispatched entry.
       await clearPendingTimelineStep(order.id, 'ready_to_dispatch', null);
     }
-    await Timeline.create({
+    await db.Timeline.create({
       status: status.toLowerCase(),
       label: status,
       labelHi: statusHi || status,
@@ -975,7 +1105,7 @@ const applyOrderStatusUpdate = async (order, { status, statusHi, paymentStatus }
     await notifyOrderStatusChanged(order.userId, status, order.id);
   }
 
-  const updatedOrder = await Order.findByPk(order.id, {
+  const updatedOrder = await db.Order.findByPk(order.id, {
     include: [
       { model: OrderItem, as: 'items' },
       { model: Timeline, as: 'timeline' }
@@ -990,10 +1120,11 @@ const applyOrderStatusUpdate = async (order, { status, statusHi, paymentStatus }
 // @route   PUT /api/orders/:id
 // @access  Private/Admin
 export const updateOrder = async (req, res) => {
+  const db = tenantDb(req.tenantId);
   try {
     const { status, statusHi, paymentStatus } = req.body;
 
-    const order = await Order.findByPk(req.params.id);
+    const order = await db.Order.findByPk(req.params.id);
     if (!order) {
       return res.status(404).json({ message: 'Order not found' });
     }
@@ -1014,6 +1145,7 @@ export const updateOrder = async (req, res) => {
 // @route   PUT /api/orders/bulk/status
 // @access  Private/Admin
 export const bulkUpdateOrderStatus = async (req, res) => {
+  const db = tenantDb(req.tenantId);
   try {
     const { orderIds, status, statusHi } = req.body;
 
@@ -1027,7 +1159,7 @@ export const bulkUpdateOrderStatus = async (req, res) => {
       return res.status(400).json({ message: 'status is required' });
     }
 
-    const orders = await Order.findAll({ where: { id: { [Op.in]: orderIds } } });
+    const orders = await db.Order.findAll({ where: { id: { [Op.in]: orderIds } } });
     const foundIds = new Set(orders.map((o) => o.id));
 
     const results = await Promise.all(orders.map(async (order) => {
@@ -1055,6 +1187,7 @@ export const bulkUpdateOrderStatus = async (req, res) => {
 // @route   GET /api/orders/analytics/summary?from=yyyy-mm-dd&to=yyyy-mm-dd
 // @access  Private
 export const getAnalytics = async (req, res) => {
+  const db = tenantDb(req.tenantId);
   try {
     const { from, to } = req.query;
     const where = { userId: req.user.id };
@@ -1067,7 +1200,7 @@ export const getAnalytics = async (req, res) => {
       if (to) where.createdAt[Op.lte] = new Date(`${to}T23:59:59.999+05:30`);
     }
 
-    const orders = await Order.findAll({
+    const orders = await db.Order.findAll({
       where,
       include: [{ model: OrderItem, as: 'items' }],
       order: [['createdAt', 'DESC']]
@@ -1121,7 +1254,7 @@ export const getAnalytics = async (req, res) => {
     }
 
     // Category spend, keyed by the catName recorded on each order item
-    const categories = await Category.findAll();
+    const categories = await db.Category.findAll();
     const catByName = new Map(categories.map(c => [c.nameEn, c]));
     const categoryAgg = new Map();
     for (const order of orders) {
@@ -1168,7 +1301,7 @@ export const getAnalytics = async (req, res) => {
       .map(p => ({ ...p, lastOrdered: formatDMY(new Date(p.lastOrdered)) }));
 
     // Recent activity, sourced from real Timeline entries across this user's orders
-    const timelineEntries = totalOrders === 0 ? [] : await Timeline.findAll({
+    const timelineEntries = totalOrders === 0 ? [] : await db.Timeline.findAll({
       where: { orderId: orders.map(o => o.id), done: true },
       order: [['date', 'DESC']],
       limit: 4
@@ -1213,12 +1346,13 @@ export const getAnalytics = async (req, res) => {
 // @route   POST /api/orders/:id/cancel
 // @access  Private (order owner)
 export const cancelOwnOrder = async (req, res) => {
+  const db = tenantDb(req.tenantId);
   try {
-    const order = await Order.findByPk(req.params.id);
+    const order = await db.Order.findByPk(req.params.id);
     if (!order) return res.status(404).json({ message: 'Order not found' });
     if (order.userId !== req.user.id) return res.status(403).json({ message: 'Not authorized to cancel this order' });
 
-    const { windowHours } = await getSetting('cancellation');
+    const { windowHours } = await getSetting('cancellation', req.tenantId);
     if (windowHours === null || windowHours === undefined) {
       return res.status(403).json({ message: 'Online cancellation is not available. Please contact support.' });
     }
@@ -1243,13 +1377,14 @@ export const cancelOwnOrder = async (req, res) => {
 //          subtotal, so checkout can show the same numbers the server will charge
 // @route   GET /api/orders/charges-preview?subtotal=N
 export const getChargesPreview = async (req, res) => {
+  const db = tenantDb(req.tenantId);
   try {
     const subtotal = Number(req.query.subtotal);
     if (!Number.isFinite(subtotal) || subtotal < 0) {
       return res.status(400).json({ message: 'subtotal must be a non-negative number' });
     }
-    const settings = await loadChargeSettings();
-    const charges = computeCharges({ subtotal, freight: settings.freight, loyalty: settings.loyalty, deliveredCount: await countDeliveredOrders(req.user.id) });
+    const settings = await loadChargeSettings(req.tenantId);
+    const charges = computeCharges({ subtotal, freight: settings.freight, loyalty: settings.loyalty, deliveredCount: await countDeliveredOrders(req.user.id, req.tenantId) });
     const { discount } = applyCharges(subtotal, charges, false);
     res.json({ freight: charges.freight, discountPercent: charges.discountPercent, discount });
   } catch (error) {
@@ -1266,6 +1401,7 @@ export const getChargesPreview = async (req, res) => {
 // @route   PUT /api/orders/:id/edit   body: { items: [{ orderItemId, qty }] }  (qty 0 removes)
 // @access  Private (order owner)
 export const editOrder = async (req, res) => {
+  const db = tenantDb(req.tenantId);
   let transaction = null;
   try {
     const edits = req.body?.items;
@@ -1284,7 +1420,7 @@ export const editOrder = async (req, res) => {
     transaction = await sequelize.transaction();
     // Locks the row so a payment starting at the same moment waits for this
     // (or this waits for it) instead of both acting on stale totals.
-    const order = await Order.findByPk(req.params.id, { transaction, lock: transaction.LOCK.UPDATE });
+    const order = await db.Order.findByPk(req.params.id, { transaction, lock: transaction.LOCK.UPDATE });
     if (!order) { await transaction.rollback(); return res.status(404).json({ message: 'Order not found' }); }
     if (order.userId !== req.user.id) { await transaction.rollback(); return res.status(403).json({ message: 'Not authorized to edit this order' }); }
     if (order.status !== 'Pending' || order.paymentStatus !== 'Payment Due') {
@@ -1296,7 +1432,7 @@ export const editOrder = async (req, res) => {
       return res.status(400).json({ message: 'Payment has already been started for this order, so it can no longer be edited. You can cancel it and place a new one.' });
     }
 
-    const items = await OrderItem.findAll({ where: { orderId: order.id }, transaction });
+    const items = await db.OrderItem.findAll({ where: { orderId: order.id }, transaction });
     const byId = new Map(items.map((i) => [i.id, i]));
     for (const e of edits) {
       const item = byId.get(e.orderItemId);
@@ -1313,12 +1449,14 @@ export const editOrder = async (req, res) => {
     }
 
     const tiers = await loadTiers(items.map((i) => i.productId));
+    const customerPrices = await loadCustomerPrices(order.tenantId, order.userId, items.map((i) => i.productId));
+    const groupDiscountPercent = await loadGroupDiscount(order.tenantId, order.userId);
     for (const e of edits) {
       const item = byId.get(e.orderItemId);
       if (e.qty === item.qty) continue;
       const delta = e.qty - item.qty;
       if (delta > 0) {
-        const product = await Product.findByPk(item.productId, { transaction });
+        const product = await db.Product.findByPk(item.productId, { transaction });
         if (!product || product.deletedAt) throw new StockError(`${item.nameEn} is no longer available, so its quantity cannot be increased.`);
         if (!product.inStock) throw new StockError(`Product is out of stock: ${product.nameEn}`);
         await reserveStock([{ productId: item.productId, qty: delta }], order.id, transaction, 'edit');
@@ -1328,36 +1466,38 @@ export const editOrder = async (req, res) => {
       if (e.qty === 0) {
         await item.destroy({ transaction });
       } else {
-        const product = await Product.findByPk(item.productId, { transaction });
+        const product = await db.Product.findByPk(item.productId, { transaction });
         // Reprice from the product's current price and breaks for the new
         // quantity; a deleted product keeps the price already agreed.
-        const unitPrice = product && !product.deletedAt ? effectiveUnitPrice(product.price, tiers[item.productId], e.qty) : item.price;
+        const unitPrice = product && !product.deletedAt
+          ? unitPriceFor({ basePrice: product.price, tiers: tiers[item.productId], qty: e.qty, customerPrice: customerPrices[item.productId], groupDiscountPercent }).unitPrice
+          : item.price;
         await item.update({ qty: e.qty, price: unitPrice }, { transaction });
       }
     }
 
-    const updatedItems = await OrderItem.findAll({ where: { orderId: order.id }, transaction });
+    const updatedItems = await db.OrderItem.findAll({ where: { orderId: order.id }, transaction });
     const subtotal = sumPricedItems(updatedItems);
-    const chargeSettings = await loadChargeSettings();
+    const chargeSettings = await loadChargeSettings(req.tenantId);
     const charges = computeCharges({
-      subtotal, freight: chargeSettings.freight, loyalty: chargeSettings.loyalty, deliveredCount: await countDeliveredOrders(req.user.id)
+      subtotal, freight: chargeSettings.freight, loyalty: chargeSettings.loyalty, deliveredCount: await countDeliveredOrders(req.user.id, req.tenantId)
     });
     if (charges.freight > 0 || charges.discountPercent > 0) {
-      await OrderCharge.upsert({ orderId: order.id, ...charges }, { transaction });
+      await db.OrderCharge.upsert({ orderId: order.id, ...charges }, { transaction });
     } else {
-      await OrderCharge.destroy({ where: { orderId: order.id }, transaction });
+      await db.OrderCharge.destroy({ where: { orderId: order.id }, transaction });
     }
     const { gstAmount, total } = calculateGstAndTotal(subtotal, order.gstNumber, charges);
     await order.update({ total, gstAmount }, { transaction });
 
-    await Timeline.create({
+    await db.Timeline.create({
       status: 'order_edited', label: 'Order Edited', labelHi: 'ऑर्डर बदला गया', done: true,
       date: new Date().toISOString(), orderId: order.id
     }, { transaction });
 
     await transaction.commit();
 
-    const fresh = await Order.findByPk(order.id, {
+    const fresh = await db.Order.findByPk(order.id, {
       include: [{ model: OrderItem, as: 'items' }, { model: Timeline, as: 'timeline' }, { model: OrderCharge, as: 'charges' }],
       order: TIMELINE_ORDER
     });

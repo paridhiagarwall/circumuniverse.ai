@@ -16,14 +16,14 @@ export const computeCharges = ({ subtotal, freight, loyalty, deliveredCount }) =
   return { freight: freightAmount, discountPercent };
 };
 
-export const loadChargeSettings = async () => ({
-  freight: await getSetting('freight'),
-  loyalty: await getSetting('loyalty')
+export const loadChargeSettings = async (tenantId) => ({
+  freight: await getSetting('freight', tenantId),
+  loyalty: await getSetting('loyalty', tenantId)
 });
 
 // Delivered orders is what "repeat customer" means: a cancelled or unpaid
 // order never earns a discount.
-export const countDeliveredOrders = (userId) => Order.count({ where: { userId, status: 'Delivered' } });
+export const countDeliveredOrders = (userId, tenantId) => Order.count({ where: { userId, status: 'Delivered', ...(tenantId ? { tenantId } : {}) } });
 
 // Totals for an order from its items and its frozen charges. Orders that
 // predate this feature have no OrderCharge row, which is exactly 0 / 0.

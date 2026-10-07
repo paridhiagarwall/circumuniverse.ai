@@ -3,7 +3,20 @@ import jwt from 'jsonwebtoken';
 import fs from 'node:fs';
 import path from 'node:path';
 import { Op } from 'sequelize';
-import { User, Session } from '../models/index.js';
+import { User, Session, Tenant, TenantMembership, sequelize } from '../models/index.js';
+import { assertWithinPlan, sendPlanLimit } from '../utils/entitlements.js';
+import { DEFAULT_TENANT_ID } from '../models/tenantColumn.js';
+import { resolveMembership } from '../middleware/tenantContext.js';
+import { isStaffRole, legacyRole } from '../utils/permissions.js';
+import { isPlatformAdmin } from '../utils/platform.js';
+
+// The role a user holds in the workspace they would act in (their oldest active
+// membership), or 'customer' when they have none. Authorization never reads
+// User.role any more; this is what login and /auth/me report.
+const workspaceRoleOf = async (userId) => {
+  const resolved = await resolveMembership(userId);
+  return resolved.error ? 'customer' : resolved.membership.role;
+};
 import { isValidMobileForCountry, mobileValidationMessage, normalizeNationalNumber } from '../utils/phoneValidation.js';
 import { generateOtp, hashOtp, compareOtp, isOtpUsable, clearOtp, OTP_TTL_MS, MAX_OTP_ATTEMPTS } from '../utils/otp.js';
 import { sendEmail } from '../utils/sendEmail.js';
@@ -109,8 +122,30 @@ export const registerUser = async (req, res) => {
     const salt = await bcrypt.genSalt(10);
     const hashedPassword = await bcrypt.hash(password, salt);
 
+    // Who is signing up. A customer joins a workspace's storefront (the default
+    // workspace unless a workspace slug is given); a business account joins no
+    // workspace here and creates its own right after verifying (POST /api/workspaces).
+    const isBusiness = req.body.accountType === 'business';
+    let joinTenantId = DEFAULT_TENANT_ID;
+    if (!isBusiness && req.body.tenantSlug) {
+      const target = await Tenant.findOne({ where: { slug: String(req.body.tenantSlug) } });
+      if (!target || !['trial', 'active'].includes(target.status)) {
+        return res.status(404).json({ message: 'Workspace not found' });
+      }
+      joinTenantId = target.id;
+    }
+    if (!isBusiness) {
+      try { await assertWithinPlan(joinTenantId, 'customer'); } catch (limitError) {
+        if (sendPlanLimit(res, limitError)) return;
+        throw limitError;
+      }
+    }
+
     const otp = generateOtp();
-    const user = await User.create({
+    // The user and the membership are created together so a customer account
+    // can never exist without a workspace.
+    const user = await sequelize.transaction(async (transaction) => {
+      const created = await User.create({
       name: name.trim(),
       phone: cleanPhone,
       phoneCountry: cleanPhoneCountry,
@@ -123,10 +158,15 @@ export const registerUser = async (req, res) => {
       otpExpiresAt: new Date(Date.now() + OTP_TTL_MS),
       otpPurpose: 'verify',
       otpAttempts: 0,
+    }, { transaction });
+      if (!isBusiness) {
+        await TenantMembership.create({ userId: created.id, tenantId: joinTenantId, role: 'customer' }, { transaction });
+      }
+      return created;
     });
 
     if (user) {
-      await notifyOtp({ to: user.email, subject: 'Verify your SNE Platform account', otp });
+      await notifyOtp({ to: user.email, subject: 'Verify your CircumUniverse account', otp });
       const session = await createSession(user.id, req);
       res.status(201).json({
         id: user.id,
@@ -134,7 +174,7 @@ export const registerUser = async (req, res) => {
         email: user.email,
         phone: user.phone,
         phoneCountry: user.phoneCountry,
-        role: user.role,
+        role: legacyRole(await workspaceRoleOf(user.id)),
         isVerified: user.isVerified,
         token: generateToken(user.id, user.tokenVersion, session.id),
       });
@@ -213,14 +253,14 @@ export const loginUser = async (req, res) => {
       // Admins hold refund/quotation/pricing authority — require a second
       // factor beyond password before issuing a token. Customers keep
       // single-factor login; this only gates the higher-privilege role.
-      if (user.role === 'admin') {
+      if (isStaffRole(await workspaceRoleOf(user.id)) || isPlatformAdmin(user)) {
         const otp = generateOtp();
         user.otpHash = await hashOtp(otp);
         user.otpExpiresAt = new Date(Date.now() + OTP_TTL_MS);
         user.otpPurpose = 'admin-login';
         user.otpAttempts = 0;
         await user.save();
-        await notifyOtp({ to: user.email, subject: 'Your SNE Platform admin login code', otp });
+        await notifyOtp({ to: user.email, subject: 'Your CircumUniverse admin login code', otp });
         return res.json({ requiresTwoFactor: true, email: user.email });
       }
 
@@ -231,7 +271,7 @@ export const loginUser = async (req, res) => {
         email: user.email,
         phone: user.phone,
         phoneCountry: user.phoneCountry,
-        role: user.role,
+        role: legacyRole(await workspaceRoleOf(user.id)),
         isVerified: user.isVerified,
         token: generateToken(user.id, user.tokenVersion, session.id),
       });
@@ -257,7 +297,7 @@ export const verifyLoginOtp = async (req, res) => {
 
     const cleanEmail = email.trim().toLowerCase();
     const user = await User.findOne({ where: { email: { [Op.iLike]: cleanEmail } } });
-    if (!user || user.role !== 'admin') {
+    if (!user || !(isStaffRole(await workspaceRoleOf(user.id)) || isPlatformAdmin(user))) {
       return res.status(401).json({ message: 'Email or password is incorrect.' });
     }
 
@@ -286,7 +326,7 @@ export const verifyLoginOtp = async (req, res) => {
       email: user.email,
       phone: user.phone,
       phoneCountry: user.phoneCountry,
-      role: user.role,
+      role: legacyRole(await workspaceRoleOf(user.id)),
       isVerified: user.isVerified,
       token: generateToken(user.id, user.tokenVersion, session.id),
     });
@@ -312,7 +352,7 @@ export const forgotPassword = async (req, res) => {
       user.otpPurpose = 'reset';
       user.otpAttempts = 0;
       await user.save();
-      await notifyOtp({ to: user.email, subject: 'Your SNE Platform password reset code', otp });
+      await notifyOtp({ to: user.email, subject: 'Your CircumUniverse password reset code', otp });
     }
 
     // Same message regardless of whether the account exists, so as not to leak emails.
@@ -380,10 +420,28 @@ export const resetPassword = async (req, res) => {
 // @route   GET /api/auth/me
 // @access  Private
 export const getMe = async (req, res) => {
-  // Whitelist explicitly rather than dumping req.user — it may carry internal fields
-  // (e.g. tokenVersion) that authMiddleware needs but clients shouldn't see.
-  const { id, name, phone, phoneCountry, email, role, companyName, businessType, gstNumber, address, notificationPrefs, isVerified } = req.user;
-  res.status(200).json({ id, name, phone, phoneCountry, email, role, companyName, businessType, gstNumber, address, notificationPrefs, isVerified });
+  try {
+    // Whitelist explicitly rather than dumping req.user — it may carry internal fields
+    // (e.g. tokenVersion) that authMiddleware needs but clients shouldn't see.
+    const { id, name, phone, phoneCountry, email, companyName, businessType, gstNumber, address, notificationPrefs, isVerified } = req.user;
+    const role = legacyRole(req.membership?.role);
+    const memberships = await TenantMembership.findAll({
+      where: { userId: id, status: 'active' },
+      include: [{ model: Tenant, as: 'tenant', attributes: ['id', 'name'] }]
+    });
+    const workspaces = memberships
+      .filter((m) => m.tenant)
+      .map((m) => ({ id: m.tenant.id, name: m.tenant.name, role: m.role }));
+    res.status(200).json({
+      id, name, phone, phoneCountry, email, role, companyName, businessType, gstNumber, address, notificationPrefs, isVerified,
+      // null until the account has created or joined a workspace
+      workspace: req.tenant ? { id: req.tenant.id, slug: req.tenant.slug, name: req.tenant.name, status: req.tenant.status, role: req.membership.role } : null,
+      workspaces,
+      platformAdmin: isPlatformAdmin(req.user)
+    });
+  } catch (error) {
+    res.status(500).json({ message: 'Server error' });
+  }
 };
 
 // @desc    Update user profile
@@ -435,7 +493,7 @@ export const updateProfile = async (req, res) => {
         gstNumber: user.gstNumber,
         address: user.address,
         notificationPrefs: user.notificationPrefs,
-        role: user.role,
+        role: legacyRole(await workspaceRoleOf(user.id)),
         isVerified: user.isVerified
       });
     } else {

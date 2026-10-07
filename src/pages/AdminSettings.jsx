@@ -5,6 +5,7 @@ import { apiFetch } from '../lib/api';
 import Card from '../components/ui/Card';
 import SectionHeader from '../components/ui/SectionHeader';
 import { Button } from '../components/ui/Button';
+import StorefrontBrandCard from '../components/StorefrontBrandCard';
 
 // Business rules the owner decides. Everything defaults to "does nothing";
 // the form is generated from the server's schema so a new setting needs no
@@ -38,7 +39,7 @@ function SettingForm({ settingKey, schema, initial }) {
             <textarea id={`${settingKey}-${name}`} rows={5} value={form[name] ?? ''} onChange={(e) => setForm({ ...form, [name]: e.target.value })}
               className="w-full text-sm border border-slate-200 rounded-lg px-3 py-2" />
           ) : (
-            <input id={`${settingKey}-${name}`} type={f.type === 'number' ? 'number' : 'text'} value={form[name] ?? ''}
+            <input id={`${settingKey}-${name}`} type={f.type === 'number' ? 'number' : f.type === 'secret' ? 'password' : 'text'} value={form[name] ?? ''}
               onChange={(e) => setForm({ ...form, [name]: f.type === 'number' ? (e.target.value === '' ? null : e.target.value) : e.target.value })}
               className="w-full text-sm border border-slate-200 rounded-lg px-3 py-2" />
           )}
@@ -74,6 +75,7 @@ export default function AdminSettings() {
       {data && Object.entries(data.schema).map(([key, schema]) => (
         <SettingForm key={key} settingKey={key} schema={schema} initial={data.values[key]} />
       ))}
+      {data && <StorefrontBrandCard />}
     </div>
   );
 }

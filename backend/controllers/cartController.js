@@ -1,4 +1,5 @@
 import { CartItem, Product } from '../models/index.js';
+import { tenantDb } from '../utils/tenantScope.js';
 import { isOwnUploadUrl } from '../config/supabaseStorage.js';
 import { loadTiers } from '../utils/priceTiers.js';
 
@@ -17,8 +18,9 @@ const qtyErrorMessage = (qty) =>
 // @route   GET /api/cart
 // @access  Private
 export const getCart = async (req, res) => {
+  const db = tenantDb(req.tenantId);
   try {
-    const cartItems = await CartItem.findAll({
+    const cartItems = await db.CartItem.findAll({
       where: { userId: req.user.id },
       include: [{ model: Product, as: 'product', attributes: ['image', 'unitEn', 'unitHi'] }],
       order: [['createdAt', 'DESC']]
@@ -44,6 +46,7 @@ export const getCart = async (req, res) => {
 // @route   POST /api/cart
 // @access  Private
 export const addToCart = async (req, res) => {
+  const db = tenantDb(req.tenantId);
   try {
     const { productId, type, nameEn, nameHi, price, qty, orderType, attachmentUrl } = req.body;
 
@@ -67,14 +70,14 @@ export const addToCart = async (req, res) => {
     }
 
     if (type === 'product' && productId) {
-      const product = await Product.findByPk(productId);
+      const product = await db.Product.findByPk(productId);
       if (!product || product.deletedAt || !product.inStock) {
         return res.status(400).json({ message: 'Product not available' });
       }
     }
 
     if (productId) {
-      const existingItem = await CartItem.findOne({
+      const existingItem = await db.CartItem.findOne({
         where: { userId: req.user.id, productId, orderType }
       });
 
@@ -85,7 +88,7 @@ export const addToCart = async (req, res) => {
       }
     }
 
-    const cartItem = await CartItem.create({
+    const cartItem = await db.CartItem.create({
       userId: req.user.id,
       productId: productId || null,
       type,
@@ -108,6 +111,7 @@ export const addToCart = async (req, res) => {
 // @route   PUT /api/cart/:id
 // @access  Private
 export const updateCartItem = async (req, res) => {
+  const db = tenantDb(req.tenantId);
   try {
     const { qty } = req.body;
 
@@ -115,7 +119,7 @@ export const updateCartItem = async (req, res) => {
       return res.status(400).json({ message: qtyErrorMessage(qty) });
     }
 
-    const cartItem = await CartItem.findOne({
+    const cartItem = await db.CartItem.findOne({
       where: { id: req.params.id, userId: req.user.id }
     });
 
@@ -135,8 +139,9 @@ export const updateCartItem = async (req, res) => {
 // @route   DELETE /api/cart/:id
 // @access  Private
 export const removeCartItem = async (req, res) => {
+  const db = tenantDb(req.tenantId);
   try {
-    const cartItem = await CartItem.findOne({
+    const cartItem = await db.CartItem.findOne({
       where: { id: req.params.id, userId: req.user.id }
     });
 

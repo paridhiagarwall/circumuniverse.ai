@@ -1,14 +1,30 @@
 import { Op, QueryTypes } from 'sequelize';
-import { Product, ProductSpec, sequelize } from '../models/index.js';
+import { ProductSpec, sequelize } from '../models/index.js';
+import { tenantDb } from '../utils/tenantScope.js';
+import { assertWithinPlan, sendPlanLimit } from '../utils/entitlements.js';
+import { validateAttributeInput, saveAttributeValues, attachAttributes, productIdsByAttribute } from '../utils/attributes.js';
 import { uniqueSlug } from '../utils/slug.js';
 import { hasDevanagari, HINDI_NAME_MESSAGE } from '../utils/devanagari.js';
 import { recordAdminAction } from '../utils/auditLog.js';
+
+
+// A product must reference a category and subcategory of its own workspace, and
+// the subcategory must belong to that category. Without this an admin could
+// point a product at another tenant's category by guessing its id.
+const checkTaxonomy = async (db, categoryId, subcategoryId) => {
+  const category = await db.Category.findByPk(categoryId);
+  if (!category) return 'Category not found';
+  const subcategory = await db.Subcategory.findByPk(subcategoryId);
+  if (!subcategory || subcategory.categoryId !== category.id) return 'Subcategory not found in this category';
+  return null;
+};
 
 // @desc    Fetch all products with pagination, search, and filtering
 // @route   GET /api/products
 // @access  Private (any authenticated user)
 export const getProducts = async (req, res) => {
   try {
+    const db = tenantDb(req.tenantId);
     const pageSize = Number(req.query.pageSize) || 10;
     const page = Number(req.query.page) || 1;
     const offset = (page - 1) * pageSize;
@@ -35,12 +51,22 @@ export const getProducts = async (req, res) => {
       where.subcategoryId = subcategoryId;
     }
 
+    // Optional filter on the workspace's own product fields: ?attr_vehicle_make=Tata
+    // (flat names, because Express 5 does not parse nested query objects).
+    const attributeFilters = Object.fromEntries(
+      Object.entries(req.query).filter(([k]) => k.startsWith('attr_')).map(([k, v]) => [k.slice(5), v])
+    );
+    if (Object.keys(attributeFilters).length) {
+      const ids = await productIdsByAttribute(req.tenantId, attributeFilters);
+      if (ids !== null) where.id = ids;
+    }
+
     let order = [['createdAt', 'DESC']];
     if (sort === 'price_asc') order = [['price', 'ASC']];
     if (sort === 'price_desc') order = [['price', 'DESC']];
     if (sort === 'popular') order = [['ordersCount', 'DESC']];
 
-    let { count, rows } = await Product.findAndCountAll({
+    let { count, rows } = await db.Product.findAndCountAll({
       where,
       limit: pageSize,
       offset,
@@ -65,18 +91,18 @@ export const getProducts = async (req, res) => {
         `SELECT "id",
                 GREATEST(similarity("nameEn", :keyword), similarity("nameHi", :keyword), similarity(COALESCE("brand", ''), :keyword)) AS "score"
          FROM "Product"
-         WHERE "deletedAt" IS NULL ${categoryClause} ${subcategoryClause}
+         WHERE "deletedAt" IS NULL AND "tenantId" = :tenantId ${categoryClause} ${subcategoryClause}
            AND ("nameEn" % :keyword OR "nameHi" % :keyword OR COALESCE("brand", '') % :keyword)
          ORDER BY "score" DESC
          LIMIT :pageSize`,
-        { replacements: { keyword, categoryId, subcategoryId, pageSize }, type: QueryTypes.SELECT }
+        { replacements: { keyword, categoryId, subcategoryId, pageSize, tenantId: req.tenantId }, type: QueryTypes.SELECT }
       );
       if (fuzzyMatches.length > 0) {
         fuzzyMatch = true;
         const fuzzyIds = fuzzyMatches.map((m) => m.id);
         // WHERE id IN (...) doesn't preserve order — re-sort in JS to keep
         // the closest match first.
-        const fuzzyProducts = await Product.findAll({ where: { id: fuzzyIds }, include: [{ model: ProductSpec, as: 'specs' }] });
+        const fuzzyProducts = await db.Product.findAll({ where: { id: fuzzyIds }, include: [{ model: ProductSpec, as: 'specs' }] });
         const byId = new Map(fuzzyProducts.map((p) => [p.id, p]));
         rows = fuzzyIds.map((id) => byId.get(id)).filter(Boolean);
         count = rows.length;
@@ -84,7 +110,7 @@ export const getProducts = async (req, res) => {
     }
 
     res.json({
-      products: rows,
+      products: await attachAttributes(req.tenantId, rows),
       page: fuzzyMatch ? 1 : page,
       pages: fuzzyMatch ? 1 : Math.ceil(count / pageSize),
       total: count,
@@ -106,6 +132,7 @@ export const getProducts = async (req, res) => {
 // @access  Private (any authenticated user)
 export const getPopularProduct = async (req, res) => {
   try {
+    const db = tenantDb(req.tenantId);
     // INNER JOIN Product so a deleted product's orphaned OrderItem rows can
     // never occupy the LIMIT 1 slot ahead of a real, still-existing product
     // ranked just below it (see getPopularProducts' identical fix below).
@@ -116,22 +143,22 @@ export const getPopularProduct = async (req, res) => {
         COUNT(DISTINCT o.id) AS "orderCount",
         MAX(o."createdAt") AS "lastOrderedAt"
       FROM "OrderItem" oi
-      JOIN "Order" o ON o.id = oi."orderId"
-      JOIN "Product" p ON p.id = oi."productId" AND p."deletedAt" IS NULL
+      JOIN "Order" o ON o.id = oi."orderId" AND o."tenantId" = :tenantId
+      JOIN "Product" p ON p.id = oi."productId" AND p."deletedAt" IS NULL AND p."tenantId" = :tenantId
       WHERE oi.type = 'product'
         AND oi."productId" IS NOT NULL
         AND o.status NOT IN ('Cancelled', 'Failed')
       GROUP BY oi."productId"
       ORDER BY "uniqueUserCount" DESC, "orderCount" DESC, "lastOrderedAt" DESC
       LIMIT 1
-    `, { type: QueryTypes.SELECT });
+    `, { replacements: { tenantId: req.tenantId }, type: QueryTypes.SELECT });
 
     if (!ranked || ranked.length === 0) {
       return res.json({ product: null });
     }
 
     const { productId, uniqueUserCount, orderCount, lastOrderedAt } = ranked[0];
-    const product = await Product.findByPk(productId, { include: [{ model: ProductSpec, as: 'specs' }] });
+    const product = await db.Product.findByPk(productId, { include: [{ model: ProductSpec, as: 'specs' }] });
 
     if (!product) {
       // Product was deleted after being ordered — nothing valid to show.
@@ -164,6 +191,7 @@ export const getPopularProduct = async (req, res) => {
 const MAX_POPULAR_LIST_LIMIT = 50;
 export const getPopularProducts = async (req, res) => {
   try {
+    const db = tenantDb(req.tenantId);
     const requestedLimit = Number(req.query.limit);
     const limit = Number.isInteger(requestedLimit) && requestedLimit > 0
       ? Math.min(requestedLimit, MAX_POPULAR_LIST_LIMIT)
@@ -183,22 +211,22 @@ export const getPopularProducts = async (req, res) => {
         COUNT(DISTINCT o.id) AS "orderCount",
         MAX(o."createdAt") AS "lastOrderedAt"
       FROM "OrderItem" oi
-      JOIN "Order" o ON o.id = oi."orderId"
-      JOIN "Product" p ON p.id = oi."productId" AND p."deletedAt" IS NULL
+      JOIN "Order" o ON o.id = oi."orderId" AND o."tenantId" = :tenantId
+      JOIN "Product" p ON p.id = oi."productId" AND p."deletedAt" IS NULL AND p."tenantId" = :tenantId
       WHERE oi.type = 'product'
         AND oi."productId" IS NOT NULL
         AND o.status NOT IN ('Cancelled', 'Failed')
       GROUP BY oi."productId"
       ORDER BY "uniqueUserCount" DESC, "orderCount" DESC, "lastOrderedAt" DESC
       LIMIT :limit
-    `, { replacements: { limit }, type: QueryTypes.SELECT });
+    `, { replacements: { limit, tenantId: req.tenantId }, type: QueryTypes.SELECT });
 
     if (!ranked || ranked.length === 0) {
       return res.json({ products: [] });
     }
 
     const productIds = ranked.map(r => r.productId);
-    const products = await Product.findAll({
+    const products = await db.Product.findAll({
       where: { id: { [Op.in]: productIds } },
       include: [{ model: ProductSpec, as: 'specs' }]
     });
@@ -232,12 +260,13 @@ export const getPopularProducts = async (req, res) => {
 // @access  Private (any authenticated user)
 export const getProductById = async (req, res) => {
   try {
-    const product = await Product.findByPk(req.params.id, {
+    const db = tenantDb(req.tenantId);
+    const product = await db.Product.findByPk(req.params.id, {
       include: [{ model: ProductSpec, as: 'specs' }]
     });
 
     if (product && !product.deletedAt) {
-      res.json(product);
+      res.json((await attachAttributes(req.tenantId, [product]))[0]);
     } else {
       res.status(404).json({ message: 'Product not found' });
     }
@@ -251,6 +280,7 @@ export const getProductById = async (req, res) => {
 // @access  Private/Admin
 export const createProduct = async (req, res) => {
   try {
+    const db = tenantDb(req.tenantId);
     const { nameEn, nameHi, categoryId, subcategoryId, price, mrp, sku, brand, image, detailsEn, detailsHi, inStock } = req.body;
 
     if(!nameEn || !nameHi || !categoryId || !subcategoryId || price === undefined || price === null) {
@@ -266,12 +296,23 @@ export const createProduct = async (req, res) => {
         return res.status(400).json({ message: 'MRP must be a number at least equal to the price' });
     }
 
+    const taxonomyError = await checkTaxonomy(db, categoryId, subcategoryId);
+    if (taxonomyError) return res.status(400).json({ message: taxonomyError });
+    try { await assertWithinPlan(req.tenantId, 'product'); } catch (limitError) {
+      if (sendPlanLimit(res, limitError)) return;
+      throw limitError;
+    }
+
     // Was nameEn.toLowerCase().replace(/ /g, '-') — threw an unhandled
     // SequelizeUniqueConstraintError (500) on two same-named products, and
     // never stripped punctuation. uniqueSlug() fixes both.
-    const slug = await uniqueSlug(Product, nameEn);
+    const slug = await uniqueSlug(db.Product, nameEn);
 
-    const product = await Product.create({
+    const attributeCheck = await validateAttributeInput(req.tenantId, req.body.attributes, { creating: true });
+    if (attributeCheck.error) return res.status(400).json({ message: attributeCheck.error });
+
+    const product = await sequelize.transaction(async (transaction) => {
+      const created = await db.Product.create({
       slug,
       nameEn,
       nameHi,
@@ -285,9 +326,12 @@ export const createProduct = async (req, res) => {
       detailsEn,
       detailsHi,
       inStock: inStock !== undefined ? inStock : true
+      }, { transaction });
+      await saveAttributeValues(req.tenantId, created.id, attributeCheck.values, transaction);
+      return created;
     });
 
-    res.status(201).json(product);
+    res.status(201).json((await attachAttributes(req.tenantId, [product]))[0]);
   } catch (error) {
     console.error('Error creating product:', error);
     res.status(500).json({ message: 'Server Error' });
@@ -299,6 +343,7 @@ export const createProduct = async (req, res) => {
 // @access  Private/Admin
 export const updateProduct = async (req, res) => {
   try {
+    const db = tenantDb(req.tenantId);
     const { nameEn, nameHi, categoryId, subcategoryId, price, mrp, sku, brand, image, detailsEn, detailsHi, inStock } = req.body;
 
     if (nameHi && !hasDevanagari(nameHi)) {
@@ -311,13 +356,18 @@ export const updateProduct = async (req, res) => {
       return res.status(400).json({ message: 'MRP must be a number' });
     }
 
-    const product = await Product.findByPk(req.params.id);
+    const product = await db.Product.findByPk(req.params.id);
 
     if (product && !product.deletedAt) {
       const finalPrice = price !== undefined ? Number(price) : Number(product.price);
       if (mrp !== undefined && mrp !== null && Number(mrp) < finalPrice) {
         return res.status(400).json({ message: 'MRP must be a number at least equal to the price' });
       }
+      const taxonomyError = await checkTaxonomy(db, categoryId || product.categoryId, subcategoryId || product.subcategoryId);
+      if (taxonomyError) return res.status(400).json({ message: taxonomyError });
+      const attributeCheck = await validateAttributeInput(req.tenantId, req.body.attributes);
+      if (attributeCheck.error) return res.status(400).json({ message: attributeCheck.error });
+      await sequelize.transaction(async (transaction) => {
       await product.update({
         nameEn: nameEn || product.nameEn,
         nameHi: nameHi || product.nameHi,
@@ -331,8 +381,10 @@ export const updateProduct = async (req, res) => {
         detailsEn: detailsEn || product.detailsEn,
         detailsHi: detailsHi || product.detailsHi,
         inStock: inStock !== undefined ? inStock : product.inStock
+      }, { transaction });
+      await saveAttributeValues(req.tenantId, product.id, attributeCheck.values, transaction);
       });
-      res.json(product);
+      res.json((await attachAttributes(req.tenantId, [product]))[0]);
     } else {
       res.status(404).json({ message: 'Product not found' });
     }
@@ -346,11 +398,13 @@ export const updateProduct = async (req, res) => {
 // @access  Private/Admin
 export const deleteProduct = async (req, res) => {
   try {
-    const product = await Product.findByPk(req.params.id);
+    const db = tenantDb(req.tenantId);
+    const product = await db.Product.findByPk(req.params.id);
 
     if (product && !product.deletedAt) {
       await product.update({ deletedAt: new Date() });
       await recordAdminAction({
+        tenantId: req.tenantId,
         adminId: req.user.id, action: 'delete_product', targetType: 'Product', targetId: product.id,
         details: { nameEn: product.nameEn, nameHi: product.nameHi, slug: product.slug, sku: product.sku }
       });

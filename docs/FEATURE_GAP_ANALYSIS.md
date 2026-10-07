@@ -40,7 +40,7 @@ Legend: **Exists** works today and is kept; **Partial** exists but needs change;
 | Order Now | Exists | Tenant scope, per-tenant payment config | M |
 | Order Later | **Different meaning** (advance + dispatch date, no auto-execution) | Decide: keep as is, or add drafts/scheduled execution/reminders | M to L |
 | Customer edit/cancel/reorder, bulk status, refunds | Exists | Tenant scope, permissions | M |
-| Quotations | Partial (no Draft state) | Add Draft, tenant scope | S |
+| Quotations | Draft state done (staff-only draft, send to publish); tenant scope done | Draft UI in the admin screen | S |
 | Custom requirements and attachments | Exists | Tenant-scoped storage keys, signed URLs | M |
 | Order messages, timeline | Exists | Tenant scope | S |
 

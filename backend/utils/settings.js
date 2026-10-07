@@ -1,4 +1,6 @@
 import { AppSetting } from '../models/index.js';
+import { DEFAULT_TENANT_ID } from '../models/tenantColumn.js';
+import { encryptSecret, decryptSecret, secretsConfigured } from './secrets.js';
 
 // Business rules the owner decides (seller details, cancellation window,
 // freight, loyalty, lead time, legal text). Every one ships with a default
@@ -12,6 +14,19 @@ const optNum = (min, max) => (v) => {
   return Number.isFinite(n) && n >= min && n <= max ? n : undefined;
 };
 const bool = (v) => (typeof v === 'boolean' ? v : undefined);
+
+// What the settings screen shows in place of a stored secret, and sends back
+// unchanged to mean "keep what is stored".
+export const SECRET_MASK = '********';
+const secret = (v) => {
+  if (v === undefined || v === null || v === '') return '';
+  if (v === SECRET_MASK) return SECRET_MASK;
+  return typeof v === 'string' && v.trim().length >= 8 && v.trim().length <= 200 ? v.trim() : undefined;
+};
+const razorpayKeyId = (v) => {
+  if (v === undefined || v === null || v === '') return '';
+  return typeof v === 'string' && /^rzp_(test|live)_[A-Za-z0-9]{6,60}$/.test(v.trim()) ? v.trim() : undefined;
+};
 
 export const SETTINGS = {
   seller: {
@@ -65,6 +80,15 @@ export const SETTINGS = {
       privacy: { label: 'Privacy Policy text (blank = page hidden)', type: 'textarea', parse: str(50000), default: '' },
     },
   },
+  payments: {
+    label: 'Online payments (this business\'s own Razorpay account)',
+    public: false,
+    fields: {
+      razorpayKeyId: { label: 'Razorpay key id (rzp_test_... or rzp_live_...)', type: 'text', parse: razorpayKeyId, default: '' },
+      razorpayKeySecret: { label: 'Razorpay key secret', type: 'secret', parse: secret, default: '' },
+      razorpayWebhookSecret: { label: 'Razorpay webhook secret', type: 'secret', parse: secret, default: '' },
+    },
+  },
   retention: {
     label: 'Account deletion',
     public: false,
@@ -89,20 +113,79 @@ export const validateSetting = (key, input) => {
   return { value: out };
 };
 
-export const getSetting = async (key) => {
-  const row = await AppSetting.findByPk(key);
+// tenantId defaults to Tenant 1 only while callers are being converted to pass
+// req.tenantId; the default is removed when the last caller is converted.
+export const getSetting = async (key, tenantId = DEFAULT_TENANT_ID) => {
+  const row = await AppSetting.findOne({ where: { key, tenantId } });
   // Merge over defaults so a field added later still has a value.
   return { ...defaultsFor(key), ...(row?.value || {}) };
 };
 
-export const getAllSettings = async (onlyPublic = false) => {
-  const rows = await AppSetting.findAll();
+// Stored secrets are never returned: a set secret shows as SECRET_MASK.
+const maskSecrets = (key, value) => {
+  const out = { ...value };
+  for (const [name, field] of Object.entries(SETTINGS[key].fields)) {
+    if (field.type === 'secret') out[name] = out[name] ? SECRET_MASK : '';
+  }
+  return out;
+};
+
+export const getAllSettings = async (onlyPublic = false, tenantId = DEFAULT_TENANT_ID) => {
+  const rows = await AppSetting.findAll({ where: { tenantId } });
   const stored = Object.fromEntries(rows.map((r) => [r.key, r.value]));
   return Object.fromEntries(
     Object.keys(SETTINGS)
       .filter((k) => !onlyPublic || SETTINGS[k].public)
-      .map((k) => [k, { ...defaultsFor(k), ...(stored[k] || {}) }])
+      .map((k) => [k, maskSecrets(k, { ...defaultsFor(k), ...(stored[k] || {}) })])
   );
+};
+
+// Turns a validated setting into what is stored: secrets are encrypted, a masked
+// or missing secret keeps what is already stored, and null clears it.
+export const prepareForStorage = async (key, rawInput, tenantId) => {
+  const def = SETTINGS[key];
+  const secretFields = Object.entries(def.fields).filter(([, f]) => f.type === 'secret').map(([n]) => n);
+  if (!secretFields.length) return null; // nothing special
+  const existing = (await AppSetting.findOne({ where: { key, tenantId } }))?.value || {};
+  const result = {};
+  for (const name of secretFields) {
+    const given = rawInput[name];
+    if (given === null) result[name] = '';
+    else if (given === undefined || given === '' || given === SECRET_MASK) result[name] = existing[name] || '';
+    else {
+      if (!secretsConfigured()) return { error: 'Secure storage is not configured on this server, so secrets cannot be saved.' };
+      result[name] = { plain: given };
+    }
+  }
+  return { secrets: result };
+};
+
+export const finalizeSecrets = (value, prepared) => {
+  const out = { ...value };
+  for (const [name, v] of Object.entries(prepared.secrets)) {
+    out[name] = typeof v === 'string' ? v : encryptSecret(v.plain);
+  }
+  return out;
+};
+
+// This business's Razorpay credentials, decrypted, or null when online payment
+// is not set up. Tenant 1 (the original business) falls back to the platform's
+// own environment keys, so nothing changes for it; every other tenant must
+// bring its own keys, so a tenant's customers never pay into someone else's account.
+export const getPaymentCredentials = async (tenantId) => {
+  const p = await getSetting('payments', tenantId);
+  if (p.razorpayKeyId && p.razorpayKeySecret) {
+    return {
+      keyId: p.razorpayKeyId,
+      keySecret: decryptSecret(p.razorpayKeySecret),
+      webhookSecret: p.razorpayWebhookSecret ? decryptSecret(p.razorpayWebhookSecret) : null,
+      source: 'tenant',
+    };
+  }
+  if (tenantId === DEFAULT_TENANT_ID && process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET) {
+    return { keyId: process.env.RAZORPAY_KEY_ID, keySecret: process.env.RAZORPAY_KEY_SECRET, webhookSecret: process.env.RAZORPAY_WEBHOOK_SECRET || null, source: 'platform' };
+  }
+  return null;
 };
 
 export const settingsSchema = () => Object.fromEntries(

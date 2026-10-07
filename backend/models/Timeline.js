@@ -1,7 +1,9 @@
 import { DataTypes } from 'sequelize';
 import sequelize from '../config/database.js';
+import { tenantColumn } from './tenantColumn.js';
 
 const Timeline = sequelize.define('Timeline', {
+  tenantId: tenantColumn,
   id: { type: DataTypes.TEXT, primaryKey: true, defaultValue: DataTypes.UUIDV4 },
   status: { type: DataTypes.TEXT },
   label: { type: DataTypes.TEXT },

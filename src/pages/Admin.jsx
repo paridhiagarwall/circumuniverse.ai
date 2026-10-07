@@ -4,6 +4,7 @@ import { Package, Layers, Shield, ClipboardList, SlidersHorizontal, MessageSquar
 import { apiFetch } from '../lib/api';
 import Card from '../components/ui/Card';
 import SectionHeader from '../components/ui/SectionHeader';
+import SetupChecklist from '../components/SetupChecklist';
 
 export default function Admin() {
   const navigate = useNavigate();
@@ -88,6 +89,7 @@ export default function Admin() {
         iconColorClass="text-primary"
         title={'Admin'}
       />
+      <SetupChecklist />
       {stats.length > 0 && (
         <div className="grid grid-cols-3 gap-3 mb-6">
           {stats.map(({ label, value }) => (

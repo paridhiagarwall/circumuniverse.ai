@@ -17,7 +17,7 @@ export const subscribe = async (req, res) => {
     // The same browser re-subscribing (or a different account signing in on it)
     // must move the subscription, never duplicate it.
     await PushSubscription.destroy({ where: { endpoint } });
-    await PushSubscription.create({ userId: req.user.id, endpoint, p256dh: String(keys.p256dh), auth: String(keys.auth) });
+    await PushSubscription.create({ tenantId: req.tenantId, userId: req.user.id, endpoint, p256dh: String(keys.p256dh), auth: String(keys.auth) });
     res.status(201).json({ message: 'Subscribed' });
   } catch (error) {
     console.error('Error saving push subscription:', error);
