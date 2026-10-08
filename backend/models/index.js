@@ -2,6 +2,7 @@ import sequelize from '../config/database.js';
 import { DEFAULT_TENANT_ID } from './tenantColumn.js';
 import Tenant from './Tenant.js';
 import TenantMembership from './TenantMembership.js';
+import TenantRole from './TenantRole.js';
 import Plan from './Plan.js';
 import Subscription from './Subscription.js';
 import UsageRecord from './UsageRecord.js';
@@ -184,6 +185,7 @@ export {
   sequelize,
   Tenant,
   TenantMembership,
+  TenantRole,
   Plan,
   Subscription,
   UsageRecord,

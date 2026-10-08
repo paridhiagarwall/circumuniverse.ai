@@ -6,10 +6,12 @@
 // Static on purpose: custom per-tenant roles are a later extension, and keeping
 // the table in one reviewed file makes "who can do what" easy to audit.
 
-export const ROLES = ['owner', 'admin', 'manager', 'sales', 'inventory', 'finance', 'viewer', 'customer'];
+// 'custom' is not a permission set of its own: the member's roleId points at a
+// workspace-defined role (TenantRole) whose permissions are loaded per request.
+export const ROLES = ['owner', 'admin', 'manager', 'sales', 'inventory', 'finance', 'viewer', 'custom', 'customer'];
 export const STAFF_ROLES = ROLES.filter((r) => r !== 'customer');
 
-const ALL = [
+export const ALL_PERMISSIONS = [
   'admin.access', 'dashboard.read',
   'product.write', 'category.write', 'price.write', 'stock.read', 'stock.write', 'hsn.write', 'catalogue.import',
   'order.read_all', 'order.update', 'order.refund',
@@ -19,13 +21,14 @@ const ALL = [
 ];
 
 const ROLE_PERMISSIONS = {
-  owner: ALL,
-  admin: ALL,
-  manager: ALL.filter((p) => !['user.manage', 'settings.write', 'audit.read', 'order.refund'].includes(p)),
+  owner: ALL_PERMISSIONS,
+  admin: ALL_PERMISSIONS,
+  manager: ALL_PERMISSIONS.filter((p) => !['user.manage', 'settings.write', 'audit.read', 'order.refund'].includes(p)),
   sales: ['admin.access', 'dashboard.read', 'stock.read', 'order.read_all', 'order.update', 'quotation.write', 'customer.read', 'customer.manage', 'support.reply'],
   inventory: ['admin.access', 'dashboard.read', 'product.write', 'attribute.manage', 'supplier.read', 'supplier.manage', 'stock.read', 'stock.write', 'catalogue.import', 'order.read_all', 'order.update'],
   finance: ['admin.access', 'dashboard.read', 'hsn.write', 'stock.read', 'order.read_all', 'order.refund', 'customer.read', 'customer.manage', 'supplier.read', 'settings.read'],
   viewer: ['admin.access', 'dashboard.read', 'stock.read', 'order.read_all', 'customer.read'],
+  custom: [], // resolved from the member's TenantRole, see membershipHas
   customer: [],
 };
 
@@ -40,4 +43,14 @@ export const legacyRole = (role) => (isStaffRole(role) ? 'admin' : 'user');
 export const ASSIGNABLE_BY_ADMIN = ROLES.filter((r) => r !== 'owner');
 
 // Permission check for controllers that already have the request: can(req, 'order.read_all').
-export const can = (req, permission) => !!req.membership && roleHas(req.membership.role, permission);
+// A membership's permission check. A custom-role member's permissions were loaded
+// from their TenantRole when the request was resolved (customPermissions); a
+// built-in role uses the fixed table. A custom role whose definition is missing
+// grants nothing.
+export const membershipHas = (membership, permission) => {
+  if (!membership) return false;
+  if (membership.role === 'custom') return Array.isArray(membership.customPermissions) && membership.customPermissions.includes(permission);
+  return roleHas(membership.role, permission);
+};
+
+export const can = (req, permission) => membershipHas(req.membership, permission);

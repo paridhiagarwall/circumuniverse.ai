@@ -1,7 +1,7 @@
 import { Op } from 'sequelize';
 import { User, Order, OrderItem, Category, TenantMembership } from '../models/index.js';
 import { tenantDb, memberFilter } from '../utils/tenantScope.js';
-import { ROLES, legacyRole, isStaffRole } from '../utils/permissions.js';
+import { ROLES, ALL_PERMISSIONS, roleHas, legacyRole, isStaffRole, can } from '../utils/permissions.js';
 import { assertWithinPlan, sendPlanLimit } from '../utils/entitlements.js';
 import { recordAdminAction } from '../utils/auditLog.js';
 
@@ -160,14 +160,15 @@ export const searchUsers = async (req, res) => {
     });
     const memberships = await TenantMembership.findAll({
       where: { tenantId: req.tenantId, userId: users.map((u) => u.id) },
-      attributes: ['userId', 'role']
+      attributes: ['userId', 'role', 'roleId']
     });
     const roleOf = Object.fromEntries(memberships.map((m) => [m.userId, m.role]));
+    const roleIdOf = Object.fromEntries(memberships.map((m) => [m.userId, m.roleId]));
     // `role` stays the two-state value the UI understands; `workspaceRole` is the real one.
     res.json({
       users: users.map((u) => ({
         id: u.id, name: u.name, email: u.email, phone: u.phone,
-        role: legacyRole(roleOf[u.id]), workspaceRole: roleOf[u.id]
+        role: legacyRole(roleOf[u.id]), workspaceRole: roleOf[u.id], customRoleId: roleIdOf[u.id] || null
       }))
     });
   } catch (error) {
@@ -187,6 +188,20 @@ export const updateUserRole = async (req, res) => {
     if (!ROLES.includes(requested)) {
       return res.status(400).json({ message: `role must be one of: ${ROLES.join(', ')}` });
     }
+    // 'custom' names a workspace-defined role; it must exist in THIS workspace.
+    let customRoleId = null;
+    if (requested === 'custom') {
+      const role = typeof req.body.roleId === 'string' ? await tenantDb(req.tenantId).TenantRole.findByPk(req.body.roleId) : null;
+      if (!role) return res.status(400).json({ message: 'roleId must name a custom role of this workspace' });
+      // A role cannot hand out more than its assigner holds.
+      const notHeld = (role.permissions || []).find((p) => !can(req, p));
+      if (notHeld) return res.status(403).json({ message: `You cannot assign a role with a permission you do not have: ${notHeld}` });
+      customRoleId = role.id;
+    } else {
+      // Same rule for built-in roles: nobody assigns a role that can do more than they can.
+      const notHeld = ALL_PERMISSIONS.find((p) => roleHas(requested, p) && !can(req, p));
+      if (notHeld) return res.status(403).json({ message: `You cannot assign a role with a permission you do not have: ${notHeld}` });
+    }
     // Self-change could leave the workspace with nobody able to manage it.
     if (req.params.id === req.user.id) {
       return res.status(400).json({ message: 'You cannot change your own role' });
@@ -205,7 +220,7 @@ export const updateUserRole = async (req, res) => {
     }
 
     const previousRole = membership.role;
-    if (previousRole !== requested) {
+    if (previousRole !== requested || (requested === 'custom' && membership.roleId !== customRoleId)) {
       if (previousRole === 'owner') {
         const owners = await TenantMembership.count({ where: { tenantId: req.tenantId, role: 'owner', status: 'active' } });
         if (owners <= 1) {
@@ -218,7 +233,7 @@ export const updateUserRole = async (req, res) => {
           throw limitError;
         }
       }
-      await membership.update({ role: requested });
+      await membership.update({ role: requested, roleId: customRoleId });
       // Legacy column, kept in step for anything that still reads it.
       await target.update({ role: legacyRole(requested) });
       await recordAdminAction({
@@ -229,7 +244,7 @@ export const updateUserRole = async (req, res) => {
         targetId: target.id,
         // from/to keep the old two-state vocabulary so history reads consistently;
         // fromRole/toRole carry the real workspace roles.
-        details: { email: target.email, from: legacyRole(previousRole), to: legacyRole(requested), fromRole: previousRole, toRole: requested }
+        details: { email: target.email, from: legacyRole(previousRole), to: legacyRole(requested), fromRole: previousRole, toRole: requested, roleId: customRoleId }
       });
     }
 

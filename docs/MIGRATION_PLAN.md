@@ -16,6 +16,7 @@ All changes are additive and idempotent, applied by the existing runner (`npm ru
 | `saas-06-payments.sql` | `Payment` (unique per tenant, provider, payment id). |
 | `saas-07-customer-prices.sql` | `CustomerPrice`. |
 | `saas-08-suppliers-profiles-attributes.sql` | `Supplier`, `SupplierProduct`, `CustomerProfile`, `ProductAttributeDefinition`, `ProductAttributeValue`. |
+| `saas-11-custom-roles.sql` | `TenantRole` (name, permission list) and `TenantMembership.roleId`. Additive; smoke-tested twice on a scratch Postgres. Must be applied BEFORE the code that reads `roleId` is deployed. |
 | `saas-10-customer-groups.sql` | `CustomerGroup` (name, discount percent 0 to 50) and `CustomerProfile.groupId`. Smoke-tested twice on a scratch Postgres, CHECK constraint confirmed. |
 | `saas-09-tenant-brand.sql` | `Tenant.brand` JSONB (storefront tagline, colour, logo). Smoke-tested twice on a scratch Postgres. |
 

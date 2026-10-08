@@ -14,7 +14,10 @@ beforeAll(async () => {
 
 describe('permissions table', () => {
   it('only staff roles have back-office access, customers have nothing', () => {
-    for (const r of ROLES) expect(roleHas(r, 'admin.access')).toBe(isStaffRole(r));
+    // 'custom' has no fixed permissions: they come from the member's TenantRole (see customRoles tests)
+    for (const r of ROLES.filter((x) => x !== 'custom')) expect(roleHas(r, 'admin.access')).toBe(isStaffRole(r));
+    expect(roleHas('custom', 'admin.access')).toBe(false);
+    expect(isStaffRole('custom')).toBe(true);
     expect(ROLES.filter((r) => roleHas(r, 'order.refund'))).toEqual(['owner', 'admin', 'finance']);
     expect(roleHas('customer', 'order.read_all')).toBe(false);
     expect(roleHas('nobody', 'admin.access')).toBe(false);

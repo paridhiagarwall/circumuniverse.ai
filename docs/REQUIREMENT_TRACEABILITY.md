@@ -1,6 +1,6 @@
 # Requirement traceability
 
-Status values are literal: **Implemented** (works end to end in the backend and has passing automated tests), **Partial** (some of the requirement works; the gap is named), **Not implemented**. "Backend only" means there is no screen for it yet. Test files are in `backend/tests`; the per-scenario list is `TEST_CASES.md`. "Tested" always means an automated test ran and passed in the last full run (77 files, 884 tests; one run had a transient `socket hang up` in the web-push test, which passes alone); it does not mean tested against real third-party services.
+Status values are literal: **Implemented** (works end to end in the backend and has passing automated tests), **Partial** (some of the requirement works; the gap is named), **Not implemented**. "Backend only" means there is no screen for it yet. Test files are in `backend/tests`; the per-scenario list is `TEST_CASES.md`. "Tested" always means an automated test ran and passed in the last full run (78 files, 896 tests; one run had a transient `socket hang up` in the web-push test, which passes alone); it does not mean tested against real third-party services.
 
 | Req | Requirement (short) | Status | Evidence / gap |
 |---|---|---|---|
@@ -8,7 +8,7 @@ Status values are literal: **Implemented** (works end to end in the backend and 
 | R-T2 | Tenant from server-side membership | Implemented | `tenantContext` (forged claim, revoked, suspended) |
 | R-T3 | Memberships and roles; one active workspace | Implemented | `tenantContext`, `onboarding` (switching). Several memberships per user exist in the model |
 | R-T4 | Roles and permissions enforced in the backend | Implemented | `permissions`, `rbac` (static role table) |
-| R-T5 | Custom roles per tenant | Not implemented | roles are a fixed table |
+| R-T5 | Custom roles per tenant | Implemented (API only) | a workspace defines named roles as permission lists (`/api/admin/roles`); a member holds one through role `custom` + `roleId`; nobody can grant or assign more than they hold; delete refused while in use; another workspace's role is unusable (`customRoles`). No screen yet |
 | R-T6 | Platform admin with controlled support access | Implemented (console screen for tenants/plans/status; support-access grants are API only) | `platformAdmin` |
 | R-O1 | Self-service signup and workspace creation | Implemented (sign-up checkbox and `/workspace/new` screen) | `onboarding` |
 | R-O2 | Trial assigned, owner created | Implemented | `onboarding` |

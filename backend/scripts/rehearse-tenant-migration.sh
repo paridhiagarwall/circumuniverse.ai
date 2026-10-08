@@ -59,14 +59,22 @@ done
 [[ "$(q -c "SELECT count(*) FROM \"TenantMembership\" WHERE \"tenantId\"='$T1' AND role='owner'")" -ge 1 ]] || fail "Tenant 1 has no owner"
 [[ "$(q -c "SELECT count(*) FROM \"Tenant\" t LEFT JOIN \"Subscription\" s ON s.\"tenantId\"=t.id WHERE s.id IS NULL")" == "0" ]] || fail "a tenant has no subscription"
 
-echo "Checking that nothing was lost or re-assigned ..."
+TENANT_COUNT=$(q -c 'SELECT count(*) FROM "Tenant"')
+echo "Checking that nothing was lost or re-assigned (workspaces: $TENANT_COUNT) ..."
 for t in "${TABLES[@]}"; do
   after=$(q -c "SELECT count(*) FROM \"$t\"" 2>/dev/null || echo "-")
   before=$(grep "^$t " "$BEFORE_FILE" | cut -d' ' -f2)
   [[ "$before" == "$after" ]] || fail "row count changed in $t ($before -> $after)"
   if [[ "$t" != "User" && "$after" != "-" ]]; then
-    bad=$(q -c "SELECT count(*) FROM \"$t\" WHERE \"tenantId\" IS DISTINCT FROM '$T1'" 2>/dev/null || echo 0)
-    [[ "$bad" == "0" ]] || fail "$t has $bad rows not owned by Tenant 1"
+    # Before any second workspace exists every row must belong to Tenant 1. Once a
+    # real workspace exists (a dump taken after launch), rows may belong to any
+    # workspace that exists, but never to nobody or to a missing one.
+    if [[ "$TENANT_COUNT" == "1" ]]; then
+      bad=$(q -c "SELECT count(*) FROM \"$t\" WHERE \"tenantId\" IS DISTINCT FROM '$T1'" 2>/dev/null || echo 0)
+    else
+      bad=$(q -c "SELECT count(*) FROM \"$t\" WHERE \"tenantId\" IS NULL OR \"tenantId\" NOT IN (SELECT id FROM \"Tenant\")" 2>/dev/null || echo 0)
+    fi
+    [[ "$bad" == "0" ]] || fail "$t has $bad rows not owned by a valid workspace"
   fi
 done
 COUNTER_AFTER=$(q -c "SELECT string_agg(kind||':'||fy||':'||last, ',' ORDER BY kind, fy) FROM \"InvoiceCounter\"")
