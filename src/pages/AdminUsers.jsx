@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, UserCog } from 'lucide-react';
 import { apiFetch } from '../lib/api';
@@ -18,6 +18,20 @@ export default function AdminUsers() {
   const [error, setError] = useState('');
   const [pending, setPending] = useState(null);
   const debounceRef = useRef(null);
+  const [customRoles, setCustomRoles] = useState([]);
+
+  useEffect(() => {
+    apiFetch('/admin/roles').then((d) => setCustomRoles(d.roles || [])).catch(() => setCustomRoles([]));
+  }, []);
+
+  // One list for the picker: 'customer', the built-in staff roles, then this workspace's own roles.
+  const ROLE_CHOICES = [
+    { value: 'customer', label: 'Customer' },
+    ...['admin', 'manager', 'sales', 'inventory', 'finance', 'viewer'].map((r) => ({ value: r, label: r.charAt(0).toUpperCase() + r.slice(1) })),
+    ...customRoles.map((r) => ({ value: `custom:${r.id}`, label: `${r.name} (custom)` })),
+  ];
+  const currentValue = (u) => (u.workspaceRole === 'custom' ? `custom:${u.customRoleId}` : (u.workspaceRole || (u.role === 'admin' ? 'admin' : 'customer')));
+  const labelOf = (value) => ROLE_CHOICES.find((c) => c.value === value)?.label || value;
 
   const runSearch = async (value) => {
     if (value.trim().length < 2) { setUsers([]); return; }
@@ -38,11 +52,14 @@ export default function AdminUsers() {
   };
 
   const confirmChange = async () => {
-    const { target, role } = pending;
+    const { target, value } = pending;
     setPending(null);
+    const isCustom = value.startsWith('custom:');
+    const role = isCustom ? 'custom' : value;
+    const roleId = isCustom ? value.slice(7) : undefined;
     try {
-      await apiFetch(`/admin/users/${target.id}/role`, { method: 'PUT', body: JSON.stringify({ role }) });
-      setUsers((prev) => prev.map((u) => (u.id === target.id ? { ...u, role } : u)));
+      const res = await apiFetch(`/admin/users/${target.id}/role`, { method: 'PUT', body: JSON.stringify({ role, roleId }) });
+      setUsers((prev) => prev.map((u) => (u.id === target.id ? { ...u, role: res.role, workspaceRole: res.workspaceRole, customRoleId: roleId || null } : u)));
     } catch (err) {
       setError(err.message || 'Role change failed.');
     }
@@ -67,16 +84,18 @@ export default function AdminUsers() {
           {users.map((u) => (
             <div key={u.id} className="p-4 flex items-center justify-between gap-4">
               <div className="min-w-0">
-                <p className="font-bold text-sm text-slate-900 m-0">{u.name} <span className="text-xs font-semibold text-slate-400">({u.role})</span></p>
+                <p className="font-bold text-sm text-slate-900 m-0">{u.name} <span className="text-xs font-semibold text-slate-400">({labelOf(currentValue(u))})</span></p>
                 <p className="text-xs text-slate-500 mt-1 m-0">{u.email}</p>
               </div>
-              {u.id !== me?.id && (
-                <button
-                  onClick={() => setPending({ target: u, role: u.role === 'admin' ? 'user' : 'admin' })}
-                  className="px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-200 text-slate-700 hover:border-primary shrink-0"
+              {u.id !== me?.id && u.workspaceRole !== 'owner' && (
+                <select
+                  aria-label={`Role for ${u.name}`}
+                  value={currentValue(u)}
+                  onChange={(e) => setPending({ target: u, value: e.target.value })}
+                  className="text-xs font-semibold border border-slate-200 rounded-lg px-2 py-1.5 bg-white shrink-0 max-w-44"
                 >
-                  {u.role === 'admin' ? 'Remove admin' : 'Make admin'}
-                </button>
+                  {ROLE_CHOICES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
+                </select>
               )}
             </div>
           ))}
@@ -85,9 +104,10 @@ export default function AdminUsers() {
 
       <ConfirmDialog
         open={!!pending}
-        title={pending?.role === 'admin' ? 'Grant admin access?' : 'Remove admin access?'}
-        message={pending ? `${pending.target.name} (${pending.target.email}) will ${pending.role === 'admin' ? 'gain full admin access' : 'lose all admin access immediately'}.` : ''}
+        title={'Change role?'}
+        message={pending ? `${pending.target.name} (${pending.target.email}) will become: ${labelOf(pending.value)}. The change applies immediately.` : ''}
         confirmLabel="Confirm"
+        destructive={false}
         cancelLabel="Cancel"
         onConfirm={confirmChange}
         onCancel={() => setPending(null)}

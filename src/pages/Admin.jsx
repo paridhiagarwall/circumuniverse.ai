@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Package, Layers, Shield, ClipboardList, SlidersHorizontal, MessageSquare, Users, FileUp, UserCog, Clock, PackageX, Tags } from 'lucide-react';
+import { Package, Layers, Shield, ClipboardList, SlidersHorizontal, MessageSquare, Users, FileUp, UserCog, Clock, PackageX, Tags, ShieldCheck } from 'lucide-react';
 import { apiFetch } from '../lib/api';
 import Card from '../components/ui/Card';
 import SectionHeader from '../components/ui/SectionHeader';
@@ -49,7 +49,13 @@ export default function Admin() {
       path: '/admin/users',
       icon: UserCog,
       title: 'User Roles',
-      desc: 'Promote or demote admins.',
+      desc: 'Give people a role, from admin to your own.',
+    },
+    {
+      path: '/admin/roles',
+      icon: ShieldCheck,
+      title: 'Custom Roles',
+      desc: 'Make roles with only the access you choose.',
     },
     {
       path: '/admin/settings',
