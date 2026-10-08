@@ -71,16 +71,18 @@ const revokeAllSessions = (userId) =>
 // check). One line per OTP; readers take the last line for a given email.
 const DEV_OTP_LOG_PATH = path.join(process.cwd(), 'dev-otp.log');
 
-const notifyOtp = async ({ to, subject, otp }) => {
-  try {
-    await sendEmail({ to, subject, text: `Your code is ${otp}. It expires in 10 minutes.` });
-  } catch (emailErr) {
+// Not awaited: SMTP from the host can take 10 to 20 seconds, and nothing in the
+// response depends on it (the code is already stored and the user can ask for a
+// new one). Waiting made signup, admin login and password reset feel frozen.
+// A failure is still logged, and in production it is never silently covered.
+const notifyOtp = ({ to, subject, otp }) => {
+  sendEmail({ to, subject, text: `Your code is ${otp}. It expires in 10 minutes.` }).catch((emailErr) => {
     console.error(`Failed to send OTP email to ${to}:`, emailErr.message);
     if (process.env.NODE_ENV !== 'production') {
       console.log(`[DEV] OTP for ${to}: ${otp}`);
       fs.appendFile(DEV_OTP_LOG_PATH, `${to}\t${otp}\n`, () => {});
     }
-  }
+  });
 };
 
 // @desc    Register new user
@@ -166,7 +168,7 @@ export const registerUser = async (req, res) => {
     });
 
     if (user) {
-      await notifyOtp({ to: user.email, subject: 'Verify your CircumUniverse account', otp });
+      notifyOtp({ to: user.email, subject: 'Verify your CircumUniverse account', otp });
       const session = await createSession(user.id, req);
       res.status(201).json({
         id: user.id,
@@ -260,7 +262,7 @@ export const loginUser = async (req, res) => {
         user.otpPurpose = 'admin-login';
         user.otpAttempts = 0;
         await user.save();
-        await notifyOtp({ to: user.email, subject: 'Your CircumUniverse admin login code', otp });
+        notifyOtp({ to: user.email, subject: 'Your CircumUniverse admin login code', otp });
         return res.json({ requiresTwoFactor: true, email: user.email });
       }
 
@@ -352,7 +354,7 @@ export const forgotPassword = async (req, res) => {
       user.otpPurpose = 'reset';
       user.otpAttempts = 0;
       await user.save();
-      await notifyOtp({ to: user.email, subject: 'Your CircumUniverse password reset code', otp });
+      notifyOtp({ to: user.email, subject: 'Your CircumUniverse password reset code', otp });
     }
 
     // Same message regardless of whether the account exists, so as not to leak emails.
