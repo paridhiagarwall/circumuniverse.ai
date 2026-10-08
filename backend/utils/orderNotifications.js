@@ -21,12 +21,12 @@ import { pushToUser } from './push.js';
 const storeNameFor = async (tenantId) => (tenantId && (await Tenant.findByPk(tenantId))?.name) || 'CircumUniverse';
 const storeNameForOrder = async (orderId) => storeNameFor(orderId && (await Order.findByPk(orderId, { attributes: ['tenantId'] }))?.tenantId);
 
-const send = async (user, subject, text) => {
-  try {
-    await sendEmail({ to: user.email, subject, text });
-  } catch (err) {
+// The email is not awaited: SMTP from the host can take 10 to 20 seconds, and
+// the order, payment or message that triggered it must not wait for that.
+const send = (user, subject, text) => {
+  sendEmail({ to: user.email, subject, text }).catch((err) => {
     console.error(`Order notification email to ${user.email} failed:`, err.message);
-  }
+  });
 };
 
 export const notifyOrderPlaced = async (userId, order) => {
