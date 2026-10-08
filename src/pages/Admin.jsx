@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Package, Layers, Shield, ClipboardList, SlidersHorizontal, MessageSquare, Users, FileUp, UserCog, Clock, PackageX } from 'lucide-react';
+import { Package, Layers, Shield, ClipboardList, SlidersHorizontal, MessageSquare, Users, FileUp, UserCog, Clock, PackageX, Tags } from 'lucide-react';
 import { apiFetch } from '../lib/api';
 import Card from '../components/ui/Card';
 import SectionHeader from '../components/ui/SectionHeader';
@@ -68,6 +68,8 @@ export default function Admin() {
       icon: Clock,
       title: 'Quotations',
       desc: 'Unquoted items and quotes nearing expiry.',
+    },
+    {
       path: '/admin/out-of-stock',
       icon: PackageX,
       title: 'Out of Stock',
@@ -78,6 +80,12 @@ export default function Admin() {
       icon: Users,
       title: 'Customers',
       desc: 'Search a customer and see their full order history.',
+    },
+    {
+      path: '/admin/customer-groups',
+      icon: Tags,
+      title: 'Customer Groups',
+      desc: 'Give a group of customers a percentage off.',
     },
   ];
 

@@ -1,4 +1,4 @@
-import { useState, useCallback, useRef } from 'react';
+import { useState, useCallback, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Users, Search } from 'lucide-react';
 import { apiFetch } from '../lib/api';
@@ -20,6 +20,22 @@ export default function AdminCustomers() {
   const [loadingDetail, setLoadingDetail] = useState(false);
   const [error, setError] = useState('');
   const debounceRef = useRef(null);
+  const [groups, setGroups] = useState([]);
+  const [groupError, setGroupError] = useState('');
+
+  useEffect(() => {
+    apiFetch('/admin/customer-groups').then((d) => setGroups(d.groups)).catch(() => setGroups([]));
+  }, []);
+
+  const changeGroup = async (groupId) => {
+    setGroupError('');
+    try {
+      await apiFetch(`/admin/customers/${detail.customer.id}/profile`, { method: 'PUT', body: JSON.stringify({ groupId: groupId || null }) });
+      setDetail({ ...detail, profile: { ...detail.profile, groupId: groupId || null } });
+    } catch (err) {
+      setGroupError(err.message || 'Could not change the group.');
+    }
+  };
 
   const runSearch = useCallback(async (value) => {
     if (value.trim().length < 2) {
@@ -115,6 +131,17 @@ export default function AdminCustomers() {
             <p className="text-sm text-slate-500 m-0">{detail.customer.email}</p>
             <p className="text-sm text-slate-500 m-0">{detail.customer.phone}</p>
             {detail.customer.companyName && <p className="text-sm text-slate-500 m-0">{detail.customer.companyName}</p>}
+            {groups.length > 0 && (
+              <div className="mt-4 pt-4 border-t border-slate-100">
+                <label htmlFor="cust-group" className="text-xs text-slate-400 block mb-1">Customer group</label>
+                <select id="cust-group" value={detail.profile?.groupId || ''} onChange={(e) => changeGroup(e.target.value)}
+                  className="text-sm border border-slate-200 rounded-lg px-3 py-2">
+                  <option value="">No group (normal prices)</option>
+                  {groups.map((g) => <option key={g.id} value={g.id}>{g.name} ({g.discountPercent}% off)</option>)}
+                </select>
+                {groupError && <p role="alert" className="text-red-600 text-xs mt-1 mb-0">{groupError}</p>}
+              </div>
+            )}
             <div className="flex gap-6 mt-4 pt-4 border-t border-slate-100">
               <div>
                 <p className="text-xs text-slate-400 m-0">Orders</p>
