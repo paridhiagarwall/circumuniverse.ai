@@ -1,6 +1,6 @@
 import jwt from 'jsonwebtoken';
 import { Op } from 'sequelize';
-import { Tenant, TenantMembership, SupportAccessGrant } from '../models/index.js';
+import { Tenant, TenantMembership, TenantRole, SupportAccessGrant } from '../models/index.js';
 import { isPlatformAdmin } from '../utils/platform.js';
 import { DEFAULT_TENANT_ID } from '../models/tenantColumn.js';
 
@@ -34,6 +34,12 @@ export const resolveMembership = async (userId, requestedTenantId, user = null) 
   const chosen = (requestedTenantId && memberships.find((m) => m.tenantId === requestedTenantId)) || memberships[0];
   if (!chosen.tenant || !USABLE_TENANT_STATUSES.includes(chosen.tenant.status)) {
     return { error: { status: 403, message: 'This workspace is not active' } };
+  }
+  // A custom-role member's permissions come from their TenantRole, looked up by
+  // id AND workspace so a role id from another workspace gives nothing.
+  if (chosen.role === 'custom') {
+    const role = chosen.roleId && await TenantRole.findOne({ where: { id: chosen.roleId, tenantId: chosen.tenantId } });
+    chosen.customPermissions = role?.permissions || [];
   }
   return { membership: chosen, tenant: chosen.tenant };
 };

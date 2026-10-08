@@ -5,6 +5,7 @@ import { listCustomerPrices, setCustomerPrice } from '../controllers/customerPri
 import { listAttributes, createAttribute, updateAttribute, deleteAttribute, applyTemplate } from '../controllers/attributeController.js';
 import { listSuppliers, getSupplier, createSupplier, updateSupplier, deleteSupplier, linkSupplierProduct, unlinkSupplierProduct } from '../controllers/supplierController.js';
 import { getCustomerProfile, setCustomerProfile } from '../controllers/customerProfileController.js';
+import { listRoles, createRole, updateRole, deleteRole } from '../controllers/roleController.js';
 import { listCustomerGroups, createCustomerGroup, updateCustomerGroup, deleteCustomerGroup } from '../controllers/customerGroupController.js';
 import { getAdminSettings, updateSetting } from '../controllers/settingsController.js';
 import { getHsnMap, setHsn } from '../controllers/hsnController.js';
@@ -18,6 +19,10 @@ router.get('/audit-log', protect, requirePermission('audit.read'), getAuditLog);
 router.get('/customers', protect, requirePermission('customer.read'), searchCustomers);
 router.get('/customers/:id', protect, requirePermission('customer.read'), getCustomerDetail);
 router.get('/users', protect, requirePermission('user.manage'), searchUsers);
+router.get('/roles', protect, requirePermission('user.manage'), listRoles);
+router.post('/roles', protect, requirePermission('user.manage'), createRole);
+router.put('/roles/:id', protect, requirePermission('user.manage'), updateRole);
+router.delete('/roles/:id', protect, requirePermission('user.manage'), deleteRole);
 router.put('/users/:id/role', protect, requirePermission('user.manage'), updateUserRole);
 router.get('/dashboard-summary', protect, requirePermission('dashboard.read'), getDashboardSummary);
 router.get('/attributes', protect, requirePermission('attribute.manage'), listAttributes);

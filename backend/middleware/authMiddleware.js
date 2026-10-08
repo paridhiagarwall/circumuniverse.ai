@@ -1,7 +1,7 @@
 import jwt from 'jsonwebtoken';
 import { User, Session } from '../models/index.js';
 import { resolveMembership, applyTenantContext } from './tenantContext.js';
-import { roleHas } from '../utils/permissions.js';
+import { membershipHas } from '../utils/permissions.js';
 import { isPlatformAdmin } from '../utils/platform.js';
 
 // Only update lastActiveAt when it's gone stale by this much — avoids a
@@ -104,7 +104,7 @@ export const protectPlatform = async (req, res, next) => {
 // Gate a route on a permission held by the caller's role in the workspace they
 // are acting in. Must come after protect.
 export const requirePermission = (permission) => (req, res, next) => {
-  if (req.membership && roleHas(req.membership.role, permission)) return next();
+  if (membershipHas(req.membership, permission)) return next();
   return res.status(403).json({ message: 'Not authorized to do this' });
 };
 

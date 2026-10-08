@@ -9,8 +9,10 @@ const TenantMembership = sequelize.define('TenantMembership', {
   id: { type: DataTypes.TEXT, primaryKey: true, defaultValue: DataTypes.UUIDV4 },
   userId: { type: DataTypes.TEXT, allowNull: false, references: { model: 'User', key: 'id' }, onDelete: 'CASCADE' },
   tenantId: { type: DataTypes.TEXT, allowNull: false, references: { model: 'Tenant', key: 'id' } },
-  // owner | admin | manager | sales | inventory | finance | viewer | customer
+  // owner | admin | manager | sales | inventory | finance | viewer | custom | customer
   role: { type: DataTypes.TEXT, allowNull: false, defaultValue: 'customer' },
+  // Set when role is 'custom': the workspace-defined role this member holds.
+  roleId: { type: DataTypes.TEXT, references: { model: 'TenantRole', key: 'id' } },
   // active | invited | revoked
   status: { type: DataTypes.TEXT, allowNull: false, defaultValue: 'active' },
   joinedAt: { type: DataTypes.DATE, defaultValue: DataTypes.NOW },

@@ -44,6 +44,7 @@ DROP TABLE IF EXISTS "UsageRecord" CASCADE;
 DROP TABLE IF EXISTS "Subscription" CASCADE;
 DROP TABLE IF EXISTS "Plan" CASCADE;
 DROP TABLE IF EXISTS "TenantMembership" CASCADE;
+DROP TABLE IF EXISTS "TenantRole" CASCADE;
 DROP TABLE IF EXISTS "User" CASCADE;
 DROP TABLE IF EXISTS "Tenant" CASCADE;
 
@@ -90,11 +91,22 @@ CREATE TABLE "User" (
   "updatedAt" TIMESTAMP NOT NULL DEFAULT NOW()
 );
 
+CREATE TABLE "TenantRole" (
+  "tenantId" TEXT NOT NULL DEFAULT '00000000-0000-0000-0000-000000000001' REFERENCES "Tenant"("id"),
+  "id" TEXT PRIMARY KEY,
+  "name" TEXT NOT NULL,
+  "permissions" JSONB NOT NULL DEFAULT '[]'::jsonb,
+  "createdAt" TIMESTAMPTZ DEFAULT now(),
+  "updatedAt" TIMESTAMPTZ DEFAULT now(),
+  UNIQUE ("tenantId", "name")
+);
+
 CREATE TABLE "TenantMembership" (
   "id" TEXT PRIMARY KEY,
   "userId" TEXT NOT NULL REFERENCES "User"("id") ON DELETE CASCADE,
   "tenantId" TEXT NOT NULL REFERENCES "Tenant"("id"),
   "role" TEXT NOT NULL DEFAULT 'customer',
+  "roleId" TEXT REFERENCES "TenantRole"("id"),
   "status" TEXT NOT NULL DEFAULT 'active',
   "joinedAt" TIMESTAMPTZ DEFAULT now(),
   UNIQUE ("userId", "tenantId")
