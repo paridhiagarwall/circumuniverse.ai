@@ -47,6 +47,7 @@ const LegalPage = lazy(() => import('./pages/LegalPage'));
 const AdminSupport = lazy(() => import('./pages/AdminSupport'));
 const AdminQuotations = lazy(() => import('./pages/AdminQuotations'));
 const AdminOutOfStock = lazy(() => import('./pages/AdminOutOfStock'));
+const AdminCustomerGroups = lazy(() => import('./pages/AdminCustomerGroups'));
 const AdminCustomers = lazy(() => import('./pages/AdminCustomers'));
 const Wishlist = lazy(() => import('./pages/Wishlist'));
 const WorkspaceNew = lazy(() => import('./pages/WorkspaceNew'));
@@ -172,6 +173,7 @@ function App() {
               <Route path="/admin/quotations" element={<AdminRoute><AdminQuotations /></AdminRoute>} />
               <Route path="/admin/out-of-stock" element={<AdminRoute><AdminOutOfStock /></AdminRoute>} />
               <Route path="/admin/customers" element={<AdminRoute><AdminCustomers /></AdminRoute>} />
+              <Route path="/admin/customer-groups" element={<AdminRoute><AdminCustomerGroups /></AdminRoute>} />
 
               {/* Fallback for unknown routes */}
               <Route path="*" element={<NotFound />} />
