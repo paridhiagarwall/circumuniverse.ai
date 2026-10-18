@@ -609,3 +609,73 @@ export const logoutUser = async (req, res) => {
     res.status(500).json({ message: 'Server error' });
   }
 };
+
+// A new code may be asked for this long after the last one was issued. The issue
+// time is worked out from the expiry, so no extra column is needed.
+export const RESEND_COOLDOWN_MS = 30 * 1000;
+const RESEND_SUBJECTS = {
+  'admin-login': 'Your CircumUniverse admin login code',
+  reset: 'Your CircumUniverse password reset code',
+  verify: 'Verify your CircumUniverse account',
+};
+
+// Issues a fresh code for a flow that is already under way. Never resets the
+// wrong-attempt counter (otherwise "resend" would give unlimited guesses), and
+// only acts when a still-valid code for that same flow exists, so it cannot be
+// used to start a flow or to send mail to someone who never began one.
+const reissueCode = async (user, purpose) => {
+  if (!isOtpUsable(user, purpose)) return false;
+  const issuedAt = new Date(user.otpExpiresAt).getTime() - OTP_TTL_MS;
+  if (Date.now() - issuedAt < RESEND_COOLDOWN_MS) return false;
+  const otp = generateOtp();
+  user.otpHash = await hashOtp(otp);
+  user.otpExpiresAt = new Date(Date.now() + OTP_TTL_MS);
+  await user.save();
+  notifyOtp({ to: user.email, subject: RESEND_SUBJECTS[purpose], otp });
+  return true;
+};
+
+// @desc    Send the code again for an admin login or a password reset
+// @route   POST /api/auth/resend-code   body: { email, purpose: 'admin-login' | 'reset' }
+// @access  Public. The answer is the same whether or not anything was sent.
+export const resendCode = async (req, res) => {
+  try {
+    const { email, purpose } = req.body || {};
+    if (typeof email !== 'string' || !['admin-login', 'reset'].includes(purpose)) {
+      return res.status(400).json({ message: 'email and purpose are required.' });
+    }
+    const user = await User.findOne({ where: { email: { [Op.iLike]: email.trim().toLowerCase() } } });
+    if (user) await reissueCode(user, purpose);
+    res.json({ message: 'If a code was due, it has been sent again.', cooldownSeconds: RESEND_COOLDOWN_MS / 1000 });
+  } catch (error) {
+    console.error('Resend code error:', error);
+    res.status(500).json({ message: 'Server error' });
+  }
+};
+
+// @desc    Send the email-verification code again to the signed-in account
+// @route   POST /api/auth/resend-verification
+// @access  Private (account)
+export const resendVerification = async (req, res) => {
+  try {
+    const user = await User.findByPk(req.user.id);
+    if (!user) return res.status(404).json({ message: 'User not found' });
+    if (user.isVerified) return res.json({ message: 'Email already verified.', isVerified: true });
+    // A signed-in, unverified account may always start a fresh code once the old one lapsed.
+    if (!isOtpUsable(user, 'verify')) {
+      const otp = generateOtp();
+      user.otpHash = await hashOtp(otp);
+      user.otpExpiresAt = new Date(Date.now() + OTP_TTL_MS);
+      user.otpPurpose = 'verify';
+      user.otpAttempts = 0;
+      await user.save();
+      notifyOtp({ to: user.email, subject: RESEND_SUBJECTS.verify, otp });
+    } else {
+      await reissueCode(user, 'verify');
+    }
+    res.json({ message: 'If a code was due, it has been sent again.', cooldownSeconds: RESEND_COOLDOWN_MS / 1000 });
+  } catch (error) {
+    console.error('Resend verification error:', error);
+    res.status(500).json({ message: 'Server error' });
+  }
+};

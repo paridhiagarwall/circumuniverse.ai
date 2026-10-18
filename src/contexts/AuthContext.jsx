@@ -111,6 +111,19 @@ export function AuthProvider({ children }) {
     }
   };
 
+  // Sends the code again. The server answers the same way whether or not it sent
+  // one, so a success here only means "asked", not "mail left".
+  const resendCode = async (email, purpose) => {
+    try {
+      const data = purpose === 'verify'
+        ? await apiFetch('/auth/resend-verification', { method: 'POST' })
+        : await apiFetch('/auth/resend-code', { method: 'POST', body: JSON.stringify({ email, purpose }) });
+      return { success: true, cooldownSeconds: data.cooldownSeconds || 30 };
+    } catch (error) {
+      return { success: false, message: error.message };
+    }
+  };
+
   const forgotPassword = async (email) => {
     try {
       const data = await apiFetch('/auth/forgot-password', {
@@ -149,7 +162,7 @@ export function AuthProvider({ children }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, verifyLoginOtp, register, verifyEmail, forgotPassword, resetPassword, logout, updateUser, adoptToken, refreshUser: loadMe }}>
+    <AuthContext.Provider value={{ user, loading, login, verifyLoginOtp, register, verifyEmail, resendCode, forgotPassword, resetPassword, logout, updateUser, adoptToken, refreshUser: loadMe }}>
       {children}
     </AuthContext.Provider>
   );

@@ -611,4 +611,7 @@ export default {
   'Go to the main store': 'मुख्य स्टोर पर जाएँ',
   'Back to the main store': 'मुख्य स्टोर पर वापस जाएँ',
   'Browse the catalogue': 'कैटलॉग देखें',
+  'Resend code': 'कोड दोबारा भेजें',
+  'Resend code in {n}s': '{n} सेकंड में कोड दोबारा भेज सकते हैं',
+  'If a code was due, we sent it again. Check your email.': 'कोड दोबारा भेज दिया गया है। अपना ईमेल देखें।',
 };
