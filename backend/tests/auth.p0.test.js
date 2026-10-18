@@ -337,3 +337,78 @@ describe('SNE-TC-0542: Update profile blocks email already used by another user'
     expect(dbUserA.email).toBe(userA.email);
   });
 });
+
+describe('resending a code', () => {
+  const login = (email, password) => request(app).post('/api/auth/login').send({ email, password });
+  const age = (email, ms) => User.update({ otpExpiresAt: new Date(Date.now() + 10 * 60 * 1000 - ms) }, { where: { email } });
+
+  it('admin login: no mail within 30 s, a new working code after, and the old code stops working', async () => {
+    const admin = await createUser({ role: 'admin' });
+    const first = await login(admin.email, STRONG_PASSWORD);
+    expect(first.body.requiresTwoFactor).toBe(true);
+    const oldCode = getLastOtp(admin.email);
+    globalThis.__sentEmails = [];
+    const tooSoon = await request(app).post('/api/auth/resend-code').send({ email: admin.email, purpose: 'admin-login' });
+    expect(tooSoon.status).toBe(200);
+    expect(globalThis.__sentEmails.filter((e) => e.to === admin.email)).toHaveLength(0);
+
+    await age(admin.email, 31 * 1000);
+    const ok = await request(app).post('/api/auth/resend-code').send({ email: admin.email, purpose: 'admin-login' });
+    expect(ok.status).toBe(200);
+    expect(ok.body.cooldownSeconds).toBe(30);
+    expect(globalThis.__sentEmails.filter((e) => e.to === admin.email)).toHaveLength(1);
+    const newCode = getLastOtp(admin.email);
+    if (newCode !== oldCode) {
+      expect((await request(app).post('/api/auth/login/verify-2fa').send({ email: admin.email, otp: oldCode })).status).toBe(400);
+    }
+    const done = await request(app).post('/api/auth/login/verify-2fa').send({ email: admin.email, otp: newCode });
+    expect(done.status).toBe(200);
+    expect(done.body.token).toBeTruthy();
+  });
+
+  it('does nothing without a login in progress, and never reveals whether the account exists', async () => {
+    const admin = await createUser({ role: 'admin' });
+    globalThis.__sentEmails = [];
+    const none = await request(app).post('/api/auth/resend-code').send({ email: admin.email, purpose: 'admin-login' });
+    const ghost = await request(app).post('/api/auth/resend-code').send({ email: 'nobody-here@example.com', purpose: 'admin-login' });
+    expect(none.status).toBe(200);
+    expect(none.body).toEqual(ghost.body);
+    expect(globalThis.__sentEmails).toHaveLength(0);
+    expect((await request(app).post('/api/auth/resend-code').send({ email: admin.email, purpose: 'verify' })).status).toBe(400);
+    expect((await request(app).post('/api/auth/resend-code').send({ purpose: 'reset' })).status).toBe(400);
+  });
+
+  it('a resend does not give extra guesses', async () => {
+    const admin = await createUser({ role: 'admin' });
+    await login(admin.email, STRONG_PASSWORD);
+    for (let i = 0; i < 5; i += 1) await request(app).post('/api/auth/login/verify-2fa').send({ email: admin.email, otp: '0000' });
+    await age(admin.email, 31 * 1000);
+    await request(app).post('/api/auth/resend-code').send({ email: admin.email, purpose: 'admin-login' });
+    const after = await request(app).post('/api/auth/login/verify-2fa').send({ email: admin.email, otp: getLastOtp(admin.email) });
+    expect(after.status).toBe(429);
+  });
+
+  it('password reset can be resent too', async () => {
+    const user = await createUser();
+    await request(app).post('/api/auth/forgot-password').send({ email: user.email });
+    await age(user.email, 31 * 1000);
+    globalThis.__sentEmails = [];
+    await request(app).post('/api/auth/resend-code').send({ email: user.email, purpose: 'reset' });
+    expect(globalThis.__sentEmails.filter((e) => e.to === user.email)).toHaveLength(1);
+    const res = await request(app).post('/api/auth/reset-password').send({ email: user.email, otp: getLastOtp(user.email), newPassword: 'NewStr0ng!Pass3' });
+    expect(res.status).toBe(200);
+  });
+
+  it('email verification: signed-in account gets a new code; a verified one is told so', async () => {
+    const user = await createUser();
+    expect((await request(app).post('/api/auth/resend-verification')).status).toBe(401);
+    await User.update({ isVerified: false, otpHash: null, otpExpiresAt: null, otpPurpose: null }, { where: { id: user.id } });
+    globalThis.__sentEmails = [];
+    const res = await request(app).post('/api/auth/resend-verification').set('Authorization', `Bearer ${user.token}`);
+    expect(res.status).toBe(200);
+    expect(globalThis.__sentEmails.filter((e) => e.to === user.email)).toHaveLength(1);
+    const code = getLastOtp(user.email);
+    expect((await request(app).post('/api/auth/verify').set('Authorization', `Bearer ${user.token}`).send({ otp: code })).status).toBe(200);
+    expect((await request(app).post('/api/auth/resend-verification').set('Authorization', `Bearer ${user.token}`)).body.isVerified).toBe(true);
+  });
+});

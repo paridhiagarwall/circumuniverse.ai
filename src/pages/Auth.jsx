@@ -35,7 +35,8 @@ export default function Auth() {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   
-  const { login, verifyLoginOtp, register, verifyEmail, forgotPassword, resetPassword, user } = useAuth();
+  const { login, verifyLoginOtp, register, verifyEmail, resendCode, forgotPassword, resetPassword, user } = useAuth();
+  const [resendIn, setResendIn] = useState(0);
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -56,6 +57,31 @@ export default function Auth() {
       else navigate(user.role === 'admin' ? '/admin' : (back || '/'));
     }
   }, [user, navigate, location.state]);
+
+  // Counts the wait down once a second; the button comes back at zero.
+  useEffect(() => {
+    if (resendIn <= 0) return undefined;
+    const timer = setTimeout(() => setResendIn((n) => n - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [resendIn]);
+
+  // A code was just sent when the user lands on one of these views, so the first wait starts now.
+  useEffect(() => {
+    if (['LOGIN_2FA', 'VERIFY_EMAIL', 'RESET_PASSWORD'].includes(view)) setResendIn(30);
+  }, [view]);
+
+  const handleResend = async () => {
+    if (resendIn > 0) return;
+    setError('');
+    const purpose = view === 'LOGIN_2FA' ? 'admin-login' : view === 'RESET_PASSWORD' ? 'reset' : 'verify';
+    const res = await resendCode(user?.email || email, purpose);
+    if (res.success) {
+      setSuccess('If a code was due, we sent it again. Check your email.');
+      setResendIn(res.cooldownSeconds);
+    } else {
+      setError(res.message);
+    }
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -398,6 +424,16 @@ export default function Auth() {
                 placeholder="_ _ _ _"
               />
               <p className="text-xs text-gray-400 mt-2 text-center">{t('Check your email for the code — it expires in 10 minutes.')}</p>
+              <div className="text-center mt-1">
+                <button
+                  type="button"
+                  onClick={handleResend}
+                  disabled={resendIn > 0}
+                  className="text-sm font-semibold text-primary disabled:text-gray-400 disabled:cursor-not-allowed bg-transparent border-0 cursor-pointer"
+                >
+                  {resendIn > 0 ? t('Resend code in {n}s', { n: resendIn }) : t('Resend code')}
+                </button>
+              </div>
             </div>
           )}
 
