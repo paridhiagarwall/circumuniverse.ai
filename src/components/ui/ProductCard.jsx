@@ -84,16 +84,20 @@ export default function ProductCard({ product, onClick, compareMode = false, com
           className="w-full h-full object-cover mix-blend-multiply"
           loading="lazy"
         />
-        {/* Out of stock overlay */}
+        {/* Out of stock / not currently offered overlay */}
         {!product.inStock && (
           <div className="absolute inset-0 bg-white/80 flex items-center justify-center backdrop-blur-[1px]">
             <span className="bg-slate-800 text-white px-3 py-1 rounded text-xs font-bold shadow-xs">
-              {t('Out of Stock')}
+              {product.type === 'service' ? t('Not Currently Offered') : t('Out of Stock')}
             </span>
           </div>
         )}
-        {/* Min order badge */}
-        {product.minOrder > 1 && product.inStock && (
+        {/* Top-left badge: Service label, or the min-order badge for a physical product */}
+        {product.type === 'service' ? (
+          <div className="absolute top-2 left-2 bg-white/90 backdrop-blur-xs px-2 py-0.5 rounded text-[10px] font-bold text-slate-700 border border-slate-200 shadow-xs">
+            {t('Service')}
+          </div>
+        ) : product.minOrder > 1 && product.inStock && (
           <div className="absolute top-2 left-2 bg-white/90 backdrop-blur-xs px-2 py-0.5 rounded text-[10px] font-bold text-slate-700 border border-slate-200 shadow-xs">
             {t('Min')} {product.minOrder}
           </div>
