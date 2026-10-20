@@ -1,41 +1,28 @@
 import { test, expect } from '@playwright/test';
+import { registerAndLoginViaUI } from './helpers.js';
 
 test.describe('Product Catalogue', () => {
-  let testEmail;
-  const testPassword = 'Password123!';
-
   test.beforeEach(async ({ page }) => {
-    testEmail = `test_${Date.now()}_${Math.floor(Math.random() * 1000)}@example.com`;
-    let testPhone = ('9' + Math.floor(100000000 + Math.random() * 900000000)).toString();
     // Quick register & login
-    await page.goto('/auth');
-    await page.getByRole('button', { name: /^Register$/i }).click();
-    await page.getByLabel(/full name/i).fill('Cat User');
-    await page.getByLabel('Email').fill(testEmail);
-    await page.getByLabel(/mobile number/i).fill(testPhone);
-    await page.getByLabel(/^password$/i).fill(testPassword);
-    await page.getByLabel(/confirm password/i).fill(testPassword);
-    await page.getByRole('button', { name: /^Register$/i }).click();
-    await page.getByLabel(/verification code/i).fill('0000');
-    await page.getByRole('button', { name: /verify email/i }).click();
-    
-    await expect(page).toHaveURL('http://localhost:5173/');
-    
+    await registerAndLoginViaUI(page, 'cat_user');
+
     // Navigate to catalogue using TopBar to avoid hard reload race condition
     await page.getByRole('navigation').getByRole('button', { name: /catalogue|कैटलॉग/i }).first().click();
     await expect(page).toHaveURL(/.*\/catalogue/);
   });
 
-  test('Catalogue APIs reject unauthenticated requests (Q2 regression)', async ({ page }) => {
-    // A logged-out client (frontend hiding the catalogue behind a route is not enough —
-    // the API itself must refuse to serve it). Use a fresh, unauthenticated request
-    // context so no Authorization header is sent at all.
+  test('Catalogue APIs serve unauthenticated requests too (issue #106: public guest browsing)', async ({ page }) => {
+    // Catalogue browsing is deliberately public (issue #106) — a guest must
+    // be able to read the catalogue with no Authorization header at all.
+    // This test previously asserted the OPPOSITE (401 for a guest), which
+    // was the pre-#106 contract; it's inverted here to match the current,
+    // intentional design rather than re-introduce that restriction.
     const anonContext = await page.context().browser().newContext();
     const products = await anonContext.request.get('http://localhost:5173/api/products');
-    expect(products.status()).toBe(401);
+    expect(products.status()).toBe(200);
 
     const categories = await anonContext.request.get('http://localhost:5173/api/categories');
-    expect(categories.status()).toBe(401);
+    expect(categories.status()).toBe(200);
     await anonContext.close();
 
     // A logged-in client must still see the catalogue normally.

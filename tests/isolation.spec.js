@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { getDevOtp } from './helpers.js';
 
 test.describe('Multi-User Data Isolation (SNE-TC-0721 to SNE-TC-0733)', () => {
 
@@ -8,6 +9,9 @@ test.describe('Multi-User Data Isolation (SNE-TC-0721 to SNE-TC-0733)', () => {
 
   async function register(page, name, email, phone) {
     await page.goto('/auth');
+    // Auth defaults to the signup chatbot ('Chat' mode) — the classic form
+    // only renders once 'Form' is selected.
+    await page.getByRole('button', { name: /^Form$/i }).click();
     await page.getByRole('button', { name: /^Register$/i }).click();
     await page.getByLabel(/full name/i).fill(name);
     await page.getByLabel('Email').fill(email);
@@ -15,7 +19,7 @@ test.describe('Multi-User Data Isolation (SNE-TC-0721 to SNE-TC-0733)', () => {
     await page.getByLabel(/^password$/i).fill(password);
     await page.getByLabel(/confirm password/i).fill(password);
     await page.getByRole('button', { name: /^Register$/i }).click();
-    await page.getByLabel(/verification code/i).fill('0000');
+    await page.getByLabel(/verification code/i).fill(await getDevOtp(email));
     await page.getByRole('button', { name: /verify email/i }).click();
     await expect(page).toHaveURL('http://localhost:5173/');
   }
@@ -31,9 +35,12 @@ test.describe('Multi-User Data Isolation (SNE-TC-0721 to SNE-TC-0733)', () => {
 
   async function login(page, email) {
     await page.goto('/auth');
+    // Auth defaults to the signup chatbot ('Chat' mode) — the classic form
+    // only renders once 'Form' is selected.
+    await page.getByRole('button', { name: /^Form$/i }).click();
     await page.getByLabel('Email').fill(email);
     await page.getByLabel(/^password$/i).fill(password);
-    await page.getByRole('button', { name: /^Login$/i }).click();
+    await page.getByRole('main').getByRole('button', { name: /sign in/i }).click();
     await expect(page).toHaveURL('http://localhost:5173/');
   }
 

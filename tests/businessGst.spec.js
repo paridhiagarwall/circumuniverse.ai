@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { registerAndLoginViaUI } from './helpers.js';
 
 // A business customer's GSTIN, once saved on their profile, should carry
 // through to Checkout automatically instead of being retyped on every order,
@@ -9,21 +10,7 @@ import { test, expect } from '@playwright/test';
 
 test.describe('Account Settings — GSTIN validation', () => {
   test('rejects a malformed GSTIN, accepts a valid one', async ({ page }) => {
-    const testEmail = `test_${Date.now()}_${Math.floor(Math.random() * 1000)}@example.com`;
-    const testPassword = 'Password123!';
-    const testPhone = ('9' + Math.floor(100000000 + Math.random() * 900000000)).toString();
-
-    await page.goto('/auth');
-    await page.getByRole('button', { name: /^Register$/i }).click();
-    await page.getByLabel(/full name/i).fill('GST User');
-    await page.getByLabel('Email').fill(testEmail);
-    await page.getByLabel(/mobile number/i).fill(testPhone);
-    await page.getByLabel(/^password$/i).fill(testPassword);
-    await page.getByLabel(/confirm password/i).fill(testPassword);
-    await page.getByRole('button', { name: /^Register$/i }).click();
-    await page.getByLabel(/verification code/i).fill('0000');
-    await page.getByRole('button', { name: /verify email/i }).click();
-    await expect(page).toHaveURL('http://localhost:5173/');
+    await registerAndLoginViaUI(page, 'gst_user');
 
     await page.goto('/account?section=profile');
     const gstInput = page.getByLabel(/GSTIN/i);
@@ -46,21 +33,7 @@ test.describe('Account Settings — GSTIN validation', () => {
 
 test.describe('Checkout — GSTIN auto-fill from saved profile', () => {
   test('a saved profile GSTIN pre-fills and pre-applies GST at checkout; the order is badged Business afterwards', async ({ page }) => {
-    const testEmail = `test_${Date.now()}_${Math.floor(Math.random() * 1000)}@example.com`;
-    const testPassword = 'Password123!';
-    const testPhone = ('9' + Math.floor(100000000 + Math.random() * 900000000)).toString();
-
-    await page.goto('/auth');
-    await page.getByRole('button', { name: /^Register$/i }).click();
-    await page.getByLabel(/full name/i).fill('GST Checkout User');
-    await page.getByLabel('Email').fill(testEmail);
-    await page.getByLabel(/mobile number/i).fill(testPhone);
-    await page.getByLabel(/^password$/i).fill(testPassword);
-    await page.getByLabel(/confirm password/i).fill(testPassword);
-    await page.getByRole('button', { name: /^Register$/i }).click();
-    await page.getByLabel(/verification code/i).fill('0000');
-    await page.getByRole('button', { name: /verify email/i }).click();
-    await expect(page).toHaveURL('http://localhost:5173/');
+    await registerAndLoginViaUI(page, 'gst_checkout_user');
 
     // Save a GSTIN on the profile first.
     await page.goto('/account?section=profile');

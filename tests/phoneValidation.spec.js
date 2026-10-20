@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { execSync } from 'node:child_process';
+import { getDevOtp } from './helpers.js';
 
 // Several tests below intentionally register with the same fixed, pre-verified-valid
 // number per country (phone has a unique constraint on User) — clean those rows up
@@ -104,6 +105,7 @@ test.describe('Phone validation — Checkout shipping address (previously had ze
     const email = uniqueEmail('checkout');
     const phone = ('9' + Math.floor(100000000 + Math.random() * 900000000)).toString();
     await page.goto('/auth');
+    await page.getByRole('button', { name: /^Form$/i }).click();
     await page.getByRole('button', { name: /^Register$/i }).click();
     await page.getByLabel(/full name/i).fill('Checkout Phone User');
     await page.getByLabel('Email').fill(email);
@@ -111,7 +113,7 @@ test.describe('Phone validation — Checkout shipping address (previously had ze
     await page.getByLabel(/^password$/i).fill(password);
     await page.getByLabel(/confirm password/i).fill(password);
     await page.getByRole('button', { name: /^Register$/i }).click();
-    await page.getByLabel(/verification code/i).fill('0000');
+    await page.getByLabel(/verification code/i).fill(await getDevOtp(email));
     await page.getByRole('button', { name: /verify email/i }).click();
     await expect(page).toHaveURL('http://localhost:5173/');
   }
@@ -162,6 +164,7 @@ test.describe('Phone validation — Registration UI (country-aware, real-time)',
 
   test('Placeholder updates to a real example number when the country changes', async ({ page }) => {
     await page.goto('/auth');
+    await page.getByRole('button', { name: /^Form$/i }).click();
     await page.getByRole('button', { name: /^Register$/i }).click();
     const phoneInput = page.getByLabel(/mobile number/i);
     const indiaPlaceholder = await phoneInput.getAttribute('placeholder');
@@ -174,6 +177,7 @@ test.describe('Phone validation — Registration UI (country-aware, real-time)',
 
   test('Typing too many digits shows an inline invalid message instead of silently accepting it', async ({ page }) => {
     await page.goto('/auth');
+    await page.getByRole('button', { name: /^Form$/i }).click();
     await page.getByRole('button', { name: /^Register$/i }).click();
     const phoneInput = page.getByLabel(/mobile number/i);
     await phoneInput.fill('8888888888888888888');
@@ -183,6 +187,7 @@ test.describe('Phone validation — Registration UI (country-aware, real-time)',
 
   test('A valid number becomes invalid after switching to a country it does not fit, and vice versa', async ({ page }) => {
     await page.goto('/auth');
+    await page.getByRole('button', { name: /^Form$/i }).click();
     await page.getByRole('button', { name: /^Register$/i }).click();
     const phoneInput = page.getByLabel(/mobile number/i);
 
@@ -197,6 +202,7 @@ test.describe('Phone validation — Registration UI (country-aware, real-time)',
   test('Full end-to-end registration with a non-Indian country succeeds and persists across refresh + re-login', async ({ page }) => {
     const email = uniqueEmail('e2e-us');
     await page.goto('/auth');
+    await page.getByRole('button', { name: /^Form$/i }).click();
     await page.getByRole('button', { name: /^Register$/i }).click();
     await page.getByLabel(/full name/i).fill('US Phone User');
     await page.getByLabel('Email').fill(email);
@@ -205,7 +211,7 @@ test.describe('Phone validation — Registration UI (country-aware, real-time)',
     await page.getByLabel(/^password$/i).fill(password);
     await page.getByLabel(/confirm password/i).fill(password);
     await page.getByRole('button', { name: /^Register$/i }).click();
-    await page.getByLabel(/verification code/i).fill('0000');
+    await page.getByLabel(/verification code/i).fill(await getDevOtp(email));
     await page.getByRole('button', { name: /verify email/i }).click();
     await expect(page).toHaveURL('http://localhost:5173/');
 
@@ -226,6 +232,9 @@ test.describe('Phone validation — Registration UI (country-aware, real-time)',
     await page.locator('header').getByRole('button', { name: /logout|लॉग आउट/i }).first().click();
     await page.getByRole('alertdialog').getByRole('button', { name: /log out|लॉग आउट/i }).click();
     await expect(page).toHaveURL(/.*\/auth.*/);
+    // A fresh landing on /auth resets to the chatbot ('Chat' mode) default —
+    // the classic form needs 'Form' selected again, same as the first visit.
+    await page.getByRole('button', { name: /^Form$/i }).click();
     await page.getByLabel('Email').fill(email);
     await page.getByLabel(/^password$/i).fill(password);
     await page.getByRole('main').getByRole('button', { name: /sign in/i }).click();

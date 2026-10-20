@@ -68,21 +68,7 @@ test.describe('Responsive — full checkout completion at phone width (SNE-TC-09
 
   test('A full order can actually be placed at 375px, not just "no overflow"', async ({ page }) => {
     await mockRazorpaySuccess(page);
-    const email = `mobile_checkout_${Date.now()}@example.com`;
-    const phone = ('9' + Math.floor(100000000 + Math.random() * 900000000)).toString();
-    const password = 'Password123!';
-
-    await page.goto('/auth');
-    await page.getByRole('button', { name: /^Register$/i }).click();
-    await page.getByLabel(/full name/i).fill('Mobile Checkout User');
-    await page.getByLabel('Email').fill(email);
-    await page.getByLabel(/mobile number/i).fill(phone);
-    await page.getByLabel(/^password$/i).fill(password);
-    await page.getByLabel(/confirm password/i).fill(password);
-    await page.getByRole('button', { name: /^Register$/i }).click();
-    await page.getByLabel(/verification code/i).fill('0000');
-    await page.getByRole('button', { name: /verify email/i }).click();
-    await expect(page).toHaveURL('http://localhost:5173/');
+    const { phone } = await registerAndLoginViaUI(page, 'mobile_checkout');
 
     // At phone width the top nav is hidden in favor of BottomNav, whose items
     // are links (NavLink), not buttons — go straight to the route instead of

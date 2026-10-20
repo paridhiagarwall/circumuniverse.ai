@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { mockRazorpaySuccess } from './helpers.js';
+import { mockRazorpaySuccess, getDevOtp } from './helpers.js';
 
 test.describe('Checkout Flow', () => {
   let testEmail;
@@ -11,6 +11,9 @@ test.describe('Checkout Flow', () => {
     testPhone = ('9' + Math.floor(100000000 + Math.random() * 900000000)).toString();
     // Quick register & login
     await page.goto('/auth');
+    // Auth defaults to the signup chatbot ('Chat' mode) — the classic form
+    // only renders once 'Form' is selected.
+    await page.getByRole('button', { name: /^Form$/i }).click();
     await page.getByRole('button', { name: /^Register$/i }).click();
     await page.getByLabel(/full name/i).fill('Checkout User');
     await page.getByLabel('Email').fill(testEmail);
@@ -18,11 +21,11 @@ test.describe('Checkout Flow', () => {
     await page.getByLabel(/^password$/i).fill(testPassword);
     await page.getByLabel(/confirm password/i).fill(testPassword);
     await page.getByRole('button', { name: /^Register$/i }).click();
-    await page.getByLabel(/verification code/i).fill('0000');
+    await page.getByLabel(/verification code/i).fill(await getDevOtp(testEmail));
     await page.getByRole('button', { name: /verify email/i }).click();
-    
+
     await expect(page).toHaveURL('http://localhost:5173/');
-    
+
     // Add item to cart to prepare for checkout
     await page.getByRole('navigation').getByRole('button', { name: /catalogue|कैटलॉग/i }).first().click();
     const addToCartButton = page.getByRole('button', { name: /add to cart/i }).first();
@@ -75,6 +78,9 @@ test.describe('Checkout Flow — online payment (Razorpay test mode)', () => {
     const testPhone = ('9' + Math.floor(100000000 + Math.random() * 900000000)).toString();
 
     await page.goto('/auth');
+    // Auth defaults to the signup chatbot ('Chat' mode) — the classic form
+    // only renders once 'Form' is selected.
+    await page.getByRole('button', { name: /^Form$/i }).click();
     await page.getByRole('button', { name: /^Register$/i }).click();
     await page.getByLabel(/full name/i).fill('Checkout User');
     await page.getByLabel('Email').fill(testEmail);
@@ -82,7 +88,7 @@ test.describe('Checkout Flow — online payment (Razorpay test mode)', () => {
     await page.getByLabel(/^password$/i).fill(testPassword);
     await page.getByLabel(/confirm password/i).fill(testPassword);
     await page.getByRole('button', { name: /^Register$/i }).click();
-    await page.getByLabel(/verification code/i).fill('0000');
+    await page.getByLabel(/verification code/i).fill(await getDevOtp(testEmail));
     await page.getByRole('button', { name: /verify email/i }).click();
     await expect(page).toHaveURL('http://localhost:5173/');
 

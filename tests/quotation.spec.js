@@ -1,13 +1,18 @@
 import { test, expect } from '@playwright/test';
 import { execSync } from 'node:child_process';
+import { loginAsAdmin } from './helpers.js';
 
 // There's no admin-provisioning endpoint in the app (by design — no admin UI/role
 // management this phase), so tests promote a freshly-registered user to admin the
 // same way manual verification did throughout this project: a direct DB write against
 // the same local Postgres instance the backend uses. No new dependency needed — psql
-// is already relied on throughout this project's tooling.
+// is already relied on throughout this project's tooling. Permissions are checked
+// against TenantMembership.role (see requirePermission/membershipHas), not the
+// global User.role column — both must be updated, or this account still gets
+// 403'd as a plain customer.
 const promoteToAdmin = (userId) => {
   execSync(`psql -U paridhiagarwal -d sne_platform -c "UPDATE \\"User\\" SET role='admin' WHERE id='${userId}';"`);
+  execSync(`psql -U paridhiagarwal -d sne_platform -c "UPDATE \\"TenantMembership\\" SET role='admin' WHERE \\"userId\\"='${userId}';"`);
 };
 
 async function registerAndGetTokenAndId(request, name) {
@@ -25,8 +30,7 @@ test.describe('Admin Quotation Feature', () => {
     const customer = await registerAndGetTokenAndId(request, 'quo_cust');
     const admin = await registerAndGetTokenAndId(request, 'quo_admin');
     promoteToAdmin(admin.id);
-    const adminLogin = await request.post('/api/auth/login', { data: { email: admin.email, password: 'Password123!' } });
-    const adminToken = (await adminLogin.json()).token;
+    const adminToken = await loginAsAdmin(request, admin.email, 'Password123!');
 
     const custHeaders = { Authorization: `Bearer ${customer.token}` };
     const adminHeaders = { Authorization: `Bearer ${adminToken}` };
@@ -101,8 +105,7 @@ test.describe('Admin Quotation Feature', () => {
     const customer = await registerAndGetTokenAndId(request, 'quo_rej_cust');
     const admin = await registerAndGetTokenAndId(request, 'quo_rej_admin');
     promoteToAdmin(admin.id);
-    const adminLogin = await request.post('/api/auth/login', { data: { email: admin.email, password: 'Password123!' } });
-    const adminToken = (await adminLogin.json()).token;
+    const adminToken = await loginAsAdmin(request, admin.email, 'Password123!');
     const custHeaders = { Authorization: `Bearer ${customer.token}` };
     const adminHeaders = { Authorization: `Bearer ${adminToken}` };
 
@@ -140,8 +143,7 @@ test.describe('Admin Quotation Feature', () => {
     const customer = await registerAndGetTokenAndId(request, 'quo_lock_cust');
     const admin = await registerAndGetTokenAndId(request, 'quo_lock_admin');
     promoteToAdmin(admin.id);
-    const adminLogin = await request.post('/api/auth/login', { data: { email: admin.email, password: 'Password123!' } });
-    const adminToken = (await adminLogin.json()).token;
+    const adminToken = await loginAsAdmin(request, admin.email, 'Password123!');
     const custHeaders = { Authorization: `Bearer ${customer.token}` };
     const adminHeaders = { Authorization: `Bearer ${adminToken}` };
 
@@ -166,8 +168,7 @@ test.describe('Admin Quotation Feature', () => {
     const customer = await registerAndGetTokenAndId(request, 'quo_exp_cust');
     const admin = await registerAndGetTokenAndId(request, 'quo_exp_admin');
     promoteToAdmin(admin.id);
-    const adminLogin = await request.post('/api/auth/login', { data: { email: admin.email, password: 'Password123!' } });
-    const adminToken = (await adminLogin.json()).token;
+    const adminToken = await loginAsAdmin(request, admin.email, 'Password123!');
     const custHeaders = { Authorization: `Bearer ${customer.token}` };
     const adminHeaders = { Authorization: `Bearer ${adminToken}` };
 
@@ -195,8 +196,7 @@ test.describe('Admin Quotation Feature', () => {
     const customer = await registerAndGetTokenAndId(request, 'quo_mix_cust');
     const admin = await registerAndGetTokenAndId(request, 'quo_mix_admin');
     promoteToAdmin(admin.id);
-    const adminLogin = await request.post('/api/auth/login', { data: { email: admin.email, password: 'Password123!' } });
-    const adminToken = (await adminLogin.json()).token;
+    const adminToken = await loginAsAdmin(request, admin.email, 'Password123!');
     const custHeaders = { Authorization: `Bearer ${customer.token}` };
     const adminHeaders = { Authorization: `Bearer ${adminToken}` };
 
@@ -234,8 +234,7 @@ test.describe('Admin Quotation Feature', () => {
     const customerB = await registerAndGetTokenAndId(request, 'quo_rbac_b');
     const admin = await registerAndGetTokenAndId(request, 'quo_rbac_admin');
     promoteToAdmin(admin.id);
-    const adminLogin = await request.post('/api/auth/login', { data: { email: admin.email, password: 'Password123!' } });
-    const adminToken = (await adminLogin.json()).token;
+    const adminToken = await loginAsAdmin(request, admin.email, 'Password123!');
     const headersA = { Authorization: `Bearer ${customerA.token}` };
     const headersB = { Authorization: `Bearer ${customerB.token}` };
     const adminHeaders = { Authorization: `Bearer ${adminToken}` };
