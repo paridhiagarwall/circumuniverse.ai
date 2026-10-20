@@ -2,12 +2,13 @@ import { createContext, useState, useContext, useEffect } from 'react';
 import { apiFetch } from '../lib/api';
 import { takePrefetched } from '../lib/prefetch';
 import { useAuth } from './AuthContext';
+import { getStore } from '../lib/storefront';
 import { cartLineUnitPrice } from '../lib/pricing';
 
 const CartContext = createContext();
 
 export function CartProvider({ children }) {
-  const { user } = useAuth();
+  const { user, adoptToken } = useAuth();
   // One combined cart — order type (Order Now vs. Schedule for Later) is no
   // longer a property of what's IN the cart, it's chosen once at checkout.
   // CartItem.orderType still exists server-side (NOT NULL column) but is
@@ -53,6 +54,21 @@ export function CartProvider({ children }) {
     }
 
     try {
+      // Discovering a business and adding its first item is the moment an
+      // already-logged-in account actually becomes a customer of it — the
+      // active session is still scoped to whichever workspace it last
+      // joined/switched to, so a mismatch here means "never joined this
+      // one yet." Mirrors what registerUser already does for a brand-new
+      // account via tenantSlug (see workspaceController.js joinWorkspace).
+      const store = getStore();
+      if (store?.slug && user.workspace?.slug !== store.slug) {
+        const { token } = await apiFetch('/workspaces/join', {
+          method: 'POST',
+          body: JSON.stringify({ tenantSlug: store.slug })
+        });
+        await adoptToken(token);
+      }
+
       const payload = {
         productId: item.type === 'catalog' ? item.id : undefined,
         type: item.type === 'catalog' ? 'product' : 'custom',

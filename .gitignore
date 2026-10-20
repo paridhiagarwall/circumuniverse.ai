@@ -30,3 +30,6 @@ test-results/
 backend/uploads/requirements/*
 !backend/uploads/requirements/.gitkeep
 backend/.vitest/
+
+# Personal Claude Code permission overrides, not shared with the team
+.claude/settings.local.json
