@@ -1,9 +1,9 @@
 import jwt from 'jsonwebtoken';
-import { sequelize, Tenant, TenantMembership, Subscription, Plan, BillingEvent, AppSetting, Category, Subcategory, ProductAttributeDefinition } from '../models/index.js';
+import { sequelize, Tenant, TenantMembership, Subscription, Plan, BillingEvent, AppSetting, Category, Subcategory, ProductAttributeDefinition, Product } from '../models/index.js';
 import { uniqueSlug, slugify } from '../utils/slug.js';
 import { validateSetting, getSetting } from '../utils/settings.js';
 import { INDUSTRY_TEMPLATES, templateKeys } from '../utils/industryTemplates.js';
-import { getEntitlements, currentUsage } from '../utils/entitlements.js';
+import { getEntitlements, currentUsage, assertWithinPlan, sendPlanLimit } from '../utils/entitlements.js';
 import { recordAdminAction } from '../utils/auditLog.js';
 import { resolveMembership } from '../middleware/tenantContext.js';
 import { tenantDb } from '../utils/tenantScope.js';
@@ -208,6 +208,93 @@ export const getStorefront = async (req, res) => {
     res.json(presentStorefront(tenant));
   } catch (error) {
     console.error('Error loading storefront:', error);
+    res.status(500).json({ message: 'Server Error' });
+  }
+};
+
+// @desc    Public, cross-tenant business directory — the one place a buyer
+//          can search across every business on the platform instead of
+//          needing a direct /t/:slug link. Returns only what presentStorefront
+//          already treats as public (never owners/billing, unlike the
+//          platform-admin tenant list).
+// @route   GET /api/businesses?search=&page=&pageSize=   (public)
+export const listBusinesses = async (req, res) => {
+  try {
+    const pageSize = Math.min(Number(req.query.pageSize) || 20, 50);
+    const page = Math.max(Number(req.query.page) || 1, 1);
+    const where = { status: { [Op.in]: ['trial', 'active'] } };
+    const search = (req.query.search || '').trim();
+    if (search) where.name = { [Op.iLike]: `%${search}%` };
+
+    const { count, rows } = await Tenant.findAndCountAll({
+      where, limit: pageSize, offset: (page - 1) * pageSize, order: [['createdAt', 'DESC']],
+    });
+
+    // What a tenant sells (product/service/both) — a nice-to-have filter cue,
+    // computed from real catalogue rows rather than a stored flag that could
+    // drift out of date.
+    const tenantIds = rows.map((t) => t.id);
+    const typeCounts = tenantIds.length
+      ? await Product.findAll({
+          where: { tenantId: tenantIds, deletedAt: null },
+          attributes: ['tenantId', 'type'],
+          group: ['tenantId', 'type'], raw: true,
+        })
+      : [];
+    const flagsByTenant = {};
+    for (const row of typeCounts) {
+      const flags = (flagsByTenant[row.tenantId] ||= { offersProducts: false, offersServices: false });
+      if (row.type === 'service') flags.offersServices = true; else flags.offersProducts = true;
+    }
+
+    res.json({
+      businesses: rows.map((t) => ({
+        slug: t.slug, name: t.name,
+        tagline: t.brand?.tagline || '', logoUrl: t.brand?.logoUrl || null, primaryColor: t.brand?.primaryColor || null,
+        industryTemplate: t.industryTemplate,
+        offersProducts: flagsByTenant[t.id]?.offersProducts ?? false,
+        offersServices: flagsByTenant[t.id]?.offersServices ?? false,
+      })),
+      page, pages: Math.ceil(count / pageSize), total: count,
+    });
+  } catch (error) {
+    console.error('Error listing businesses:', error);
+    res.status(500).json({ message: 'Server Error' });
+  }
+};
+
+// @desc    Lets an account that already exists become a customer of a
+//          business it has no membership for yet — registerUser does this
+//          for a brand-new account via `tenantSlug`; this is the equivalent
+//          for someone who's already logged in and discovers a new business.
+// @route   POST /api/workspaces/join   body: { tenantSlug }
+// @access  Any authenticated account (not yet scoped to this tenant)
+export const joinWorkspace = async (req, res) => {
+  try {
+    const { tenantSlug } = req.body || {};
+    if (typeof tenantSlug !== 'string' || !tenantSlug.trim()) {
+      return res.status(400).json({ message: 'tenantSlug is required' });
+    }
+    const tenant = await Tenant.findOne({ where: { slug: tenantSlug.trim().toLowerCase() } });
+    if (!tenant || !['trial', 'active'].includes(tenant.status)) {
+      return res.status(404).json({ message: 'Workspace not found' });
+    }
+
+    let membership = await TenantMembership.findOne({ where: { userId: req.user.id, tenantId: tenant.id } });
+    if (!membership) {
+      try { await assertWithinPlan(tenant.id, 'customer'); } catch (limitError) {
+        if (sendPlanLimit(res, limitError)) return;
+        throw limitError;
+      }
+      membership = await TenantMembership.create({ userId: req.user.id, tenantId: tenant.id, role: 'customer', status: 'active' });
+    } else if (membership.status !== 'active') {
+      membership.status = 'active';
+      await membership.save();
+    }
+
+    res.json({ workspace: present(tenant, membership), token: signToken(req, tenant.id) });
+  } catch (error) {
+    console.error('Error joining workspace:', error);
     res.status(500).json({ message: 'Server Error' });
   }
 };
