@@ -157,8 +157,13 @@ export function AuthProvider({ children }) {
     setUser(null);
   };
 
+  // Merges rather than replaces: PUT /auth/profile (and similar) return only
+  // the fields that endpoint actually updates, not the full /auth/me shape
+  // (e.g. no `workspace`) — replacing wholesale wiped `user.workspace`,
+  // which made ProtectedRoute treat every already-onboarded account as
+  // needing /workspace/new right after they saved their profile.
   const updateUser = (userData) => {
-    setUser(userData);
+    setUser((prev) => ({ ...prev, ...userData }));
   };
 
   return (

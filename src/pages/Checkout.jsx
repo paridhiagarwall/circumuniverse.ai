@@ -276,12 +276,21 @@ export default function Checkout() {
     }
   }, [user]);
 
+  // Set synchronously, right before navigating away on a successful order —
+  // clearCart() right after that navigate (see handlePlaceOrder) empties the
+  // cart and would otherwise re-trigger the guard effect below, which can
+  // fire its own navigate('/cart') after the order-confirmation navigate has
+  // already committed, silently bouncing a customer who just paid back to
+  // an empty cart page instead of their confirmation (reproduced live: the
+  // guard's navigate does NOT reliably lose that race).
+  const orderPlacedRef = useRef(false);
+
   useEffect(() => {
     // Wait for the cart's own initial fetch before treating "empty" as real —
     // right after a refresh, cart starts as [] before that fetch resolves,
     // and this would otherwise bounce a refreshed Checkout page (with real
     // items) back to /cart before they'd even loaded.
-    if (!cartLoading && activeCart.length === 0) {
+    if (!cartLoading && activeCart.length === 0 && !orderPlacedRef.current) {
       navigate('/cart');
     }
   }, [cartLoading, activeCart.length, navigate]);
@@ -504,13 +513,13 @@ export default function Checkout() {
         }
       }
 
-      // Navigate first, then clear the local cart — Checkout has its own
-      // empty-cart guard effect (redirects to /cart) that's still mounted
-      // and watching activeCart.length until this route change unmounts it.
-      // Clearing the cart before navigating fires that guard first, racing
-      // (and sometimes beating) this navigate call. clearCart isn't awaited
-      // for the same reason: an in-flight await would still resolve, and
-      // update cart state, while Checkout is the last-committed route.
+      // orderPlacedRef must be set before navigating — clearCart() right
+      // after this empties the cart, which re-runs the empty-cart guard
+      // effect while Checkout is still mounted (the route change hasn't
+      // unmounted it yet); without this flag that effect's own
+      // navigate('/cart') can fire after this one and win, silently
+      // bouncing a customer who just paid back to an empty cart page.
+      orderPlacedRef.current = true;
       navigate('/order-confirmation', { state: { orderId: res.id } });
       clearCart().catch(err => console.error('Cart clear failed after order placed:', err));
     } catch (err) {
