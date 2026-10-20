@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { getDevOtp } from './helpers.js';
 
 // Layout bugs are driven by CSS width, not the exact device model — these widths cover
 // the real-world range across current iPhones and Samsung Galaxy phones (plus 320px as
@@ -41,6 +42,9 @@ async function registerAndLogin(page, tag) {
   const email = `resp_${tag}_${Date.now()}@example.com`;
   const phone = ('9' + Math.floor(100000000 + Math.random() * 900000000)).toString();
   await page.goto('/auth');
+  // Auth defaults to the signup chatbot ('Chat' mode) — the classic form
+  // only renders once 'Form' is selected.
+  await page.getByRole('button', { name: /^Form$/i }).click();
   await page.getByRole('button', { name: /^Register$/i }).click();
   await page.getByLabel(/full name/i).fill('Responsive Test User');
   await page.getByLabel('Email').fill(email);
@@ -48,7 +52,7 @@ async function registerAndLogin(page, tag) {
   await page.getByLabel(/^password$/i).fill('Password123!');
   await page.getByLabel(/confirm password/i).fill('Password123!');
   await page.getByRole('button', { name: /^Register$/i }).click();
-  await page.getByLabel(/verification code/i).fill('0000');
+  await page.getByLabel(/verification code/i).fill(await getDevOtp(email));
   await page.getByRole('button', { name: /verify email/i }).click();
   await expect(page).toHaveURL('http://localhost:5173/');
 }
@@ -75,6 +79,9 @@ for (const device of deviceList) {
     test('Auth page has no horizontal overflow', async ({ page }) => {
       await page.goto('/auth');
       await checkNoHorizontalOverflow(page, 'Auth (login)');
+      // Auth defaults to the signup chatbot ('Chat' mode) — the classic form
+      // only renders once 'Form' is selected.
+      await page.getByRole('button', { name: /^Form$/i }).click();
       await page.getByRole('button', { name: /^Register$/i }).click();
       await checkNoHorizontalOverflow(page, 'Auth (register)');
     });

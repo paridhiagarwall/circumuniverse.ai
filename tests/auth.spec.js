@@ -1,10 +1,10 @@
 import { test, expect } from '@playwright/test';
+import { getDevOtp } from './helpers.js';
 
 test.describe('Authentication Flow', () => {
   let testEmail;
   let testPhone;
   const testPassword = 'Password123!';
-  const devOtp = '0000';
 
   test.beforeEach(async ({ page }) => {
     testEmail = `test_${Date.now()}_${Math.floor(Math.random() * 1000)}@example.com`;
@@ -14,9 +14,13 @@ test.describe('Authentication Flow', () => {
   });
 
   test('Successful Registration & OTP Verification (SNE-TC-0061, SNE-TC-0076)', async ({ page }) => {
+    // Auth defaults to the signup chatbot ('Chat' mode) — the classic form
+    // (Register/Sign In buttons, Email/Password fields) only renders once
+    // 'Form' is selected.
+    await page.getByRole('button', { name: /^Form$/i }).click();
     // Switch to Register view
     await page.getByRole('main').getByRole('button', { name: /^Register$/i }).click();
-    
+
     // Fill in registration form
     await page.getByLabel(/full name/i).fill('Test User');
     await page.getByLabel('Email').fill(testEmail);
@@ -30,8 +34,9 @@ test.describe('Authentication Flow', () => {
     // Verify we are on the OTP screen
     await expect(page.getByRole('heading', { name: /verify your email/i })).toBeVisible();
 
-    // Fill in the development OTP
-    await page.getByLabel(/verification code/i).fill(devOtp);
+    // Fill in the real dev-logged OTP (generateOtp() is genuinely random,
+    // not a fixed dev value — there is no '0000' backdoor).
+    await page.getByLabel(/verification code/i).fill(await getDevOtp(testEmail));
     await page.getByRole('button', { name: /verify email/i }).click();
 
     // Verify redirection to home
@@ -63,6 +68,7 @@ test.describe('Authentication Flow', () => {
 
   test('Login & Logout (SNE-TC-0096, SNE-TC-0007)', async ({ page }) => {
     // We must register the user first so they exist for login
+    await page.getByRole('button', { name: /^Form$/i }).click();
     await page.getByRole('main').getByRole('button', { name: /^Register$/i }).click();
     await page.getByLabel(/full name/i).fill('Test User');
     await page.getByLabel('Email').fill(testEmail);
@@ -70,7 +76,7 @@ test.describe('Authentication Flow', () => {
     await page.getByLabel(/^password$/i).fill(testPassword);
     await page.getByLabel(/confirm password/i).fill(testPassword);
     await page.getByRole('main').getByRole('button', { name: /^Register$/i }).click();
-    await page.getByLabel(/verification code/i).fill(devOtp);
+    await page.getByLabel(/verification code/i).fill(await getDevOtp(testEmail));
     await page.getByRole('button', { name: /verify email/i }).click();
     await expect(page).toHaveURL('http://localhost:5173/');
 
@@ -80,6 +86,10 @@ test.describe('Authentication Flow', () => {
     await page.locator('header').getByRole('button', { name: /logout|लॉग आउट/i }).first().click();
     await page.getByRole('alertdialog').getByRole('button', { name: /log out|लॉग आउट/i }).click();
     await expect(page).toHaveURL(/.*\/auth.*/);
+
+    // A fresh landing on /auth resets to the chatbot ('Chat' mode) default —
+    // the classic form needs 'Form' selected again, same as the first visit.
+    await page.getByRole('button', { name: /^Form$/i }).click();
 
     // Attempt login with wrong password first (SNE-TC-0097)
     await page.getByLabel('Email').fill(testEmail);
@@ -169,6 +179,7 @@ test.describe('Authentication Flow', () => {
   });
 
   test('Password fields have a show/hide toggle (UX improvement)', async ({ page }) => {
+    await page.getByRole('button', { name: /^Form$/i }).click();
     await page.getByRole('main').getByRole('button', { name: /^Register$/i }).click();
     const passwordInput = page.locator('#auth-password');
     const confirmInput = page.locator('#auth-confirm');

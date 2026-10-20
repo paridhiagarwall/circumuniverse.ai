@@ -1,11 +1,16 @@
 import { test, expect } from '@playwright/test';
 import { execSync } from 'node:child_process';
+import { loginAsAdmin } from './helpers.js';
 
 // Same DB-access pattern used throughout this project's test suite — no admin
 // creation API exists by design, so tests promote via a direct write to the same
-// local Postgres instance the backend uses.
+// local Postgres instance the backend uses. Permissions are checked against
+// TenantMembership.role (see requirePermission/membershipHas), not the global
+// User.role column — both must be updated, or this account still gets 403'd
+// as a plain customer.
 const promoteToAdmin = (userId) => {
   execSync(`psql -U paridhiagarwal -d sne_platform -c "UPDATE \\"User\\" SET role='admin' WHERE id='${userId}';"`);
+  execSync(`psql -U paridhiagarwal -d sne_platform -c "UPDATE \\"TenantMembership\\" SET role='admin' WHERE \\"userId\\"='${userId}';"`);
 };
 
 const setOrderStatus = (orderId, status) => {
@@ -49,11 +54,15 @@ async function createAdminProduct(request, adminHeaders, name) {
   // createProduct derives a UNIQUE slug from nameEn — a fixed name would collide
   // with the same product created on a previous run of this file.
   const uniqueName = `${name} ${Date.now()}${Math.floor(Math.random() * 100000)}`;
+  // nameHi must actually contain Devanagari script (see hasDevanagari in
+  // productController.js) — the English name transliterated, not translated,
+  // is the convention used elsewhere in this app (see Admin UI note).
   const res = await request.post('/api/products', {
     headers: adminHeaders,
-    data: { nameEn: uniqueName, nameHi: uniqueName, categoryId: 'cat-goods', subcategoryId: 'sub-office', price: 50 }
+    data: { nameEn: uniqueName, nameHi: `टेस्ट ${uniqueName}`, categoryId: 'cat-goods', subcategoryId: 'sub-office', price: 50 }
   });
-  return (await res.json()).id;
+  const body = await res.json();
+  return body.id;
 }
 
 async function placeOrder(request, headers, productId, paymentMethod) {
@@ -80,8 +89,7 @@ test.describe('Popular Product (unique-user ranking)', () => {
   test('Same user ordering a product repeatedly counts as ONE unique user; different users each count once', async ({ request }) => {
     const admin = await registerAndLogin(request, 'pop_admin1');
     promoteToAdmin(admin.id);
-    const adminLogin = await request.post('/api/auth/login', { data: { email: admin.email, password: 'Password123!' } });
-    const adminHeaders = { Authorization: `Bearer ${(await adminLogin.json()).token}` };
+    const adminHeaders = { Authorization: `Bearer ${await loginAsAdmin(request, admin.email, 'Password123!')}` };
     const productId = await createAdminProduct(request, adminHeaders, 'Dedup Test Widget');
 
     const userA = await registerAndLogin(request, 'pop_userA');
@@ -102,8 +110,7 @@ test.describe('Popular Product (unique-user ranking)', () => {
   test('Cancelled and Failed orders are excluded; Payment Due, Paid, and Delivered orders all count (scenarios 3-7)', async ({ request }) => {
     const admin = await registerAndLogin(request, 'pop_admin2');
     promoteToAdmin(admin.id);
-    const adminLogin = await request.post('/api/auth/login', { data: { email: admin.email, password: 'Password123!' } });
-    const adminHeaders = { Authorization: `Bearer ${(await adminLogin.json()).token}` };
+    const adminHeaders = { Authorization: `Bearer ${await loginAsAdmin(request, admin.email, 'Password123!')}` };
     const productId = await createAdminProduct(request, adminHeaders, 'Status Eligibility Widget');
 
     const userDue = await registerAndLogin(request, 'pop_due');       // pay_later -> Payment Due
@@ -132,8 +139,7 @@ test.describe('Popular Product (unique-user ranking)', () => {
   test('A mixed product+custom order counts only the product item toward popularity (scenario 8)', async ({ request }) => {
     const admin = await registerAndLogin(request, 'pop_admin3');
     promoteToAdmin(admin.id);
-    const adminLogin = await request.post('/api/auth/login', { data: { email: admin.email, password: 'Password123!' } });
-    const adminHeaders = { Authorization: `Bearer ${(await adminLogin.json()).token}` };
+    const adminHeaders = { Authorization: `Bearer ${await loginAsAdmin(request, admin.email, 'Password123!')}` };
     const productId = await createAdminProduct(request, adminHeaders, 'Mixed Order Widget');
 
     const user = await registerAndLogin(request, 'pop_mixed');
@@ -155,8 +161,7 @@ test.describe('Popular Product (unique-user ranking)', () => {
   test('Fewer total orders but MORE unique users outranks more total orders with FEWER unique users (scenario 9)', async ({ request }) => {
     const admin = await registerAndLogin(request, 'pop_admin4');
     promoteToAdmin(admin.id);
-    const adminLogin = await request.post('/api/auth/login', { data: { email: admin.email, password: 'Password123!' } });
-    const adminHeaders = { Authorization: `Bearer ${(await adminLogin.json()).token}` };
+    const adminHeaders = { Authorization: `Bearer ${await loginAsAdmin(request, admin.email, 'Password123!')}` };
     const productMany = await createAdminProduct(request, adminHeaders, 'Many Orders One User');
     const productFew = await createAdminProduct(request, adminHeaders, 'Few Orders Many Users');
 
@@ -181,8 +186,7 @@ test.describe('Popular Product (unique-user ranking)', () => {
   test('Deterministic tie-break: equal unique users -> higher order count wins; fully equal -> most recent wins (scenario 10)', async ({ request }) => {
     const admin = await registerAndLogin(request, 'pop_admin5');
     promoteToAdmin(admin.id);
-    const adminLogin = await request.post('/api/auth/login', { data: { email: admin.email, password: 'Password123!' } });
-    const adminHeaders = { Authorization: `Bearer ${(await adminLogin.json()).token}` };
+    const adminHeaders = { Authorization: `Bearer ${await loginAsAdmin(request, admin.email, 'Password123!')}` };
     const productLowOrders = await createAdminProduct(request, adminHeaders, 'Tie Low Orders');
     const productHighOrders = await createAdminProduct(request, adminHeaders, 'Tie High Orders');
 

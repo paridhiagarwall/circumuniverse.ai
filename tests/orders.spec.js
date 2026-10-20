@@ -1,28 +1,14 @@
 import { test, expect } from '@playwright/test';
-import { mockRazorpaySuccess } from './helpers.js';
+import { mockRazorpaySuccess, registerAndLoginViaUI, getDevOtp } from './helpers.js';
 
 test.describe('Orders Flow', () => {
-  let testEmail;
   const testPassword = 'Password123!';
 
   test.beforeEach(async ({ page }) => {
     await mockRazorpaySuccess(page);
-    testEmail = `test_${Date.now()}_${Math.floor(Math.random() * 1000)}@example.com`;
-    let testPhone = ('9' + Math.floor(100000000 + Math.random() * 900000000)).toString();
     // Quick register & login
-    await page.goto('/auth');
-    await page.getByRole('button', { name: /^Register$/i }).click();
-    await page.getByLabel(/full name/i).fill('Orders User');
-    await page.getByLabel('Email').fill(testEmail);
-    await page.getByLabel(/mobile number/i).fill(testPhone);
-    await page.getByLabel(/^password$/i).fill(testPassword);
-    await page.getByLabel(/confirm password/i).fill(testPassword);
-    await page.getByRole('button', { name: /^Register$/i }).click();
-    await page.getByLabel(/verification code/i).fill('0000');
-    await page.getByRole('button', { name: /verify email/i }).click();
-    
-    await expect(page).toHaveURL('http://localhost:5173/');
-    
+    await registerAndLoginViaUI(page, 'orders_user');
+
     // Seed an order by going through checkout
     await page.getByRole('navigation').getByRole('button', { name: /catalogue|कैटलॉग/i }).first().click();
     const addToCartButton = page.getByRole('button', { name: /add to cart/i }).first();
@@ -222,6 +208,9 @@ test.describe('Orders Flow', () => {
     const email2 = `collision_${Date.now()}@example.com`;
     const phone2 = ('9' + Math.floor(100000000 + Math.random() * 900000000)).toString();
     await page2.goto('/auth');
+    // Auth defaults to the signup chatbot ('Chat' mode) — the classic form
+    // only renders once 'Form' is selected.
+    await page2.getByRole('button', { name: /^Form$/i }).click();
     await page2.getByRole('main').getByRole('button', { name: /^Register$/i }).click();
     await page2.getByLabel(/full name/i).fill('Collision User');
     await page2.getByLabel('Email').fill(email2);
@@ -229,7 +218,7 @@ test.describe('Orders Flow', () => {
     await page2.getByLabel(/^password$/i).fill(testPassword);
     await page2.getByLabel(/confirm password/i).fill(testPassword);
     await page2.getByRole('main').getByRole('button', { name: /^Register$/i }).click();
-    await page2.getByLabel(/verification code/i).fill('0000');
+    await page2.getByLabel(/verification code/i).fill(await getDevOtp(email2));
     await page2.getByRole('button', { name: /verify email/i }).click();
     const tokenB = await page2.evaluate(() => localStorage.getItem('sne_token'));
 

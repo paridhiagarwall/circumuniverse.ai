@@ -1,9 +1,13 @@
 import { test, expect } from '@playwright/test';
 import { execSync } from 'node:child_process';
-import { mockRazorpaySuccess } from './helpers.js';
+import { mockRazorpaySuccess, getDevOtp, loginAsAdmin } from './helpers.js';
 
+// Permissions are checked against TenantMembership.role (see
+// requirePermission/membershipHas), not the global User.role column — both
+// must be updated, or this account still gets 403'd as a plain customer.
 const promoteToAdmin = (userId) => {
   execSync(`psql -U paridhiagarwal -d sne_platform -c "UPDATE \\"User\\" SET role='admin' WHERE id='${userId}';"`);
+  execSync(`psql -U paridhiagarwal -d sne_platform -c "UPDATE \\"TenantMembership\\" SET role='admin' WHERE \\"userId\\"='${userId}';"`);
 };
 
 async function registerAndGetTokenAndId(request, name) {
@@ -16,14 +20,18 @@ async function registerAndGetTokenAndId(request, name) {
   // These fixtures get navigated to in the real UI below (not just hit via API like
   // quotation.spec.js does), so they must be verified the same way a UI registration
   // flow would leave them — otherwise the app's own unverified-user gate kicks in.
+  // generateOtp() is genuinely random — there is no '0000' dev backdoor.
   await request.post('/api/auth/verify', {
-    headers: { Authorization: `Bearer ${body.token}` }, data: { otp: '0000' }
+    headers: { Authorization: `Bearer ${body.token}` }, data: { otp: await getDevOtp(email) }
   });
   return { token: body.token, id: body.id, email };
 }
 
 async function loginViaUI(page, email, password) {
   await page.goto('/auth');
+  // Auth defaults to the signup chatbot ('Chat' mode) — the classic form
+  // only renders once 'Form' is selected.
+  await page.getByRole('button', { name: /^Form$/i }).click();
   await page.getByLabel('Email').fill(email);
   await page.getByLabel(/^password$/i).fill(password);
   await page.getByRole('main').getByRole('button', { name: /sign in/i }).click();
@@ -38,6 +46,9 @@ test.describe('SNE-TC-0705: Rapid double-click on Place Order', () => {
     const password = 'Password123!';
 
     await page.goto('/auth');
+    // Auth defaults to the signup chatbot ('Chat' mode) — the classic form
+    // only renders once 'Form' is selected.
+    await page.getByRole('button', { name: /^Form$/i }).click();
     await page.getByRole('button', { name: /^Register$/i }).click();
     await page.getByLabel(/full name/i).fill('Double Click User');
     await page.getByLabel('Email').fill(email);
@@ -45,7 +56,7 @@ test.describe('SNE-TC-0705: Rapid double-click on Place Order', () => {
     await page.getByLabel(/^password$/i).fill(password);
     await page.getByLabel(/confirm password/i).fill(password);
     await page.getByRole('button', { name: /^Register$/i }).click();
-    await page.getByLabel(/verification code/i).fill('0000');
+    await page.getByLabel(/verification code/i).fill(await getDevOtp(email));
     await page.getByRole('button', { name: /verify email/i }).click();
     await expect(page).toHaveURL('http://localhost:5173/');
 
@@ -100,8 +111,7 @@ test.describe('SNE-TC-0692/0701: Payment options hidden while quotation items ar
     const customer = await registerAndGetTokenAndId(request, 'fp0_cust');
     const admin = await registerAndGetTokenAndId(request, 'fp0_admin');
     promoteToAdmin(admin.id);
-    const adminLogin = await request.post('/api/auth/login', { data: { email: admin.email, password: 'Password123!' } });
-    const adminToken = (await adminLogin.json()).token;
+    const adminToken = await loginAsAdmin(request, admin.email, 'Password123!');
 
     const orderRes = await request.post('/api/orders', {
       headers: { Authorization: `Bearer ${customer.token}` },
@@ -136,7 +146,7 @@ test.describe('SNE-TC-0704: Session-expired 401 redirects the user to login', ()
 
     const reg = await request.post('/api/auth/register', { data: { name: 'Session User', email, phone, password } });
     const { token } = await reg.json();
-    await request.post('/api/auth/verify', { headers: { Authorization: `Bearer ${token}` }, data: { otp: '0000' } });
+    await request.post('/api/auth/verify', { headers: { Authorization: `Bearer ${token}` }, data: { otp: await getDevOtp(email) } });
 
     await loginViaUI(page, email, password);
     await page.goto('/orders');
@@ -163,8 +173,7 @@ test.describe('SNE-TC-0695: Quotation accept/reject actions shown only to the or
     const customer = await registerAndGetTokenAndId(request, 'fp0_owner_cust');
     const admin = await registerAndGetTokenAndId(request, 'fp0_owner_admin');
     promoteToAdmin(admin.id);
-    const adminLogin = await request.post('/api/auth/login', { data: { email: admin.email, password: 'Password123!' } });
-    const adminToken = (await adminLogin.json()).token;
+    const adminToken = await loginAsAdmin(request, admin.email, 'Password123!');
 
     const orderRes = await request.post('/api/orders', {
       headers: { Authorization: `Bearer ${customer.token}` },
@@ -182,8 +191,11 @@ test.describe('SNE-TC-0695: Quotation accept/reject actions shown only to the or
     await expect(page.getByRole('button', { name: /^Reject$/i })).toBeVisible();
 
     await page.evaluate(() => localStorage.clear());
-    await loginViaUI(page, admin.email, 'Password123!');
+    // loginViaUI's plain email+password form can't complete the staff 2FA
+    // step — adminToken above already went through it via the API.
+    await page.evaluate((token) => localStorage.setItem('sne_token', token), adminToken);
     await page.goto(`/order/${order.id}`);
+    await page.reload();
     await expect(page.getByRole('button', { name: /^Accept$/i })).toHaveCount(0);
     await expect(page.getByRole('button', { name: /^Reject$/i })).toHaveCount(0);
   });

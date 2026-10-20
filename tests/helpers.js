@@ -10,13 +10,27 @@ import path from 'node:path';
 // the write is a fire-and-forget fs.appendFile racing this read.
 const DEV_OTP_LOG_PATH = path.join(process.cwd(), 'backend', 'dev-otp.log');
 
-export async function getDevOtp(email) {
+// Number of lines currently in the log — snapshot this BEFORE triggering an
+// action that logs a second OTP for an email already used once (e.g. login's
+// 2FA code, after registration already logged a verify-email code for the
+// same address), then pass it as `after` so the stale, already-existing line
+// can't be mistaken for the new one still landing.
+export const devOtpLineCount = () => {
+  if (!fs.existsSync(DEV_OTP_LOG_PATH)) return 0;
+  return fs.readFileSync(DEV_OTP_LOG_PATH, 'utf-8').trim().split('\n').filter(Boolean).length;
+};
+
+export async function getDevOtp(email, { after = 0 } = {}) {
+  // The backend stores/logs the normalized (lowercased) email — see
+  // authController.js's cleanEmail — regardless of the case a caller
+  // registered with, so the match must be case-insensitive too.
+  const target = email.toLowerCase();
   for (let attempt = 0; attempt < 20; attempt++) {
     if (fs.existsSync(DEV_OTP_LOG_PATH)) {
       const lines = fs.readFileSync(DEV_OTP_LOG_PATH, 'utf-8').trim().split('\n');
-      for (let i = lines.length - 1; i >= 0; i--) {
+      for (let i = lines.length - 1; i >= after; i--) {
         const [loggedEmail, otp] = lines[i].split('\t');
-        if (loggedEmail === email) return otp;
+        if (loggedEmail?.toLowerCase() === target) return otp;
       }
     }
     await new Promise(r => setTimeout(r, 250));
@@ -73,6 +87,26 @@ export async function registerAndLoginViaUI(page, namePrefix) {
 
 // For a session that only needs an already-registered account logged in via
 // the real UI (registration itself already covered elsewhere).
+// API-level login for an account whose workspace membership is a staff role
+// (admin/owner/etc.) — logging in as staff now requires a second factor
+// (emailed OTP) before a token is issued (see authController.js login's
+// isStaffRole/isPlatformAdmin check), so a plain POST /auth/login only
+// returns { requiresTwoFactor: true, email } and no usable token. Completes
+// that second step the same way a real admin login does.
+export async function loginAsAdmin(request, email, password) {
+  // Snapshot before triggering the login — this account's email was almost
+  // certainly already logged once for its registration-verify OTP, so
+  // getDevOtp must only accept a line appended after this point, or it can
+  // return that older, unrelated code instead of the new 2FA one.
+  const linesBefore = devOtpLineCount();
+  const login = await request.post('/api/auth/login', { data: { email, password } });
+  const body = await login.json();
+  if (!body.requiresTwoFactor) return body.token;
+  const otp = await getDevOtp(email, { after: linesBefore });
+  const verify = await request.post('/api/auth/login/verify-2fa', { data: { email, otp } });
+  return (await verify.json()).token;
+}
+
 export async function loginViaUI(page, email, password) {
   await page.goto('/auth');
   await page.getByRole('button', { name: /^Form$/i }).click();

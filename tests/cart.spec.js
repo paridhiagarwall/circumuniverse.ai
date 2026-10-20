@@ -1,25 +1,10 @@
 import { test, expect } from '@playwright/test';
+import { registerAndLoginViaUI } from './helpers.js';
 
 test.describe('Cart and Custom Requirements', () => {
-  let testEmail;
-  const testPassword = 'Password123!';
-
   test.beforeEach(async ({ page }) => {
-    testEmail = `test_${Date.now()}_${Math.floor(Math.random() * 1000)}@example.com`;
-    let testPhone = ('9' + Math.floor(100000000 + Math.random() * 900000000)).toString();
     // Quick register & login
-    await page.goto('/auth');
-    await page.getByRole('button', { name: /^Register$/i }).click();
-    await page.getByLabel(/full name/i).fill('Cart User');
-    await page.getByLabel('Email').fill(testEmail);
-    await page.getByLabel(/mobile number/i).fill(testPhone);
-    await page.getByLabel(/^password$/i).fill(testPassword);
-    await page.getByLabel(/confirm password/i).fill(testPassword);
-    await page.getByRole('button', { name: /^Register$/i }).click();
-    await page.getByLabel(/verification code/i).fill('0000');
-    await page.getByRole('button', { name: /verify email/i }).click();
-    
-    await expect(page).toHaveURL('http://localhost:5173/');
+    await registerAndLoginViaUI(page, 'cart_user');
   });
 
   test('Rejects invalid cart quantities (SNE-TC-0332, SNE-TC-0333, SNE-TC-0334)', async ({ page }) => {

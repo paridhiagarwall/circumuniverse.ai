@@ -1,11 +1,16 @@
 import { test, expect } from '@playwright/test';
 import { execSync } from 'node:child_process';
+import { registerAndLoginViaUI, loginAsAdmin } from './helpers.js';
 
 // Same DB-access pattern as popularProduct.spec.js — reused here to scope
 // ranking checks to a controlled set of test-created products, since the
 // dev database also carries real ranking history from other test runs.
+// Permissions are checked against TenantMembership.role (see
+// requirePermission/membershipHas), not the global User.role column — both
+// must be updated, or this account still gets 403'd as a plain customer.
 const promoteToAdmin = (userId) => {
   execSync(`psql -U paridhiagarwal -d sne_platform -c "UPDATE \\"User\\" SET role='admin' WHERE id='${userId}';"`);
+  execSync(`psql -U paridhiagarwal -d sne_platform -c "UPDATE \\"TenantMembership\\" SET role='admin' WHERE \\"userId\\"='${userId}';"`);
 };
 
 const scopedRanking = (productIds) => {
@@ -35,9 +40,11 @@ async function registerAndLogin(request, name) {
 
 async function createAdminProduct(request, adminHeaders, name) {
   const uniqueName = `${name} ${Date.now()}${Math.floor(Math.random() * 100000)}`;
+  // nameHi must actually contain Devanagari script (see hasDevanagari in
+  // productController.js) — plain English fails validation now.
   const res = await request.post('/api/products', {
     headers: adminHeaders,
-    data: { nameEn: uniqueName, nameHi: uniqueName, categoryId: 'cat-goods', subcategoryId: 'sub-office', price: 50 }
+    data: { nameEn: uniqueName, nameHi: `टेस्ट ${uniqueName}`, categoryId: 'cat-goods', subcategoryId: 'sub-office', price: 50 }
   });
   return (await res.json()).id;
 }
@@ -50,16 +57,18 @@ async function placeOrder(request, headers, productId) {
 }
 
 test.describe('Popular Products list (getPopularProducts / /products/popular-list)', () => {
-  test('Rejects unauthenticated requests, same as the singular endpoint', async ({ request }) => {
+  test('Serves unauthenticated requests too, same as the singular endpoint (issue #106: public guest browsing)', async ({ request }) => {
+    // Both /popular and /popular-list are deliberately public
+    // (publicReadLimiter + publicTenant, no protect — see productRoutes.js).
+    // This test previously asserted 401, the pre-#106 contract.
     const res = await request.get('/api/products/popular-list');
-    expect(res.status()).toBe(401);
+    expect(res.status()).toBe(200);
   });
 
   test('Response shape is always { products: [...] }, ranked most-popular first, honoring ?limit', async ({ request }) => {
     const admin = await registerAndLogin(request, 'poplist_admin1');
     promoteToAdmin(admin.id);
-    const adminLogin = await request.post('/api/auth/login', { data: { email: admin.email, password: 'Password123!' } });
-    const adminHeaders = { Authorization: `Bearer ${(await adminLogin.json()).token}` };
+    const adminHeaders = { Authorization: `Bearer ${await loginAsAdmin(request, admin.email, 'Password123!')}` };
 
     // 5 products with strictly decreasing unique-user counts: 5,4,3,2,1.
     const productIds = [];
@@ -131,19 +140,7 @@ test.describe('Popular Products list (getPopularProducts / /products/popular-lis
 
 test.describe('Home page — Popular Products section', () => {
   test('Renders the section heading and a working "View all" link without crashing', async ({ page }) => {
-    const email = `poplist_home_${Date.now()}@example.com`;
-    const phone = ('9' + Math.floor(100000000 + Math.random() * 900000000)).toString();
-    await page.goto('/auth');
-    await page.getByRole('button', { name: /^Register$/i }).click();
-    await page.getByLabel(/full name/i).fill('Pop List Home');
-    await page.getByLabel('Email').fill(email);
-    await page.getByLabel(/mobile number/i).fill(phone);
-    await page.getByLabel(/^password$/i).fill('Password123!');
-    await page.getByLabel(/confirm password/i).fill('Password123!');
-    await page.getByRole('button', { name: /^Register$/i }).click();
-    await page.getByLabel(/verification code/i).fill('0000');
-    await page.getByRole('button', { name: /verify email/i }).click();
-    await expect(page).toHaveURL('http://localhost:5173/');
+    await registerAndLoginViaUI(page, 'poplist_home');
 
     const heading = page.getByRole('heading', { name: /popular products?/i });
     if (await heading.isVisible().catch(() => false)) {
@@ -154,19 +151,7 @@ test.describe('Home page — Popular Products section', () => {
   });
 
   test('/popular-products page loads directly and shows a Full Catalogue section', async ({ page }) => {
-    const email = `poplist_page_${Date.now()}@example.com`;
-    const phone = ('9' + Math.floor(100000000 + Math.random() * 900000000)).toString();
-    await page.goto('/auth');
-    await page.getByRole('button', { name: /^Register$/i }).click();
-    await page.getByLabel(/full name/i).fill('Pop List Page');
-    await page.getByLabel('Email').fill(email);
-    await page.getByLabel(/mobile number/i).fill(phone);
-    await page.getByLabel(/^password$/i).fill('Password123!');
-    await page.getByLabel(/confirm password/i).fill('Password123!');
-    await page.getByRole('button', { name: /^Register$/i }).click();
-    await page.getByLabel(/verification code/i).fill('0000');
-    await page.getByRole('button', { name: /verify email/i }).click();
-    await expect(page).toHaveURL('http://localhost:5173/');
+    await registerAndLoginViaUI(page, 'poplist_page');
 
     await page.goto('/popular-products');
     await expect(page.getByRole('heading', { name: /full catalogue/i })).toBeVisible();

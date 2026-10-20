@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { execSync } from 'node:child_process';
-import { registerAndGetToken, loginViaUI } from './helpers.js';
+import { registerAndGetToken, loginViaUI, registerAndLoginViaUI, loginAsAdmin } from './helpers.js';
 
 // Covers the redesigned checkout order-type chooser (Order Now vs Schedule
 // for Later replaces the old context-driven badge + payment-method picker),
@@ -10,27 +10,17 @@ import { registerAndGetToken, loginViaUI } from './helpers.js';
 // covered at the backend level (razorpay.p0.test.js, scheduling_refund.p0.test.js) —
 // these specs are about the UI wiring, not re-proving that logic.
 
+// Permissions are checked against TenantMembership.role (see
+// requirePermission/membershipHas), not the global User.role column — both
+// must be updated, or this account still gets 403'd as a plain customer.
 const promoteToAdmin = (userId) => {
   execSync(`psql -U paridhiagarwal -d sne_platform -c "UPDATE \\"User\\" SET role='admin' WHERE id='${userId}';"`);
+  execSync(`psql -U paridhiagarwal -d sne_platform -c "UPDATE \\"TenantMembership\\" SET role='admin' WHERE \\"userId\\"='${userId}';"`);
 };
 
 test.describe('Checkout — Order Now vs Schedule for Later chooser', () => {
   test('switching order type swaps the dispatch-date field and the payment summary (20%/80% vs 100%)', async ({ page }) => {
-    const testEmail = `test_${Date.now()}_${Math.floor(Math.random() * 1000)}@example.com`;
-    const testPassword = 'Password123!';
-    const testPhone = ('9' + Math.floor(100000000 + Math.random() * 900000000)).toString();
-
-    await page.goto('/auth');
-    await page.getByRole('button', { name: /^Register$/i }).click();
-    await page.getByLabel(/full name/i).fill('Schedule User');
-    await page.getByLabel('Email').fill(testEmail);
-    await page.getByLabel(/mobile number/i).fill(testPhone);
-    await page.getByLabel(/^password$/i).fill(testPassword);
-    await page.getByLabel(/confirm password/i).fill(testPassword);
-    await page.getByRole('button', { name: /^Register$/i }).click();
-    await page.getByLabel(/verification code/i).fill('0000');
-    await page.getByRole('button', { name: /verify email/i }).click();
-    await expect(page).toHaveURL('http://localhost:5173/');
+    await registerAndLoginViaUI(page, 'schedule_user');
 
     await page.getByRole('navigation').getByRole('button', { name: /catalogue|कैटलॉग/i }).first().click();
     const addToCartButton = page.getByRole('button', { name: /add to cart/i }).first();
@@ -135,7 +125,17 @@ test.describe('OrderDetails — admin refund control', () => {
     const admin = await registerAndGetToken(request, 'RefundAdmin');
     promoteToAdmin(admin.id);
 
-    await loginViaUI(page, admin.email, admin.password);
+    // Logging in as staff now requires a second-factor OTP (see
+    // authController.js login), which loginViaUI's plain email+password form
+    // doesn't handle — get a real, already-2FA'd token via the API instead
+    // and hand it to the browser directly.
+    const adminToken = await loginAsAdmin(request, admin.email, admin.password);
+    // The page has never visited the app yet — /order/:id is protected, so
+    // navigating there first (with no token set) just bounces to /auth
+    // before the token can be injected. Land somewhere unauthenticated-safe
+    // first, set the token, then navigate to the real target.
+    await page.goto('/auth');
+    await page.evaluate((token) => localStorage.setItem('sne_token', token), adminToken);
     await page.goto(`/order/${order.id}`);
 
     await expect(page.getByRole('heading', { name: /admin: refund/i })).toBeVisible();
