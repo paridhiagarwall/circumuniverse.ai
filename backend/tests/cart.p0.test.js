@@ -81,6 +81,29 @@ describe('SNE-TC-0615: removeCartItem scoped to the requesting user', () => {
   });
 });
 
+describe('a service listing in the cart', () => {
+  it('surfaces productType and can be added despite having no stock row', async () => {
+    const user = await createUser();
+    const service = await seedProduct({ type: 'service' });
+    const add = await request(app).post('/api/cart').set('Authorization', `Bearer ${user.token}`)
+      .send({ productId: service.id, type: 'product', qty: 1, orderType: 'now' });
+    expect(add.status).toBe(201);
+
+    const cart = await request(app).get('/api/cart').set('Authorization', `Bearer ${user.token}`);
+    const line = cart.body.find(i => i.productId === service.id);
+    expect(line.productType).toBe('service');
+  });
+
+  it('defaults productType to product for an ordinary listing', async () => {
+    const user = await createUser();
+    const product = await seedProduct();
+    await request(app).post('/api/cart').set('Authorization', `Bearer ${user.token}`)
+      .send({ productId: product.id, type: 'product', qty: 1, orderType: 'now' });
+    const cart = await request(app).get('/api/cart').set('Authorization', `Bearer ${user.token}`);
+    expect(cart.body.find(i => i.productId === product.id).productType).toBe('product');
+  });
+});
+
 describe('SNE-TC-0618: All cart endpoints require authentication', () => {
   it('rejects GET/POST/PUT/DELETE with no token', async () => {
     const get = await request(app).get('/api/cart');

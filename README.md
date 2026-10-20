@@ -1,18 +1,18 @@
-# SNE B2B Platform
+# CircumUniverse
 
-A B2B sourcing and ordering platform for auto parts and automotive lubricants, built for local shopkeepers and small businesses in rural and semi-urban India — product catalogue, cart-based checkout with GST handling, and a lightweight quotation flow for products not in the catalogue. New customers are onboarded by **Circumly**, an in-app AI assistant, and can choose from 30 colour themes and between English and Hindi. The owner configures business rules (GST invoicing, freight, cancellation, discounts, legal text) from an admin screen; nothing changes behaviour until they are set.
+A universal B2B bulk-ordering platform for sellers of any physical product or service, anywhere — product catalogue, cart-based checkout with GST handling, and a lightweight quotation flow for products not in the catalogue. New customers are onboarded by **Circumly**, an in-app AI assistant, and can choose from 30 colour themes and between English and Hindi. The owner configures business rules (GST invoicing, freight, cancellation, discounts, legal text) from an admin screen; nothing changes behaviour until they are set.
 
 **Live:** [sne-platform-nu.vercel.app](https://sne-platform-nu.vercel.app) · API: [sne-platform-api.onrender.com](https://sne-platform-api.onrender.com) *(repo is private — request access for a demo login)*
 
 ## Problem statement
 
-Small automotive/hardware retailers in rural and semi-urban India typically source parts through informal phone/WhatsApp orders with a distributor: no catalogue to browse, no price transparency, no order history, and no way to track what's been paid vs. what's still owed. For a distributor, that means orders coming in ad hoc with no structured record of GST status, payment state, or dispatch timing.
+Small and mid-size sellers of products or services typically take orders through informal phone/WhatsApp channels with no catalogue to browse, no price transparency, no order history, and no way to track what's been paid vs. what's still owed. That means orders coming in ad hoc with no structured record of GST status, payment state, or dispatch timing.
 
-SNE Platform replaces that with a structured, self-serve ordering flow — while still accommodating the reality that not everything a customer wants is in a fixed catalogue (the **custom requirement** flow exists specifically for that gap, not as a lesser version of the catalogue flow).
+CircumUniverse replaces that with a structured, self-serve ordering flow — while still accommodating the reality that not everything a customer wants is in a fixed catalogue (the **custom requirement** flow exists specifically for that gap, not as a lesser version of the catalogue flow).
 
 ## Target users
 
-- **Customer** — a shopkeeper or small business owner sourcing parts/lubricants, usually GST-registered for their own resale. Needs: browse/search a catalogue, order now or reserve stock for later with a smaller upfront payment, track exactly what's paid vs. due, and request something that isn't in the catalogue.
+- **Customer** — a business buying products or services in bulk from a seller on the platform, usually GST-registered for their own resale. Needs: browse/search a catalogue, order now or reserve stock for later with a smaller upfront payment, track exactly what's paid vs. due, and request something that isn't in the catalogue.
 - **Admin** (internal team) — manages the catalogue (products/categories), prices custom requirements as quotations, updates order status as it moves through fulfillment, and needs visibility across all customers' orders. Gated behind email-OTP two-factor login, separate from the customer login path.
 
 ## Key product decisions (and why)
@@ -88,13 +88,13 @@ The cart is a single combined list — there is no separate "now" cart and "late
 | **Order Now** | Full Payment | 100% of order total, paid immediately | None | Immediate |
 | **Schedule for Later** | Advance Payment | 20% of order total, paid at scheduling time | 80%, payable any time before the dispatch date | Held until the order is fully paid |
 
-The **dispatch date** picked for a "Schedule for Later" order is the date SNE ships the order — not necessarily the date it's delivered; this distinction is shown to the customer at checkout and on the order's own page. A scheduled order's dispatch date can be moved by the customer up to **2 times** (`PUT /api/orders/:id/reschedule`); the backend re-validates the new date is in the future and rejects a 3rd attempt. If the remaining 80% isn't paid by the dispatch date, the order is **held, not auto-cancelled or auto-charged** — an admin marking an order `Dispatched`/`Delivered` is rejected server-side (`updateOrder`) unless `paymentStatus` is `Paid`. A cancelled order's advance is refunded case-by-case by an admin (`POST /api/orders/:id/refund`), never automatically.
+The **dispatch date** picked for a "Schedule for Later" order is the date the seller ships the order — not necessarily the date it's delivered; this distinction is shown to the customer at checkout and on the order's own page. A scheduled order's dispatch date can be moved by the customer up to **2 times** (`PUT /api/orders/:id/reschedule`); the backend re-validates the new date is in the future and rejects a 3rd attempt. If the remaining 80% isn't paid by the dispatch date, the order is **held, not auto-cancelled or auto-charged** — an admin marking an order `Dispatched`/`Delivered` is rejected server-side (`updateOrder`) unless `paymentStatus` is `Paid`. A cancelled order's advance is refunded case-by-case by an admin (`POST /api/orders/:id/refund`), never automatically.
 
 ### Razorpay integration
 
 Every priced order pays through Razorpay's test-mode Checkout — create an order → open Razorpay Checkout.js → verify the payment signature server-side (`POST /api/orders/:id/razorpay/create` → Checkout.js → `POST /api/orders/:id/razorpay/verify`, HMAC-SHA256 signature check).
 
-"20% now, 80% later" is implemented with Razorpay's native **Orders API partial payments** (`partial_payment: true` + `first_payment_min_amount` on `orders.create`) — **not** a mandate, e-mandate, UPI Autopay, or any other recurring/auto-debit mechanism. One Razorpay order is created per scheduled SNE order and reused for both installments (`razorpay/create` fetches and reuses the existing Razorpay order while it still has `amount_due > 0`, instead of creating a duplicate); Razorpay itself tracks `amount_paid`/`amount_due` across the two payments. A mandate is unnecessary here because the customer is present and actively completing each payment themselves — mandates exist for charging a customer who isn't present, which doesn't apply to this flow.
+"20% now, 80% later" is implemented with Razorpay's native **Orders API partial payments** (`partial_payment: true` + `first_payment_min_amount` on `orders.create`) — **not** a mandate, e-mandate, UPI Autopay, or any other recurring/auto-debit mechanism. One Razorpay order is created per scheduled order and reused for both installments (`razorpay/create` fetches and reuses the existing Razorpay order while it still has `amount_due > 0`, instead of creating a duplicate); Razorpay itself tracks `amount_paid`/`amount_due` across the two payments. A mandate is unnecessary here because the customer is present and actively completing each payment themselves — mandates exist for charging a customer who isn't present, which doesn't apply to this flow.
 
 **Current limitation, stated plainly:** Razorpay integration is test-mode only (no live keys configured) — the payment flow, signature verification, and partial-payment logic are real and tested, but this is not yet processing real money. Going live only needs real Razorpay keys swapped in; no code change.
 

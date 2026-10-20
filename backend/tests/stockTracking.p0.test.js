@@ -180,4 +180,12 @@ describe('SNE-TC-1580: stock tracking (#156, #157, #162)', () => {
     const user = await createUser();
     expect((await authed(user.token)(request(app).get('/api/admin/low-stock'))).status).toBe(403);
   });
+
+  it('refuses to track stock on a service listing', async () => {
+    const admin = await createUser({ role: 'admin' });
+    const service = await seedProduct({ price: 500, type: 'service' });
+    const res = await track(admin, service.id, 10);
+    expect(res.status).toBe(400);
+    expect(await ProductStock.count({ where: { productId: service.id } })).toBe(0);
+  });
 });

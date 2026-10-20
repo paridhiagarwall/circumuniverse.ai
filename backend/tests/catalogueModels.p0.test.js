@@ -142,6 +142,35 @@ describe('configurable product fields (attributes)', () => {
   });
 });
 
+describe('product type (service listings)', () => {
+  let W;
+  beforeAll(async () => { W = await workspace(); });
+
+  it('defaults to product, accepts service, rejects anything else', async () => {
+    const asDefault = await call('post', W.inventory, '/api/products', { ...W.base, nameEn: `Default ${uniq()}` });
+    expect(asDefault.status).toBe(201);
+    expect(asDefault.body.type).toBe('product');
+
+    const asService = await call('post', W.inventory, '/api/products', { ...W.base, nameEn: `Service ${uniq()}`, type: 'service' });
+    expect(asService.status).toBe(201);
+    expect(asService.body.type).toBe('service');
+
+    const bad = await call('post', W.inventory, '/api/products', { ...W.base, nameEn: `Bad ${uniq()}`, type: 'subscription' });
+    expect(bad.status).toBe(400);
+  });
+
+  it('can be changed on update, and a bad value is rejected', async () => {
+    const p = (await call('post', W.inventory, '/api/products', { ...W.base, nameEn: `Switchable ${uniq()}` })).body;
+    expect(p.type).toBe('product');
+
+    const toService = await call('put', W.inventory, `/api/products/${p.id}`, { type: 'service' });
+    expect(toService.status).toBe(200);
+    expect((await Product.findByPk(p.id)).type).toBe('service');
+
+    expect((await call('put', W.inventory, `/api/products/${p.id}`, { type: 'nope' })).status).toBe(400);
+  });
+});
+
 describe('suppliers', () => {
   let W; let O;
   beforeAll(async () => { W = await workspace(); O = await workspace(); });

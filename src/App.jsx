@@ -71,9 +71,9 @@ function RouteFallback() {
 }
 
 function AppLayout() {
-  // The auth page now has its own branding panel (logo, tagline, "Why SNE"
-  // bullets) — the full marketing Footer below it repeated the exact same
-  // content, which read as redundant clutter on a login screen.
+  // The auth page now has its own branding panel (logo, tagline, bullets) —
+  // the full marketing Footer below it repeated the exact same content,
+  // which read as redundant clutter on a login screen.
   const { pathname } = useLocation();
   // A page reload mid-visit keeps the store's colour.
   useEffect(() => { applyBrandColor(getStore()?.brand?.primaryColor); }, []);

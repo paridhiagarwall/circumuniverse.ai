@@ -188,7 +188,7 @@ export default function Home() {
               {t('Bulk sourcing, made simple')}
             </h1>
             <p className="text-white/80 text-sm md:text-base mb-6 max-w-md mx-auto md:mx-0">
-              {t('Order from our catalogue or tell us what you need — delivered across rural and semi-urban India.')}
+              {t('Order from the catalogue or tell us what you need — any product, any service, delivered anywhere.')}
             </p>
 
             {/* Search Bar */}

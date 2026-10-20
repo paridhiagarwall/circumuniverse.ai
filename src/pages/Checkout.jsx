@@ -222,6 +222,11 @@ export default function Checkout() {
   const { getEstimatedTotal, cart, clearCart, cartLoading } = useCart();
   const navigate = useNavigate();
 
+  // A cart of only services has nothing to ship — the address step is still
+  // collected (contact details, GST, etc.) but "Delivery Details" reads oddly
+  // when nothing is being delivered.
+  const hasPhysicalProduct = cart.some(i => i.productType !== 'service');
+
   // Order type is now chosen here at checkout, not before the cart even
   // existed — the cart is a single combined list (see CartContext).
   const [orderType, setOrderType] = useState('now');
@@ -833,7 +838,7 @@ export default function Checkout() {
         )}
 
         {/* ── DELIVERY DETAILS ─────────────────────────────────── */}
-        <SectionTitle>📍 {t('Delivery Details')}</SectionTitle>
+        <SectionTitle>📍 {hasPhysicalProduct ? t('Delivery Details') : t('Contact Details')}</SectionTitle>
 
         <SavedAddressPicker
           formData={formData}

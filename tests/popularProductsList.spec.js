@@ -37,7 +37,7 @@ async function createAdminProduct(request, adminHeaders, name) {
   const uniqueName = `${name} ${Date.now()}${Math.floor(Math.random() * 100000)}`;
   const res = await request.post('/api/products', {
     headers: adminHeaders,
-    data: { nameEn: uniqueName, nameHi: uniqueName, categoryId: 'cat-auto', subcategoryId: 'sub-engine', price: 50 }
+    data: { nameEn: uniqueName, nameHi: uniqueName, categoryId: 'cat-goods', subcategoryId: 'sub-office', price: 50 }
   });
   return (await res.json()).id;
 }

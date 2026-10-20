@@ -8,6 +8,8 @@ import { hasDevanagari, HINDI_NAME_MESSAGE } from '../utils/devanagari.js';
 import { recordAdminAction } from '../utils/auditLog.js';
 
 
+const PRODUCT_TYPES = ['product', 'service'];
+
 // A product must reference a category and subcategory of its own workspace, and
 // the subcategory must belong to that category. Without this an admin could
 // point a product at another tenant's category by guessing its id.
@@ -281,10 +283,13 @@ export const getProductById = async (req, res) => {
 export const createProduct = async (req, res) => {
   try {
     const db = tenantDb(req.tenantId);
-    const { nameEn, nameHi, categoryId, subcategoryId, price, mrp, sku, brand, image, detailsEn, detailsHi, inStock } = req.body;
+    const { nameEn, nameHi, categoryId, subcategoryId, price, mrp, sku, brand, image, detailsEn, detailsHi, inStock, type } = req.body;
 
     if(!nameEn || !nameHi || !categoryId || !subcategoryId || price === undefined || price === null) {
         return res.status(400).json({ message: 'Missing required fields' });
+    }
+    if (type !== undefined && !PRODUCT_TYPES.includes(type)) {
+        return res.status(400).json({ message: `type must be one of: ${PRODUCT_TYPES.join(', ')}` });
     }
     if (!hasDevanagari(nameHi)) {
         return res.status(400).json({ message: HINDI_NAME_MESSAGE });
@@ -325,6 +330,7 @@ export const createProduct = async (req, res) => {
       image,
       detailsEn,
       detailsHi,
+      type: type || 'product',
       inStock: inStock !== undefined ? inStock : true
       }, { transaction });
       await saveAttributeValues(req.tenantId, created.id, attributeCheck.values, transaction);
@@ -344,8 +350,11 @@ export const createProduct = async (req, res) => {
 export const updateProduct = async (req, res) => {
   try {
     const db = tenantDb(req.tenantId);
-    const { nameEn, nameHi, categoryId, subcategoryId, price, mrp, sku, brand, image, detailsEn, detailsHi, inStock } = req.body;
+    const { nameEn, nameHi, categoryId, subcategoryId, price, mrp, sku, brand, image, detailsEn, detailsHi, inStock, type } = req.body;
 
+    if (type !== undefined && !PRODUCT_TYPES.includes(type)) {
+      return res.status(400).json({ message: `type must be one of: ${PRODUCT_TYPES.join(', ')}` });
+    }
     if (nameHi && !hasDevanagari(nameHi)) {
       return res.status(400).json({ message: HINDI_NAME_MESSAGE });
     }
@@ -380,6 +389,7 @@ export const updateProduct = async (req, res) => {
         image: image || product.image,
         detailsEn: detailsEn || product.detailsEn,
         detailsHi: detailsHi || product.detailsHi,
+        type: type !== undefined ? type : product.type,
         inStock: inStock !== undefined ? inStock : product.inStock
       }, { transaction });
       await saveAttributeValues(req.tenantId, product.id, attributeCheck.values, transaction);

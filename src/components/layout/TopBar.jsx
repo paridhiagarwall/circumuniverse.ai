@@ -100,10 +100,10 @@ export default function TopBar() {
             <div className="w-8 h-8 bg-primary rounded-md flex items-center justify-center font-black text-sm text-primary-foreground tracking-tighter shadow-xs">
               {store ? (store.brand?.logoUrl
                 ? <img src={store.brand.logoUrl} alt="" className="w-full h-full object-contain rounded-md" referrerPolicy="no-referrer" />
-                : store.name.slice(0, 2).toUpperCase()) : 'SNE'}
+                : store.name.slice(0, 2).toUpperCase()) : 'CU'}
             </div>
             <span className="text-foreground font-extrabold text-base sm:text-lg tracking-tight leading-tight sm:leading-7 whitespace-nowrap max-w-40 sm:max-w-64 truncate">
-              {store ? store.name : 'Platform'}
+              {store ? store.name : 'CircumUniverse'}
             </span>
           </div>
         </div>

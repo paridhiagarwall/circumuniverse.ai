@@ -138,13 +138,18 @@ export default function ProductDetails() {
         {!product.inStock && (
           <div className="absolute inset-0 bg-white/70 backdrop-blur-xs flex items-center justify-center">
             <span className="text-white font-bold text-lg bg-slate-800 px-6 py-2 rounded-lg shadow-lg">
-              {t('Out of Stock')}
+              {product.type === 'service' ? t('Not Currently Offered') : t('Out of Stock')}
             </span>
           </div>
         )}
-        
+
         {/* Badges */}
         <div className="absolute top-4 left-4 flex flex-col gap-2">
+          {product.type === 'service' && (
+            <span className="bg-white/90 backdrop-blur-xs text-slate-800 px-3 py-1 rounded-md text-xs font-bold border border-slate-200 shadow-xs">
+              {t('Service')}
+            </span>
+          )}
           {product.brand && product.brand !== 'Generic' && (
             <span className="bg-white/90 backdrop-blur-xs text-slate-800 px-3 py-1 rounded-md text-xs font-bold border border-slate-200 shadow-xs">
               {product.brand}
@@ -300,7 +305,7 @@ export default function ProductDetails() {
             className="flex-1 font-bold h-12 md:h-14 rounded-xl shadow-md transition-all bg-cta hover:bg-cta-hover text-cta-foreground border-transparent"
           >
             <Plus className="mr-2 h-5 w-5" />
-            {product.inStock ? (t('Add to Cart')) : (t('Out of Stock'))}
+            {product.inStock ? (t('Add to Cart')) : (product.type === 'service' ? t('Not Currently Offered') : t('Out of Stock'))}
           </Button>
         )}
       </div>

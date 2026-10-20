@@ -1,12 +1,13 @@
 // Realistic demo order history for local dev — NOT run against prod.
-// Creates a handful of demo customers (rural/semi-urban India shopkeepers,
-// matching this app's actual audience) with a real order history spread
-// over the last ~90 days: varied order status, payment status, GST
-// election, and a couple of custom-requirement/quotation flows.
+// Creates a handful of demo customers (a mix of businesses buying physical
+// goods and businesses buying services, matching this platform's actual
+// audience) with a real order history spread over the last ~90 days: varied
+// order status, payment status, GST election, and a couple of
+// custom-requirement/quotation flows.
 //
 // Run from backend/: node scripts/seed-demo-orders.js
 // Safe to re-run — it deletes only users whose email ends in
-// @demo.sne-platform.local before reseeding, never touches real accounts.
+// @demo.circumuniverse.local before reseeding, never touches real accounts.
 
 import bcrypt from 'bcryptjs';
 import { Op } from 'sequelize';
@@ -16,25 +17,25 @@ import { User, TenantMembership, Product, Category, Subcategory, Order, OrderIte
 import { DEFAULT_TENANT_ID } from '../models/tenantColumn.js';
 
 const DEMO_PASSWORD = 'Demo@1234';
-const DEMO_EMAIL_DOMAIN = '@demo.sne-platform.local';
+const DEMO_EMAIL_DOMAIN = '@demo.circumuniverse.local';
 
 const DEMO_CUSTOMERS = [
-  { name: 'Rajesh Kumar', businessName: 'Kumar Auto Spares', town: 'Hapur', state: 'UP', pincode: '245101', phone: '9811100001' },
-  { name: 'Suresh Patel', businessName: 'Patel Motors & Parts', town: 'Anand', state: 'GJ', pincode: '388001', phone: '9811100002' },
-  { name: 'Manjeet Singh', businessName: 'Singh Tractor Spares', town: 'Bathinda', state: 'PB', pincode: '151001', phone: '9811100003' },
-  { name: 'Lakshmi Reddy', businessName: 'Reddy Auto Works', town: 'Warangal', state: 'TG', pincode: '506002', phone: '9811100004' },
-  { name: 'Vijay Sharma', businessName: 'Sharma Garage', town: 'Alwar', state: 'RJ', pincode: '301001', phone: '9811100005' },
-  { name: 'Deepak Yadav', businessName: 'Yadav Auto Centre', town: 'Gorakhpur', state: 'UP', pincode: '273001', phone: '9811100006' },
-  { name: 'Anita Joshi', businessName: 'Joshi Spare Parts', town: 'Nashik', state: 'MH', pincode: '422001', phone: '9811100007' },
-  { name: 'Ramesh Nair', businessName: 'Nair Automobiles', town: 'Kottayam', state: 'KL', pincode: '686001', phone: '9811100008' },
+  { name: 'Rajesh Kumar', businessName: 'Kumar Office Supplies', town: 'Hapur', state: 'UP', pincode: '245101', phone: '9811100001' },
+  { name: 'Suresh Patel', businessName: 'Patel Facility Services', town: 'Anand', state: 'GJ', pincode: '388001', phone: '9811100002' },
+  { name: 'Manjeet Singh', businessName: 'Singh Packaging Co.', town: 'Bathinda', state: 'PB', pincode: '151001', phone: '9811100003' },
+  { name: 'Lakshmi Reddy', businessName: 'Reddy Repair & Maintenance', town: 'Warangal', state: 'TG', pincode: '506002', phone: '9811100004' },
+  { name: 'Vijay Sharma', businessName: 'Sharma Trading Co.', town: 'Alwar', state: 'RJ', pincode: '301001', phone: '9811100005' },
+  { name: 'Deepak Yadav', businessName: 'Yadav Cleaning Services', town: 'Gorakhpur', state: 'UP', pincode: '273001', phone: '9811100006' },
+  { name: 'Anita Joshi', businessName: 'Joshi Stationery & Supplies', town: 'Nashik', state: 'MH', pincode: '422001', phone: '9811100007' },
+  { name: 'Ramesh Nair', businessName: 'Nair Maintenance Works', town: 'Kottayam', state: 'KL', pincode: '686001', phone: '9811100008' },
 ];
 
-const ADMIN = { name: 'SNE Ops Admin', email: `admin${DEMO_EMAIL_DOMAIN}`, phone: '9811199999' };
+const ADMIN = { name: 'Platform Ops Admin', email: `admin${DEMO_EMAIL_DOMAIN}`, phone: '9811199999' };
 
 const CUSTOM_REQUIREMENTS = [
-  { nameEn: 'Radiator Assembly for Tata 407', nameHi: 'टाटा 407 के लिए रेडिएटर असेंबली' },
-  { nameEn: 'Custom Exhaust Pipe, 3.5 inch', nameHi: 'कस्टम एग्जॉस्ट पाइप, 3.5 इंच' },
-  { nameEn: 'Bulk Gasket Set for Mahindra Bolero', nameHi: 'महिंद्रा बोलेरो के लिए बल्क गैस्केट सेट' },
+  { nameEn: 'Bulk Custom Packaging Order', nameHi: 'बल्क कस्टम पैकेजिंग ऑर्डर' },
+  { nameEn: 'On-site Equipment Servicing', nameHi: 'ऑन-साइट इक्विपमेंट सर्विसिंग' },
+  { nameEn: 'Custom Stationery Printing', nameHi: 'कस्टम स्टेशनरी प्रिंटिंग' },
 ];
 
 const STATUS_FLOW = ['Pending', 'Processing', 'Dispatched', 'Delivered'];

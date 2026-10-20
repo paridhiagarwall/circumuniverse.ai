@@ -23,6 +23,12 @@ const STOCK_OPTIONS = [
   { value: 'request', label: 'Request to Order' },
 ];
 
+const TYPE_OPTIONS = [
+  { value: 'all', label: 'All' },
+  { value: 'product', label: 'Products' },
+  { value: 'service', label: 'Services' },
+];
+
 function FilterChip({ label, active, onClick }) {
   return (
     <button
@@ -57,6 +63,7 @@ export default function ProductCatalogue() {
   const [isFiltering, setIsFiltering] = useState(false);
   const [sortBy, setSortBy] = useState('default');
   const [stockFilter, setStockFilter] = useState('all');
+  const [typeFilter, setTypeFilter] = useState('all');
   const [selectedBrands, setSelectedBrands] = useState([]);
   const [showFilters, setShowFilters] = useState(false);
 
@@ -154,7 +161,7 @@ export default function ProductCatalogue() {
     );
   };
 
-  const activeFilterCount = (selectedBrands.length > 0 ? 1 : 0) + (stockFilter !== 'all' ? 1 : 0) + (sortBy !== 'default' ? 1 : 0);
+  const activeFilterCount = (selectedBrands.length > 0 ? 1 : 0) + (stockFilter !== 'all' ? 1 : 0) + (typeFilter !== 'all' ? 1 : 0) + (sortBy !== 'default' ? 1 : 0);
 
   const filteredProducts = useMemo(() => {
     let list = products.filter(p => {
@@ -176,13 +183,15 @@ export default function ProductCatalogue() {
     else if (stockFilter === 'out_of_stock') list = list.filter(p => !p.inStock);
     else if (stockFilter === 'request') list = list.filter(p => !p.inStock);
 
+    if (typeFilter !== 'all') list = list.filter(p => (p.type || 'product') === typeFilter);
+
     if (sortBy === 'price_asc') list = [...list].sort((a, b) => a.price - b.price);
     else if (sortBy === 'price_desc') list = [...list].sort((a, b) => b.price - a.price);
     else if (sortBy === 'orders_desc') list = [...list].sort((a, b) => (b.ordersCount || 0) - (a.ordersCount || 0));
     else if (sortBy === 'orders_asc') list = [...list].sort((a, b) => (a.ordersCount || 0) - (b.ordersCount || 0));
 
     return list;
-  }, [catId, subId, debouncedSearchQuery, selectedBrands, stockFilter, sortBy, products]);
+  }, [catId, subId, debouncedSearchQuery, selectedBrands, stockFilter, typeFilter, sortBy, products]);
 
   useEffect(() => {
     const q = debouncedSearchQuery.trim();
@@ -206,7 +215,7 @@ export default function ProductCatalogue() {
   const showFuzzyResults = fuzzyQuery === debouncedSearchQuery.trim() && fuzzyResults.length > 0;
 
   const clearFilters = () => {
-    setSortBy('default'); setStockFilter('all'); setSelectedBrands([]);
+    setSortBy('default'); setStockFilter('all'); setTypeFilter('all'); setSelectedBrands([]);
   };
 
   return (
@@ -273,6 +282,18 @@ export default function ProductCatalogue() {
             </div>
           </div>
 
+          {/* Listing Type */}
+          <div className="mb-5">
+            <h3 className="text-[0.9rem] font-bold mb-2.5 uppercase tracking-wider text-(--text-muted)">
+              {t('Type')}
+            </h3>
+            <div className="flex flex-wrap gap-2">
+              {TYPE_OPTIONS.map(opt => (
+                <FilterChip key={opt.value} label={opt.label} active={typeFilter === opt.value} onClick={() => setTypeFilter(opt.value)} />
+              ))}
+            </div>
+          </div>
+
           {/* Stock Status */}
           <div className="mb-5">
             <h3 className="text-[0.9rem] font-bold mb-2.5 uppercase tracking-wider text-(--text-muted)">
@@ -315,6 +336,7 @@ export default function ProductCatalogue() {
         <div className="flex gap-1.5 flex-wrap mb-3">
           {sortBy !== 'default' && <span className="text-[0.8rem] bg-gray-100 py-[3px] px-2.5 rounded-full text-(--text-main)">{SORT_OPTIONS.find(o => o.value === sortBy)?.['labelEn']}</span>}
           {stockFilter !== 'all' && <span className="text-[0.8rem] bg-gray-100 py-[3px] px-2.5 rounded-full text-(--text-main)">{STOCK_OPTIONS.find(o => o.value === stockFilter)?.['labelEn']}</span>}
+          {typeFilter !== 'all' && <span className="text-[0.8rem] bg-gray-100 py-[3px] px-2.5 rounded-full text-(--text-main)">{TYPE_OPTIONS.find(o => o.value === typeFilter)?.['label']}</span>}
           {selectedBrands.map(b => <span key={b} className="text-[0.8rem] bg-gray-100 py-[3px] px-2.5 rounded-full text-(--text-main)">{b}</span>)}
           <button onClick={clearFilters} className="text-[0.8rem] text-(--danger-color) font-semibold">✕ {t('Clear')}</button>
         </div>

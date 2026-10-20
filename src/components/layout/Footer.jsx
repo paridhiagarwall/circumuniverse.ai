@@ -41,11 +41,11 @@ export default function Footer() {
                 mark used on white backgrounds (TopBar). Was previously an
                 unrelated orange gradient, inconsistent with every other instance
                 of this logo in the app. */}
-            <div style={{ width: '36px', height: '36px', background: 'rgba(255,255,255,0.15)', border: '1px solid rgba(255,255,255,0.2)', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: '900', fontSize: '0.85rem', color: 'white' }}>SNE</div>
-            <span style={{ fontWeight: '800', fontSize: '1.1rem', letterSpacing: '-0.5px' }}>SNE Platform</span>
+            <div style={{ width: '36px', height: '36px', background: 'rgba(255,255,255,0.15)', border: '1px solid rgba(255,255,255,0.2)', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: '900', fontSize: '0.85rem', color: 'white' }}>CU</div>
+            <span style={{ fontWeight: '800', fontSize: '1.1rem', letterSpacing: '-0.5px' }}>CircumUniverse</span>
           </div>
           <p style={{ color: 'rgba(255,255,255,0.55)', fontSize: '0.875rem', lineHeight: '1.7', maxWidth: '260px', marginBottom: '20px' }}>
-            {t("India's premier B2B sourcing platform for local shopkeepers and small businesses.")}
+            {t('The bulk-ordering platform for sellers of any product or service — anywhere.')}
           </p>
           <div style={{ display: 'flex', gap: '10px' }}>
             {['Facebook', 'Twitter', 'Instagram'].map(s => (
@@ -94,7 +94,7 @@ export default function Footer() {
           <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
             {[
               { Icon: Phone, text: '+91 88751 37569' },
-              { Icon: Mail, text: 'support@sne.in' },
+              { Icon: Mail, text: 'support@circumuniverse.in' },
               { Icon: MapPin, text: 'Sector 62, Noida, UP 201309' },
             ].map(({ Icon, text }, i) => (
               <div key={i} style={{ display: 'flex', alignItems: 'flex-start', gap: '10px' }}>
@@ -108,12 +108,12 @@ export default function Footer() {
         {/* App Info */}
         <div>
           <h4 style={{ fontSize: '0.75rem', fontWeight: '700', letterSpacing: '0.1em', textTransform: 'uppercase', color: 'rgba(255,255,255,0.4)', marginBottom: '16px' }}>
-            {t('Why SNE?')}
+            {t('Why CircumUniverse?')}
           </h4>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
             {[
-              { icon: '✓', text: 'Direct from manufacturers' },
-              { icon: '✓', text: 'Rural & semi-urban delivery' },
+              { icon: '✓', text: 'Direct from sellers, no middlemen' },
+              { icon: '✓', text: 'Order from anywhere, delivered anywhere' },
               { icon: '✓', text: 'Order Now or for Later' },
             ].map((item, i) => (
               <div key={i} style={{ display: 'flex', gap: '8px', alignItems: 'flex-start' }}>
@@ -127,7 +127,7 @@ export default function Footer() {
 
       <div style={{ maxWidth: 'var(--max-width)', margin: '40px auto 0', paddingTop: '20px', borderTop: '1px solid rgba(255,255,255,0.08)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
         <p style={{ color: 'rgba(255,255,255,0.35)', fontSize: '0.8rem', margin: 0 }}>
-          © {new Date().getFullYear()} SNE Platform. {t('All rights reserved.')}
+          © {new Date().getFullYear()} CircumUniverse. {t('All rights reserved.')}
         </p>
         <div style={{ display: 'flex', gap: '16px' }}>
           {legalLinks.map(l => (

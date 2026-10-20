@@ -272,7 +272,7 @@ export default function Invoice() {
         {/* Footer Note */}
         <div className="p-6 md:p-8 bg-slate-50 border-t border-slate-200 text-center">
           <p className="text-xs font-semibold text-slate-500 m-0 leading-relaxed">
-            {'Thank you for your business. For queries contact: support@sne.in | +91 88751 37569'}
+            {'Thank you for your business. For queries contact: support@circumuniverse.in | +91 88751 37569'}
           </p>
         </div>
 

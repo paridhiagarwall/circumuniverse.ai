@@ -24,6 +24,7 @@ export const updateStock = async (req, res) => {
     const db = tenantDb(req.tenantId);
     const product = await db.Product.findByPk(req.params.productId);
     if (!product || product.deletedAt) return res.status(404).json({ message: 'Product not found' });
+    if (product.type === 'service') return res.status(400).json({ message: 'Services do not track stock' });
 
     const { quantity: rawQuantity, lowStockThreshold: rawThreshold } = req.body || {};
     const quantity = rawQuantity === null || rawQuantity === '' || rawQuantity === undefined ? null : toCount(Number(rawQuantity));
