@@ -232,7 +232,7 @@ export const THEMES = [
   {
     id: 'classic',
     label: 'Classic Blue',
-    description: 'The original SNE Platform blue.',
+    description: 'The original CircumUniverse blue.',
     neutral: 'classic',
     colors: {
       background: '#F6F8FB', foreground: '#111111',

@@ -233,13 +233,13 @@ export default function Auth() {
             <span className="font-extrabold text-lg tracking-tight">CircumUniverse</span>
           </div>
           <h1 className="text-3xl lg:text-4xl font-bold leading-tight lg:leading-10 mb-4">
-            {t('India\'s premier B2B sourcing platform')}
+            {t('The universal B2B platform for bulk ordering')}
           </h1>
           <p className="text-white/70 text-base leading-relaxed mb-10">
-            {t('For local shopkeepers and small businesses — order now or schedule for later.')}
+            {t('For any seller of products or services — order now or schedule for later.')}
           </p>
           <ul className="flex flex-col gap-4">
-            {['Direct from manufacturers', 'Rural & semi-urban delivery', 'Order Now or for Later'].map(item => (
+            {['Any product or service', 'Sell and buy from anywhere', 'Order Now or for Later'].map(item => (
               <li key={item} className="flex items-center gap-3 text-white/85 font-medium">
                 <span className="w-5 h-5 rounded-full bg-white/15 flex items-center justify-center text-xs shrink-0">✓</span>
                 {item}
