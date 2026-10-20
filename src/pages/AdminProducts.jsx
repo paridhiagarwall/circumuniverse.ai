@@ -36,7 +36,7 @@ function Select({ label, value, onChange, options, placeholder, required, disabl
 }
 
 const emptyForm = {
-  nameEn: '', nameHi: '', categoryId: '', subcategoryId: '',
+  nameEn: '', nameHi: '', categoryId: '', subcategoryId: '', type: 'product',
   price: '', mrp: '', sku: '', brand: '', image: '', hsnCode: '', stockQty: '', stockThreshold: '', priceBreaks: '',
   detailsEn: '', detailsHi: '', inStock: true,
 };
@@ -123,7 +123,7 @@ export default function AdminProducts() {
     setEditingId(product.id);
     setForm({
       nameEn: product.nameEn, nameHi: product.nameHi,
-      categoryId: product.categoryId, subcategoryId: product.subcategoryId,
+      categoryId: product.categoryId, subcategoryId: product.subcategoryId, type: product.type || 'product',
       price: product.price, mrp: product.mrp ?? '', sku: product.sku ?? '',
       brand: product.brand ?? '', image: product.image ?? '',
       detailsEn: product.detailsEn ?? '', detailsHi: product.detailsHi ?? '',
@@ -237,9 +237,16 @@ export default function AdminProducts() {
           {products.map(product => (
             <Card key={product.id} variant="subtle" className="p-4 flex items-center justify-between gap-4">
               <div className="min-w-0">
-                <p className="font-semibold text-slate-900 truncate">{product.nameEn}</p>
+                <p className="font-semibold text-slate-900 truncate">
+                  {product.nameEn}
+                  {product.type === 'service' && <span className="ml-2 text-xs font-medium text-primary bg-primary/10 rounded px-1.5 py-0.5">{'Service'}</span>}
+                </p>
                 <p className="text-sm text-slate-500">
-                  ₹{product.price} {!product.inStock && <span className="text-red-600 font-medium ml-2">{'Out of stock'}</span>}
+                  ₹{product.price} {!product.inStock && (
+                    <span className="text-red-600 font-medium ml-2">
+                      {product.type === 'service' ? 'Not currently offered' : 'Out of stock'}
+                    </span>
+                  )}
                 </p>
               </div>
               <div className="flex items-center gap-1 shrink-0">
@@ -280,6 +287,13 @@ export default function AdminProducts() {
                 value={form.nameEn} onChange={e => setForm(f => ({ ...f, nameEn: e.target.value }))} />
               <Input label={'Name (Hindi)'} required note={'(write the English name in Hindi letters, do not translate: Brake Pad → ब्रेक पैड)'}
                 value={form.nameHi} onChange={e => setForm(f => ({ ...f, nameHi: e.target.value }))} />
+              <Select label={'Listing type'} required
+                value={form.type} placeholder={'Select type'}
+                options={[{ value: 'product', label: 'Physical product' }, { value: 'service', label: 'Service' }]}
+                onChange={e => setForm(f => ({
+                  ...f, type: e.target.value,
+                  ...(e.target.value === 'service' ? { stockQty: '', stockThreshold: '' } : {}),
+                }))} />
               <Select label={'Category'} required
                 value={form.categoryId} placeholder={'Select category'}
                 options={categories.map(c => ({ value: c.id, label: c.nameEn }))}
@@ -296,10 +310,14 @@ export default function AdminProducts() {
               <Input label="SKU" value={form.sku} onChange={e => setForm(f => ({ ...f, sku: e.target.value }))} />
               <Input label="Price breaks" multiline value={form.priceBreaks} note="(one per line: quantity, price each; e.g. 10, 450)"
                 onChange={e => setForm(f => ({ ...f, priceBreaks: e.target.value }))} />
-              <Input label="Stock quantity" type="number" value={form.stockQty} note="(blank = not tracked; the product is hidden at 0)"
-                onChange={e => setForm(f => ({ ...f, stockQty: e.target.value }))} />
-              <Input label="Low-stock alert at" type="number" value={form.stockThreshold} note="(optional)"
-                onChange={e => setForm(f => ({ ...f, stockThreshold: e.target.value }))} />
+              {form.type !== 'service' && (
+                <>
+                  <Input label="Stock quantity" type="number" value={form.stockQty} note="(blank = not tracked; the product is hidden at 0)"
+                    onChange={e => setForm(f => ({ ...f, stockQty: e.target.value }))} />
+                  <Input label="Low-stock alert at" type="number" value={form.stockThreshold} note="(optional)"
+                    onChange={e => setForm(f => ({ ...f, stockThreshold: e.target.value }))} />
+                </>
+              )}
               <Input label="HSN code" value={form.hsnCode} note="(4, 6 or 8 digits; printed on invoices)"
                 onChange={e => setForm(f => ({ ...f, hsnCode: e.target.value }))} />
               <Input label={'Brand'} value={form.brand}
@@ -327,7 +345,7 @@ export default function AdminProducts() {
               <label className="flex items-center gap-2 mb-4 text-sm font-semibold text-slate-700">
                 <input type="checkbox" checked={form.inStock}
                   onChange={e => setForm(f => ({ ...f, inStock: e.target.checked }))} />
-                {'In stock'}
+                {form.type === 'service' ? 'Currently offered' : 'In stock'}
               </label>
 
               {formError && <p className="text-sm text-red-600 mb-3">{formError}</p>}
