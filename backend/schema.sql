@@ -212,6 +212,10 @@ CREATE TABLE "Product" (
   "minOrder" INTEGER DEFAULT 1,
   "ordersCount" INTEGER NOT NULL DEFAULT 0,
   "deletedAt" TIMESTAMPTZ, -- soft-delete: NULL = active, set = hidden everywhere but the row (and any OrderItem.productId pointing at it) still resolves
+  -- See backend/scripts/add-product-type-column.sql — same column, kept here
+  -- too so a fresh database built from this file has it from the start. A
+  -- 'service' never gets a ProductStock row and skips stock UI/validation.
+  "type" TEXT NOT NULL DEFAULT 'product' CHECK ("type" IN ('product', 'service')),
   "createdAt" TIMESTAMP NOT NULL DEFAULT NOW(),
   "updatedAt" TIMESTAMP NOT NULL DEFAULT NOW(),
   UNIQUE ("tenantId", "slug")

@@ -22,18 +22,20 @@ export const getCart = async (req, res) => {
   try {
     const cartItems = await db.CartItem.findAll({
       where: { userId: req.user.id },
-      include: [{ model: Product, as: 'product', attributes: ['image', 'unitEn', 'unitHi'] }],
+      include: [{ model: Product, as: 'product', attributes: ['image', 'unitEn', 'unitHi', 'type'] }],
       order: [['createdAt', 'DESC']]
     });
 
     // Catalog display fields (image, unit) live on Product, not CartItem — merge
     // them in at read time so they're never stale and never need duplicating.
+    // Named productType, not type, to not collide with CartItem's own 'type'
+    // column ('product' | 'custom' — catalogue item vs. freeform request).
     const tiers = await loadTiers(cartItems.map(i => i.productId));
     const withProductFields = cartItems.map(item => {
       const json = item.toJSON();
       const { product, ...rest } = json;
       // priceTiers lets the cart price a line as its quantity changes (issue #107).
-      return { ...rest, image: product?.image, unitEn: product?.unitEn, unitHi: product?.unitHi, priceTiers: tiers[item.productId] || [] };
+      return { ...rest, image: product?.image, unitEn: product?.unitEn, unitHi: product?.unitHi, productType: product?.type || 'product', priceTiers: tiers[item.productId] || [] };
     });
 
     res.json(withProductFields);

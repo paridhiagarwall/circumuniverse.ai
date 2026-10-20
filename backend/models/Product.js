@@ -25,6 +25,9 @@ const Product = sequelize.define('Product', {
   sku: { type: DataTypes.TEXT },
   minOrder: { type: DataTypes.INTEGER, defaultValue: 1 },
   ordersCount: { type: DataTypes.INTEGER, defaultValue: 0 },
+  // 'product' (physical, stock-tracked via a separate ProductStock row) or
+  // 'service' (never stock-tracked, no shipping relevance).
+  type: { type: DataTypes.TEXT, allowNull: false, defaultValue: 'product' },
   // Soft-delete flag. A hard product.destroy() left OrderItem.productId (no
   // FK constraint, deliberately nullable for custom items) dangling — the
   // row it pointed to was just gone. Marking deletedAt instead keeps that
