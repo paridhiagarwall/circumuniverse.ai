@@ -1,6 +1,6 @@
 import { useEffect, lazy, Suspense } from 'react';
 import { BrowserRouter as Router, Routes, Route, Outlet, useLocation } from 'react-router-dom';
-import { AuthProvider } from './contexts/AuthContext';
+import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { CartProvider } from './contexts/CartContext';
 import { LangProvider } from './lib/i18n';
 import ProtectedRoute from './components/ProtectedRoute';
@@ -13,14 +13,18 @@ import BottomNav from './components/layout/BottomNav';
 import PrintGuard from './components/PrintGuard';
 import CircumlyWidget from './components/CircumlyWidget';
 
-// Pages. Auth and Home are the two actual entry points (logged-out and
-// logged-in respectively) and stay in the main bundle so the first screen a
-// visitor sees never waits on a network round-trip. Every other page is
-// route-split (issue #123: a single ~9.6MB bundle, chunkSizeWarningLimit
-// raised specifically to silence Vite's warning about it rather than fix it)
-// so a customer placing an order downloads Checkout's code, not Admin's.
+// Pages. Auth, Home and Discover are the actual entry points a visitor can
+// land on at "/" (see RootRoute below: logged in -> Home, logged out with
+// no store session -> Discover, logged out with a store session -> Auth)
+// and stay in the main bundle so the first screen never waits on a network
+// round-trip. Every
+// other page is route-split (issue #123: a single ~9.6MB bundle,
+// chunkSizeWarningLimit raised specifically to silence Vite's warning about
+// it rather than fix it) so a customer placing an order downloads
+// Checkout's code, not Admin's.
 import Auth from './pages/Auth';
 import Home from './pages/Home';
+import Discover from './pages/Discover';
 const ProductCatalogue = lazy(() => import('./pages/ProductCatalogue'));
 const PopularProducts = lazy(() => import('./pages/PopularProducts'));
 const ProductDetails = lazy(() => import('./pages/ProductDetails'));
@@ -127,6 +131,17 @@ function AppLayout() {
 // Helper to wrap a page element with ProtectedRoute
 const P = (element) => <ProtectedRoute>{element}</ProtectedRoute>;
 
+// "/" for a visitor with no active store session and not logged in shows
+// Discover instead of bouncing straight to /auth — that's the one path a
+// brand-new visitor actually has to find a business. Anyone already
+// authenticated, or with a store session (arrived via /t/:slug), keeps
+// today's exact behaviour.
+function RootRoute() {
+  const { user, loading } = useAuth();
+  if (!loading && !user && !getStore()) return <Discover />;
+  return <ProtectedRoute><Home /></ProtectedRoute>;
+}
+
 function App() {
   return (
     <LangProvider>
@@ -140,12 +155,13 @@ function App() {
               <Route path="/workspace/new" element={P(<WorkspaceNew />)} />
               <Route path="/platform" element={<PlatformAdmin />} />
               <Route path="/t/:slug" element={<Storefront />} />
+              <Route path="/discover" element={<Discover />} />
 
               <Route path="/terms" element={<LegalPage doc="terms" />} />
               <Route path="/privacy" element={<LegalPage doc="privacy" />} />
               {/* Public: catalogue browsing for guests (issue #106) */}
               {/* Protected routes */}
-              <Route path="/" element={P(<Home />)} />
+              <Route path="/" element={<RootRoute />} />
               <Route path="/catalogue" element={<ProductCatalogue />} />
               <Route path="/catalogue/:categoryId" element={<ProductCatalogue />} />
               <Route path="/popular-products" element={<PopularProducts />} />
