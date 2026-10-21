@@ -1,5 +1,6 @@
 import { User, Tenant, Order } from '../models/index.js';
 import { sendEmail } from './sendEmail.js';
+import * as Sentry from '@sentry/node';
 import { pushToUser } from './push.js';
 
 // notificationPrefs (User.js) was write-only — AccountSettings and Circumly
@@ -26,6 +27,7 @@ const storeNameForOrder = async (orderId) => storeNameFor(orderId && (await Orde
 const send = (user, subject, text) => {
   sendEmail({ to: user.email, subject, text }).catch((err) => {
     console.error(`Order notification email to ${user.email} failed:`, err.message);
+    Sentry.captureException(err, { tags: { flow: 'order-notification-email' }, extra: { to: user.email, subject } });
   });
 };
 

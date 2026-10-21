@@ -1,6 +1,7 @@
 import { User } from '../models/index.js';
 import { tenantDb } from '../utils/tenantScope.js';
 import { sendEmail } from '../utils/sendEmail.js';
+import * as Sentry from '@sentry/node';
 import { ollamaChat, isOllamaConfigured, OllamaError } from '../utils/ollama.js';
 import { BUSINESS_TYPES, effectiveCountry, getMissingFields, sanitizeUpdates } from '../utils/profileFields.js';
 import { assertWithinPlan, recordUsage, sendPlanLimit } from '../utils/entitlements.js';
@@ -308,6 +309,7 @@ export const sendTranscript = async (req, res) => {
       });
     } catch (emailErr) {
       console.error('Circumly Transcript Email Error:', emailErr.message);
+      Sentry.captureException(emailErr, { tags: { flow: 'circumly-transcript-email' }, extra: { to: user.email } });
       return res.status(503).json({ message: "We couldn't send the email right now. Please try again later." });
     }
     res.json({ message: `Transcript sent to ${user.email}.` });

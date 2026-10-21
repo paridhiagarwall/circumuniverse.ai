@@ -20,6 +20,7 @@ const workspaceRoleOf = async (userId) => {
 import { isValidMobileForCountry, mobileValidationMessage, normalizeNationalNumber } from '../utils/phoneValidation.js';
 import { generateOtp, hashOtp, compareOtp, isOtpUsable, clearOtp, OTP_TTL_MS, MAX_OTP_ATTEMPTS } from '../utils/otp.js';
 import { sendEmail } from '../utils/sendEmail.js';
+import * as Sentry from '@sentry/node';
 
 // Any two-letter code not recognized by libphonenumber-js falls back to 'IN' — matches
 // every pre-existing account (all 10-digit Indian numbers) and covers any caller that
@@ -78,6 +79,10 @@ const DEV_OTP_LOG_PATH = path.join(process.cwd(), 'dev-otp.log');
 const notifyOtp = ({ to, subject, otp }) => {
   sendEmail({ to, subject, text: `Your code is ${otp}. It expires in 10 minutes.` }).catch((emailErr) => {
     console.error(`Failed to send OTP email to ${to}:`, emailErr.message);
+    // The API response already went out as a success (register/login don't
+    // wait on this) — this report is the only way a delivery failure in
+    // production becomes visible at all, short of reading server logs.
+    Sentry.captureException(emailErr, { tags: { flow: 'otp-email' }, extra: { to, subject } });
     if (process.env.NODE_ENV !== 'production') {
       console.log(`[DEV] OTP for ${to}: ${otp}`);
       fs.appendFile(DEV_OTP_LOG_PATH, `${to}\t${otp}\n`, () => {});
