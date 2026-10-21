@@ -5,6 +5,17 @@ import compression from 'compression';
 import * as Sentry from '@sentry/node';
 import path from 'node:path';
 
+// No-ops if SENTRY_DSN isn't set (dev/test never set it) — the SDK itself
+// disables cleanly rather than erroring. Deliberately NOT the earliest
+// possible import (express above is already loaded by the time this runs),
+// so express's own internals aren't auto-instrumented; this is enough for
+// setupExpressErrorHandler below and any explicit Sentry.captureException
+// call elsewhere (e.g. authController.js's OTP-email failure) to actually
+// report instead of being silently swallowed.
+if (process.env.SENTRY_DSN) {
+  Sentry.init({ dsn: process.env.SENTRY_DSN, environment: process.env.NODE_ENV });
+}
+
 import authRoutes from './routes/authRoutes.js';
 import categoryRoutes from './routes/categoryRoutes.js';
 import productRoutes from './routes/productRoutes.js';
@@ -135,10 +146,9 @@ app.use(notFound);
 
 // After routes/notFound (so it sees real errors, including the ones they
 // throw) but before errorHandler (so Sentry gets the raw error, not
-// errorHandler's prod-sanitized response). No-ops if SENTRY_DSN isn't set —
-// Sentry.init was never called, so this middleware is an inert passthrough.
-// Default shouldHandleError only reports 5xx, so notFound()'s plain 404s
-// (a normal, frequent, non-error outcome) don't spam Sentry.
+// errorHandler's prod-sanitized response). Default shouldHandleError only
+// reports 5xx, so notFound()'s plain 404s (a normal, frequent, non-error
+// outcome) don't spam Sentry.
 Sentry.setupExpressErrorHandler(app);
 
 app.use(errorHandler);
