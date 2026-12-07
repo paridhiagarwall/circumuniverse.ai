@@ -4,6 +4,12 @@ A universal B2B bulk-ordering platform for sellers of any physical product or se
 
 **Live:** [sne-platform-nu.vercel.app](https://sne-platform-nu.vercel.app) · API: [sne-platform-api.onrender.com](https://sne-platform-api.onrender.com) *(repo is private — request access for a demo login)*
 
+## Docs
+
+- [BRD](BRD.md) — business requirements
+- [PRD](PRD.md) — product requirements
+- [ARCHITECTURE](ARCHITECTURE.md) — system diagram
+
 ## Problem statement
 
 Small and mid-size sellers of products or services typically take orders through informal phone/WhatsApp channels with no catalogue to browse, no price transparency, no order history, and no way to track what's been paid vs. what's still owed. That means orders coming in ad hoc with no structured record of GST status, payment state, or dispatch timing.
