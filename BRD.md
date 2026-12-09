@@ -54,29 +54,20 @@ Building this in-house trades engineering time for removing the recurring cost o
 - An invoice is an immutable snapshot, numbered without gaps per financial year via one atomic upsert; the PDF renders the stored snapshot, never live order data.
 - Stock is a ledger; each decrement is one atomic statement guarded by `quantity >= n` to prevent overselling.
 - Accounts are deleted by support; orders/invoices are retained per owner-set retention period, with customer PII stripped.
-- Circumly can only suggest profile values; the server validates every value against Account Settings rules and only writes whitelisted fields — a prompt-injection attempt cannot touch role, email, or password. Profile writes merge, never replace.
+- Circumly can only suggest profile values; the server validates every value against Account Settings rules and only writes whitelisted fields. Profile writes merge, never replace.
 - Every colour theme is generated from one spec; the generator refuses any palette failing WCAG AA (4.5:1) contrast.
 - `schema.sql` is checked against the ORM models in CI — drift fails the build, not production.
 
-## 6. Out of scope (explicit)
-
-- No real merge-gating (required CI status checks) — not available on a private free-tier GitHub repo; CI runs and reports but does not yet block merge on failure. Documented limitation.
-- No automatic refunds or auto-cancellation of overdue scheduled orders.
-
-## 7. Architecture
+## 8. Architecture (reference)
 
 React (Vite) frontend → Express API → PostgreSQL (Supabase), with Razorpay (payments), Supabase Storage (attachments/backups), Ollama Cloud (Circumly, optional), Web Push (optional), SMTP (OTP/order email). Sentry on both frontend and backend. Deployed: frontend on Vercel, backend on Render.
 
-## 8. Success criteria
+## 9. Success criteria
 
 - No two orders can oversell the last units of stock (atomic ledger).
 - No invoice PDF can ever diverge from its stored snapshot.
 - No scheduled order reaches `Dispatched`/`Delivered` while unpaid.
 - No AI-suggested profile value reaches the database without server-side validation against the same rules as a manual edit.
-
-## 9. Known gaps (tracked, not hidden)
-
-- Required CI status checks disabled by repo plan tier, not by choice.
 
 ---
 *Generated from the current codebase and README on 2026-12-07. Source of truth for any conflict: the code itself.*
