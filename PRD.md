@@ -47,26 +47,20 @@ Give sellers of any physical product or service a self-serve B2B bulk-ordering p
 | FR-12 | Every colour theme must pass WCAG AA (4.5:1) contrast at generation time |
 | FR-13 | `schema.sql` checked against ORM models in CI — drift fails the build |
 
-## 4. Non-functional requirements
+## 6. Non-functional requirements
 
 - 470+ backend tests (Vitest + Supertest) against a real Postgres service container; 21 Playwright E2E specs.
 - Rate limits per route group (auth, cart, orders, quotations, uploads, Circumly).
 - Structured logging, env-var validation at boot, `GET /health` checks real DB connection.
 
-## 5. Release scope — current
-
-In: catalogue, cart/checkout, custom requirements + quotations, GST invoicing + credit notes, order tracking, Circumly onboarding, 30 themes, English/Hindi, admin suite.
-
-Out: required CI status checks (GitHub plan limitation, not a choice), automatic refunds.
-
-## 6. Success metrics
+## 7. Success metrics
 
 - Zero oversell incidents (stock ledger).
 - Zero invoice/PDF mismatch incidents.
 - Zero scheduled orders dispatched unpaid.
 - Zero unauthorized profile-field writes via Circumly.
 
-## 7. Open items
+## 8. Open questions
 
 - Required CI status checks — blocked on repo plan tier, not implementation.
 
