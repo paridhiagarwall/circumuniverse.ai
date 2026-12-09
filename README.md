@@ -23,12 +23,12 @@ CircumUniverse replaces that with a structured, self-serve ordering flow — whi
 
 ## Key product decisions (and why)
 
-These are decisions actually made and reasoned through during development — not aspirational claims:
+These are decisions made and reasoned through during development — not aspirational claims:
 
 - **GST is added at checkout, never deducted.** A GST-registered business claims it back later via Input Tax Credit on their own GST return; the app has no mechanism to discount it at time of sale, and shouldn't.
 - **The 20%/80% scheduled-order split uses Razorpay's Orders API partial payments, not a mandate/e-mandate/UPI Autopay.** A mandate exists to charge a customer who *isn't* present; here the customer is present and actively completing each payment themselves, so a recurring/auto-debit mechanism would be the wrong tool.
 - **A scheduled order that misses its 80%-due date is held, never auto-cancelled or auto-charged.** Enforced server-side: an admin cannot mark an order `Dispatched`/`Delivered` unless `paymentStatus` is `Paid`. Refunds are always a case-by-case admin action, never automatic.
-- **The custom-requirement flow skips cart/checkout entirely** rather than reusing the catalogue's add-to-cart pattern — it's a request for the team to price, not a priced order, and forcing it through checkout would misrepresent what's actually happening (nothing has a price yet).
+- **The custom-requirement flow skips cart/checkout entirely** rather than reusing the catalogue's add-to-cart pattern — it's a request for the team to price, not a priced order, and forcing it through checkout would misrepresent what's happening (nothing has a price yet).
 - **Languages are English and Hindi only, and English text is the translation key.** `t('Place Order')` returns Hindi when a translation exists and English otherwise, so a missing string degrades to English instead of showing a raw key. The Hindi targets standard, neutral app Hindi ("पुष्टि" not "पक्का", "इनवॉइस" not "बिल"), not village-register translation. Admin pages, the invoice and PDF, Circumly and server error messages stay English on purpose. The toggle was removed once (#209) and restored in #312 on this simpler design.
 - **Business rules are owner-configurable and off by default.** Seller details, cancellation window, freight, repeat-customer discount, dispatch lead-time text, Terms/Privacy text and account-record retention live in an `AppSetting` table edited in Admin → Business Settings. Each ships with a default that changes nothing, and each is validated server-side. Invoicing refuses to issue until seller details are set rather than printing a wrong tax document.
 - **An invoice is an immutable snapshot, numbered without gaps.** Numbers are per financial year and allocated by one atomic upsert, so concurrent orders cannot collide. The PDF renders the stored snapshot, never live order data, so it can never differ from the tax document. A refund issues a credit note scaled so it sums to exactly the refunded amount.
@@ -134,7 +134,7 @@ Invoices (`GET /api/orders/:id/invoice`, `.../invoice.pdf`) are issued once per 
 English and Hindi. `src/lib/i18nCore.js` holds the pure logic and `src/lib/i18n.jsx` the React provider and `useLang()` hook; Hindi strings are in `src/locales/hi.js`, keyed by the exact English text.
 
 - Use `const { t, tf } = useLang();`. `t('Text {name}', { name })` translates a string with placeholders; `tf(product, 'name')` returns `nameHi` in Hindi mode when the admin filled it in, otherwise `nameEn` (same for `details` and `unit`).
-- To translate a new string, wrap it in `t()` and add the Hindi under the same English key in `hi.js`. A missing entry just shows English.
+- To translate a new string, wrap it in `t()` and add the Hindi under the same English key in `hi.js`. A missing entry shows English.
 - `backend/tests/i18nLocale.p0.test.js` fails on an empty translation or a `{placeholder}` that does not match its English key.
 - The choice is saved per browser in `localStorage` (`sne_lang`) and sets `<html lang>`.
 
