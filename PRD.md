@@ -29,7 +29,7 @@ Give sellers of any physical product or service a self-serve B2B bulk-ordering p
 - As an **admin**, I manage the catalogue, price quotations, update order status, and see every customer's order history.
 - As an **admin**, I configure business rules (GST, freight, cancellation, discounts, legal text) from Business Settings — nothing changes until I set it.
 
-## 3. Functional requirements
+## 5. Functional requirements
 
 | ID | Requirement |
 |---|---|
