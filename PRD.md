@@ -2,11 +2,22 @@
 
 **Status:** Live product. Describes current functional requirements and user flows, not a future spec.
 
-## 1. Product vision
+## 1. Problem
 
-A self-serve B2B bulk-ordering platform for sellers of any physical product or service — catalogue, GST-aware checkout, and a quotation flow for anything outside the catalogue.
+Small and mid-size sellers take bulk orders over phone or WhatsApp: no catalogue to browse, no price transparency, no order history, and no structured record of GST status, payment state, or dispatch timing.
 
-## 2. User stories
+## 2. Goal
+
+Give sellers of any physical product or service a self-serve B2B bulk-ordering platform: a catalogue, GST-aware checkout, and a quotation flow for anything outside the catalogue.
+
+## 3. Non-goals
+
+- Not a mandate-based payment system — the scheduled-order split uses Razorpay Orders API partial payments, and the customer pays each installment themselves.
+- Not an auto-refund or auto-cancellation system — overdue scheduled orders are held for manual admin action, never auto-charged or auto-cancelled.
+- Not automatic quotation pricing — every custom requirement is priced by an admin, never auto-priced.
+- Required CI status checks are out of scope for now — blocked by GitHub plan tier, not by implementation choice.
+
+## 4. User stories
 
 - As a **customer**, I browse/search the catalogue without signing in, and sign in to order.
 - As a **customer**, I choose Order Now or Schedule for Later (20% now / 80% by a due date) at checkout.
