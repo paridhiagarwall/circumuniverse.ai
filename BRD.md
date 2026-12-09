@@ -1,22 +1,23 @@
 # Business Requirements Document — CircumUniverse (SNE Platform)
 
-**Status:** Live product. This document describes requirements as already implemented, for reference and onboarding, not a future spec.
+**Status:** Live product. Describes requirements as implemented, for reference and onboarding — not a future spec.
 
-## 1. Purpose
+## 1. Business objective
 
-CircumUniverse is a universal B2B bulk-ordering platform for sellers of any physical product or service. It gives sellers a self-serve catalogue, cart-based checkout with GST handling, and a quotation flow for anything not in the catalogue.
+CircumUniverse replaces ad hoc phone/WhatsApp bulk ordering with a structured, self-serve B2B platform: a catalogue, GST-aware checkout, and a quotation flow for anything outside the catalogue. The objective is a working order pipeline for sellers of any physical product or service, without them building one from scratch.
 
-## 2. Problem statement
+## 2. Current state (the problem)
 
-Small and mid-size sellers typically take bulk orders over phone/WhatsApp: no catalogue to browse, no price transparency, no order history, no structured record of GST status, payment state, or dispatch timing. CircumUniverse replaces that with a structured, self-serve ordering flow, while still accommodating requests outside the fixed catalogue through a dedicated custom-requirement flow.
+Small and mid-size sellers take bulk orders over phone or WhatsApp today: no catalogue to browse, no price transparency, no order history, and no structured record of GST status, payment state, or dispatch timing. CircumUniverse replaces that with a self-serve flow, while a dedicated custom-requirement flow still covers anything outside the fixed catalogue.
 
-## 3. Target users
+## 3. Stakeholders
 
-- **Customer** — a business buying in bulk, usually GST-registered for resale. Needs: browse/search the catalogue, order now or reserve stock with a smaller upfront payment, track exactly what's paid vs. due, request something not in the catalogue.
-- **Admin** (internal team) — manages the catalogue, prices custom requirements as quotations, updates order status through fulfillment, has visibility across all customers' orders. Gated behind email-OTP two-factor login, separate from customer login.
+- **Customer** — a business buying in bulk, usually GST-registered for resale. Needs: browse/search the catalogue, order now or reserve stock with a smaller upfront payment, track paid vs. due, request something not in the catalogue.
+- **Admin** (internal team) — manages the catalogue, prices custom requirements as quotations, updates order status through fulfillment, sees every customer's orders. Logs in behind email-OTP two-factor auth, separate from customer login.
 
-## 4. Scope — what the product does
+## 4. Scope
 
+**In:**
 - Product catalogue with categories, search, filtering; guest browsing without signing in.
 - One combined cart; order type (Order Now vs. Schedule for Later) chosen at checkout, with GST-aware totals and real Razorpay payment.
 - Custom-requirement flow for anything not in the catalogue, with optional photo/PDF attachment, admin quotation, and accept/reject by the customer.
