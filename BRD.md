@@ -26,10 +26,24 @@ Small and mid-size sellers take bulk orders over phone or WhatsApp today: no cat
 - Edit, cancel (within owner-set window), and one-click reorder.
 - Bulk-quantity price breaks, wishlist, compare, reviews, recently viewed, saved addresses.
 - Admin: product/category CRUD, bulk import, stock levels, quotation queue, customer directory, audit log, role management, support inbox, Business Settings.
-- **Circumly** — in-app AI onboarding assistant that collects a new customer's profile through chat.
+- Circumly — in-app AI onboarding assistant that collects a new customer's profile through chat.
 - 30 colour themes and English/Hindi language toggle.
 
-## 5. Key product decisions (binding constraints, not preferences)
+**Out:**
+- Required CI status checks — not available on a private free-tier GitHub repo; CI runs and reports but doesn't yet block merge on failure.
+- Automatic refunds or auto-cancellation of overdue scheduled orders.
+
+## 5. Cost-benefit
+
+Building this in-house trades engineering time for removing the recurring cost of unstructured phone/WhatsApp ordering: lost orders, pricing disputes, no audit trail, manual GST bookkeeping. The platform is live and already carrying real orders and real Razorpay payments — the build cost is sunk, and the ongoing cost is maintenance, not development from zero.
+
+## 6. Risks
+
+- **No CI merge-gating:** a broken build can still land on `main` because required status checks aren't available on the current GitHub plan. Mitigation: CI still runs and reports failures, it just doesn't block them.
+- **No automatic refunds or auto-cancellation:** an overdue scheduled order sits held, never auto-charged or auto-cancelled. This is a deliberate choice (see binding decisions below), not an oversight — but it means stale orders need manual admin follow-up.
+- **Circumly writing to customer profiles:** mitigated by server-side validation against the same rules as a manual edit, and a merge-only (never replace) write policy — a prompt-injection attempt cannot touch role, email, or password.
+
+## 7. Binding product decisions (constraints, not preferences)
 
 - GST is added at checkout, never deducted — the buyer reclaims it later via their own Input Tax Credit.
 - The 20%/80% scheduled-order split uses Razorpay Orders API partial payments, not a mandate — the customer is present and pays each installment themselves.
