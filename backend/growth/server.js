@@ -1,4 +1,4 @@
-import {createTransport} from "./transport.js";
+import { createTransport } from "./transport.js";
 import { team, issueConfirmation } from "./team.js";
 import express from "express";
 import helmet from "helmet";
@@ -573,9 +573,8 @@ app.all("/v1/:action", async (req, res) => {
         res.set("X-Delivery", "failed");
       }
     }
-    if (token)
-      res.cookie("cu", token, transport.cookie);
-    if(action==="logout") res.clearCookie("cu",transport.clearCookie);
+    if (token) res.cookie("cu", token, transport.cookie);
+    if (action === "logout") res.clearCookie("cu", transport.clearCookie);
     res.json(response || { ok: true });
   } catch (e) {
     await rows("rollback");
@@ -617,4 +616,4 @@ app.use((err, req, res, _next) => {
     .json({ error: "Could not process request" });
 });
 const dummy = await bcrypt.hash(randomBytes(24).toString("hex"), 11);
-transport.listen(()=>console.log("Growth sandbox on "+transport.port));
+transport.listen(() => console.log("Growth sandbox on " + transport.port));

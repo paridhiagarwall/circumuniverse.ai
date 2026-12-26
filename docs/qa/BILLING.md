@@ -57,3 +57,9 @@ consistency checks across restarts. A party able to replace both key and
 receipt could forge history. There is no external provider, trusted key
 registry, bank reconciliation or live webhook. Production remains blocked
 pending independent provider verification, operational controls and approval.
+
+## Razorpay contract fixtures
+
+Pro and Scale payments and failures now exercise an offline [subscription](https://razorpay.com/docs/payments/subscriptions/integration-guide/) fixture. A per-process synthetic secret signs the original JSON bytes using [Razorpay webhook validation conventions](https://razorpay.com/docs/webhooks/validate-test/). The verifier checks the synthetic account, subscription, plan, revision, INR amount in paise, event type, payment status and linked event ID. The existing receipt ledger records the result and billing revision for reconciliation and retry handling. Refunds and cancellation remain local simulations.
+
+The identifier conventions and envelope are synthetic. No live keys, hosted checkout, customer mandates or public callbacks are enabled. Run node --test backend/growth/razorpay-check.js. Independent provider test-mode integration remains a release gate.

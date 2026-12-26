@@ -1,3 +1,4 @@
+import { fixture, validateFixture } from "./razorpay-fixture.js";
 import { generateKeyPairSync, randomUUID, sign, verify } from "node:crypto";
 
 // A fresh sandbox issuer per process. Only public verification material persists.
@@ -5,18 +6,15 @@ const { privateKey, publicKey } = generateKeyPairSync("ed25519");
 const pem = publicKey.export({ type: "spki", format: "pem" });
 
 function issue(intent, failure) {
-  const outcome = failure
-    ? "failed"
-    : intent.refund
-      ? "refunded"
-      : intent.plan === "Free"
-        ? "cancelled"
-        : "paid";
-  const payload = JSON.stringify({
-    ...intent,
-    provider: randomUUID(),
-    outcome,
-  });
+  const settlement =
+    intent.refund || intent.plan === "Free"
+      ? {
+          provider: randomUUID(),
+          outcome: intent.refund ? "refunded" : "cancelled",
+          source: "local",
+        }
+      : validateFixture(fixture(intent, failure), intent);
+  const payload = JSON.stringify({ ...intent, ...settlement });
   return { payload, signature: sign(null, Buffer.from(payload), privateKey) };
 }
 

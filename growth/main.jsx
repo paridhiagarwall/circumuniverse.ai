@@ -889,9 +889,9 @@ function App() {
               <h2>{me.plan} plan</h2>
               <p>
                 {mine.filter((l) => l.published).length} of {plans[me.plan][1]}{" "}
-                listings · Simulated payments only. Paid access lasts one month.
-                Plan changes take effect immediately. Downgrades keep the oldest
-                listings within the limit.
+                listings · Razorpay test simulation · No real charges. Paid
+                access lasts one month. Plan changes take effect immediately.
+                Downgrades keep the oldest listings within the limit.
               </p>
               <div className="chips">
                 {me.plan !== "Free" && (

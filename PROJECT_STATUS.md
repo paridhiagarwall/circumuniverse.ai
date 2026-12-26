@@ -18,3 +18,7 @@ Latest local checks supersede earlier pilot notes. [Readiness evidence](docs/qa/
 ## Resume
 
 Read [decisions](DECISION_LOG.md), [gates](BLOCKERS.md) and [tasks](TASKS.md). Next execute isolated container CI on an equipped runner and validate independent service integrations in staging after authorization. Local synthetic demo only. No production authorization.
+
+## Hosted validation and integration
+
+PR #378 adds native and container CI, local TLS support and offline Razorpay fixtures. The initial native jobs passed. Both Trivy jobs failed to resolve the old action tag. The replacement uses the published v0.36.0 commit. Check GitHub for current run status. Synthetic charge, failure and mismatch tests passed locally. No provider credentials used. Production remains on hold. Vercel Git deployment is disabled for main and rebuild/growth. Preserve the Render skip directive on merge.
