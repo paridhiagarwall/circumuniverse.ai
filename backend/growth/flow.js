@@ -1,0 +1,270 @@
+import { fixtureToken } from "./fixture-mail.js";
+import test from "node:test";
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { otp } from "./identity.js";
+const root = (process.env.GROWTH_URL || "http://127.0.0.1:4317") + "/v1/";
+function client() {
+  let cookie = "";
+  return async (path, data, status = 200) => {
+    const res = await fetch(root + path, {
+      headers: {
+        "Content-Type": "application/json",
+        "X-Workspace": "growth",
+        cookie,
+      },
+      method: data ? "POST" : "GET",
+      body: JSON.stringify(data),
+    });
+    if (res.headers.has("set-cookie"))
+      cookie = res.headers.get("set-cookie").split(";")[0];
+    const body = await res.json();
+    if (status === null) return res.status;
+    assert.equal(res.status, status, path + ": " + (body.error || res.status));
+    return body;
+  };
+}
+const id = randomUUID().slice(0, 10);
+const account = (kind, suffix = "") => ({
+  name: kind + id + suffix,
+  kind,
+  city: "Pune",
+  evidence: "Industry registry " + id,
+  email: kind + id + suffix + "@example.test",
+  password: randomUUID(),
+});
+const login = async (role) => {
+  let c = client();
+  await c("login", {
+    email: role + "@example.test",
+    password: process.env.DEMO_PASSWORD,
+    otp: otp(role + "@example.test"),
+  });
+  return c;
+};
+test("authorization, lifecycle, concurrency and entitlement boundaries", async () => {
+  const a = client(),
+    b = client(),
+    x = client(),
+    anon = client();
+  for (const path of [
+    "verify",
+    "moderate",
+    "store",
+    "list",
+    "lead",
+    "qualify",
+    "rfq",
+    "quote",
+    "accept",
+    "billing",
+    "campaign",
+    "advance",
+    "logout",
+  ])
+    await anon(path, {}, 401);
+  const admin = await login("admin"),
+    ads = await login("ads"),
+    other = await login("owner");
+  const supplier = account("supplier");
+  await a("register", supplier);
+  await x("register", { ...supplier, email: "other" + supplier.email }, 409);
+  await b("register", account("buyer"));
+  await x("register", account("supplier", "x"));
+  const state = (c) => c("state");
+  const org = (await state(a)).me.org;
+  await a("verify", { id: org }, 403);
+  await a("store", { bio: "Custom tooling" }, 403);
+  await b("rfq", { title: id, qty: 3 }, 403);
+  const buyerOrg = (await state(b)).me.org;
+  await admin("verify", { id: org, version: 1 }, 409);
+  const confirmation = await fixtureToken(supplier.email);
+  await b("confirm", { token: confirmation }, 409);
+  await a("confirm", { token: confirmation });
+  await a("confirm", { token: confirmation }, 409);
+  await b("confirm", { token: await fixtureToken(account("buyer").email) });
+  await admin("reject", {
+    id: buyerOrg,
+    version: 1,
+    reason: "Missing reference",
+  });
+  assert.equal((await state(b)).review.reason, "Missing reference");
+  await b("resubmit", { evidence: "Updated reference" });
+  await admin("verify", { id: buyerOrg, version: 1 }, 409);
+  await admin("verify", { id: buyerOrg, version: 2 });
+  await admin("verify", { id: org, version: 1 });
+  await a("store", { bio: "Custom tooling", version: 0 });
+  await a("store", { bio: "Lost update", version: 0 }, 409);
+  assert.equal((await state(a)).me.bio, "Custom tooling");
+  const listing = {
+    title: id,
+    category: "Physical",
+    price: 500,
+    minimum: 1,
+    details: "Stainless bearings",
+  };
+  await a("list", { ...listing, price: -1 }, 400);
+  await a("list", { ...listing, currency: "USD" }, 400);
+  const item = await a("list", listing);
+  await a("list", { ...listing, title: id + "2" });
+  await a("list", { ...listing, title: id + "3" }, 409);
+  await a("billing", { revision: 0, plan: "Pro", outcome: "paid" }, 400);
+  await a("billing", { revision: 0, plan: "Pro", simulateFailure: true });
+  assert.equal((await state(a)).me.plan, "Free");
+  await a("billing", { revision: 1, plan: "Pro" });
+  assert.equal(
+    (await a("billing", { revision: 1, plan: "Pro" })).replayed,
+    true,
+  );
+  await a("billing", { revision: 1, plan: "Scale" }, 409);
+  await a("billing", { revision: 3, plan: "Scale" }, 409);
+  await a("list", { ...listing, title: id + "3" });
+  await a(
+    "campaign",
+    {
+      listing: item.id,
+      budget: -3,
+      objective: "Demand",
+      audience: "Pune",
+      days: 3,
+    },
+    400,
+  );
+  const camp = await a("campaign", {
+    listing: item.id,
+    budget: 1000,
+    objective: "Demand",
+    audience: "Pune",
+    days: 3,
+  });
+  const step = (c, status, code) =>
+    c(
+      "advance",
+      { id: camp.id, status, proposal: "Feature for three days", spend: 500 },
+      code,
+    );
+  await step(ads, "active", 409);
+  await step(ads, "proposed");
+  await step(other, "approved", 403);
+  await step(a, "approved");
+  await step(ads, "active");
+  await b("lead", { listing: item.id, note: "No consent" }, 400);
+  await b(
+    "lead",
+    {
+      listing: item.id,
+      consent: true,
+      campaign: camp.id + 1,
+      note: "Invalid attribution",
+    },
+    409,
+  );
+  const lead = await b("lead", {
+    listing: item.id,
+    consent: true,
+    campaign: camp.id,
+    note: "Need delivery next week",
+  });
+  await other("qualify", lead, 403);
+  const denied = (await state(admin)).events[0],
+    outsider = (await state(other)).me;
+  assert.deepEqual(
+    [denied.action, denied.actor, denied.org, denied.target],
+    ["denied", outsider.id, outsider.org, lead.id],
+  );
+  assert.ok(!(await state(other)).leads.some((l) => l.id === lead.id));
+  await b("lead", { listing: item.id, consent: true, note: "Duplicate" }, 409);
+  await a("qualify", lead);
+  await step(ads, "completed");
+  const cancelled = await a("campaign", {
+    listing: item.id,
+    budget: 100,
+    objective: "Retain",
+    audience: "Pune",
+    days: 1,
+  });
+  await a("advance", { id: cancelled.id, status: "cancelled" });
+  await ads(
+    "advance",
+    { id: cancelled.id, status: "proposed", proposal: "Late" },
+    409,
+  );
+  assert.equal(
+    (await state(a)).campaigns.find((x) => x.id === camp.id).qualified,
+    1,
+  );
+  await b("rfq", { title: id, qty: 0 }, 400);
+  const request = await b("rfq", { title: id, qty: 5 });
+  const offer = {
+    request: request.id,
+    total: 2000,
+    terms: "Delivered in Pune",
+    days: 3,
+  };
+  const quote = await a("quote", offer);
+  await other("quote", { ...offer, total: 2100 });
+  assert.equal(
+    (await state(a)).quotes.filter((q) => q.request === request.id).length,
+    1,
+  );
+  await other("accept", quote, 403);
+  const unrelated = await login("procurement");
+  await unrelated("accept", quote, 403);
+  assert.ok(!(await state(unrelated)).quotes.some((q) => q.id === quote.id));
+  const statuses = await Promise.all([
+    b("accept", quote, null),
+    b("accept", quote, null),
+  ]);
+  assert.deepEqual(statuses.sort(), [200, 409]);
+  assert.equal(
+    (await state(b)).orders.filter((o) => o.request === request.id).length,
+    1,
+  );
+  for (let i = 4; i <= 20; i++)
+    await a("list", { ...listing, title: id + "-" + i });
+  await a("list", { ...listing, title: id + "-21" }, 409);
+  await a("billing", { revision: 2, plan: "Scale" });
+  await a("list", { ...listing, title: id + "-21" });
+  await a("billing", { revision: 3, plan: "Free" });
+  assert.equal((await state(a)).me.plan, "Free");
+  assert.equal((await state(a)).mine.filter((x) => x.published).length, 2);
+  assert.ok((await b("state?q=" + id)).listings.some((l) => l.id === item.id));
+  const renew = await a("billing", { revision: 4, plan: "Pro" });
+  const renewals = await Promise.all([
+    a("billing", { revision: 5, plan: "Pro" }),
+    a("billing", { revision: 5, plan: "Pro" }),
+  ]);
+  assert.equal(new Set(renewals.map((x) => x.id)).size, 1);
+  assert.equal(renew.revision, 5);
+  await a("billing", { revision: 6, plan: "Pro", refund: true });
+  assert.deepEqual(await a("reconcile", {}), {
+    count: 7,
+    net: 1499 + 3999 + 1499,
+  });
+  await admin("moderate", item);
+  assert.ok(!(await b("state?q=" + id)).listings.some((l) => l.id === item.id));
+  assert.ok((await state(admin)).events.some((e) => e.action === "denied"));
+  const sales = client(),
+    staff = account("supplier", "sales");
+  await a("invite", { email: staff.email });
+  const accepted = {
+    email: staff.email,
+    password: staff.password,
+    token: await fixtureToken(staff.email, "invite"),
+  };
+  await sales("join", { ...accepted, email: "unrelated@example.test" }, 409);
+  await sales("join", accepted);
+  await sales("join", accepted, 409);
+  await sales("login", { email: staff.email, password: staff.password });
+  assert.equal((await state(sales)).me.role, "sales");
+  await sales("invite", { email: "nobody@example.test" }, 403);
+  const invitation = (await state(a)).invitations.find(
+    (row) => row.email === staff.email,
+  );
+  await other("revoke", { id: invitation.id }, 403);
+  await a("revoke", { id: invitation.id });
+  assert.equal((await state(sales)).me, null);
+  await sales("login", { email: staff.email, password: staff.password }, 401);
+  await a("logout", {});
+  assert.equal((await state(a)).me, null);
+});

@@ -1,0 +1,2 @@
+# CircumUniverse rebuild
+Read PROJECT_STATUS.md, TASKS.md, DECISION_LOG.md and BLOCKERS.md before resuming. Keep growth independent of legacy credentials and databases. Check actor, organization, resource ownership and allowed transition server-side. Test denials and rollback. Never run legacy tests against shared storage. Update evidence after milestones. Require approval for external sends, paid services, destructive operations and production changes.

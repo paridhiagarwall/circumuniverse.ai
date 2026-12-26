@@ -1,0 +1,13 @@
+See [executed results](RESULTS.md) for current outcomes. This checklist records the earlier review.
+
+# Security review and verification plan
+
+Source inspection only. Restrict checks to owned synthetic fixtures on the isolated service. No penetration, dependency, license or secret scan results are supplied.
+
+- **S1 · Session boundary.** The flow expects 401 without a session on verify, moderate, store, list, lead, qualify, rfq, quote, accept, billing, campaign, advance and logout. Repeat with expired and logged-out sessions. Expect anonymous state with me null, listings, more and plans only. Check private responses carry no-store. Cookie configuration is HttpOnly and SameSite Strict with eight-hour lifetime. Secure is absent in the local runtime.
+- **S2 · Tenant boundary.** Compare full state payloads in separate sessions. Verified suppliers can see open RFQs and their own bids. Other buyers cannot see the requesting buyer's private data. Losing suppliers may see the closed request they bid on but no winning order. Use known fixture IDs to check foreign qualify, accept, campaign creation and approval return 403. Confirm no business changes.
+- **S3 · Audit.** Record the latest admin event ID first. After foreign qualification verify a newer denied row with the acting member, acting org and lead ID. Only 100 latest events are exposed. The handler records body.id for 403, so a listing-only payload can have null target. No equivalent denial event is guaranteed for 401 or 409.
+- **S4 · Privilege.** Sales may list, quote and qualify for its verified supplier. Expect 403 for store, billing and campaign creation. Ads may propose, activate and complete but cannot approve. Admin can verify and hide listings and view payments. Confirm an ordinary owner sees only own payments. Verify supplied role or org fields cannot change the authenticated actor.
+- **S5 · Request controls.** Missing workspace header on JSON writes should give 400. Check malformed JSON, body over 12 KB (413), inert display of punctuation in notes, generic credential failures and sanitized logs. In an isolated rate-limit window verify 429 beyond 40 combined login/register requests per minute or 500 general API requests per minute, then recovery after reset.
+
+Tenant filters are application-level in the reviewed code. [001.sql](../../backend/growth/001.sql) defines constraints but no row-level policies. The workspace header is a request check, not identity. Owner-selected paid outcomes are strictly simulated. Require independent verification of payment authority and production session transport before live use.

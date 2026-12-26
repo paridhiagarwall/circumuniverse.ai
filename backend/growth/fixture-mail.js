@@ -1,0 +1,34 @@
+import { readdir, readFile } from "node:fs/promises";
+import { join } from "node:path";
+import { execFileSync } from "node:child_process";
+export async function fixtureToken(email, purpose = "confirm") {
+  if (!email.endsWith("@example.test")) throw Error("Synthetic fixtures only");
+  if (process.env.GROWTH_MAIL_CONTAINER === "1") {
+    return execFileSync(
+      "docker",
+      [
+        "compose",
+        "-f",
+        "growth/compose.yaml",
+        "exec",
+        "-T",
+        "app",
+        "node",
+        "--input-type=module",
+        "-e",
+        'import {fixtureToken} from "./backend/growth/fixture-mail.js";process.stdout.write(await fixtureToken(process.argv[1],process.argv[2]))',
+        email,
+        purpose,
+      ],
+      { encoding: "utf8" },
+    );
+  }
+  const dir = process.env.GROWTH_MAILBOX;
+  for (const file of await readdir(dir)) {
+    if (!file.endsWith(".json")) continue;
+    const message = JSON.parse(await readFile(join(dir, file), "utf8"));
+    if (message.email === email.toLowerCase() && message.purpose === purpose)
+      return message.token;
+  }
+  throw Error("Missing synthetic message");
+}

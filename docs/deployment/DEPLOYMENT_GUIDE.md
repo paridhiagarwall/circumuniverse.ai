@@ -1,0 +1,66 @@
+# Growth local deployment
+
+Use Bash from the repository root, a clean environment without inherited database settings or legacy secrets, and synthetic data only. Keep development on loopback. No tunnels, shared clusters, staging or production. Use Growth's Compose file only. The root stack belongs to the legacy app.
+
+## Native sandbox
+
+Use a dedicated checkout with Node 24, npm, OpenSSL and PostgreSQL 17 tools on PATH. The build replaces growth/dist, so avoid a checkout serving a demo. Choose an unused port such as 4327. Stop on any error.
+
+```sh
+npm ci --ignore-scripts
+npm ci --prefix backend/growth --ignore-scripts
+PORT=4327 bash growth/local.sh
+```
+
+The launcher builds the UI, initializes a private Unix-socket cluster with TCP disabled, creates growth, runs migrate.sql as the local bootstrap user and seeds once. Only the server uses growth_runtime. Keep the printed directory private because socket authentication trusts local access. It holds db, database.log, pass, mfa and mail. In another shell check `curl -fsS http://127.0.0.1:4327/health` and follow the [login checks](OPERATIONS_RUNBOOK.md). Ctrl+C stops this launcher and its cluster. Each launch creates a fresh sandbox. Temporary storage can disappear.
+
+## Compose on a disposable runner
+
+Use a local Docker engine, BuildKit supporting Dockerfile 1.19, Compose v2 with wait support, OpenSSL and curl. The app publishes **127.0.0.1:4317** and the database has no host port. If 4317 is occupied, use a separate runner. A unique project name isolates volumes but cannot resolve port conflicts.
+
+Generate credentials once in a private shell with tracing disabled. Record the project name and file path privately. Keep the file outside the checkout.
+
+```sh
+umask 077
+export COMPOSE_PROJECT_NAME="growth-$(openssl rand -hex 8)"
+export GROWTH_ENV="$HOME/.$COMPOSE_PROJECT_NAME.env"
+(
+  set -eC
+  for key in PGPASSWORD GROWTH_RUNTIME_PASSWORD GROWTH_MFA_SECRET DEMO_PASSWORD
+  do
+    value=$(openssl rand -hex 32)
+    printf '%s=%s\n' "$key" "$value"
+  done > "$GROWTH_ENV"
+)
+printf '%s\n' "$COMPOSE_PROJECT_NAME" "$GROWTH_ENV"
+```
+
+Stop on failure. In subsequent shells export the recorded COMPOSE_PROJECT_NAME and GROWTH_ENV first. Load only your own trusted file.
+
+```sh
+set -a
+. "$GROWTH_ENV"
+set +a
+export NODE_ENV=development
+dc() { docker compose --env-file "$GROWTH_ENV" -p "${COMPOSE_PROJECT_NAME:?}" -f growth/compose.yaml "$@"; }
+dc config --quiet
+```
+
+For fresh storage only, follow the [Growth workflow](../../.github/workflows/growth.yml). The UI uses the root lockfile. The app installs production dependencies from backend/growth/package-lock.json. The database mounts backend/growth read-only. Keep the checkout and image at the same revision.
+
+```sh
+(
+  set -e
+  dc build app
+  dc up -d --wait db
+  dc exec -T -e GROWTH_RUNTIME_PASSWORD db psql -X -v ON_ERROR_STOP=1 -f backend/growth/provision.sql
+  dc run --rm -T -e PGUSER=growth -e PGPASSWORD -e DEMO_PASSWORD app node backend/growth/seed.js
+  dc exec -T db psql -X -v ON_ERROR_STOP=1 -f backend/growth/isolation.sql
+  dc up -d --wait --wait-timeout 90 app
+  curl -fsS http://127.0.0.1:4317/health
+)
+```
+
+provision.sql runs migrate.sql and sets the restricted login password. Applying 001.sql alone omits policies and later schema changes. The bootstrap role growth owns the database and runs seed and isolation checks. The persistent app receives the runtime password as PGPASSWORD. Never substitute the bootstrap login. Review [operations](OPERATIONS_RUNBOOK.md) before testing.
+
+For an unchanged project use `dc stop` and `dc start` only on your own instance. Recheck health. Preserve credentials and volumes. Never reseed on restart. Before changing versions follow [backup](BACKUP_AND_RESTORE.md) and [rollback](ROLLBACK_PLAN.md).

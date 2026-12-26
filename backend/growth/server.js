@@ -1,0 +1,619 @@
+import { createTransport } from "./transport.js";
+import { team, issueConfirmation } from "./team.js";
+import express from "express";
+import helmet from "helmet";
+import { rateLimit } from "express-rate-limit";
+import bcrypt from "bcryptjs";
+import { createHash, randomBytes } from "node:crypto";
+import { pool, plans, effective } from "./db.js";
+import { readState } from "./state.js";
+import { verifyMfa, recovery } from "./identity.js";
+import { billing, reconcileBilling } from "./billing.js";
+const app = express();
+const {
+  rows: [guard],
+} = await pool.query(
+  "select current_user,rolsuper,rolbypassrls from pg_roles where rolname=current_user",
+);
+if (
+  guard.current_user !== "growth_runtime" ||
+  guard.rolsuper ||
+  guard.rolbypassrls
+)
+  throw Error("Restricted growth_runtime required");
+if (!/^[a-f0-9]{64}$/i.test(process.env.GROWTH_MFA_SECRET ?? ""))
+  throw Error("Configure GROWTH_MFA_SECRET");
+const transport = createTransport(app);
+app.use((req, res, next) => {
+  const started = performance.now();
+  res.on("finish", () =>
+    console.log(
+      JSON.stringify({
+        method: req.method,
+        status: res.statusCode,
+        ms: Math.round(performance.now() - started),
+      }),
+    ),
+  );
+  next();
+});
+
+app.use(
+  helmet(),
+  express.static(new URL("../../growth/dist/", import.meta.url).pathname),
+);
+app.get("/health", async (req, res) => {
+  await pool.query("select 1 from organizations limit 1");
+  res.json({ ok: true });
+});
+app.use(
+  "/v1",
+  rateLimit({ limit: 500, windowMs: 60000, message: { error: "Slow down" } }),
+  express.json({ limit: "12kb" }),
+);
+app.use(
+  [
+    "/v1/register",
+    "/v1/login",
+    "/v1/recover",
+    "/v1/reset",
+    "/v1/join",
+    "/v1/resend",
+    "/v1/confirm",
+  ],
+  rateLimit({
+    limit: 40,
+    windowMs: 60000,
+    message: { error: "Try again in one minute" },
+  }),
+);
+function check(ok, status = 400, message = "Check the supplied fields") {
+  if (!ok) throw Object.assign(new Error(message), { status, safe: true });
+}
+const hash = (value) => createHash("sha256").update(value).digest("hex");
+app.all("/v1/:action", async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  const client = await pool.connect();
+  const rows = async (sql, ...args) => (await client.query(sql, args)).rows;
+  const one = async (...args) => (await rows(...args))[0];
+  const { action } = req.params;
+  let me, token;
+  const deliveries = [];
+  const afterCommit = (fn) => deliveries.push(fn);
+  const digest = hash(
+    req.headers.cookie?.match(/(?:^|; *)cu=([a-f0-9]{64})(?:;|$)/)?.[1] || "",
+  );
+  const context = (user) =>
+    rows(
+      "select set_config('growth.org',$1,true),set_config('growth.role',$2,true),set_config('growth.actor',$3,true)",
+      String(user?.org ?? ""),
+      user?.role ?? "",
+      String(user?.id ?? ""),
+    );
+  const event = (name, target = null) =>
+    one(
+      "insert into events(actor,org,action,target) values($1,$2,$3,$4)",
+      me?.id,
+      me?.org,
+      name,
+      target,
+    );
+  try {
+    const read = action === "state";
+    check(
+      read
+        ? req.method === "GET"
+        : req.method === "POST" &&
+            req.is("application/json") &&
+            req.get("X-Workspace") === "growth",
+      400,
+    );
+    await rows(
+      read ? "begin isolation level repeatable read read only" : "begin",
+    );
+    const body = req.body ?? {};
+    check(typeof body === "object" && !Array.isArray(body));
+    await rows("select set_config('growth.digest',$1,true)", digest);
+    const session = await one(
+      "select id,org,role from members where id=session_user_id() and not disabled",
+    );
+    await context(session);
+    if (session)
+      me = await one(
+        `select m.id,m.email,m.role,o.id org,o.name,o.city,o.kind,o.status,o.bio,o.store_version,${effective} plan,o.revision,o.ends from members m join organizations o on m.org=o.id where m.id=$1 and m.id=session_user_id() ${read ? "" : "for update of o"}`,
+        session.id,
+      );
+    function str(key, max = 300) {
+      let v = body[key];
+      check(
+        typeof v === "string" &&
+          v.trim().length &&
+          v.length <= max &&
+          !v.includes("\0"),
+        400,
+        "Check " + key,
+      );
+      return v.trim();
+    }
+    function num(key, min = 1, max = 2147483647) {
+      let v = body[key];
+      check(Number.isInteger(v) && v >= min && v <= max, 400, "Check " + key);
+      return v;
+    }
+    const id = () => num("id");
+    const allow = (ok) => check(ok, 403, "Access denied");
+    const conflict = (ok) =>
+      check(ok, 409, "Unavailable or already updated. Refresh and retry.");
+    const verified = me?.status === "verified";
+    const owner = me?.role === "owner";
+    const seller =
+      verified && me.kind === "supplier" && (owner || me.role === "sales");
+    const buyer = verified && me.kind === "buyer";
+    const org = me?.org;
+    async function execute() {
+      if (read) return readState(rows, me, req.query);
+      check(body.currency === undefined || body.currency === "INR");
+      if (
+        action === "join" ||
+        ["confirm", "resend", "invite", "revoke"].includes(action)
+      ) {
+        check(me || action === "join", 401, "Sign in first");
+        return team({
+          action,
+          body,
+          me,
+          one,
+          rows,
+          event,
+          context,
+          check,
+          allow,
+          conflict,
+          str,
+          id,
+          afterCommit,
+        });
+      }
+      if (action === "recover" || action === "reset") {
+        if (action === "recover")
+          await rows(
+            "select set_config('growth.email',$1,true)",
+            str("email", 180).toLowerCase(),
+          );
+        else {
+          await rows(
+            "select set_config('growth.reset',$1,true)",
+            hash(str("token", 64)),
+          );
+          const target = await one(
+            "select member id from password_resets where digest=$1 and expires>now()",
+            hash(str("token", 64)),
+          );
+          await context(target);
+        }
+        return recovery({ action, body, one, rows, check, str, afterCommit });
+      }
+      if (action === "login" || action === "register") {
+        const email = str("email", 180).toLowerCase(),
+          pass = body.password;
+        check(
+          /^\S+@\S+\.\S+$/.test(email) &&
+            typeof pass === "string" &&
+            pass.length >= 12 &&
+            Buffer.byteLength(pass) <= 72,
+          400,
+          "Enter a valid email and a password of 12–72 bytes",
+        );
+        await rows("select set_config('growth.email',$1,true)", email);
+        if (action === "register") {
+          const kind = str("kind");
+          check(["supplier", "buyer"].includes(kind));
+          me = await one(
+            "select * from register_org($1,$2,$3,$4,$5)",
+            str("name", 80),
+            str("city", 60),
+            kind,
+            email,
+            await bcrypt.hash(pass, 11),
+          );
+        } else {
+          me = await one(
+            "select id,org,hash,email,role from members where email=$1 and not disabled for update",
+            email,
+          );
+          check(
+            (await bcrypt.compare(pass, me?.hash || dummy)) && me,
+            401,
+            "Invalid credentials",
+          );
+        }
+        await context(me);
+        if (action === "login") await verifyMfa(me, body, check, one);
+        token = randomBytes(32).toString("hex");
+        await rows(
+          "delete from sessions where digest=$1 or expires<=now()",
+          digest,
+        );
+        await rows(
+          "insert into sessions(digest,member) values($1,$2)",
+          hash(token),
+          me.id,
+        );
+        if (action === "register") {
+          await rows("select set_config('growth.digest',$1,true)", hash(token));
+          await rows(
+            "insert into reviews(org,evidence) values($1,$2)",
+            me.org,
+            str("evidence", 160),
+          );
+          await issueConfirmation(check, rows, me, email, afterCommit);
+          await event("organization_created", me.org);
+          await event("business_verification_submitted", me.org);
+          await event("user_registered", me.id);
+        }
+        return;
+      }
+      check(me, 401, "Sign in first");
+      switch (action) {
+        case "logout":
+          await rows("delete from sessions where digest=$1", digest);
+          return;
+        case "resubmit":
+          allow(
+            ["owner", "buyer"].includes(me.role) && me.status === "rejected",
+          );
+          conflict(
+            await one(
+              "update reviews set reason=null,evidence=$1,submitted=now(),version=version+1,reviewer=null,decided=null where org=$2 returning org",
+              str("evidence", 160),
+              org,
+            ),
+          );
+          await rows(
+            "update organizations set status='pending' where id=$1",
+            org,
+          );
+          return event("business_verification_submitted", org);
+        case "reject":
+        case "verify": {
+          allow(me.role === "admin");
+          const status = action === "verify" ? "verified" : "rejected";
+          conflict(
+            await one(
+              "update organizations set status=$1 where id=$2 and status='pending' returning id",
+              status,
+              id(),
+            ),
+          );
+          conflict(
+            await one(
+              "update reviews set reason=$1,reviewer=$2,decided=now() where org=$3 and version=$4 and decided is null and ($1::text is not null or confirmed is not null) returning org",
+              action === "reject" ? str("reason") : null,
+              me.id,
+              id(),
+              num("version"),
+            ),
+          );
+          return event("business_" + status, id());
+        }
+        case "moderate":
+          allow(me.role === "admin");
+          conflict(
+            await one(
+              "update listings set visible=false where id=$1 and visible returning id",
+              id(),
+            ),
+          );
+          return event("listing_hidden", id());
+        case "store":
+          allow(owner && verified);
+          conflict(
+            await one(
+              "update organizations set bio=$1,store_version=store_version+1 where id=$2 and store_version=$3 returning id",
+              str("bio"),
+              org,
+              num("version", 0),
+            ),
+          );
+          return event("storefront_published", org);
+        case "list": {
+          allow(seller && me.bio);
+          const category = str("category");
+          check(["Physical", "Digital", "SaaS", "Service"].includes(category));
+          check(
+            (
+              await one(
+                "select count(*)::int n from listings where org=$1 and visible",
+                org,
+              )
+            ).n < plans[me.plan][1],
+            409,
+            "Listing limit reached. Upgrade in Membership.",
+          );
+          const item = await one(
+            "insert into listings(org,title,category,details,price,minimum) values($1,$2,$3,$4,$5,$6) returning id",
+            org,
+            str("title", 90),
+            category,
+            str("details"),
+            num("price"),
+            num("minimum"),
+          );
+          await event("product_created", item.id);
+          await event("product_published", item.id);
+          return item;
+        }
+        case "lead": {
+          allow(buyer);
+          check(
+            body.consent === true,
+            400,
+            "Confirm sharing your email with this supplier",
+          );
+          const item = await one(
+            "select id,campaign from catalog where id=$1",
+            num("listing"),
+          );
+          conflict(item);
+          if (body.campaign != null)
+            conflict(num("campaign") === item.campaign);
+          const lead = await one(
+            "insert into leads(buyer,listing,note,campaign,contact,consent_at) values($1,$2,$3,$4,$5,now()) returning id",
+            org,
+            item.id,
+            str("note"),
+            body.campaign ?? null,
+            me.id,
+          );
+          await event("inquiry_submitted", lead.id);
+          await event("lead_created", lead.id);
+          return lead;
+        }
+        case "qualify":
+          allow(seller);
+          allow(
+            await one(
+              "update leads set qualified=true from listings l where leads.id=$1 and leads.listing=l.id and l.org=$2 and not qualified returning leads.id",
+              id(),
+              org,
+            ),
+          );
+          return event("lead_qualified", id());
+        case "rfq": {
+          allow(buyer);
+          const r = await one(
+            "insert into requests(buyer,title,qty,expires) values($1,$2,$3,now()+$4*interval '1 day') returning id",
+            org,
+            str("title"),
+            num("qty"),
+            body.days === undefined ? 30 : num("days", 1, 90),
+          );
+          await event("rfq_created", r.id);
+          return r;
+        }
+        case "quote": {
+          allow(seller);
+          const rid = num("request");
+          conflict(await one("select 1 where lock_request($1)", rid));
+          const q = await one(
+            "insert into quotes(request,supplier,total,terms,expires,freight) values($1,$2,$3,$4,now()+$5*interval '1 day',$6) returning id",
+            rid,
+            org,
+            num("total"),
+            str("terms"),
+            num("days", 1, 90),
+            body.freight === undefined ? 0 : num("freight", 0, num("total")),
+          );
+          await event("quotation_submitted", q.id);
+          return q;
+        }
+        case "accept": {
+          allow(buyer);
+          const q = await one(
+            "select q.request from quotes q join requests r on r.id=q.request where q.id=$1 and r.buyer=$2 and q.expires>clock_timestamp()",
+            id(),
+            org,
+          );
+          allow(q);
+          conflict(
+            await one(
+              "update requests set status='ordered' where id=$1 and status='open' and expires>clock_timestamp() returning id",
+              q.request,
+            ),
+          );
+          const order = await one(
+            "insert into orders(request,quote) values($1,$2) returning id",
+            q.request,
+            id(),
+          );
+          await event("quotation_accepted", id());
+          await event("order_created", order.id);
+          return order;
+        }
+        case "billing":
+          return billing({
+            action,
+            body,
+            one,
+            rows,
+            event,
+            me,
+            check,
+            allow,
+            conflict,
+            str,
+            num,
+            plans,
+          });
+        case "reconcile":
+          allow(owner);
+          return reconcileBilling(rows, org);
+        case "campaign": {
+          allow(owner && verified);
+          const listing = num("listing");
+          allow(
+            await one(
+              "select id from catalog where org=$1 and id=$2",
+              org,
+              listing,
+            ),
+          );
+          const c = await one(
+            "insert into campaigns(org,listing,objective,audience,budget,days) values($1,$2,$3,$4,$5,$6) returning id",
+            org,
+            listing,
+            str("objective"),
+            str("audience"),
+            num("budget"),
+            num("days", 1, 90),
+          );
+          await event("campaign_requested", c.id);
+          return c;
+        }
+        case "advance": {
+          const c = await one(
+            "select * from campaigns where id=$1 for update",
+            id(),
+          );
+          const status = str("status");
+          allow(
+            c &&
+              (["approved", "cancelled"].includes(status)
+                ? owner && org === c.org
+                : me.role === "ads"),
+          );
+          conflict(
+            status === "cancelled"
+              ? ["requested", "proposed", "approved"].includes(c.status)
+              : {
+                  requested: "proposed",
+                  proposed: "approved",
+                  approved: "active",
+                  active: "completed",
+                }[c.status] === status,
+          );
+          if (status === "active")
+            conflict(
+              await one("select id from catalog where id=$1", c.listing),
+            );
+          await rows(
+            "update campaigns set status=$1,proposal=$2,started=case when $1='active' then now() else started end,spend=$3 where id=$4",
+            status,
+            status === "proposed" ? str("proposal") : c.proposal,
+            status === "completed" ? num("spend", 0, c.budget) : 0,
+            c.id,
+          );
+          if (status === "completed")
+            await rows(
+              "insert into campaign_ledger(campaign,amount,actor) values($1,$2,$3)",
+              c.id,
+              body.spend,
+              me.id,
+            );
+          return event(
+            "campaign_" + (status === "active" ? "activated" : status),
+            c.id,
+          );
+        }
+        default:
+          check(false, 404, "Unknown action");
+      }
+    }
+    const key = req.get("Idempotency-Key");
+    const tracked =
+      key &&
+      me &&
+      [
+        "rfq",
+        "lead",
+        "campaign",
+        "accept",
+        "quote",
+        "advance",
+        "store",
+        "list",
+      ].includes(action);
+    let response;
+    if (tracked) {
+      check(
+        /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+          key,
+        ),
+      );
+      const fingerprint = hash(JSON.stringify([action, body]));
+      const prior = await one(
+        "select fingerprint,response from receipts where org=$1 and actor=$2 and key=$3",
+        org,
+        me.id,
+        key,
+      );
+      if (prior) {
+        conflict(prior.fingerprint === fingerprint);
+        response = prior.response;
+      } else {
+        response = (await execute()) || { ok: true };
+        await rows(
+          "insert into receipts(org,actor,key,fingerprint,response) values($1,$2,$3,$4,$5)",
+          org,
+          me.id,
+          key,
+          fingerprint,
+          response,
+        );
+      }
+    } else response = await execute();
+    await rows("commit");
+    for (const deliver of deliveries) {
+      try {
+        await deliver();
+      } catch {
+        console.error(
+          JSON.stringify({ level: "error", code: "local_delivery_failed" }),
+        );
+        res.set("X-Delivery", "failed");
+      }
+    }
+    if (token) res.cookie("cu", token, transport.cookie);
+    if (action === "logout") res.clearCookie("cu", transport.clearCookie);
+    res.json(response || { ok: true });
+  } catch (e) {
+    await rows("rollback");
+    if (e.status === 403 && me) {
+      await rows("begin");
+      try {
+        await rows("select set_config('growth.digest',$1,true)", digest);
+        await context(me);
+        await event(
+          "denied",
+          Number.isSafeInteger(req.body?.id) &&
+            Math.abs(req.body.id) < 2147483647
+            ? req.body.id
+            : null,
+        );
+        await rows("commit");
+      } catch (auditError) {
+        await rows("rollback");
+        throw auditError;
+      }
+    }
+    if (e.code === "23505")
+      return res.status(409).json({ error: "This record already exists." });
+    if (e.safe) return res.status(e.status).json({ error: e.message });
+    throw e;
+  } finally {
+    client.release();
+  }
+});
+app.use((err, req, res, _next) => {
+  console.error(
+    JSON.stringify({
+      level: "error",
+      code: err.code || err.type || "internal",
+    }),
+  );
+  res
+    .status(err.status === 413 ? 413 : err.status === 400 ? 400 : 500)
+    .json({ error: "Could not process request" });
+});
+const dummy = await bcrypt.hash(randomBytes(24).toString("hex"), 11);
+transport.listen(() => console.log("Growth sandbox on " + transport.port));

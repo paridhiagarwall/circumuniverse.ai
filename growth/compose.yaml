@@ -1,0 +1,45 @@
+name: paridhi-growth
+services:
+  db:
+    image: postgres:17-bookworm
+    environment:
+      POSTGRES_DB: growth
+      POSTGRES_USER: growth
+      POSTGRES_PASSWORD: ${PGPASSWORD:?generate a local database password}
+      PGHOST: 127.0.0.1
+      PGDATABASE: growth
+      PGUSER: growth
+      PGPASSWORD: ${PGPASSWORD:?required}
+    volumes:
+      - data:/var/lib/postgresql/data
+      - ../backend/growth:/backend/growth:ro
+    working_dir: /
+    healthcheck:
+      test: ["CMD", "psql", "-XAtqc", "SELECT 1"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  app:
+    build:
+      context: ..
+      dockerfile: growth/Dockerfile
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: ${NODE_ENV:-development}
+      HOST: 0.0.0.0
+      PGHOST: db
+      PGDATABASE: growth
+      PGUSER: growth_runtime
+      PGPASSWORD: ${GROWTH_RUNTIME_PASSWORD:?required}
+      GROWTH_MFA_SECRET: ${GROWTH_MFA_SECRET:?required}
+    ports:
+      - "127.0.0.1:4317:4317"
+    logging:
+      driver: local
+      options:
+        max-size: "10m"
+        max-file: "3"
+volumes:
+  data:

@@ -1,0 +1,15 @@
+# Delivery backlog
+
+Completed locally
+- [x] Audit, research, strategy, requirements, data model and source-scoped security review
+- [x] Pilot trading loop, plans, manual sponsorship and role-based synthetic data
+- [x] API, browser and legacy verification. See docs/qa/RESULTS.md.
+
+Next milestones
+- [x] Local database isolation, manual evidence, confirmation, consent, invitations, revocation, recovery and privileged codes.
+- [x] Session expiry, retry, concurrency, mobile keyboard smoke, coverage thresholds and restore rehearsal.
+- [x] Signed local billing simulator, replay and reconciliation, manual renewal and refund.
+- [ ] P0 Execute Docker and hosted CI, validate provider test credentials and resolve production gates in BLOCKERS.md.
+- [ ] P1 Add quote revision and buyer decision reminders. Pilot once consent and legal review allow outreach.
+- [ ] P1 Add retained messaging, notifications, accessible localization, cursor pagination, partial refunds and validated ROI attribution.
+- [ ] P2 Evaluate AI, exports and country expansion only after observing paid renewals. See docs/product/PRODUCT_ROADMAP.md.

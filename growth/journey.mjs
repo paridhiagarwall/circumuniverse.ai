@@ -1,0 +1,206 @@
+import { fixtureToken } from "../backend/growth/fixture-mail.js";
+import { chromium, expect } from "@playwright/test";
+import { randomBytes } from "node:crypto";
+import { tmpdir } from "node:os";
+const browser = await chromium.launch();
+const suffix = randomBytes(3).toString("hex"),
+  pass = process.env.DEMO_PASSWORD;
+import { otp } from "../backend/growth/totp.js";
+const url = process.env.GROWTH_URL || "http://127.0.0.1:4317";
+if (!pass) throw Error("DEMO_PASSWORD required");
+const errors = [],
+  contexts = [];
+const click = (p, name) =>
+  p.getByRole("button", { name, exact: true }).last().click();
+const fill = async (p, fields) => {
+  for (const [key, value] of Object.entries(fields))
+    await p.locator('[name="' + key + '"]').fill(String(value));
+};
+const wait = (p, t) =>
+  expect(p.getByText(t, { exact: false }).first()).toBeVisible();
+const shot = (p, name) =>
+  p.screenshot({
+    path: (process.env.GROWTH_SCREEN_DIR || "docs/qa/screens/") + name + ".png",
+    fullPage: true,
+  });
+const row = (p, text) => p.locator("section").filter({ hasText: text }).last();
+async function session(role, kind) {
+  const p = await browser.newPage();
+  contexts.push(p.context());
+  p.setDefaultTimeout(4500);
+  p.on("pageerror", (e) => errors.push(e.message));
+  p.on("dialog", (d) => d.accept());
+  await p.goto(url);
+  await click(p, kind ? "Join free" : "Sign in");
+  if (kind) {
+    await p.selectOption("[name=kind]", kind);
+    await fill(p, {
+      name: role + " " + suffix,
+      city: "Pune",
+      evidence: "Demo registry " + suffix,
+    });
+  }
+  await fill(p, {
+    email: role.replaceAll(" ", "") + (kind ? suffix : "") + "@example.test",
+    password: pass,
+  });
+  if (["admin", "ads"].includes(role))
+    await fill(p, { otp: otp(role + "@example.test") });
+  await click(p, kind ? "Register" : "Sign in");
+  await wait(p, kind ? "Registered" : "Signed in");
+  if (kind) {
+    await fill(p, {
+      token: await fixtureToken(
+        role.replaceAll(" ", "") + suffix + "@example.test",
+      ),
+    });
+    await click(p, "Confirm email");
+    await wait(p, "Email confirmed");
+  }
+  if (!kind)
+    await p.context().tracing.start({ screenshots: true, snapshots: false });
+  return p;
+}
+async function publish(p, type, title) {
+  await click(p, "Storefront");
+  await fill(p, { bio: "Industrial packaging in Pune" });
+  await click(p, "Publish storefront");
+  await p.selectOption("[name=category]", type);
+  await fill(p, { title, details: "Factory packaging · per unit", price: 46 });
+  await click(p, "Publish listing");
+  await wait(p, title + " ·");
+}
+try {
+  const admin = await session("admin"),
+    ads = await session("ads"),
+    a = await session("Western Kraft", "supplier"),
+    b = await session("Pune Tools", "buyer"),
+    s = await session("Box Cloud", "supplier");
+  await click(admin, "Review");
+  for (const name of ["Western Kraft", "Pune Tools", "Box Cloud"]) {
+    const card = row(admin, name + " " + suffix);
+    await click(card, "Verify business");
+    await wait(card, "verified");
+  }
+  for (const p of [a, b, s]) {
+    await p.reload();
+    await wait(p, "Requests");
+  }
+  const title = "Shipping cartons " + suffix,
+    app = "Carton planner " + suffix;
+  await publish(a, "Physical", title);
+  await publish(s, "SaaS", app);
+  await click(a, "Membership");
+  for (const [label, plan] of [
+    ["Pro · ₹1,499/mo · 20 listings", "Pro"],
+    ["Scale · ₹3,999/mo · 100 listings", "Scale"],
+    ["Cancel subscription", "Free"],
+  ]) {
+    await click(a, label);
+    await wait(a, plan + " plan");
+  }
+  await click(a, "Campaigns");
+  await fill(a, {
+    objective: "Launch",
+    audience: "Pune",
+    budget: 3000,
+    days: 7,
+  });
+  await click(a, "Request campaign");
+  await wait(a, "requested");
+  await click(ads, "Campaigns");
+  await fill(row(ads, title), { proposal: "Featured placement for one week" });
+  await click(row(ads, title), "Send proposal");
+  await wait(row(ads, title), "proposed");
+  await click(a, "Campaigns");
+  await click(row(a, title), "Approve budget");
+  await wait(row(a, title), "approved");
+  await click(ads, "Campaigns");
+  await click(row(ads, title), "Activate sandbox");
+  await wait(row(ads, title), "active");
+  await click(b, "Discover");
+  let target;
+  for (const [item, label, p] of [
+    [title, "Send inquiry", a],
+    [app, "Request demo", s],
+  ]) {
+    const card = row(b, item);
+    await card.getByText(label).click();
+    await fill(card, { note: "Please confirm delivery dates" });
+    await card.locator("[name=consent]").check();
+    await click(card, "Send");
+    await wait(card, "Inquiry sent");
+    if (p === a) {
+      target = await a.evaluate(
+        async () => (await (await fetch("/v1/state")).json()).leads[0].id,
+      );
+      const foreign = await s.evaluate(async (target) => {
+        const headers = {
+          "Content-Type": "application/json",
+          "X-Workspace": "growth",
+        };
+        const response = await fetch("/v1/qualify", {
+          method: "POST",
+          headers,
+          body: JSON.stringify({ id: target }),
+        });
+        return response.status;
+      }, target);
+      expect(foreign).toBe(403);
+    }
+    await click(p, "Leads");
+    await click(row(p, item), "Qualify lead");
+    await wait(row(p, item), "Qualified");
+  }
+  await click(ads, "Campaigns");
+  await fill(row(ads, title), { spend: 1200 });
+  await click(row(ads, title), "Complete campaign");
+  await wait(row(ads, title), "1 qualified · ₹1,200");
+  await shot(ads, "campaign");
+  await click(b, "Requests");
+  const rfq = "500 cartons delivered to Pune " + suffix;
+  await fill(b, { title: rfq, qty: 500 });
+  await click(b, "Post request");
+  await wait(b, rfq);
+  for (const [p, total] of [
+    [a, 23000],
+    [s, 24500],
+  ]) {
+    await click(p, "Requests");
+    const r = row(p, rfq);
+    await fill(r, { total, terms: "Delivery within 10 days" });
+    await click(r, "Submit quote");
+    await wait(r, "Valid until");
+  }
+  await click(b, "Requests");
+  await expect(row(b, rfq).getByText("Accept quote")).toHaveCount(2);
+  await shot(b, "comparison");
+  await row(b, rfq).getByText("Accept quote").first().click();
+  await wait(b, "Purchase order created");
+  await click(b, "Orders");
+  await wait(b, rfq);
+  await click(admin, "Audit");
+  await wait(admin, "denied #" + target);
+  await click(admin, "Discover");
+  await click(row(admin, app), "Hide listing");
+  await wait(admin, "Listing hidden");
+  await click(admin, "Audit");
+  await wait(admin, "listing_hidden");
+  for (const role of ["sales", "procurement", "owner", "buyer"]) {
+    const p = await session(role);
+    await click(p, "Requests");
+    await expect(p.getByRole("button", { name: "Review" })).toHaveCount(0);
+    await click(p, "Sign out");
+    await wait(p, "Signed out");
+  }
+  expect(errors).toEqual([]);
+  console.log(
+    "Browser passed: verification, physical, SaaS, inquiry, CRM, quotes, PO, membership, managed campaign, moderation and audit",
+  );
+} finally {
+  for (const [i, c] of contexts.entries())
+    await c.tracing
+      .stop({ path: tmpdir() + "/growth-" + suffix + "-" + i + ".zip" })
+      .catch(() => {});
+  await browser.close();
+}

@@ -1,0 +1,16 @@
+\set ON_ERROR_STOP on
+select pg_advisory_lock(741743);
+select to_regclass('growth.organizations') is null as fresh \gset
+\if :fresh
+\ir 001.sql
+\endif
+select to_regclass('growth.reviews') is null as need_scope \gset
+\if :need_scope
+\ir 002.sql
+\endif
+\ir 003.sql
+\ir 004.sql
+\ir 005.sql
+\ir 006.sql
+\ir 007.sql
+select pg_advisory_unlock(741743);

@@ -1,0 +1,12 @@
+**
+!package.json
+!package-lock.json
+!postcss.config.*
+!growth/
+!growth/index.html
+!growth/main.jsx
+!growth/style.css
+!backend/
+!backend/growth/
+!backend/growth/*.js
+!backend/growth/package*.json

@@ -1,8 +1,36 @@
 # CircumUniverse
 
+## Growth pilot on rebuild/growth
+
+The standalone industrial sourcing app lives in growth/ and backend/growth/. All operations stay local. Only use synthetic data. Existing root npm scripts still launch the legacy app.
+
+From a fresh checkout with Node 26, PostgreSQL 17 tools, Bash and OpenSSL on PATH, run as a non-root user with port 4317 available.
+
+```sh
+npm ci --ignore-scripts
+npm ci --prefix backend/growth --ignore-scripts
+bash growth/local.sh
+```
+
+Open http://127.0.0.1:4317. The launcher prints a private password file path for all seeded accounts. Try buyer@example.test, owner@example.test, vendor@example.test, admin@example.test or ads@example.test. Use separate browser profiles for different roles. Each start provisions a new private database. Ctrl+C stops the server and database. Data and the local password remain under the printed temporary directory and may disappear on reboot.
+
+Optional synthetic transactions on a freshly launched sandbox, once only, from a second terminal. Substitute the private directory printed by the launcher.
+
+```sh
+export PGHOST=/tmp/circum.REPLACE_ME PGDATABASE=growth NODE_ENV=development
+export DEMO_PASSWORD="$(cat "$PGHOST/pass")" GROWTH_MFA_SECRET="$(cat "$PGHOST/mfa")" GROWTH_MAILBOX="$PGHOST/mail"
+node backend/growth/history.js
+```
+
+Admin and advertising accounts require a rotating code. See [login and recovery](docs/deployment/OPERATIONS_RUNBOOK.md). Confirm new accounts using the private local mailbox before admin review.
+
+[Demo walkthrough](docs/deployment/DEMO.md) · [Status](PROJECT_STATUS.md) · [Test evidence](docs/qa/RESULTS.md) · [API](docs/api/README.md) · [Release blockers](BLOCKERS.md)
+
+## Legacy application
+
 A universal B2B bulk-ordering platform for sellers of any physical product or service, anywhere — product catalogue, cart-based checkout with GST handling, and a lightweight quotation flow for products not in the catalogue. New customers are onboarded by **Circumly**, an in-app AI assistant, and can choose from 30 colour themes and between English and Hindi. The owner configures business rules (GST invoicing, freight, cancellation, discounts, legal text) from an admin screen; nothing changes behaviour until they are set.
 
-**Live:** [sne-platform-nu.vercel.app](https://sne-platform-nu.vercel.app) · API: [sne-platform-api.onrender.com](https://sne-platform-api.onrender.com) *(repo is private — request access for a demo login)*
+**Historical endpoints, availability unverified** [sne-platform-nu.vercel.app](https://sne-platform-nu.vercel.app) · API: [sne-platform-api.onrender.com](https://sne-platform-api.onrender.com) *(repo is private — request access for a demo login)*
 
 ## Docs
 
