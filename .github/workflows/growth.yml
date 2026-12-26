@@ -1,0 +1,63 @@
+name: Growth local validation
+on:
+  pull_request:
+    paths: &inputs
+      - 'growth/**'
+      - 'backend/growth/**'
+      - 'package*.json'
+      - 'backend/package*.json'
+      - 'postcss.config.*'
+      - '.github/workflows/growth.yml'
+  push:
+    paths: *inputs
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Build and exercise isolated demo
+        shell: bash
+        run: |
+          set -euo pipefail
+          export NODE_ENV=development
+          PGPASSWORD=$(openssl rand -hex 24)
+          DEMO_PASSWORD=$(openssl rand -hex 24)
+          export PGPASSWORD DEMO_PASSWORD
+          echo "::add-mask::$PGPASSWORD"
+          echo "::add-mask::$DEMO_PASSWORD"
+          dc() { docker compose -f growth/compose.yaml "$@"; }
+          dc build app
+          dc up -d --wait db
+          dc exec -T db psql -X -v ON_ERROR_STOP=1 -f backend/growth/001.sql
+          dc run --rm -T -e DEMO_PASSWORD app node backend/growth/seed.js
+          dc up -d --wait --wait-timeout 90 app
+          curl -fsS http://127.0.0.1:4317/health
+          dc exec -T -e DEMO_PASSWORD app node --test backend/growth/flow.js
+          npm ci --ignore-scripts
+          npx playwright install --with-deps chromium
+          mkdir -p docs/qa/screens
+          node growth/journey.mjs
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check dependencies and secrets
+        uses: aquasecurity/trivy-action@0.33.1
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln,secret
+          severity: HIGH,CRITICAL
+          exit-code: '1'

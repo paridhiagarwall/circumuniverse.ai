@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Start only a new private sandbox, never an existing database.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+for tool in node initdb pg_ctl psql createdb openssl; do
+  command -v "$tool" >/dev/null || { echo "Missing $tool"; exit 1; }
+done
+umask 077
+export NODE_ENV=development PGDATABASE=growth PGUSER="$(whoami)" HOST=127.0.0.1
+unset PGSERVICE PGOPTIONS PGPORT PGPASSWORD PGSSLMODE
+NODE_ENV=production node_modules/.bin/vite build growth
+PGHOST=$(mktemp -d /tmp/circum.XXXXXXXX)
+export PGHOST
+initdb -D "$PGHOST/db" -A trust >/dev/null
+pg_ctl -D "$PGHOST/db" -o "-k $PGHOST -h ''" -l "$PGHOST/database.log" start
+trap 'pg_ctl -D "$PGHOST/db" stop -m fast' EXIT
+createdb growth
+psql -X -v ON_ERROR_STOP=1 -f backend/growth/001.sql
+openssl rand -hex 16 > "$PGHOST/pass"
+DEMO_PASSWORD="$(cat "$PGHOST/pass")" node backend/growth/seed.js
+printf 'Local demo at http://127.0.0.1:4317\nPrivate demo password file %s/pass\nStop with Ctrl+C. Data stays in %s.\n' "$PGHOST" "$PGHOST"
+node backend/growth/server.js
