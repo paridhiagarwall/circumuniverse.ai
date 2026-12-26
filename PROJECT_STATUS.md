@@ -1,0 +1,16 @@
+# CircumUniverse Growth
+
+Local pilot on rebuild/growth, based on 8144f48. Release review remains open. Nothing deployed or sent externally.
+
+## Milestones and evidence
+
+1. [Audit](docs/audit/REPOSITORY_AUDIT.md) and [skill inventory](docs/audit/SKILL_INVENTORY.md). Legacy build passed. Lint warnings and missing type-check. Two OTP failures out of 917 before repair.
+2. [Market research](docs/research/MARKET_RESEARCH.md), [competitors](docs/research/COMPETITOR_ANALYSIS.md) and [strategy](docs/strategy/PRODUCT_STRATEGY.md) support a test with Pune corrugated packaging suppliers. Private demand, renewal and price remain hypotheses. [Source register](docs/research/SOURCES.md).
+3. [BRD](docs/product/BRD.md), [PRDs](docs/product/MASTER_PRD.md), [backlog](docs/product/USER_STORIES.md), [roadmap](docs/product/PRODUCT_ROADMAP.md), [architecture](docs/architecture/SYSTEM_ARCHITECTURE.md) and [design](docs/design/DESIGN_SYSTEM.md) describe targets. The following implementation record governs actual availability.
+4. React/Vite growth/ plus Express and PostgreSQL backend/growth/. Synthetic registration, review, storefront, catalog, search, inquiry and qualification, shared RFQs, private quotes, single acceptance and PO. Sandbox entitlement and manual campaign workflows. Role-scoped counts and events. Legacy OTP check repaired in backend/utils/otp.js. Dependency locks refreshed in isolated copy. Deployment artifacts under growth/ and .github/workflows/growth.yml.
+5. [Execution evidence](docs/qa/RESULTS.md) includes deviations, performance and security findings. Both builds passed, clean legacy 917/917 passed with synthetic settings. Growth scenario and browser run passed. Fresh demo boot, synthetic history and vendor campaign reporting confirmed. See [demo](docs/deployment/DEMO.md).
+6. Key commands from root include npm run build, npm run lint, backend npm test with isolated variables, npm audit --omit=dev in both packages, bash growth/local.sh, node --test backend/growth/flow.js, node growth/journey.mjs and node backend/growth/benchmark.js. Use README for prerequisites. Docker, CI, production and external services unverified.
+
+## Resume
+
+Read [decisions](DECISION_LOG.md), [gates](BLOCKERS.md) and [tasks](TASKS.md). Next validate isolated CI for all browser journeys, then broaden failure-path tests and separate public identity verification from the seeded administrator workflow. Local synthetic demo only. No production authorization.

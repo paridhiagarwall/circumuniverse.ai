@@ -1,0 +1,470 @@
+{
+  "info": {
+    "name": "CircumUniverse Growth | local sandbox",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Select requests individually on disposable data. Use the cookie jar. Set password privately in a local environment. See README for roles and IDs."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:4317"
+    },
+    {
+      "key": "email",
+      "value": "owner@example.test"
+    },
+    {
+      "key": "orgId",
+      "value": "0"
+    },
+    {
+      "key": "listingId",
+      "value": "0"
+    },
+    {
+      "key": "leadId",
+      "value": "0"
+    },
+    {
+      "key": "requestId",
+      "value": "0"
+    },
+    {
+      "key": "quoteId",
+      "value": "0"
+    },
+    {
+      "key": "campaignId",
+      "value": "0"
+    },
+    {
+      "key": "revision",
+      "value": "0"
+    }
+  ],
+  "item": [
+    {
+      "name": "health — Check database access",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/health",
+        "description": "Check database access",
+        "header": []
+      }
+    },
+    {
+      "name": "state — Browse visible listings and optional session data",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/v1/state",
+        "description": "Browse visible listings and optional session data",
+        "header": []
+      }
+    },
+    {
+      "name": "register — Create pending organization and session",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/v1/register",
+        "description": "Create pending organization and session",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-Workspace",
+            "value": "growth"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"new@example.test\",\n  \"password\": \"{{password}}\",\n  \"kind\": \"supplier\",\n  \"name\": \"Demo Tools\",\n  \"city\": \"Pune\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "login — Replace current session",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/v1/login",
+        "description": "Replace current session",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-Workspace",
+            "value": "growth"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "verify — Admin verifies pending organization",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/v1/verify",
+        "description": "Admin verifies pending organization",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-Workspace",
+            "value": "growth"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"id\": {{orgId}}\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "store — Verified owner sets storefront bio",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/v1/store",
+        "description": "Verified owner sets storefront bio",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-Workspace",
+            "value": "growth"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"bio\": \"Pune tooling\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "list — Verified supplier owner or sales with bio and capacity publishes listing",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/v1/list",
+        "description": "Verified supplier owner or sales with bio and capacity publishes listing",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-Workspace",
+            "value": "growth"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Bearing\",\n  \"category\": \"Physical\",\n  \"details\": \"Steel\",\n  \"price\": 500,\n  \"minimum\": 1\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "lead — Buyer inquires once per visible listing",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/v1/lead",
+        "description": "Buyer inquires once per visible listing",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-Workspace",
+            "value": "growth"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"listing\": {{listingId}},\n  \"note\": \"Delivery next week?\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "qualify — Verified owner or sales qualifies own listing lead once",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/v1/qualify",
+        "description": "Verified owner or sales qualifies own listing lead once",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-Workspace",
+            "value": "growth"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"id\": {{leadId}}\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "rfq — Buyer creates open request",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/v1/rfq",
+        "description": "Buyer creates open request",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-Workspace",
+            "value": "growth"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Steel bearings\",\n  \"qty\": 5\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "quote — Verified supplier owner or sales quotes once per open request",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/v1/quote",
+        "description": "Verified supplier owner or sales quotes once per open request",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-Workspace",
+            "value": "growth"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"request\": {{requestId}},\n  \"total\": 2000,\n  \"terms\": \"Delivered\",\n  \"days\": 3\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "accept — Request buyer accepts unexpired quote on open request and creates order",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/v1/accept",
+        "description": "Request buyer accepts unexpired quote on open request and creates order",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-Workspace",
+            "value": "growth"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"id\": {{quoteId}}\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "billing — Owner simulates plan change using current revision",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/v1/billing",
+        "description": "Owner simulates plan change using current revision",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-Workspace",
+            "value": "growth"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"revision\": {{revision}},\n  \"plan\": \"Pro\",\n  \"outcome\": \"paid\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "campaign — Verified owner requests campaign for own visible listing",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/v1/campaign",
+        "description": "Verified owner requests campaign for own visible listing",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-Workspace",
+            "value": "growth"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"listing\": {{listingId}},\n  \"budget\": 1000,\n  \"objective\": \"Demand\",\n  \"audience\": \"Pune\",\n  \"days\": 3\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "advance — Ads proposes, activates or completes. Owning owner approves or cancels.",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/v1/advance",
+        "description": "Ads proposes, activates or completes. Owning owner approves or cancels.",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-Workspace",
+            "value": "growth"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"id\": {{campaignId}},\n  \"status\": \"proposed\",\n  \"proposal\": \"Three days featured\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "moderate — Admin hides visible listing",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/v1/moderate",
+        "description": "Admin hides visible listing",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-Workspace",
+            "value": "growth"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"id\": {{listingId}}\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "logout — End current session",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/v1/logout",
+        "description": "End current session",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-Workspace",
+            "value": "growth"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+# EPICS
+
+- E-A · Public marketplace — find local stockists to avoid calling irrelevant sellers. J1 J3 · US-001 · Must.
+- E-B · Authentication and multi-tenancy — register and select a workspace to keep company records separate. J1 J2 J3 J4 J5 J6 J7 · US-002 · Must.
+- E-C · Business verification — submit company evidence to earn publication rights. J1 J3 J6 · US-003 · Must.
+- E-D · Supplier storefront — publish my company profile to give buyers a trusted destination. J1 J3 · US-004 · Must.
+- E-E · Physical catalog — publish a bearing SKU to attract precise inquiries. J1 J4 · US-005 · Must.
+- E-F · Software and SaaS — offer a demo to capture purchase intent without shipping. J3 · US-006 · Must.
+- E-G · Buyer portal — send a specification to receive relevant replies. J1 · US-007 · Must.
+- E-H · Lead management — qualify an inquiry to focus follow-up on real demand. J1 J3 · US-008 · Must.
+- E-I · RFQ and quotes — compare supplier offers to select one viable quote. J2 · US-009 · Must.
+- E-J · Orders — issue a purchase order to preserve agreed terms. J2 · US-010 · Should.
+- E-K · Subscriptions — change listing capacity to publish more items within budget. J4 J6 · US-011 · Must.
+- E-L · Managed advertising — prepare a proposal to obtain spending authority. J5 · US-012 · Must.
+- E-M · Advertising reports — review simulated performance to assess the proposal. J5 · US-013 · Must.
+- E-N · Communications — see updates in my inbox to respond before deadlines. J1 J2 · US-014 · Should.
+- E-O · Business analytics — measure qualified demand to decide whether to renew. J1 J4 · US-015 · Must.
+- E-P · AI assistance — review suggested replies to reduce drafting time. J1 · US-016 · Could.
+- E-Q · Super Admin — moderate suppliers to protect marketplace trust. J6 · US-017 · Must.
+- E-R · Trust and security — detect forbidden access to protect private records. J7 · US-018 · Must.
+- E-S · Integrations — retry delivery safely to avoid duplicate exports. J5 · US-019 · Should.
