@@ -1,3 +1,4 @@
+import {createTransport} from "./transport.js";
 import { team, issueConfirmation } from "./team.js";
 import express from "express";
 import helmet from "helmet";
@@ -22,7 +23,7 @@ if (
   throw Error("Restricted growth_runtime required");
 if (!/^[a-f0-9]{64}$/i.test(process.env.GROWTH_MFA_SECRET ?? ""))
   throw Error("Configure GROWTH_MFA_SECRET");
-const port = Number(process.env.PORT || 4317);
+const transport = createTransport(app);
 app.use((req, res, next) => {
   const started = performance.now();
   res.on("finish", () =>
@@ -573,12 +574,8 @@ app.all("/v1/:action", async (req, res) => {
       }
     }
     if (token)
-      res.cookie("cu", token, {
-        httpOnly: true,
-        sameSite: "strict",
-        maxAge: 28800000,
-      });
-    if (action === "logout") res.clearCookie("cu");
+      res.cookie("cu", token, transport.cookie);
+    if(action==="logout") res.clearCookie("cu",transport.clearCookie);
     res.json(response || { ok: true });
   } catch (e) {
     await rows("rollback");
@@ -620,6 +617,4 @@ app.use((err, req, res, _next) => {
     .json({ error: "Could not process request" });
 });
 const dummy = await bcrypt.hash(randomBytes(24).toString("hex"), 11);
-app.listen(port, process.env.HOST || "127.0.0.1", () =>
-  console.log("Growth sandbox on " + port),
-);
+transport.listen(()=>console.log("Growth sandbox on "+transport.port));

@@ -14,8 +14,8 @@ on:
 permissions:
   contents: read
 jobs:
-  test:
-    runs-on: ubuntu-latest
+  native:
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -24,11 +24,138 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - name: Build and exercise isolated demo
+      - name: Install PostgreSQL 17 and locked dependencies
+        id: setup
+        run: |
+          set -euo pipefail
+          if [[ ! -x /usr/lib/postgresql/17/bin/postgres ]]; then
+            sudo apt-get update
+            sudo apt-get install -y postgresql-common
+            sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+            sudo apt-get update
+            echo 'create_main_cluster = false' | sudo tee -a /etc/postgresql-common/createcluster.conf
+            sudo apt-get install -y postgresql-17
+          fi
+          echo /usr/lib/postgresql/17/bin >> "$GITHUB_PATH"
+          npm ci --ignore-scripts
+          npm ci --prefix backend/growth --ignore-scripts
+          NODE_ENV=production node_modules/.bin/vite build growth
+          node_modules/.bin/playwright install --with-deps chromium
+      - name: Check identity and billing coverage
+        run: |
+          node --test --experimental-test-coverage --test-coverage-lines=90 --test-coverage-branches=80 \
+            --test-coverage-include=backend/growth/billing.js \
+            --test-coverage-include=backend/growth/identity.js \
+            --test-coverage-include=backend/growth/totp.js \
+            backend/growth/*-check.js
+      - name: Exercise policies, recovery, API and browser flows on a private socket
         shell: bash
         run: |
           set -euo pipefail
-          export NODE_ENV=development
+          umask 077
+          unset PGSERVICE PGOPTIONS PGPASSWORD PGSSLMODE GROWTH_MAIL_CONTAINER
+          PGHOST=$(mktemp -d /tmp/growth-ci.XXXXXXXX)
+          export PGHOST PGPORT=55436 PGDATABASE=growth PGUSER=bootstrap
+          export NODE_ENV=test HOST=127.0.0.1 PORT=4327
+          export GROWTH_URL="http://$HOST:$PORT" GROWTH_MAILBOX="$PGHOST/mail"
+          mkdir -m 700 "$GROWTH_MAILBOX"
+          DEMO_PASSWORD=$(openssl rand -hex 24)
+          GROWTH_MFA_SECRET=$(openssl rand -hex 32)
+          export DEMO_PASSWORD GROWTH_MFA_SECRET
+          echo "::add-mask::$DEMO_PASSWORD"
+          echo "::add-mask::$GROWTH_MFA_SECRET"
+          cleanup() {
+            if [[ -n ${server_pid:-} ]]; then
+              kill "$server_pid" || true
+              wait "$server_pid" || true
+            fi
+            if [[ -f "$PGHOST/data/postmaster.pid" ]]; then
+              pg_ctl -D "$PGHOST/data" -m fast -w stop
+            fi
+            rm -rf -- "${PGHOST:?}"
+          }
+          trap cleanup EXIT
+          initdb -D "$PGHOST/data" -U "$PGUSER" --auth-local=trust --auth-host=reject --locale=C -E UTF8
+          pg_ctl -D "$PGHOST/data" -l "$PGHOST/server.log" -o "-h '' -k $PGHOST -p $PGPORT" -w start
+          [[ $(psql -XAt -d postgres -c 'SHOW data_directory') == "$PGHOST/data" ]]
+          createdb growth
+          psql -X -v ON_ERROR_STOP=1 -f backend/growth/migrate.sql
+          node backend/growth/seed.js
+          psql -X -v ON_ERROR_STOP=1 -f backend/growth/isolation.sql
+          PGUSER=growth_runtime node backend/growth/server.js &
+          server_pid=$!
+          curl -fsS --retry 15 --retry-connrefused --retry-delay 1 --max-time 5 "$GROWTH_URL/health"
+          kill -0 "$server_pid"
+          node --test backend/growth/readiness.js
+          node --test backend/growth/flow.js
+          export GROWTH_SCREEN_DIR="$PGHOST/screens/"
+          mkdir "$GROWTH_SCREEN_DIR"
+          node growth/accessibility.mjs
+          # Reset the shared login rate limit and the privileged TOTP window.
+          sleep 61
+          node growth/journey.mjs
+      - name: Verify failed restore rollback and clean restore in a second cluster
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        shell: bash
+        run: |
+          # Ubuntu's system pg_config can point to a different major version.
+          pg_config() {
+            [[ $1 == --bindir ]] && dirname "$(command -v postgres)"
+          }
+          export -f pg_config
+          bash growth/restore-drill.sh
+
+  test:
+    name: Container and browser
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      COMPOSE_PROJECT_NAME: growth-${{ github.run_id }}-${{ github.run_attempt }}
+      COMPOSE_DISABLE_ENV_FILE: '1'
+      NODE_ENV: development
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install browser dependencies
+        run: |
+          npm ci --ignore-scripts
+          node_modules/.bin/playwright install --with-deps chromium
+      - name: Build and check the final app image
+        id: build
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Compose validates these even for a build. No database is started here.
+          export PGPASSWORD=unused GROWTH_RUNTIME_PASSWORD=unused GROWTH_MFA_SECRET=unused
+          dc() { docker compose -f growth/compose.yaml "$@"; }
+          dc config --quiet
+          dc build --no-cache app
+          image="${COMPOSE_PROJECT_NAME}-app:latest"
+          image_id=$(docker image inspect --format '{{.Id}}' "$image")
+          echo "Built $image ($image_id)"
+          echo "image_id=$image_id" >> "$GITHUB_OUTPUT"
+          docker run --rm --network none -e PGDATABASE=growth "$image" sh -ec '
+            test "$(id -un)" = node
+            test -s growth/dist/index.html
+            test -s backend/growth/server.js
+            test -z "$(find /app -name ".env*" -print -quit)"
+          '
+          for settings in production:growth development:invalid; do
+            status=0
+            docker run --rm --network none -e NODE_ENV="${settings%:*}" -e PGDATABASE="${settings#*:}" "$image" true || status=$?
+            [[ $status == 64 ]]
+          done
+          echo "image=$image" >> "$GITHUB_OUTPUT"
+      - name: Bootstrap fresh storage and exercise the built image
+        env:
+          BUILT_IMAGE_ID: ${{ steps.build.outputs.image_id }}
+        shell: bash
+        run: |
+          set -euo pipefail
           PGPASSWORD=$(openssl rand -hex 24)
           DEMO_PASSWORD=$(openssl rand -hex 24)
           GROWTH_MFA_SECRET=$(openssl rand -hex 32)
@@ -39,22 +166,34 @@ jobs:
           echo "::add-mask::$PGPASSWORD"
           echo "::add-mask::$DEMO_PASSWORD"
           dc() { docker compose -f growth/compose.yaml "$@"; }
-          dc build app
-          dc up -d --wait db
-          dc exec -T -e GROWTH_RUNTIME_PASSWORD db psql -X -v ON_ERROR_STOP=1 -f backend/growth/provision.sql
-          dc run --rm -T -e PGUSER=growth -e PGPASSWORD -e DEMO_PASSWORD app node backend/growth/seed.js
+          trap 'dc down --volumes --remove-orphans' EXIT
+          dc up -d --wait --wait-timeout 90 db
+          dc exec -T -e GROWTH_RUNTIME_PASSWORD="$GROWTH_RUNTIME_PASSWORD" db psql -X -v ON_ERROR_STOP=1 -f backend/growth/provision.sql
+          dc run --rm --no-deps -T -e PGUSER=growth -e PGPASSWORD="$PGPASSWORD" -e DEMO_PASSWORD="$DEMO_PASSWORD" app node backend/growth/seed.js
           dc exec -T db psql -X -v ON_ERROR_STOP=1 -f backend/growth/isolation.sql
-          dc up -d --wait --wait-timeout 90 app
+          dc up -d --no-build --wait --wait-timeout 90 app
+          [[ $(docker inspect -f '{{.Image}}' "$(dc ps -q app)") == "$BUILT_IMAGE_ID" ]]
           curl -fsS http://127.0.0.1:4317/health
-          dc exec -T -e DEMO_PASSWORD app node --test backend/growth/flow.js
+          dc exec -T -e DEMO_PASSWORD="$DEMO_PASSWORD" app node --test backend/growth/flow.js
           dc exec -T app node --test --experimental-test-coverage --test-coverage-lines=90 --test-coverage-branches=80 --test-coverage-include=backend/growth/billing.js --test-coverage-include=backend/growth/identity.js --test-coverage-include=backend/growth/totp.js backend/growth/identity-check.js backend/growth/billing-check.js
-          npm ci --ignore-scripts
-          npx playwright install --with-deps chromium
-          mkdir -p docs/qa/screens
+          export GROWTH_SCREEN_DIR="$RUNNER_TEMP/screens/"
+          mkdir -p "$GROWTH_SCREEN_DIR"
           node growth/accessibility.mjs
           # Fresh TOTP window after the API flow consumed its privileged login codes.
           sleep 31
           GROWTH_MAIL_CONTAINER=1 node growth/journey.mjs
+      - name: Scan the built app image
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        uses: aquasecurity/trivy-action@0.33.1
+        env:
+          TRIVY_IMAGE_SRC: docker
+        with:
+          scan-type: image
+          image-ref: ${{ steps.build.outputs.image }}
+          scanners: vuln,secret
+          severity: HIGH,CRITICAL
+          exit-code: '1'
+
   scan:
     runs-on: ubuntu-latest
     timeout-minutes: 10
