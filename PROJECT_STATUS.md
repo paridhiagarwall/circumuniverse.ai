@@ -11,6 +11,10 @@ Local pilot on rebuild/growth, based on 8144f48. Release review remains open. No
 5. [Execution evidence](docs/qa/RESULTS.md) includes deviations, performance and security findings. Both builds passed, clean legacy 917/917 passed with synthetic settings. Growth scenario and browser run passed. Fresh demo boot, synthetic history and vendor campaign reporting confirmed. See [demo](docs/deployment/DEMO.md).
 6. Key commands from root include npm run build, npm run lint, backend npm test with isolated variables, npm audit --omit=dev in both packages, bash growth/local.sh, node --test backend/growth/flow.js, node growth/journey.mjs and node backend/growth/benchmark.js. Use README for prerequisites. Docker, CI, production and external services unverified.
 
+## Readiness milestone · 27 December 2026
+
+Latest local checks supersede earlier pilot notes. [Readiness evidence](docs/qa/READINESS.md) covers the revised bootstrap, policies, identity, staff access, billing, tests, dependency changes and known gaps. The running development instance uses a new private database. No push or external deployment.
+
 ## Resume
 
-Read [decisions](DECISION_LOG.md), [gates](BLOCKERS.md) and [tasks](TASKS.md). Next validate isolated CI for all browser journeys, then broaden failure-path tests and separate public identity verification from the seeded administrator workflow. Local synthetic demo only. No production authorization.
+Read [decisions](DECISION_LOG.md), [gates](BLOCKERS.md) and [tasks](TASKS.md). Next execute isolated container CI on an equipped runner and validate independent service integrations in staging after authorization. Local synthetic demo only. No production authorization.

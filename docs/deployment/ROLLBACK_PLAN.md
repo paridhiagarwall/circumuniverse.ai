@@ -1,19 +1,30 @@
-# Growth rollback
+# Growth local rollback
 
-Before an update, load the [Compose helper](DEPLOYMENT_GUIDE.md), record the project name and source revision, and take a [verified backup](BACKUP_AND_RESTORE.md). Preserve the running image under a unique local tag.
-
-```sh
-previous=$(docker inspect --format '{{.Image}}' "$(dc ps -q app)")
-docker tag "$previous" "growth-local:before-$(date +%Y%m%d%H%M%S)"
-echo "$previous"
-```
-
-If health, login or a critical flow regresses, stop writes with `dc stop app` and retain redacted logs. For unchanged schema and compatible data, restore the recorded image ID in the same project.
+Before updating a synthetic instance, record the source revision, any uncommitted changes, both lockfiles, migration files, configuration, credentials location and last successful checks. Preserve the matching build. Take a [verified backup](BACKUP_AND_RESTORE.md). For Compose load the [project helper](DEPLOYMENT_GUIDE.md) and save the running image before rebuilding.
 
 ```sh
-docker tag "$previous" "${COMPOSE_PROJECT_NAME}-app" &&
-dc up -d --no-build --force-recreate --no-deps --wait app &&
-curl -fsS http://127.0.0.1:4317/health
+previous=$(docker inspect --format '{{.Image}}' "$(dc ps -q app)") &&
+docker tag "$previous" "growth-local:before-$(openssl rand -hex 8)" &&
+printf '%s\n' "$previous"
 ```
 
-Confirm the running image matches the recorded ID and verify login. If data or schema changed incompatibly, follow the separate-project restore procedure with matching source. Keep the failed volume for investigation. Changes since the backup will be absent from the recovered copy. Never attempt an in-place schema reversal or remove volumes without explicit approval.
+Record the image ID privately. If health, login, tenant boundaries or order behavior regress, suspend writes on the affected instance. Identify the project with `dc ps` before using `dc stop app` on that instance only. Preserve sanitized logs and failed storage. Never displace another demo.
+
+## Select the recovery path
+
+- **Compatible application change only.** Confirm the old build supports the current schema, data, credentials, policies and Compose configuration. Reject a build that requires elevated runtime access. With the original project selected and previous set to the recorded ID, use the default Compose v2 image name below.
+- **Changed or uncertain database state.** A failed migration may have committed earlier files. Restore the pre-change snapshot into a separate project with the matching restricted build. Never reverse SQL in place, reseed or remove volumes. Report the snapshot time and changes missing since then. Require approval before switching users or discarding any data.
+- **Native sandbox.** Preserve the original private directory. For a fresh synthetic baseline use a separate checkout of the known-good version and unused port with the native launcher. This creates new data. If state must survive, keep the instance isolated pending a verified matching restore. A fresh launch cannot recover prior records.
+
+```sh
+# Compatible Compose application change only
+(
+  set -e
+  docker tag "${previous:?}" "${COMPOSE_PROJECT_NAME:?}-app"
+  dc up -d --no-build --force-recreate --no-deps --wait app
+  test "$(docker inspect --format '{{.Image}}' "$(dc ps -q app)")" = "$previous"
+  curl -fsS http://127.0.0.1:4317/health
+)
+```
+
+Before resuming use, verify [ordinary and privileged login](OPERATIONS_RUNBOOK.md), a known order and tenant denial. Request fresh recovery mail if the container was replaced. A restored snapshot may revive previously invalidated sessions or reset state. Keep it private and resolve stale access before reuse. If any check fails, keep writes paused and retain both copies. Record the decision, elapsed time, data gap and validation results. Production cutover remains blocked.

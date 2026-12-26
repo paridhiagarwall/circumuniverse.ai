@@ -40,6 +40,14 @@
     {
       "key": "revision",
       "value": "0"
+    },
+    {
+      "key": "reviewVersion",
+      "value": "1"
+    },
+    {
+      "key": "storeVersion",
+      "value": "0"
     }
   ],
   "item": [
@@ -79,7 +87,7 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"email\": \"new@example.test\",\n  \"password\": \"{{password}}\",\n  \"kind\": \"supplier\",\n  \"name\": \"Demo Tools\",\n  \"city\": \"Pune\"\n}",
+          "raw": "{\n  \"email\": \"new@example.test\",\n  \"password\": \"{{password}}\",\n  \"kind\": \"supplier\",\n  \"name\": \"Demo Tools\",\n  \"city\": \"Pune\",\n  \"evidence\": \"Sample reference\"\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -116,11 +124,11 @@
       }
     },
     {
-      "name": "verify — Admin verifies pending organization",
+      "name": "login — Admin or ads with MFA",
       "request": {
         "method": "POST",
-        "url": "{{baseUrl}}/v1/verify",
-        "description": "Admin verifies pending organization",
+        "url": "{{baseUrl}}/v1/login",
+        "description": "Replace current session",
         "header": [
           {
             "key": "Content-Type",
@@ -133,7 +141,34 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"id\": {{orgId}}\n}",
+          "raw": "{\"email\":\"{{email}}\",\"password\":\"{{password}}\",\"otp\":\"{{otp}}\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "verify — Admin verifies pending organization",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/v1/verify",
+        "description": "Admin verifies pending organization. Use organizations[].version for the pending organization.",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-Workspace",
+            "value": "growth"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"id\": {{orgId}},\n  \"version\": {{reviewVersion}}\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -147,7 +182,7 @@
       "request": {
         "method": "POST",
         "url": "{{baseUrl}}/v1/store",
-        "description": "Verified owner sets storefront bio",
+        "description": "Verified owner sets storefront bio. Use me.store_version. Success increments it.",
         "header": [
           {
             "key": "Content-Type",
@@ -156,11 +191,16 @@
           {
             "key": "X-Workspace",
             "value": "growth"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idempotencyKey}}",
+            "disabled": true
           }
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"bio\": \"Pune tooling\"\n}",
+          "raw": "{\n  \"bio\": \"Pune tooling\",\n  \"version\": {{storeVersion}}\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -183,6 +223,11 @@
           {
             "key": "X-Workspace",
             "value": "growth"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idempotencyKey}}",
+            "disabled": true
           }
         ],
         "body": {
@@ -210,11 +255,16 @@
           {
             "key": "X-Workspace",
             "value": "growth"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idempotencyKey}}",
+            "disabled": true
           }
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"listing\": {{listingId}},\n  \"note\": \"Delivery next week?\"\n}",
+          "raw": "{\n  \"listing\": {{listingId}},\n  \"note\": \"Delivery next week?\",\n  \"consent\": true\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -264,11 +314,16 @@
           {
             "key": "X-Workspace",
             "value": "growth"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idempotencyKey}}",
+            "disabled": true
           }
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"title\": \"Steel bearings\",\n  \"qty\": 5\n}",
+          "raw": "{\n  \"title\": \"Steel bearings\",\n  \"qty\": 5,\n  \"days\": 30\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -291,11 +346,16 @@
           {
             "key": "X-Workspace",
             "value": "growth"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idempotencyKey}}",
+            "disabled": true
           }
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"request\": {{requestId}},\n  \"total\": 2000,\n  \"terms\": \"Delivered\",\n  \"days\": 3\n}",
+          "raw": "{\n  \"request\": {{requestId}},\n  \"total\": 2000,\n  \"terms\": \"Delivered\",\n  \"days\": 3,\n  \"freight\": 100\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -309,7 +369,7 @@
       "request": {
         "method": "POST",
         "url": "{{baseUrl}}/v1/accept",
-        "description": "Request buyer accepts unexpired quote on open request and creates order",
+        "description": "Request buyer accepts unexpired quote on open request and creates order. Both quote and RFQ must still be valid.",
         "header": [
           {
             "key": "Content-Type",
@@ -318,6 +378,11 @@
           {
             "key": "X-Workspace",
             "value": "growth"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idempotencyKey}}",
+            "disabled": true
           }
         ],
         "body": {
@@ -332,11 +397,11 @@
       }
     },
     {
-      "name": "billing — Owner simulates plan change using current revision",
+      "name": "billing — Verified supplier owner changes, renews, cancels or refunds a sandbox plan",
       "request": {
         "method": "POST",
         "url": "{{baseUrl}}/v1/billing",
-        "description": "Owner simulates plan change using current revision",
+        "description": "Verified supplier owner changes, renews, cancels or refunds a sandbox plan. Use me.revision. Matching earlier intent replays the original result. Free cancels. Same paid plan renews unless refund reverses the latest applicable charge. Simulated failure consumes a revision.",
         "header": [
           {
             "key": "Content-Type",
@@ -349,7 +414,7 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"revision\": {{revision}},\n  \"plan\": \"Pro\",\n  \"outcome\": \"paid\"\n}",
+          "raw": "{\"revision\":{{revision}},\"plan\":\"Pro\",\"simulateFailure\":false,\"refund\":false}",
           "options": {
             "raw": {
               "language": "json"
@@ -372,6 +437,11 @@
           {
             "key": "X-Workspace",
             "value": "growth"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idempotencyKey}}",
+            "disabled": true
           }
         ],
         "body": {
@@ -399,6 +469,11 @@
           {
             "key": "X-Workspace",
             "value": "growth"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idempotencyKey}}",
+            "disabled": true
           }
         ],
         "body": {
@@ -458,6 +533,276 @@
         "body": {
           "mode": "raw",
           "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "recover — Request a local reset token",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/v1/recover",
+        "description": "Request a local reset token. Same success for unknown addresses. Only the latest local token works for 15 minutes.",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-Workspace",
+            "value": "growth"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"email\":\"{{email}}\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "reset — Replace password and revoke all member sessions",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/v1/reset",
+        "description": "Replace password and revoke all member sessions. Single-use token. Sign in again after success.",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-Workspace",
+            "value": "growth"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"token\":\"{{resetToken}}\",\"password\":\"{{newPassword}}\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "reject — Admin rejects a pending review",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/v1/reject",
+        "description": "Admin rejects a pending review. Use organizations[].version for the pending organization.",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-Workspace",
+            "value": "growth"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"id\":{{orgId}},\"version\":{{reviewVersion}},\"reason\":\"Missing reference\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "resubmit — Rejected owner or buyer submits replacement evidence",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/v1/resubmit",
+        "description": "Rejected owner or buyer submits replacement evidence. Returns to pending and increments review version.",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-Workspace",
+            "value": "growth"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"evidence\":\"Updated sample reference\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "reconcile — Owner verifies sandbox receipts and totals",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/v1/reconcile",
+        "description": "Owner verifies sandbox receipts and totals. Checks signatures, payment fields and revision continuity. Mismatch returns 500.",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-Workspace",
+            "value": "growth"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "resend — Renew the local contact confirmation token",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/v1/resend",
+        "description": "Renew the local contact confirmation token",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-Workspace",
+            "value": "growth"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "confirm — Confirm contact before review",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/v1/confirm",
+        "description": "Confirm contact before review",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-Workspace",
+            "value": "growth"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"token\": \"{{confirmationToken}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "invite — Owner invites a sales manager",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/v1/invite",
+        "description": "Owner invites a sales manager",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-Workspace",
+            "value": "growth"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{staffEmail}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "join — Accept the invitation with a new password",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/v1/join",
+        "description": "Accept the invitation with a new password",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-Workspace",
+            "value": "growth"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{staffEmail}}\",\n  \"token\": \"{{invitationToken}}\",\n  \"password\": \"{{newPassword}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "revoke — End sales access and all associated sessions",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/v1/revoke",
+        "description": "End sales access and all associated sessions",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-Workspace",
+            "value": "growth"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"id\": 1\n}",
           "options": {
             "raw": {
               "language": "json"

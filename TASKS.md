@@ -6,9 +6,10 @@ Completed locally
 - [x] API, browser and legacy verification. See docs/qa/RESULTS.md.
 
 Next milestones
-- [ ] P0 Validate Docker and CI in a clean runner. Add coverage thresholds and independent tests for session expiry, adversarial inputs, race outcomes, replay, mobile and offline retry.
-- [ ] P0 Harden membership isolation with PostgreSQL policies and restricted grants. Verify contact consent, business evidence review and rejection, recovery and admin MFA.
-- [ ] P0 Add signed provider sandbox settlement, idempotency and reconciliation tests. Require explicit approval for live work.
-- [ ] P1 Add structured freight, quote revision, RFQ expiry and buyer decision reminders. Pilot once consent and legal review allow outreach.
-- [ ] P1 Add retained messaging, notifications, accessible localization, cursor pagination, refunds, campaign financial ledger and validated ROI attribution.
+- [x] Local database isolation, manual evidence, confirmation, consent, invitations, revocation, recovery and privileged codes.
+- [x] Session expiry, retry, concurrency, mobile keyboard smoke, coverage thresholds and restore rehearsal.
+- [x] Signed local billing simulator, replay and reconciliation, manual renewal and refund.
+- [ ] P0 Execute Docker and hosted CI, validate provider test credentials and resolve production gates in BLOCKERS.md.
+- [ ] P1 Add quote revision and buyer decision reminders. Pilot once consent and legal review allow outreach.
+- [ ] P1 Add retained messaging, notifications, accessible localization, cursor pagination, partial refunds and validated ROI attribution.
 - [ ] P2 Evaluate AI, exports and country expansion only after observing paid renewals. See docs/product/PRODUCT_ROADMAP.md.

@@ -8,7 +8,7 @@ From a fresh checkout with Node 26, PostgreSQL 17 tools, Bash and OpenSSL on PAT
 
 ```sh
 npm ci --ignore-scripts
-(cd backend && npm ci --ignore-scripts)
+npm ci --prefix backend/growth --ignore-scripts
 bash growth/local.sh
 ```
 
@@ -18,9 +18,11 @@ Optional synthetic transactions on a freshly launched sandbox, once only, from a
 
 ```sh
 export PGHOST=/tmp/circum.REPLACE_ME PGDATABASE=growth NODE_ENV=development
-export DEMO_PASSWORD="$(cat "$PGHOST/pass")"
+export DEMO_PASSWORD="$(cat "$PGHOST/pass")" GROWTH_MFA_SECRET="$(cat "$PGHOST/mfa")" GROWTH_MAILBOX="$PGHOST/mail"
 node backend/growth/history.js
 ```
+
+Admin and advertising accounts require a rotating code. See [login and recovery](docs/deployment/OPERATIONS_RUNBOOK.md). Confirm new accounts using the private local mailbox before admin review.
 
 [Demo walkthrough](docs/deployment/DEMO.md) · [Status](PROJECT_STATUS.md) · [Test evidence](docs/qa/RESULTS.md) · [API](docs/api/README.md) · [Release blockers](BLOCKERS.md)
 

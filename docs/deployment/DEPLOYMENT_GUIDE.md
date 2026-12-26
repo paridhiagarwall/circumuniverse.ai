@@ -1,74 +1,66 @@
 # Growth local deployment
 
-Run from the repository root in Bash or Zsh. Use synthetic data only. Development and disposable local or CI tests use development mode. Staging and production are blocked. The image rejects other modes and database names. Never point this demo at a shared cluster or expose it through a tunnel. The Compose database role owns the entire disposable cluster.
+Use Bash from the repository root, a clean environment without inherited database settings or legacy secrets, and synthetic data only. Keep development on loopback. No tunnels, shared clusters, staging or production. Use Growth's Compose file only. The root stack belongs to the legacy app.
 
-## First launch with Docker
+## Native sandbox
 
-Use a local Docker engine with BuildKit, current Compose v2 with --wait, OpenSSL and curl. Confirm port 4317 is free. Use a fresh project name for each independent demo. Keep the generated file private and reuse it for that project.
+Use a dedicated checkout with Node 24, npm, OpenSSL and PostgreSQL 17 tools on PATH. The build replaces growth/dist, so avoid a checkout serving a demo. Choose an unused port such as 4327. Stop on any error.
+
+```sh
+npm ci --ignore-scripts
+npm ci --prefix backend/growth --ignore-scripts
+PORT=4327 bash growth/local.sh
+```
+
+The launcher builds the UI, initializes a private Unix-socket cluster with TCP disabled, creates growth, runs migrate.sql as the local bootstrap user and seeds once. Only the server uses growth_runtime. Keep the printed directory private because socket authentication trusts local access. It holds db, database.log, pass, mfa and mail. In another shell check `curl -fsS http://127.0.0.1:4327/health` and follow the [login checks](OPERATIONS_RUNBOOK.md). Ctrl+C stops this launcher and its cluster. Each launch creates a fresh sandbox. Temporary storage can disappear.
+
+## Compose on a disposable runner
+
+Use a local Docker engine, BuildKit supporting Dockerfile 1.19, Compose v2 with wait support, OpenSSL and curl. The app publishes **127.0.0.1:4317** and the database has no host port. If 4317 is occupied, use a separate runner. A unique project name isolates volumes but cannot resolve port conflicts.
+
+Generate credentials once in a private shell with tracing disabled. Record the project name and file path privately. Keep the file outside the checkout.
 
 ```sh
 umask 077
-export COMPOSE_PROJECT_NAME=paridhi-growth-demo1
+export COMPOSE_PROJECT_NAME="growth-$(openssl rand -hex 8)"
 export GROWTH_ENV="$HOME/.$COMPOSE_PROJECT_NAME.env"
 (
   set -eC
-  dbpass=$(openssl rand -hex 24)
-  demo=$(openssl rand -hex 24)
-  printf 'PGPASSWORD=%s\nDEMO_PASSWORD=%s\n' "$dbpass" "$demo" > "$GROWTH_ENV"
+  for key in PGPASSWORD GROWTH_RUNTIME_PASSWORD GROWTH_MFA_SECRET DEMO_PASSWORD
+  do
+    value=$(openssl rand -hex 32)
+    printf '%s=%s\n' "$key" "$value"
+  done > "$GROWTH_ENV"
 )
+printf '%s\n' "$COMPOSE_PROJECT_NAME" "$GROWTH_ENV"
 ```
 
-Stop on any error. For subsequent shells set the same project name and GROWTH_ENV above, then load the saved values and helper.
+Stop on failure. In subsequent shells export the recorded COMPOSE_PROJECT_NAME and GROWTH_ENV first. Load only your own trusted file.
 
 ```sh
 set -a
 . "$GROWTH_ENV"
 set +a
 export NODE_ENV=development
-dc() { docker compose -f growth/compose.yaml "$@"; }
+dc() { docker compose --env-file "$GROWTH_ENV" -p "${COMPOSE_PROJECT_NAME:?}" -f growth/compose.yaml "$@"; }
+dc config --quiet
 ```
 
-Run the following once per fresh project. The database has no host port. Only the app publishes a loopback port.
+For fresh storage only, follow the [Growth workflow](../../.github/workflows/growth.yml). The UI uses the root lockfile. The app installs production dependencies from backend/growth/package-lock.json. The database mounts backend/growth read-only. Keep the checkout and image at the same revision.
 
 ```sh
-dc build app
-dc up -d --wait db
-dc exec -T db psql -X -v ON_ERROR_STOP=1 -f backend/growth/001.sql
-dc run --rm -T -e DEMO_PASSWORD app node backend/growth/seed.js
-dc up -d --wait app
-curl -fsS http://127.0.0.1:4317/health
+(
+  set -e
+  dc build app
+  dc up -d --wait db
+  dc exec -T -e GROWTH_RUNTIME_PASSWORD db psql -X -v ON_ERROR_STOP=1 -f backend/growth/provision.sql
+  dc run --rm -T -e PGUSER=growth -e PGPASSWORD -e DEMO_PASSWORD app node backend/growth/seed.js
+  dc exec -T db psql -X -v ON_ERROR_STOP=1 -f backend/growth/isolation.sql
+  dc up -d --wait --wait-timeout 90 app
+  curl -fsS http://127.0.0.1:4317/health
+)
 ```
 
-Open http://127.0.0.1:4317 and use admin@example.test with the generated demo password. On a disposable instance run the following test, which creates records.
+provision.sql runs migrate.sql and sets the restricted login password. Applying 001.sql alone omits policies and later schema changes. The bootstrap role growth owns the database and runs seed and isolation checks. The persistent app receives the runtime password as PGPASSWORD. Never substitute the bootstrap login. Review [operations](OPERATIONS_RUNBOOK.md) before testing.
 
-```sh
-dc exec -T -e DEMO_PASSWORD app node --test backend/growth/flow.js
-```
-
-Stop with `dc stop`. Resume with `dc up -d --wait`. Keep the volume and original credentials. Rebuild the image after source changes.
-
-## Native alternative
-
-Use Node 24, npm and a dedicated local PostgreSQL 17 cluster listening on loopback. Have its administrator provision an empty database named growth owned by a login named growth with the generated PGPASSWORD. Use the same credential setup above. Check the connection identity and version before applying SQL. Stop any container using 4317 first.
-
-```sh
-export PGHOST=127.0.0.1 PGPORT=5432 PGDATABASE=growth PGUSER=growth
-export HOST=127.0.0.1 NODE_ENV=development
-node -v
-psql -X -c 'select current_database(), current_user, inet_server_addr(), version()'
-npm ci
-(cd backend && npm ci)
-npx vite build growth
-test -s growth/dist/index.html
-psql -X -v ON_ERROR_STOP=1 -f backend/growth/001.sql
-NODE_ENV=development DEMO_PASSWORD="$DEMO_PASSWORD" node backend/growth/seed.js
-NODE_ENV=development node backend/growth/server.js
-```
-
-In a second shell load the same credentials and run `curl -fsS http://127.0.0.1:4317/health` followed by `node --test backend/growth/flow.js` on disposable data. On restart run only the server with the same environment.
-
-## Validation and cost
-
-Growth CI builds both locked dependency trees and the frontend, starts PostgreSQL 17, migrates, seeds, checks health and runs the flow test. Trivy scans the checkout for high and critical dependency and secret findings. Inspect both jobs before using a revision. There is no publishing or remote deployment step.
-
-Estimated additional hosting cost is $0/month assuming an existing workstation, eligible Docker licensing, local storage and CI within included minutes. Electricity, paid runner overages and offsite storage are excluded. No cloud resources are provisioned.
+For an unchanged project use `dc stop` and `dc start` only on your own instance. Recheck health. Preserve credentials and volumes. Never reseed on restart. Before changing versions follow [backup](BACKUP_AND_RESTORE.md) and [rollback](ROLLBACK_PLAN.md).

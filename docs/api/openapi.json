@@ -89,7 +89,7 @@
             "schema": {
               "type": "integer",
               "minimum": 1,
-              "maximum": 2147483647
+              "maximum": 999999999
             }
           }
         ],
@@ -278,6 +278,12 @@
                     "enum": [
                       "INR"
                     ]
+                  },
+                  "evidence": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 160,
+                    "pattern": "\\S"
                   }
                 },
                 "required": [
@@ -285,7 +291,8 @@
                   "password",
                   "kind",
                   "name",
-                  "city"
+                  "city",
+                  "evidence"
                 ]
               },
               "example": {
@@ -293,7 +300,8 @@
                 "password": "demo-password-here",
                 "kind": "supplier",
                 "name": "Demo Tools",
-                "city": "Pune"
+                "city": "Pune",
+                "evidence": "Sample reference"
               }
             }
           }
@@ -412,6 +420,11 @@
                     "enum": [
                       "INR"
                     ]
+                  },
+                  "otp": {
+                    "type": "string",
+                    "pattern": "^[0-9]{6}$",
+                    "description": "Required for admin and ads. Current or previous unused 30-second step newer than the last accepted step."
                   }
                 },
                 "required": [
@@ -549,18 +562,26 @@
                     "enum": [
                       "INR"
                     ]
+                  },
+                  "version": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 2147483647
                   }
                 },
                 "required": [
-                  "id"
+                  "id",
+                  "version"
                 ]
               },
               "example": {
-                "id": 1
+                "id": 1,
+                "version": 1
               }
             }
           }
-        }
+        },
+        "description": "Use organizations[].version for the pending organization."
       }
     },
     "/v1/store": {
@@ -582,6 +603,16 @@
               "enum": [
                 "growth"
               ]
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "UUID v4 scoped to member and organization. Retry the same action and parsed JSON in the same property order. Changed intent returns 409.",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89aAbB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$"
             }
           }
         ],
@@ -675,18 +706,26 @@
                     "enum": [
                       "INR"
                     ]
+                  },
+                  "version": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 2147483647
                   }
                 },
                 "required": [
-                  "bio"
+                  "bio",
+                  "version"
                 ]
               },
               "example": {
-                "bio": "Pune tooling"
+                "bio": "Pune tooling",
+                "version": 0
               }
             }
           }
-        }
+        },
+        "description": "Use me.store_version. Success increments it."
       }
     },
     "/v1/list": {
@@ -708,6 +747,16 @@
               "enum": [
                 "growth"
               ]
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "UUID v4 scoped to member and organization. Retry the same action and parsed JSON in the same property order. Changed intent returns 409.",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89aAbB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$"
             }
           }
         ],
@@ -878,6 +927,16 @@
                 "growth"
               ]
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "UUID v4 scoped to member and organization. Retry the same action and parsed JSON in the same property order. Changed intent returns 409.",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89aAbB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$"
+            }
           }
         ],
         "responses": {
@@ -990,16 +1049,25 @@
                     "type": "integer",
                     "nullable": true,
                     "minimum": 1
+                  },
+                  "consent": {
+                    "type": "boolean",
+                    "enum": [
+                      true
+                    ],
+                    "description": "Share submitting email with supplier"
                   }
                 },
                 "required": [
                   "listing",
-                  "note"
+                  "note",
+                  "consent"
                 ]
               },
               "example": {
                 "listing": 1,
-                "note": "Delivery next week?"
+                "note": "Delivery next week?",
+                "consent": true
               }
             }
           }
@@ -1151,6 +1219,16 @@
                 "growth"
               ]
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "UUID v4 scoped to member and organization. Retry the same action and parsed JSON in the same property order. Changed intent returns 409.",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89aAbB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$"
+            }
           }
         ],
         "responses": {
@@ -1248,6 +1326,12 @@
                     "enum": [
                       "INR"
                     ]
+                  },
+                  "days": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 90,
+                    "default": 30
                   }
                 },
                 "required": [
@@ -1257,7 +1341,8 @@
               },
               "example": {
                 "title": "Steel bearings",
-                "qty": 5
+                "qty": 5,
+                "days": 30
               }
             }
           }
@@ -1283,6 +1368,16 @@
               "enum": [
                 "growth"
               ]
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "UUID v4 scoped to member and organization. Retry the same action and parsed JSON in the same property order. Changed intent returns 409.",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89aAbB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$"
             }
           }
         ],
@@ -1401,6 +1496,13 @@
                     "enum": [
                       "INR"
                     ]
+                  },
+                  "freight": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 2147483647,
+                    "default": 0,
+                    "description": "Included in total and cannot exceed it"
                   }
                 },
                 "required": [
@@ -1414,7 +1516,8 @@
                 "request": 1,
                 "total": 2000,
                 "terms": "Delivered",
-                "days": 3
+                "days": 3,
+                "freight": 100
               }
             }
           }
@@ -1440,6 +1543,16 @@
               "enum": [
                 "growth"
               ]
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "UUID v4 scoped to member and organization. Retry the same action and parsed JSON in the same property order. Changed intent returns 409.",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89aAbB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$"
             }
           }
         ],
@@ -1553,13 +1666,14 @@
               }
             }
           }
-        }
+        },
+        "description": "Both quote and RFQ must still be valid."
       }
     },
     "/v1/billing": {
       "post": {
         "operationId": "billing",
-        "summary": "Owner simulates plan change using current revision",
+        "summary": "Verified supplier owner changes, renews, cancels or refunds a sandbox plan",
         "security": [
           {
             "session": []
@@ -1584,7 +1698,44 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Ok"
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "id": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 2147483647
+                    },
+                    "outcome": {
+                      "type": "string",
+                      "enum": [
+                        "failed",
+                        "paid",
+                        "cancelled",
+                        "refunded"
+                      ]
+                    },
+                    "revision": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 2147483647
+                    },
+                    "replayed": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "id",
+                    "outcome",
+                    "revision",
+                    "replayed"
+                  ]
                 }
               }
             }
@@ -1680,50 +1831,44 @@
                       "Scale"
                     ]
                   },
-                  "outcome": {
-                    "type": "string",
-                    "enum": [
-                      "paid",
-                      "failed",
-                      "cancelled"
-                    ]
-                  },
                   "currency": {
                     "type": "string",
                     "enum": [
                       "INR"
                     ]
+                  },
+                  "refund": {
+                    "type": "boolean",
+                    "default": false
+                  },
+                  "simulateFailure": {
+                    "type": "boolean",
+                    "default": false
                   }
                 },
                 "required": [
                   "revision",
-                  "plan",
-                  "outcome"
+                  "plan"
                 ],
-                "oneOf": [
+                "additionalProperties": false,
+                "anyOf": [
                   {
-                    "type": "object",
                     "properties": {
-                      "plan": {
-                        "type": "string",
+                      "refund": {
+                        "type": "boolean",
                         "enum": [
-                          "Free"
+                          false
                         ]
                       },
-                      "outcome": {
-                        "type": "string",
+                      "simulateFailure": {
+                        "type": "boolean",
                         "enum": [
-                          "cancelled"
+                          false
                         ]
                       }
-                    },
-                    "required": [
-                      "plan",
-                      "outcome"
-                    ]
+                    }
                   },
                   {
-                    "type": "object",
                     "properties": {
                       "plan": {
                         "type": "string",
@@ -1732,29 +1877,41 @@
                           "Scale"
                         ]
                       },
-                      "outcome": {
-                        "type": "string",
+                      "refund": {
+                        "type": "boolean",
                         "enum": [
-                          "paid",
-                          "failed"
+                          false
                         ]
                       }
-                    },
-                    "required": [
-                      "plan",
-                      "outcome"
-                    ]
+                    }
+                  },
+                  {
+                    "properties": {
+                      "plan": {
+                        "type": "string",
+                        "enum": [
+                          "Pro",
+                          "Scale"
+                        ]
+                      },
+                      "simulateFailure": {
+                        "type": "boolean",
+                        "enum": [
+                          false
+                        ]
+                      }
+                    }
                   }
                 ]
               },
               "example": {
                 "revision": 0,
-                "plan": "Pro",
-                "outcome": "paid"
+                "plan": "Pro"
               }
             }
           }
-        }
+        },
+        "description": "Use me.revision. Matching earlier intent replays the original result. Free cancels. Same paid plan renews unless refund reverses the latest applicable charge. Simulated failure consumes a revision."
       }
     },
     "/v1/campaign": {
@@ -1776,6 +1933,16 @@
               "enum": [
                 "growth"
               ]
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "UUID v4 scoped to member and organization. Retry the same action and parsed JSON in the same property order. Changed intent returns 409.",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89aAbB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$"
             }
           }
         ],
@@ -1931,6 +2098,16 @@
               "enum": [
                 "growth"
               ]
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "UUID v4 scoped to member and organization. Retry the same action and parsed JSON in the same property order. Changed intent returns 409.",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89aAbB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$"
             }
           }
         ],
@@ -2360,6 +2537,1127 @@
           }
         }
       }
+    },
+    "/v1/recover": {
+      "post": {
+        "operationId": "recover",
+        "summary": "Request a local reset token",
+        "parameters": [
+          {
+            "name": "X-Workspace",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "growth"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input, method or headers",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body too large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Processing failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Recovery unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 180,
+                    "pattern": "^\\S+@\\S+\\.\\S+$"
+                  },
+                  "currency": {
+                    "type": "string",
+                    "enum": [
+                      "INR"
+                    ]
+                  }
+                },
+                "required": [
+                  "email"
+                ]
+              },
+              "example": {
+                "email": "new@example.test"
+              }
+            }
+          }
+        },
+        "description": "Same success for unknown addresses. Only the latest local token works for 15 minutes."
+      }
+    },
+    "/v1/reset": {
+      "post": {
+        "operationId": "reset",
+        "summary": "Replace password and revoke all member sessions",
+        "parameters": [
+          {
+            "name": "X-Workspace",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "growth"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input, method or headers",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body too large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Processing failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Recovery unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "token": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  },
+                  "password": {
+                    "type": "string",
+                    "minLength": 12,
+                    "maxLength": 72,
+                    "description": "At least 12 JS UTF-16 code units, at most 72 UTF-8 bytes"
+                  },
+                  "currency": {
+                    "type": "string",
+                    "enum": [
+                      "INR"
+                    ]
+                  }
+                },
+                "required": [
+                  "token",
+                  "password"
+                ]
+              },
+              "example": {
+                "token": "0000000000000000000000000000000000000000000000000000000000000000",
+                "password": "replace-locally"
+              }
+            }
+          }
+        },
+        "description": "Single-use token. Sign in again after success."
+      }
+    },
+    "/v1/reject": {
+      "post": {
+        "operationId": "reject",
+        "summary": "Admin rejects a pending review",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Workspace",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "growth"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input, method or headers",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid login or session required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body too large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Processing failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 2147483647
+                  },
+                  "version": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 2147483647
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300,
+                    "pattern": "\\S"
+                  },
+                  "currency": {
+                    "type": "string",
+                    "enum": [
+                      "INR"
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "version",
+                  "reason"
+                ]
+              },
+              "example": {
+                "id": 1,
+                "version": 1,
+                "reason": "Missing reference"
+              }
+            }
+          }
+        },
+        "description": "Use organizations[].version for the pending organization."
+      }
+    },
+    "/v1/resubmit": {
+      "post": {
+        "operationId": "resubmit",
+        "summary": "Rejected owner or buyer submits replacement evidence",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Workspace",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "growth"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input, method or headers",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid login or session required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body too large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Processing failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "evidence": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 160,
+                    "pattern": "\\S"
+                  },
+                  "currency": {
+                    "type": "string",
+                    "enum": [
+                      "INR"
+                    ]
+                  }
+                },
+                "required": [
+                  "evidence"
+                ]
+              },
+              "example": {
+                "evidence": "Updated sample reference"
+              }
+            }
+          }
+        },
+        "description": "Returns to pending and increments review version."
+      }
+    },
+    "/v1/reconcile": {
+      "post": {
+        "operationId": "reconcile",
+        "summary": "Owner verifies sandbox receipts and totals",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Workspace",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "growth"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "count": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 2147483647
+                    },
+                    "net": {
+                      "type": "integer",
+                      "description": "Signed INR sum excluding failed payments"
+                    }
+                  },
+                  "required": [
+                    "count",
+                    "net"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input, method or headers",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid login or session required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body too large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Processing failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "currency": {
+                    "type": "string",
+                    "enum": [
+                      "INR"
+                    ]
+                  }
+                }
+              },
+              "example": {}
+            }
+          }
+        },
+        "description": "Checks signatures, payment fields and revision continuity. Mismatch returns 500."
+      }
+    },
+    "/v1/resend": {
+      "post": {
+        "operationId": "resend",
+        "summary": "Renew the local contact confirmation token",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Workspace",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "growth"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input, method or headers",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid login or session required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body too large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Processing failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {}
+              }
+            }
+          }
+        },
+        "description": "Returns to pending and increments review version."
+      }
+    },
+    "/v1/confirm": {
+      "post": {
+        "operationId": "confirm",
+        "summary": "Confirm contact before review",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Workspace",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "growth"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input, method or headers",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid login or session required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body too large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Processing failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "token": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "token"
+                ]
+              }
+            }
+          }
+        },
+        "description": "Returns to pending and increments review version."
+      }
+    },
+    "/v1/invite": {
+      "post": {
+        "operationId": "invite",
+        "summary": "Owner invites a sales manager",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Workspace",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "growth"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input, method or headers",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid login or session required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body too large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Processing failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "email"
+                ]
+              }
+            }
+          }
+        },
+        "description": "Returns to pending and increments review version."
+      }
+    },
+    "/v1/join": {
+      "post": {
+        "operationId": "join",
+        "summary": "Accept the invitation with a new password",
+        "security": [],
+        "parameters": [
+          {
+            "name": "X-Workspace",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "growth"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input, method or headers",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid login or session required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body too large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Processing failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string"
+                  },
+                  "token": {
+                    "type": "string"
+                  },
+                  "password": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "email",
+                  "token",
+                  "password"
+                ]
+              }
+            }
+          }
+        },
+        "description": "Returns to pending and increments review version."
+      }
+    },
+    "/v1/revoke": {
+      "post": {
+        "operationId": "revoke",
+        "summary": "End sales access and all associated sessions",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Workspace",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "growth"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input, method or headers",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid login or session required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body too large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Processing failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "id"
+                ]
+              }
+            }
+          }
+        },
+        "description": "Returns to pending and increments review version."
+      }
     }
   },
   "components": {
@@ -2441,6 +3739,26 @@
               "Pro",
               "Scale"
             ]
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647,
+            "nullable": true
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300,
+            "pattern": "\\S",
+            "nullable": true
+          },
+          "evidence": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160,
+            "pattern": "\\S",
+            "nullable": true
           }
         },
         "required": [
@@ -2449,7 +3767,10 @@
           "city",
           "kind",
           "status",
-          "plan"
+          "plan",
+          "version",
+          "reason",
+          "evidence"
         ]
       },
       "Listing": {
@@ -2492,6 +3813,9 @@
           },
           "visible": {
             "type": "boolean"
+          },
+          "published": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -2502,7 +3826,8 @@
           "details",
           "price",
           "minimum",
-          "visible"
+          "visible",
+          "published"
         ]
       },
       "Result": {
@@ -2558,6 +3883,12 @@
           },
           "sponsored": {
             "type": "boolean"
+          },
+          "campaign": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647,
+            "nullable": true
           }
         },
         "required": [
@@ -2572,7 +3903,8 @@
           "name",
           "city",
           "bio",
-          "sponsored"
+          "sponsored",
+          "campaign"
         ]
       },
       "Lead": {
@@ -2621,7 +3953,18 @@
             "type": "string"
           },
           "email": {
-            "type": "string"
+            "type": "string",
+            "nullable": true
+          },
+          "consent_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "contact": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
           }
         },
         "required": [
@@ -2634,7 +3977,9 @@
           "title",
           "category",
           "name",
-          "email"
+          "email",
+          "consent_at",
+          "contact"
         ]
       },
       "Request": {
@@ -2662,11 +4007,16 @@
             "type": "string",
             "enum": [
               "open",
-              "ordered"
+              "ordered",
+              "expired"
             ]
           },
           "name": {
             "type": "string"
+          },
+          "expires": {
+            "type": "string",
+            "format": "date-time"
           }
         },
         "required": [
@@ -2675,7 +4025,8 @@
           "title",
           "qty",
           "status",
-          "name"
+          "name",
+          "expires"
         ]
       },
       "Quote": {
@@ -2710,6 +4061,11 @@
           },
           "name": {
             "type": "string"
+          },
+          "freight": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647
           }
         },
         "required": [
@@ -2719,7 +4075,8 @@
           "total",
           "terms",
           "expires",
-          "name"
+          "name",
+          "freight"
         ]
       },
       "Order": {
@@ -2879,7 +4236,6 @@
           },
           "amount": {
             "type": "integer",
-            "minimum": 0,
             "maximum": 2147483647
           },
           "revision": {
@@ -2892,7 +4248,8 @@
             "enum": [
               "failed",
               "paid",
-              "cancelled"
+              "cancelled",
+              "refunded"
             ]
           },
           "created": {
@@ -3018,6 +4375,11 @@
                 "type": "string",
                 "format": "date-time",
                 "nullable": true
+              },
+              "store_version": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 2147483647
               }
             },
             "required": [
@@ -3032,7 +4394,8 @@
               "role",
               "bio",
               "revision",
-              "ends"
+              "ends",
+              "store_version"
             ],
             "nullable": true
           },
@@ -3141,6 +4504,38 @@
             "items": {
               "$ref": "#/components/schemas/Event"
             }
+          },
+          "review": {
+            "type": "object",
+            "properties": {
+              "version": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2147483647
+              },
+              "reason": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300,
+                "pattern": "\\S",
+                "nullable": true
+              },
+              "submitted": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "decided": {
+                "type": "string",
+                "format": "date-time",
+                "nullable": true
+              }
+            },
+            "required": [
+              "version",
+              "reason",
+              "submitted",
+              "decided"
+            ]
           }
         },
         "required": [
