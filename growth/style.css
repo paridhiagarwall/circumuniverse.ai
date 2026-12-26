@@ -387,3 +387,16 @@ footer {
     padding: 18px;
   }
 }
+.consent {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+.consent input {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+[role="alert"] button {
+  margin-top: 8px;
+}

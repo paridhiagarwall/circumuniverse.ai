@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { test, expect } from '@playwright/test';
 import { getDevOtp } from './helpers.js';
 
@@ -151,9 +152,10 @@ test.describe('Authentication Flow', () => {
     const meBefore = await page.request.get('/api/auth/me', { headers: { Authorization: `Bearer ${oldToken}` } });
     expect(meBefore.status()).toBe(200);
 
+    const newFixturePassword = `Test!9${randomUUID()}`;
     const changeRes = await page.request.put('/api/auth/change-password', {
       headers: { Authorization: `Bearer ${oldToken}` },
-      data: { currentPassword: testPassword, newPassword: 'BrandNewPass456!' }
+      data: { currentPassword: testPassword, newPassword: newFixturePassword }
     });
     expect(changeRes.status()).toBe(200);
 
@@ -163,7 +165,7 @@ test.describe('Authentication Flow', () => {
 
     // A fresh login with the new password must issue a working token.
     const login = await page.request.post('/api/auth/login', {
-      data: { email: testEmail, password: 'BrandNewPass456!' }
+      data: { email: testEmail, password: newFixturePassword }
     });
     expect(login.status()).toBe(200);
     const { token: newToken } = await login.json();

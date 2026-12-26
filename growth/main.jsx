@@ -97,13 +97,42 @@ function App() {
     [error, fail] = useState(""),
     [busy, wait] = useState(false);
   const seq = useRef(0);
+  const pending = useRef(new Map());
+  const [network, setNetwork] = useState(false);
   async function api(action, body) {
+    const retryable =
+      body &&
+      [
+        "rfq",
+        "quote",
+        "lead",
+        "accept",
+        "advance",
+        "list",
+        "campaign",
+        "store",
+      ].includes(action);
+    const fingerprint =
+      retryable && JSON.stringify([data?.me?.id, action, body]);
+    if (retryable && !pending.current.has(fingerprint))
+      pending.current.set(fingerprint, crypto.randomUUID());
     const res = await fetch("/v1/" + action, {
       method: body ? "POST" : "GET",
-      headers: { "Content-Type": "application/json", "X-Workspace": "growth" },
+      headers: {
+        ...(retryable
+          ? { "Idempotency-Key": pending.current.get(fingerprint) }
+          : {}),
+        "Content-Type": "application/json",
+        "X-Workspace": "growth",
+      },
       body: JSON.stringify(body),
     });
     const result = await res.json();
+    if (retryable && res.status < 500) pending.current.delete(fingerprint);
+    if (res.status === 401 && data?.me) {
+      set(null);
+      move("Sign in");
+    }
     if (!res.ok) throw Error(result.error);
     return result;
   }
@@ -111,9 +140,24 @@ function App() {
     const ticket = ++seq.current;
     try {
       const d = await api("state?" + new URLSearchParams(f));
-      if (ticket === seq.current) set(d);
+      if (ticket === seq.current) {
+        set(d);
+        setNetwork(false);
+        if (
+          !d.me &&
+          data?.me &&
+          ![
+            "Discover",
+            "Sign in",
+            "Register",
+            "Recover",
+            "Reset password",
+          ].includes(page)
+        )
+          go("Discover");
+      }
     } catch {
-      fail("Unable to refresh. Check your connection and reload.");
+      if (ticket === seq.current) setNetwork(true);
     }
   }
   useEffect(() => {
@@ -133,12 +177,20 @@ function App() {
     tell("");
     try {
       await api(action, body);
+      if (action === "logout") {
+        pending.current.clear();
+        set(null);
+      }
       if (next) move(next);
       else await load(filter);
       tell(message || "Saved");
       return true;
     } catch (e) {
-      fail(e.message);
+      fail(
+        e instanceof TypeError
+          ? "Connection interrupted. Retry the same form to check your submission."
+          : e.message,
+      );
       window.scrollTo(0, 0);
       return false;
     } finally {
@@ -154,7 +206,8 @@ function App() {
           const el = e.currentTarget;
           const body = Object.fromEntries(new FormData(el));
           for (const field of el.elements)
-            if (field.name === "listing" || field.type === "number")
+            if (field.type === "checkbox") body[field.name] = field.checked;
+            else if (field.name === "listing" || field.type === "number")
               body[field.name] = Number(field.value);
           if (await act(action, { ...body, ...extra }, next, notice))
             el.reset();
@@ -165,7 +218,13 @@ function App() {
       </form>
     );
   }
-  if (!data) return <main>{error || "Opening marketplace…"}</main>;
+  const retry = (
+    <div role="alert">
+      Could not refresh. Check your connection.
+      <button onClick={() => load(filter)}>Retry</button>
+    </div>
+  );
+  if (!data) return <main>{network ? retry : "Opening marketplace…"}</main>;
   const {
     me,
     listings,
@@ -187,7 +246,7 @@ function App() {
     "Discover",
     ...(buyer || (seller && verified) ? ["Requests", "Leads", "Orders"] : []),
     ...(seller ? ["Storefront"] : []),
-    ...(owner ? ["Membership"] : []),
+    ...(owner && verified ? ["Membership", "Team"] : []),
     ...((owner && verified) || ads ? ["Campaigns"] : []),
     ...(admin ? ["Review", "Audit"] : []),
   ];
@@ -249,10 +308,148 @@ function App() {
         </div>
       </header>
       <main>
+        {network && retry}
         {error && <p role="alert">{error}</p>}
         {msg && <p role="status">{msg}</p>}
-        {me?.kind === "buyer" && !verified && (
+        {me?.kind === "buyer" && me.status === "pending" && (
           <p>Business review pending. Buying opens after verification.</p>
+        )}
+        {me && data.review && !data.review.confirmed && (
+          <section>
+            <h2>Confirm your business email</h2>
+            <p>Use the confirmation token from the private sandbox mailbox.</p>
+            {form(
+              "confirm",
+              "Confirm email",
+              <Field label="Confirmation token" name="token" />,
+              {},
+              null,
+              "Email confirmed",
+            )}
+            {button(
+              "Send another token",
+              "resend",
+              {},
+              "Check the sandbox mailbox",
+            )}
+          </section>
+        )}
+        {page === "Team" && owner && verified && (
+          <>
+            <section>
+              <h2>Invite a sales manager</h2>
+              <p>
+                Sales staff can publish offers, qualify leads and submit quotes.
+                Invitations expire in 24 hours.
+              </p>
+              {form(
+                "invite",
+                "Invite sales manager",
+                <Field name="email" type="email" label="Staff email" />,
+                {},
+                null,
+                "Invitation saved in the private sandbox mailbox",
+              )}
+            </section>
+            {data.invitations.map((i) => (
+              <section key={i.id}>
+                <h3>{i.email}</h3>
+                <p>
+                  {i.revoked
+                    ? "Revoked"
+                    : i.accepted
+                      ? "Active"
+                      : Date.parse(i.expires) < Date.now()
+                        ? "Expired"
+                        : "Invited"}
+                </p>
+                {!i.revoked &&
+                  button(
+                    "Revoke access",
+                    "revoke",
+                    { id: i.id },
+                    "Access revoked",
+                    "Revoke this invitation and end staff sessions?",
+                  )}
+              </section>
+            ))}
+          </>
+        )}
+        {page === "Join team" && (
+          <section className="auth">
+            {form(
+              "join",
+              "Accept invitation",
+              <>
+                <Field name="email" type="email" label="Invited email" />
+                <Field name="token" label="Invitation token" />
+                <Field
+                  name="password"
+                  type="password"
+                  label="New password · 12 characters minimum"
+                  minLength={12}
+                />
+              </>,
+              {},
+              "Sign in",
+              "Invitation accepted. Sign in with your new password.",
+            )}
+          </section>
+        )}
+        {me?.status === "rejected" && (
+          <section>
+            <h2>Registration needs an update</h2>
+            <p>{data.review?.reason}</p>
+            {form(
+              "resubmit",
+              "Submit for review",
+              <Field
+                label="Updated business registry reference"
+                name="evidence"
+                maxLength={160}
+              />,
+            )}
+          </section>
+        )}
+        {page === "Recover" && (
+          <section className="auth">
+            <p>
+              Use your registered address. This sandbox writes a private reset
+              message to its local mailbox.
+            </p>
+            {form(
+              "recover",
+              "Request reset",
+              <Field name="email" type="email" label="Business email" />,
+              {},
+              "Reset password",
+              "If the account exists, a reset message is available for 15 minutes.",
+            )}
+            <button className="plain" onClick={() => move("Reset password")}>
+              I have a reset token
+            </button>
+          </section>
+        )}
+        {page === "Reset password" && (
+          <section className="auth">
+            {form(
+              "reset",
+              "Set new password",
+              <>
+                <Field name="token" label="Reset token" autoComplete="off" />
+                <Field
+                  type="password"
+                  label="New password · 12 characters minimum"
+                  minLength={12}
+                  name="password"
+                  autoComplete="new-password"
+                />
+              </>,
+              {},
+              "Sign in",
+              "Password changed. Sign in again.",
+            )}
+          </section>
         )}
         {page === "Discover" ? (
           <>
@@ -371,7 +568,18 @@ function App() {
                           {form(
                             "lead",
                             "Send",
-                            <Field label="Message" name="note" />,
+                            <>
+                              <Field label="Message" name="note" />
+                              <label className="consent">
+                                <input
+                                  name="consent"
+                                  type="checkbox"
+                                  required
+                                />
+                                Share my business email with this supplier for
+                                this inquiry
+                              </label>
+                            </>,
                             { listing: l.id, campaign: l.campaign },
                             null,
                             "Inquiry sent",
@@ -432,15 +640,33 @@ function App() {
                     />
                     <Field name="name" label="Organization" maxLength={80} />
                     <Field name="city" label="City" maxLength={60} />
+                    <Field
+                      name="evidence"
+                      label="Business registry reference (synthetic only)"
+                      maxLength={160}
+                    />
                   </>
                 )}
                 <Field type="email" label="Business email" name="email" />
                 <Field
                   type="password"
                   name="password"
+                  autoComplete={
+                    page === "Register" ? "new-password" : "current-password"
+                  }
                   label="Password · 12 characters minimum"
                   minLength={12}
                 />
+                {page === "Sign in" && (
+                  <Field
+                    name="otp"
+                    label="Admin or ads code · optional for other accounts"
+                    autoComplete="one-time-code"
+                    inputMode="numeric"
+                    maxLength={6}
+                    required={false}
+                  />
+                )}
               </>,
               {},
               "Discover",
@@ -448,12 +674,22 @@ function App() {
                 ? "Registered. Your business is pending review."
                 : "Signed in",
             )}
+            {page === "Sign in" && (
+              <button className="plain" onClick={() => move("Join team")}>
+                Join team
+              </button>
+            )}
+            {page === "Sign in" && (
+              <button className="plain" onClick={() => move("Recover")}>
+                Forgot password?
+              </button>
+            )}
           </section>
         )}
         {page === "Storefront" && seller && (
           <>
             {!verified ? (
-              <p>Awaiting business review. Return here after approval.</p>
+              <p>Your storefront opens after business approval.</p>
             ) : (
               <>
                 {owner && (
@@ -466,7 +702,9 @@ function App() {
                         name="bio"
                         label="Business description"
                         defaultValue={me.bio || ""}
+                        key={me.store_version}
                       />,
+                      { version: me.store_version },
                     )}
                   </section>
                 )}
@@ -522,6 +760,13 @@ function App() {
                       name="title"
                     />
                     <Field type="number" label="Quantity" name="qty" />
+                    <Field
+                      type="number"
+                      label="Open for days"
+                      name="days"
+                      defaultValue={30}
+                      max={90}
+                    />
                   </>,
                   {},
                   null,
@@ -537,7 +782,9 @@ function App() {
                     {r.name} · {r.status}
                   </small>
                   <h2>{r.title}</h2>
-                  <p>{r.qty} units</p>
+                  <p>
+                    {r.qty} units · Closes {date(r.expires)}
+                  </p>
                   {offers.map((q) => (
                     <article key={q.id}>
                       <hr />
@@ -545,7 +792,8 @@ function App() {
                         {q.name} · {money(q.total)} total
                       </strong>
                       <p>
-                        {q.terms} · Valid until {date(q.expires)}
+                        {q.terms} · Freight included {money(q.freight)} · Valid
+                        until {date(q.expires)}
                       </p>
                       {buyer &&
                         r.status === "open" &&
@@ -570,6 +818,13 @@ function App() {
                           name="total"
                           label="Delivered total (₹)"
                           type="number"
+                        />
+                        <Field
+                          type="number"
+                          name="freight"
+                          label="Freight included (₹)"
+                          defaultValue={0}
+                          min={0}
                         />
                         <Field name="terms" label="Lead time and terms" />
                         <Field
@@ -639,6 +894,24 @@ function App() {
                 listings within the limit.
               </p>
               <div className="chips">
+                {me.plan !== "Free" && (
+                  <>
+                    {button(
+                      "Renew one month",
+                      "billing",
+                      { plan: me.plan, revision: me.revision },
+                      "Simulated renewal recorded",
+                      "Renew this sandbox subscription?",
+                    )}
+                    {button(
+                      "Refund latest payment",
+                      "billing",
+                      { plan: me.plan, revision: me.revision, refund: true },
+                      "Simulated refund recorded",
+                      "Refund the last payment and return to Free?",
+                    )}
+                  </>
+                )}
                 {Object.entries(plans).map(
                   ([plan, [amount, count]]) =>
                     plan !== me.plan && (
@@ -656,7 +929,6 @@ function App() {
                           {
                             plan,
                             revision: me.revision,
-                            outcome: amount ? "paid" : "cancelled",
                           },
                           "Sandbox plan updated",
                           "Confirm simulated plan change to " + plan + "?",
@@ -777,11 +1049,23 @@ function App() {
               <p>
                 {o.city} · {o.kind} · {o.plan} · {o.status}
               </p>
+              {o.evidence && <p>Registry reference · {o.evidence}</p>}
               {o.status === "pending" &&
+                form(
+                  "reject",
+                  "Return for correction",
+                  <Field name="reason" label="Reason for return" />,
+                  { id: o.id, version: o.version },
+                )}
+              {o.status === "pending" && !o.confirmed && (
+                <p>Waiting for email confirmation</p>
+              )}
+              {o.status === "pending" &&
+                o.confirmed &&
                 button(
                   "Verify business",
                   "verify",
-                  { id: o.id },
+                  { id: o.id, version: o.version },
                   "Business verified",
                 )}
             </section>

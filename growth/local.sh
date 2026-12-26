@@ -15,8 +15,12 @@ initdb -D "$PGHOST/db" -A trust >/dev/null
 pg_ctl -D "$PGHOST/db" -o "-k $PGHOST -h ''" -l "$PGHOST/database.log" start
 trap 'pg_ctl -D "$PGHOST/db" stop -m fast' EXIT
 createdb growth
-psql -X -v ON_ERROR_STOP=1 -f backend/growth/001.sql
+psql -X -v ON_ERROR_STOP=1 -f backend/growth/migrate.sql
+mkdir -m 700 "$PGHOST/mail"
+export GROWTH_MAILBOX="$PGHOST/mail"
+openssl rand -hex 32 > "$PGHOST/mfa"
+export GROWTH_MFA_SECRET="$(cat "$PGHOST/mfa")"
 openssl rand -hex 16 > "$PGHOST/pass"
 DEMO_PASSWORD="$(cat "$PGHOST/pass")" node backend/growth/seed.js
-printf 'Local demo at http://127.0.0.1:4317\nPrivate demo password file %s/pass\nStop with Ctrl+C. Data stays in %s.\n' "$PGHOST" "$PGHOST"
-node backend/growth/server.js
+printf 'Local demo at http://127.0.0.1:%s\nPrivate demo password file %s/pass\nStop with Ctrl+C. Data stays in %s.\n' "${PORT:-4317}" "$PGHOST" "$PGHOST"
+PGUSER=growth_runtime node backend/growth/server.js

@@ -1,7 +1,9 @@
+import { fixtureToken } from "./fixture-mail.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-const root = "http://127.0.0.1:4317/v1/";
+import { otp } from "./identity.js";
+const root = (process.env.GROWTH_URL || "http://127.0.0.1:4317") + "/v1/";
 function client() {
   let cookie = "";
   return async (path, data, status = 200) => {
@@ -27,6 +29,7 @@ const account = (kind, suffix = "") => ({
   name: kind + id + suffix,
   kind,
   city: "Pune",
+  evidence: "Industry registry " + id,
   email: kind + id + suffix + "@example.test",
   password: randomUUID(),
 });
@@ -35,6 +38,7 @@ const login = async (role) => {
   await c("login", {
     email: role + "@example.test",
     password: process.env.DEMO_PASSWORD,
+    otp: otp(role + "@example.test"),
   });
   return c;
 };
@@ -72,9 +76,26 @@ test("authorization, lifecycle, concurrency and entitlement boundaries", async (
   await a("verify", { id: org }, 403);
   await a("store", { bio: "Custom tooling" }, 403);
   await b("rfq", { title: id, qty: 3 }, 403);
-  await admin("verify", { id: (await state(b)).me.org });
-  await admin("verify", { id: org });
-  await a("store", { bio: "Custom tooling" });
+  const buyerOrg = (await state(b)).me.org;
+  await admin("verify", { id: org, version: 1 }, 409);
+  const confirmation = await fixtureToken(supplier.email);
+  await b("confirm", { token: confirmation }, 409);
+  await a("confirm", { token: confirmation });
+  await a("confirm", { token: confirmation }, 409);
+  await b("confirm", { token: await fixtureToken(account("buyer").email) });
+  await admin("reject", {
+    id: buyerOrg,
+    version: 1,
+    reason: "Missing reference",
+  });
+  assert.equal((await state(b)).review.reason, "Missing reference");
+  await b("resubmit", { evidence: "Updated reference" });
+  await admin("verify", { id: buyerOrg, version: 1 }, 409);
+  await admin("verify", { id: buyerOrg, version: 2 });
+  await admin("verify", { id: org, version: 1 });
+  await a("store", { bio: "Custom tooling", version: 0 });
+  await a("store", { bio: "Lost update", version: 0 }, 409);
+  assert.equal((await state(a)).me.bio, "Custom tooling");
   const listing = {
     title: id,
     category: "Physical",
@@ -87,10 +108,16 @@ test("authorization, lifecycle, concurrency and entitlement boundaries", async (
   const item = await a("list", listing);
   await a("list", { ...listing, title: id + "2" });
   await a("list", { ...listing, title: id + "3" }, 409);
-  await a("billing", { revision: 0, plan: "Pro", outcome: "failed" });
+  await a("billing", { revision: 0, plan: "Pro", outcome: "paid" }, 400);
+  await a("billing", { revision: 0, plan: "Pro", simulateFailure: true });
   assert.equal((await state(a)).me.plan, "Free");
-  await a("billing", { revision: 1, plan: "Pro", outcome: "paid" });
-  await a("billing", { revision: 1, plan: "Pro", outcome: "paid" }, 409);
+  await a("billing", { revision: 1, plan: "Pro" });
+  assert.equal(
+    (await a("billing", { revision: 1, plan: "Pro" })).replayed,
+    true,
+  );
+  await a("billing", { revision: 1, plan: "Scale" }, 409);
+  await a("billing", { revision: 3, plan: "Scale" }, 409);
   await a("list", { ...listing, title: id + "3" });
   await a(
     "campaign",
@@ -121,13 +148,20 @@ test("authorization, lifecycle, concurrency and entitlement boundaries", async (
   await step(other, "approved", 403);
   await step(a, "approved");
   await step(ads, "active");
+  await b("lead", { listing: item.id, note: "No consent" }, 400);
   await b(
     "lead",
-    { listing: item.id, campaign: camp.id + 1, note: "Invalid attribution" },
+    {
+      listing: item.id,
+      consent: true,
+      campaign: camp.id + 1,
+      note: "Invalid attribution",
+    },
     409,
   );
   const lead = await b("lead", {
     listing: item.id,
+    consent: true,
     campaign: camp.id,
     note: "Need delivery next week",
   });
@@ -139,7 +173,7 @@ test("authorization, lifecycle, concurrency and entitlement boundaries", async (
     ["denied", outsider.id, outsider.org, lead.id],
   );
   assert.ok(!(await state(other)).leads.some((l) => l.id === lead.id));
-  await b("lead", { listing: item.id, note: "Duplicate" }, 409);
+  await b("lead", { listing: item.id, consent: true, note: "Duplicate" }, 409);
   await a("qualify", lead);
   await step(ads, "completed");
   const cancelled = await a("campaign", {
@@ -189,15 +223,48 @@ test("authorization, lifecycle, concurrency and entitlement boundaries", async (
   for (let i = 4; i <= 20; i++)
     await a("list", { ...listing, title: id + "-" + i });
   await a("list", { ...listing, title: id + "-21" }, 409);
-  await a("billing", { revision: 2, plan: "Scale", outcome: "paid" });
+  await a("billing", { revision: 2, plan: "Scale" });
   await a("list", { ...listing, title: id + "-21" });
-  await a("billing", { revision: 3, plan: "Free", outcome: "cancelled" });
+  await a("billing", { revision: 3, plan: "Free" });
   assert.equal((await state(a)).me.plan, "Free");
   assert.equal((await state(a)).mine.filter((x) => x.published).length, 2);
   assert.ok((await b("state?q=" + id)).listings.some((l) => l.id === item.id));
+  const renew = await a("billing", { revision: 4, plan: "Pro" });
+  const renewals = await Promise.all([
+    a("billing", { revision: 5, plan: "Pro" }),
+    a("billing", { revision: 5, plan: "Pro" }),
+  ]);
+  assert.equal(new Set(renewals.map((x) => x.id)).size, 1);
+  assert.equal(renew.revision, 5);
+  await a("billing", { revision: 6, plan: "Pro", refund: true });
+  assert.deepEqual(await a("reconcile", {}), {
+    count: 7,
+    net: 1499 + 3999 + 1499,
+  });
   await admin("moderate", item);
   assert.ok(!(await b("state?q=" + id)).listings.some((l) => l.id === item.id));
   assert.ok((await state(admin)).events.some((e) => e.action === "denied"));
+  const sales = client(),
+    staff = account("supplier", "sales");
+  await a("invite", { email: staff.email });
+  const accepted = {
+    email: staff.email,
+    password: staff.password,
+    token: await fixtureToken(staff.email, "invite"),
+  };
+  await sales("join", { ...accepted, email: "unrelated@example.test" }, 409);
+  await sales("join", accepted);
+  await sales("join", accepted, 409);
+  await sales("login", { email: staff.email, password: staff.password });
+  assert.equal((await state(sales)).me.role, "sales");
+  await sales("invite", { email: "nobody@example.test" }, 403);
+  const invitation = (await state(a)).invitations.find(
+    (row) => row.email === staff.email,
+  );
+  await other("revoke", { id: invitation.id }, 403);
+  await a("revoke", { id: invitation.id });
+  assert.equal((await state(sales)).me, null);
+  await sales("login", { email: staff.email, password: staff.password }, 401);
   await a("logout", {});
   assert.equal((await state(a)).me, null);
 });

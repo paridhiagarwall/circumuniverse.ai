@@ -12,7 +12,7 @@ services:
       PGPASSWORD: ${PGPASSWORD:?required}
     volumes:
       - data:/var/lib/postgresql/data
-      - ../backend/growth/001.sql:/backend/growth/001.sql:ro
+      - ../backend/growth:/backend/growth:ro
     working_dir: /
     healthcheck:
       test: ["CMD", "psql", "-XAtqc", "SELECT 1"]
@@ -31,8 +31,9 @@ services:
       HOST: 0.0.0.0
       PGHOST: db
       PGDATABASE: growth
-      PGUSER: growth
-      PGPASSWORD: ${PGPASSWORD:?required}
+      PGUSER: growth_runtime
+      PGPASSWORD: ${GROWTH_RUNTIME_PASSWORD:?required}
+      GROWTH_MFA_SECRET: ${GROWTH_MFA_SECRET:?required}
     ports:
       - "127.0.0.1:4317:4317"
     logging:

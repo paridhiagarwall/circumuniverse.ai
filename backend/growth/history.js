@@ -1,25 +1,33 @@
 // Synthetic history for a newly seeded local sandbox. Run once.
 import "./db.js";
+import { otp } from "./identity.js";
 const password = process.env.DEMO_PASSWORD;
 if (!password) throw Error("DEMO_PASSWORD required");
 async function session(role) {
   let cookie = "";
   const send = async (path, body) => {
-    const res = await fetch("http://127.0.0.1:4317/v1/" + path, {
-      method: body ? "POST" : "GET",
-      body: JSON.stringify(body),
-      headers: {
-        cookie,
-        "Content-Type": "application/json",
-        "X-Workspace": "growth",
+    const res = await fetch(
+      (process.env.GROWTH_URL || "http://127.0.0.1:4317") + "/v1/" + path,
+      {
+        method: body ? "POST" : "GET",
+        body: JSON.stringify(body),
+        headers: {
+          cookie,
+          "Content-Type": "application/json",
+          "X-Workspace": "growth",
+        },
       },
-    });
+    );
     if (res.headers.has("set-cookie"))
       cookie = res.headers.get("set-cookie").split(";")[0];
     if (!res.ok) throw Error(path + " failed " + res.status);
     return res.json();
   };
-  await send("login", { email: role + "@example.test", password });
+  await send("login", {
+    email: role + "@example.test",
+    password,
+    otp: otp(role + "@example.test"),
+  });
   return send;
 }
 const vendor = await session("vendor"),
@@ -28,7 +36,7 @@ const vendor = await session("vendor"),
   ads = await session("ads");
 const state = await vendor("state");
 const listing = state.mine.find((l) => l.category === "SaaS").id;
-await vendor("billing", { plan: "Pro", revision: 0, outcome: "paid" });
+await vendor("billing", { plan: "Pro", revision: 0 });
 const campaign = await vendor("campaign", {
   listing,
   objective: "Book monitoring demos",
@@ -44,6 +52,7 @@ await ads("advance", {
 await vendor("advance", { ...campaign, status: "approved" });
 await ads("advance", { ...campaign, status: "active" });
 const lead = await buyer("lead", {
+  consent: true,
   listing,
   campaign: campaign.id,
   note: "Show shift reports across both assembly lines.",

@@ -1,10 +1,12 @@
+import { fixtureToken } from "../backend/growth/fixture-mail.js";
 import { chromium, expect } from "@playwright/test";
 import { randomBytes } from "node:crypto";
 import { tmpdir } from "node:os";
 const browser = await chromium.launch();
 const suffix = randomBytes(3).toString("hex"),
   pass = process.env.DEMO_PASSWORD;
-const url = "http://127.0.0.1:4317";
+import { otp } from "../backend/growth/totp.js";
+const url = process.env.GROWTH_URL || "http://127.0.0.1:4317";
 if (!pass) throw Error("DEMO_PASSWORD required");
 const errors = [],
   contexts = [];
@@ -17,7 +19,10 @@ const fill = async (p, fields) => {
 const wait = (p, t) =>
   expect(p.getByText(t, { exact: false }).first()).toBeVisible();
 const shot = (p, name) =>
-  p.screenshot({ path: "docs/qa/screens/" + name + ".png", fullPage: true });
+  p.screenshot({
+    path: (process.env.GROWTH_SCREEN_DIR || "docs/qa/screens/") + name + ".png",
+    fullPage: true,
+  });
 const row = (p, text) => p.locator("section").filter({ hasText: text }).last();
 async function session(role, kind) {
   const p = await browser.newPage();
@@ -29,14 +34,29 @@ async function session(role, kind) {
   await click(p, kind ? "Join free" : "Sign in");
   if (kind) {
     await p.selectOption("[name=kind]", kind);
-    await fill(p, { name: role + " " + suffix, city: "Pune" });
+    await fill(p, {
+      name: role + " " + suffix,
+      city: "Pune",
+      evidence: "Demo registry " + suffix,
+    });
   }
   await fill(p, {
     email: role.replaceAll(" ", "") + (kind ? suffix : "") + "@example.test",
     password: pass,
   });
+  if (["admin", "ads"].includes(role))
+    await fill(p, { otp: otp(role + "@example.test") });
   await click(p, kind ? "Register" : "Sign in");
   await wait(p, kind ? "Registered" : "Signed in");
+  if (kind) {
+    await fill(p, {
+      token: await fixtureToken(
+        role.replaceAll(" ", "") + suffix + "@example.test",
+      ),
+    });
+    await click(p, "Confirm email");
+    await wait(p, "Email confirmed");
+  }
   if (!kind)
     await p.context().tracing.start({ screenshots: true, snapshots: false });
   return p;
@@ -107,6 +127,7 @@ try {
     const card = row(b, item);
     await card.getByText(label).click();
     await fill(card, { note: "Please confirm delivery dates" });
+    await card.locator("[name=consent]").check();
     await click(card, "Send");
     await wait(card, "Inquiry sent");
     if (p === a) {
