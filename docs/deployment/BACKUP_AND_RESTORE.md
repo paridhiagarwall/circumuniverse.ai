@@ -31,7 +31,7 @@ A database dump excludes cluster roles. The new database already has owner growt
   shasum -a 256 -c "$backup.sha256"
   docker tag "${previous:?}" "${COMPOSE_PROJECT_NAME}-app"
   dc up -d --wait db
-  dc exec -T -e GROWTH_RUNTIME_PASSWORD -e GROWTH_DELIVERY_PASSWORD -e GROWTH_AUTH_PASSWORD -e GROWTH_PAYMENTS_PASSWORD db psql -X -v ON_ERROR_STOP=1 <<'SQL'
+  dc exec -T -e GROWTH_RUNTIME_PASSWORD -e GROWTH_DELIVERY_PASSWORD -e GROWTH_AUTH_PASSWORD -e GROWTH_PAYMENTS_PASSWORD -e GROWTH_WORKER_PASSWORD db psql -X -v ON_ERROR_STOP=1 <<'SQL'
 \getenv runtime_password GROWTH_RUNTIME_PASSWORD
 \getenv delivery_password GROWTH_DELIVERY_PASSWORD
 \getenv auth_password GROWTH_AUTH_PASSWORD
