@@ -85,5 +85,6 @@
   }
   .inbox .narrow {
     display: inline-flex;
+    margin-bottom: 12px;
   }
 }
