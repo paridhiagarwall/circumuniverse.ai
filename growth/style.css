@@ -434,3 +434,32 @@ footer {
   border-top: 1px solid #dde3e1;
   padding: 8px 0;
 }
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+  }
+  body {
+    background: #0f181b;
+    color: #e2e9e8;
+  }
+  header,
+  section:not(.hero),
+  input,
+  select {
+    background: #172327;
+    border-color: #2c3d42;
+  }
+  small,
+  .stats dt {
+    color: #9fb3b8;
+  }
+  .stats div,
+  .thread li {
+    border-color: #2c3d42;
+  }
+  button.link,
+  button.plain,
+  nav button {
+    color: #8fd8cb;
+  }
+}

@@ -254,6 +254,15 @@ test("authorization, lifecycle, concurrency and entitlement boundaries", async (
     1,
   );
   assert.equal((await state(b)).notifications[0].kind, "quote");
+  await a("revise_quote", { ...offer, total: 1900 });
+  await b("revise_quote", offer, 403);
+  const revised = (await state(b)).quotes.find((q) => q.id === quote.id);
+  assert.deepEqual([revised.total, revised.revision], [1900, 2]);
+  await b("accept", quote, 409);
+  quote.revision = 2;
+  const dump = await a("export", {});
+  assert.ok(dump.quotations.some((q) => q.id === quote.id));
+  assert.ok(!(await other("export", {})).listings.some((l) => l.id === item.id));
   await other("accept", quote, 403);
   const unrelated = await login("procurement");
   await unrelated("accept", quote, 403);

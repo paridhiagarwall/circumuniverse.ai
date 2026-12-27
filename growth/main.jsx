@@ -118,6 +118,7 @@ function App() {
         "edit_listing",
         "remove_listing",
         "message",
+        "revise_quote",
         "campaign",
         "store",
       ].includes(action);
@@ -326,6 +327,20 @@ function App() {
     } catch { return null; }
   }
   const tabs = me ? pagesFor(me) : ["Discover"];
+  async function download() {
+    fail("");
+    try {
+      const data = await api("export", {});
+      const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "circumuniverse-data.json";
+      link.click();
+      URL.revokeObjectURL(url);
+    } catch (e) {
+      fail(e.message);
+    }
+  }
   function upload(id, input) {
     const file = input.files[0];
     input.value = "";
@@ -1000,6 +1015,11 @@ function App() {
             )}
           </section>
         )}
+        {page === "Dashboard" && me && (
+          <button disabled={busy} onClick={download}>
+            Download my organization's data
+          </button>
+        )}
         {page === "Dashboard" && me && buyer && data.saved?.length > 0 && (
           <section aria-label="Saved suppliers">
             <h2>Saved suppliers</h2>
@@ -1230,14 +1250,35 @@ function App() {
                       <p>
                         {q.terms} · Freight included {money(q.freight)} · Valid
                         until {date(q.expires)}
+                        {q.revision > 1 ? " · Revision " + q.revision : ""}
                       </p>
+                      {seller && r.status === "open" && (
+                        <details>
+                          <summary>Revise quote</summary>
+                          <div key={q.revision}>
+                            {form(
+                              "revise_quote",
+                              "Send revision",
+                              <>
+                                <Field name="total" label="Delivered total (₹)" type="number" defaultValue={q.total} />
+                                <Field name="freight" label="Freight included (₹)" type="number" min={0} defaultValue={q.freight} />
+                                <Field name="terms" label="Lead time and terms" defaultValue={q.terms} />
+                                <Field name="days" label="Valid for days" type="number" max={90} defaultValue={7} />
+                              </>,
+                              { request: r.id },
+                              null,
+                              "Quote revised",
+                            )}
+                          </div>
+                        </details>
+                      )}
                       {buyer &&
                         r.status === "open" &&
                         Date.parse(q.expires) > Date.now() &&
                         button(
                           "Accept quote",
                           "accept",
-                          { id: q.id },
+                          { id: q.id, revision: q.revision },
                           "Purchase order created",
                           "Confirm order for " + money(q.total) + "?",
                         )}

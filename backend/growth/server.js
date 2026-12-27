@@ -580,10 +580,46 @@ app.all("/v1/:action", async (req, res) => {
           await event("quotation_submitted", q.id);
           return q;
         }
+        case "revise_quote": {
+          allow(seller);
+          const rid = num("request");
+          conflict(await one("select 1 where lock_request($1)", rid));
+          const old = await one("select * from quotes where request=$1 and supplier=$2", rid, org);
+          conflict(old);
+          await rows(
+            "insert into quote_revisions(quote,revision,total,freight,terms,expires) values($1,$2,$3,$4,$5,$6)",
+            old.id,
+            old.revision,
+            old.total,
+            old.freight,
+            old.terms,
+            old.expires,
+          );
+          await rows(
+            "update quotes set total=$2,terms=$3,expires=now()+$4*interval '1 day',freight=$5,revision=revision+1 where id=$1",
+            old.id,
+            num("total"),
+            str("terms"),
+            num("days", 1, 90),
+            body.freight === undefined ? 0 : num("freight", 0, num("total")),
+          );
+          await event("quotation_revised", old.id);
+          return { id: old.id };
+        }
+        case "export":
+          allow(seller || buyer);
+          return {
+            organization: await one("select id,name,city,kind,status,bio from organizations where id=$1", org),
+            listings: await rows("select id,title,category,details,price,minimum from listings where org=$1 and removed is null order by id", org),
+            inquiries: await rows("select d.id,d.note,d.qualified from leads d left join listings l on l.id=d.listing where d.buyer=$1 or l.org=$1 order by d.id", org),
+            requests: await rows("select id,title,qty,status from requests where buyer=$1 order by id", org),
+            quotations: await rows("select q.id,q.request,q.total,q.freight,q.terms,q.revision from quotes q join requests r on r.id=q.request where q.supplier=$1 or r.buyer=$1 order by q.id", org),
+            orders: await rows("select p.id,p.request,p.quote,p.created from orders p join quotes q on q.id=p.quote join requests r on r.id=p.request where q.supplier=$1 or r.buyer=$1 order by p.id", org),
+          };
         case "accept": {
           allow(buyer);
           const q = await one(
-            "select q.request from quotes q join requests r on r.id=q.request where q.id=$1 and r.buyer=$2 and q.expires>clock_timestamp()",
+            "select q.request,q.revision from quotes q join requests r on r.id=q.request where q.id=$1 and r.buyer=$2 and q.expires>clock_timestamp()",
             id(),
             org,
           );
@@ -594,6 +630,9 @@ app.all("/v1/:action", async (req, res) => {
               q.request,
             ),
           );
+          // The request row is now locked. A revised price must not be accepted unseen.
+          const current = (await one("select revision from quotes where id=$1", id())).revision;
+          conflict(current === 1 ? (body.revision ?? 1) === 1 : body.revision === current);
           const order = await one(
             "insert into orders(request,quote) values($1,$2) returning id",
             q.request,
@@ -715,6 +754,7 @@ app.all("/v1/:action", async (req, res) => {
         "edit_listing",
         "remove_listing",
         "message",
+        "revise_quote",
       ].includes(action);
     let response;
     if (tracked) {
