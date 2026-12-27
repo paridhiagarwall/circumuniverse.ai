@@ -20,16 +20,29 @@ export function pagesFor(me) {
     ...registry.filter((page) => page.show(me)).map((page) => page.name),
   ];
 }
-const allPages = [...publicPages, "Account security", "Dashboard", "Notifications", "Requests", "Leads", "Orders", "Storefront",
-  "Membership", "Team", "Campaigns", "Review", "Audit", ...registry.map((page) => page.name)];
+const allPages = [
+  ...publicPages,
+  "Account security",
+  "Dashboard",
+  "Notifications",
+  "Requests",
+  "Leads",
+  "Orders",
+  "Storefront",
+  "Membership",
+  "Team",
+  "Campaigns",
+  "Review",
+  "Audit",
+  ...registry.map((page) => page.name),
+];
 const slug = (page) => page.toLowerCase().replaceAll(" ", "-");
 const number = (value) => (/^[0-9]{1,9}$/.test(value) ? Number(value) : 0);
+const keys = { Discover: ["q", "category", "store", "page"], Pipeline: ["deal"], Contacts: ["q"] };
 // Feed cursors stay out of the URL, so a reload starts at the first records.
 export function toHash(page, filter) {
   const query = new URLSearchParams();
-  if (page === "Discover")
-    for (const key of ["q", "category", "store", "page"])
-      if (filter[key]) query.set(key, filter[key]);
+  for (const key of keys[page] || []) if (filter[key]) query.set(key, filter[key]);
   return "#/" + slug(page) + (query.size ? "?" + query : "");
 }
 export function fromHash(hash) {
@@ -43,6 +56,7 @@ export function fromHash(hash) {
       category: query.get("category") || "",
       store: number(query.get("store")),
       page: number(query.get("page")),
+      ...(page === "Pipeline" && number(query.get("deal")) ? { deal: number(query.get("deal")) } : {}),
     },
   };
 }
