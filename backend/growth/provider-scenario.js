@@ -233,6 +233,31 @@ test('private provider creation, replay, settlement, retries and tenant restrict
       const stopped = await one('select ends,grace_until from organizations where id=$1', [f.org]);
       assert.deepEqual(stopped, { ends, grace_until: null });
     });
+    await t.test('a blocked checkout starts over, and a late payment on the old one waits for a person', async () => {
+      const f = await fixture(); await run(f);
+      const abandon = async (digest, id) => { const db = await runtime.connect(); try {
+        await db.query('begin'); await db.query("select set_config('growth.digest',$1,true)", [digest]);
+        const { rows } = await db.query('select abandon_intent($1) done', [id]); await db.query('commit'); return rows[0].done;
+      } catch (error) { await db.query('rollback'); throw error; } finally { db.release(); } };
+      const other = await fixture();
+      assert.equal(await abandon(other.digest, f.id), false);
+      await admin.query("update provider_intents set provider_status='active' where id=$1", [f.id]);
+      assert.equal(await abandon(f.digest, f.id), false);
+      await admin.query("update provider_intents set provider_status='halted' where id=$1", [f.id]);
+      assert.equal(await abandon(f.digest, f.id), true);
+      await enqueueEvent(payments, f.event());
+      assert.equal((await run(f)).settled, 0);
+      assert.equal((await one('select plan from organizations where id=$1', [f.org])).plan, 'Free');
+      assert.equal((await one('select review_required from provider_intents where id=$1', [f.id])).review_required, true);
+    });
+    await t.test('an old status is checked again, and a settlement is an event', async () => {
+      const f = await fixture(); await run(f);
+      await enqueueEvent(payments, f.event()); await run(f);
+      assert.equal((await one("select count(*)::int n from events where org=$1 and action='subscription_started'", [f.org])).n, 1);
+      await admin.query("update provider_intents set checked=now()-interval '7 hours' where id=$1", [f.id]);
+      f.records.subscription.status = 'cancelled'; await run(f);
+      assert.deepEqual(await one('select state,provider_status from provider_intents where id=$1', [f.id]), { state: 'closed', provider_status: 'cancelled' });
+    });
     await t.test('uncertain creation never repeats POST and stale recovery preserves successful binding', async () => {
       const ambiguous = await fixture();
       ambiguous.client.createTestSubscription = async () => { throw Object.assign(Error('synthetic timeout'), { uncertain: true }); };

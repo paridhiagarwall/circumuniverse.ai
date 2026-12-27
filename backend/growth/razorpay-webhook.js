@@ -2,7 +2,7 @@ import { createHmac, createHash, timingSafeEqual } from 'node:crypto';
 import { razorpayConfig } from './razorpay-client.js';
 const id = (v, prefix) => typeof v === 'string' && new RegExp(`^${prefix}_[A-Za-z0-9]{1,100}$`).test(v);
 const integer = v => Number.isSafeInteger(v) && v >= 0;
-const events = new Set(['charged','pending','halted','cancelled','completed','activated','authenticated'].map(s => `subscription.${s}`));
+const events = new Set(['charged','pending','halted','cancelled','completed','activated','authenticated','paused','resumed'].map(s => `subscription.${s}`));
 const refunds = new Set(['refund.created','refund.processed']);
 export function verifyWebhook(raw, headers, env = process.env) {
   const config = razorpayConfig(env);
