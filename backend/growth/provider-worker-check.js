@@ -36,10 +36,15 @@ test('payment config defaults disabled and denies production or other modes', ()
     { ...env, GROWTH_PAYMENT_MODE: 'razorpay_live' }])
     assert.throws(() => paymentConfig(candidate), { code: 'provider_disabled', status: 503 });
   for (const NODE_ENV of ['test', 'development'])
-    assert.deepEqual(paymentConfig({ ...env, NODE_ENV }), { plans: {
-      Pro: { id: env.RZP_PRO_PLAN_ID, amount: 149900 },
-      Scale: { id: env.RZP_SCALE_PLAN_ID, amount: 399900 },
-    } });
+    assert.deepEqual(paymentConfig({ ...env, NODE_ENV }).plans, {
+      Pro: { id: env.RZP_PRO_PLAN_ID, amount: 149900, days: 45 },
+      Scale: { id: env.RZP_SCALE_PLAN_ID, amount: 399900, days: 45 },
+    });
+  const annual = { ...env, RZP_PRO_ANNUAL_PLAN_ID: 'plan_proYear', RZP_SCALE_ANNUAL_PLAN_ID: 'plan_scaleYear' };
+  assert.equal(paymentConfig(annual).termsOf({ plan: 'Pro', cycle: 'annual' }).amount, 1798800);
+  // Half a configuration, or one identifier for two terms, is refused.
+  for (const id of [undefined, env.RZP_PRO_PLAN_ID])
+    assert.throws(() => paymentConfig({ ...annual, RZP_SCALE_ANNUAL_PLAN_ID: id }), { code: 'provider_config_invalid' });
 });
 
 test('payment config rejects missing, malformed and duplicate plan IDs', () => {

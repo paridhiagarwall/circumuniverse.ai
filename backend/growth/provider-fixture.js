@@ -1,4 +1,5 @@
 // Explicit offline adapter. It never creates events or makes provider requests.
+import { priceMinor } from './razorpay-client.js';
 import { paymentsTransaction, providerError } from './provider-integration.js';
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -55,12 +56,12 @@ export function createProviderFixture({ pool, env } = {}) {
     async fetchTestPayment(id, options) {
       const { intent, created, suffix } = await read(id, 'pay', options);
       return { id, invoice_id: `inv_${suffix}`, status: 'captured', captured: true,
-        amount: intent.plan === 'Pro' ? 149900 : 399900, currency: 'INR', created_at: created };
+        amount: priceMinor(intent.plan, intent.cycle), currency: 'INR', created_at: created };
     },
     async fetchTestInvoice(id, options) {
       const { intent, suffix, providerId } = await read(id, 'inv', options);
       return { id, subscription_id: providerId, payment_id: `pay_${suffix}`, status: 'paid',
-        amount_paid: intent.plan === 'Pro' ? 149900 : 399900, currency: 'INR' };
+        amount_paid: priceMinor(intent.plan, intent.cycle), currency: 'INR' };
     },
   });
 }

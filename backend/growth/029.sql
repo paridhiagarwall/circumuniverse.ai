@@ -179,6 +179,10 @@ revoke all on function start_trial() from public;
 grant execute on function start_trial() to growth_runtime;
 grant select(trial_days,trial_plan) on billing_settings to growth_runtime;
 
+-- A provider subscription is monthly or annual for its whole life. A change needs a new one.
+alter table provider_intents add column if not exists cycle text not null default 'monthly' check(cycle in ('monthly','annual'));
+grant insert(cycle) on provider_intents to growth_runtime;
+
 -- An agreed Enterprise contract. Staff record it. It moves no money.
 create or replace function assign_enterprise(target int,months int) returns timestamptz language plpgsql security definer set search_path=pg_catalog,growth,pg_temp as $$
 declare until timestamptz; begin

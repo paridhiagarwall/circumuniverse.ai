@@ -17,7 +17,7 @@ async function transaction(pool, env, work) {
   });
 }
 export async function operate(pool, { operation, target, providerId, operator, reason, client, env = process.env } = {}) {
-  const local = settings(env), { plans } = paymentConfig(local);
+  const local = settings(env), { termsOf } = paymentConfig(local);
   if (operation === 'inspect') return transaction(pool,env,async db => ({
     intents: (await db.query('select state,count(*)::int count from provider_intents group by state order by state')).rows,
     events: (await db.query('select state,count(*)::int count from provider_events group by state order by state')).rows,
@@ -39,7 +39,7 @@ export async function operate(pool, { operation, target, providerId, operator, r
   return transaction(pool,env,async db => {
     if (operation === 'bind_intent') {
       const { rows: [intent] } = await db.query("select * from provider_intents where id=$1 and state='uncertain' and provider_id is null for update",[target]);
-      if (!intent || subscription?.id !== providerId || subscription.notes?.intent !== intent.id || subscription.plan_id !== intent.provider_plan_id || plans[intent.plan]?.id !== intent.provider_plan_id || !['created','authenticated','active','pending','halted','paused','cancelled','completed','expired'].includes(subscription.status)) throw providerError(409,'binding_rejected');
+      if (!intent || subscription?.id !== providerId || subscription.notes?.intent !== intent.id || subscription.plan_id !== intent.provider_plan_id || termsOf(intent)?.id !== intent.provider_plan_id || !['created','authenticated','active','pending','halted','paused','cancelled','completed','expired'].includes(subscription.status)) throw providerError(409,'binding_rejected');
       let checkoutURL = null;
       if (subscription.checkout_url) {
         const url = new URL(subscription.checkout_url);

@@ -10,7 +10,7 @@ test('checkout configuration isolates offline mode and does not expose keys in s
   const noQuery = async () => assert.fail('Unexpected private feed read');
   for (const me of [null, { role: 'sales' }]) {
     const state = await readCheckout(noQuery, me, config);
-    assert.deepEqual(state, { mode: 'provider_fixture', available: true, intents: [], settlements: [], requests: [], billing_status: null });
+    assert.deepEqual(state, { mode: 'provider_fixture', available: true, annual: false, intents: [], settlements: [], requests: [], billing_status: null });
     assert.ok(!JSON.stringify(state).includes(env.RZP_WEBHOOK_SECRET));
   }
 });

@@ -39,6 +39,8 @@ services:
       RZP_ACCOUNT_ID: ${RZP_ACCOUNT_ID:-}
       RZP_PRO_PLAN_ID: ${RZP_PRO_PLAN_ID:-}
       RZP_SCALE_PLAN_ID: ${RZP_SCALE_PLAN_ID:-}
+      RZP_PRO_ANNUAL_PLAN_ID: ${RZP_PRO_ANNUAL_PLAN_ID:-}
+      RZP_SCALE_ANNUAL_PLAN_ID: ${RZP_SCALE_ANNUAL_PLAN_ID:-}
       GROWTH_PAYMENTS_PASSWORD: ${GROWTH_PAYMENTS_PASSWORD:?required}
       GROWTH_AUTH_PASSWORD: ${GROWTH_AUTH_PASSWORD:?required}
       GROWTH_DEMO_FACTORS: /tmp/growth-factors/accounts.json
@@ -110,6 +112,8 @@ services:
       RZP_ACCOUNT_ID: ${RZP_ACCOUNT_ID:-}
       RZP_PRO_PLAN_ID: ${RZP_PRO_PLAN_ID:-}
       RZP_SCALE_PLAN_ID: ${RZP_SCALE_PLAN_ID:-}
+      RZP_PRO_ANNUAL_PLAN_ID: ${RZP_PRO_ANNUAL_PLAN_ID:-}
+      RZP_SCALE_ANNUAL_PLAN_ID: ${RZP_SCALE_ANNUAL_PLAN_ID:-}
     command: ["node", "backend/growth/provider-runner.js", "--watch"]
     healthcheck:
       test: ["CMD", "node", "-e", "const fs=require('node:fs');process.exit(Date.now()-fs.statSync('/tmp/growth-payments/heartbeat').mtimeMs<120000?0:1)"]

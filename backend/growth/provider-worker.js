@@ -15,7 +15,7 @@ async function recordRefund(db, intent, payment, refunded) {
 }
 // One bounded pass. Creation has no retry path once its claim has committed.
 export async function processPaymentJobs(pool, { client, env = process.env, progress = async () => {} } = {}) {
-  const { plans } = paymentConfig(env);
+  const { termsOf } = paymentConfig(env);
   const fetchPayment = client?.fetchTestPayment || client?.fetchPayment;
   const fetchInvoice = client?.fetchTestInvoice || client?.fetchInvoice;
   if (!client || ['createTestSubscription','fetchTestSubscription'].some(k => typeof client[k] !== 'function') ||
@@ -39,10 +39,10 @@ export async function processPaymentJobs(pool, { client, env = process.env, prog
     let errorCode;
     let state = 'ready';
     try {
-      if (plans[intent.plan]?.id !== intent.provider_plan_id) {
+      if (termsOf(intent)?.id !== intent.provider_plan_id) {
         state = 'failed'; errorCode = 'creation_failed';
       } else {
-        result = await client.createTestSubscription({ intent: intent.id, plan: intent.plan }, options);
+        result = await client.createTestSubscription({ intent: intent.id, plan: intent.plan, cycle: intent.cycle }, options);
         let url;
         try { url = new URL(result?.url); } catch { /* Invalid response is ambiguous. */ }
         if (!/^sub_[A-Za-z0-9_-]+$/.test(result?.providerId || '') ||
@@ -87,7 +87,7 @@ export async function processPaymentJobs(pool, { client, env = process.env, prog
         valid(!!intent);
         const subscription = await client.fetchTestSubscription(event.subscription_id, options);
         valid(subscription?.id === intent.provider_id && subscription.plan_id === intent.provider_plan_id &&
-          plans[intent.plan]?.id === intent.provider_plan_id && subscription.notes?.intent === intent.id && statuses.has(subscription.status));
+          termsOf(intent)?.id === intent.provider_plan_id && subscription.notes?.intent === intent.id && statuses.has(subscription.status));
         if (event.event.startsWith('refund.')) {
           const payment = await fetchPayment.call(client, event.payment_id, options);
           valid(payment?.id === event.payment_id && payment.currency === 'INR' && Number.isSafeInteger(payment.amount));
@@ -103,14 +103,14 @@ export async function processPaymentJobs(pool, { client, env = process.env, prog
           const end = invoice?.billing_end ?? subscription.current_end;
           const now = Date.now() / 1000;
           valid(invoice?.id === payment.invoice_id && invoice.subscription_id === intent.provider_id && invoice.payment_id === payment.id &&
-            invoice.status === 'paid' && invoice.amount_paid === plans[intent.plan].amount && invoice.currency === 'INR');
+            invoice.status === 'paid' && invoice.amount_paid === termsOf(intent).amount && invoice.currency === 'INR');
           if (payment.status === 'refunded' || (payment.amount_refunded ?? 0) > 0) throw Object.assign(providerError(422, 'refund_review_required'), { payment });
           // An older refund stays under review, but it does not stop a later, unrefunded payment.
           valid(payment.status === 'captured' && payment.captured === true && payment.currency === 'INR' &&
-            payment.amount === plans[intent.plan].amount && Number.isSafeInteger(payment.amount));
+            payment.amount === termsOf(intent).amount && Number.isSafeInteger(payment.amount));
           valid(seconds(start) && seconds(end) && seconds(payment.created_at) && start < end &&
             start <= payment.created_at && payment.created_at < end && payment.created_at <= now &&
-            start <= now && end <= now + 45 * 86400 && end - start <= 45 * 86400 &&
+            start <= now && end <= now + termsOf(intent).days * 86400 && end - start <= termsOf(intent).days * 86400 &&
             event.created_at.getTime() / 1000 >= payment.created_at);
           const { rows: [org] } = await db.query('select plan,ends,trial from organizations where id=$1 for update', [intent.org]);
           valid(org && !(end > now && org.ends && org.ends.getTime() > Date.now() && org.plan !== 'Free' && !org.trial && org.plan !== intent.plan));
@@ -125,8 +125,8 @@ export async function processPaymentJobs(pool, { client, env = process.env, prog
           const { rows: [bound] } = await db.query('select intent from provider_settlements where payment_id=$1', [payment.id]);
           valid(bound?.intent === intent.id);
           settled = !!rowCount;
-          if (settled) await db.query(`update organizations set plan=$2,ends=to_timestamp($3),period_start=to_timestamp($4),trial=false,grace_until=null,revision=revision+1
-            where id=$1 and (trial or plan='Free' or ends is null or ends<to_timestamp($3)) and to_timestamp($3)>now()`, [intent.org,intent.plan,end,start]);
+          if (settled) await db.query(`update organizations set plan=$2,cycle=$5,ends=to_timestamp($3),period_start=to_timestamp($4),trial=false,grace_until=null,revision=revision+1
+            where id=$1 and (trial or plan='Free' or ends is null or ends<to_timestamp($3)) and to_timestamp($3)>now()`, [intent.org,intent.plan,end,start,intent.cycle]);
         } else state = 'ignored';
         // Current fetched status is authoritative; historical webhook names cannot revoke earned time.
         await db.query(`update provider_intents set provider_status=$2,
