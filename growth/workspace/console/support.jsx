@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Loaded, useCommand } from "../ui.jsx";
+import { CloseBusiness, DownloadData, HiddenProducts, LostAuthenticator, SuspensionNotice } from "../account-help.jsx";
 import { Confirm, Form, Input } from "./parts.jsx";
+import { HeldListings } from "./recovery.jsx";
 import { time, words } from "./text.js";
 const priorities = ["low", "normal", "high", "urgent"];
 export function SupportDesk({ me, api, run, busy }) {
@@ -22,6 +24,7 @@ export function SupportDesk({ me, api, run, busy }) {
           </section>
         ))}
       </Loaded>
+      {me.permissions.includes("listings.moderate") && <HeldListings api={api} run={run} busy={busy} />}
     </>
   );
 }
@@ -75,7 +78,8 @@ function Ticket({ id, me, api, run, busy, close }) {
     </>
   );
 }
-export function Help({ api, run, busy }) {
+export function Help({ me, data, api, run, busy }) {
+  const owner = ["owner", "buyer"].includes(me.role);
   const [page, setPage] = useState(0), state = useCommand(api, "tickets_mine", { page });
   const act = async (action, body, message) => {
     const ok = await run(action, body, null, message);
@@ -84,6 +88,7 @@ export function Help({ api, run, busy }) {
   };
   return (
     <>
+      <SuspensionNotice me={me} data={data} run={run} busy={busy} />
       <section>
         <h2>Ask for help</h2>
         <p>Your colleagues in this business can also read this ticket.</p>
@@ -120,6 +125,10 @@ export function Help({ api, run, busy }) {
           </>
         )}
       </Loaded>
+      {me.kind === "supplier" && <HiddenProducts api={api} run={run} busy={busy} />}
+      {owner && <LostAuthenticator data={data} run={run} busy={busy} />}
+      <DownloadData api={api} />
+      {owner && <CloseBusiness data={data} api={api} run={run} busy={busy} />}
     </>
   );
 }

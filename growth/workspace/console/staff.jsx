@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Loaded, useCommand } from "../ui.jsx";
 import { Confirm, Form, Input } from "./parts.jsx";
+import { ResetAuthenticator } from "./recovery.jsx";
 import { time, words } from "./text.js";
 export function Staff({ me, api, run, busy }) {
   const state = useCommand(api, "staff_list");
@@ -43,6 +44,7 @@ export function Staff({ me, api, run, busy }) {
                       <Input name="role" label="New role" options={names.filter((r) => r !== m.role)} />
                       <Input name="reason" label="Reason" maxLength={300} required />
                     </Form>
+                    {m.mfa && <ResetAuthenticator member={m} colleague busy={busy} act={act} />}
                     <Confirm label="Disable account" busy={busy} question={`Disable ${m.email}? All sessions end now.`} onConfirm={() => act("staff_disable", { id: m.id }, "Account disabled")} />
                   </>
                 )}
