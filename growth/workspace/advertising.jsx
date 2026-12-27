@@ -11,6 +11,7 @@ const label = (status, staff) => (status === "proposed" && staff ? "Waiting for 
 const values = (form) => Object.fromEntries([...form.elements].filter((e) => e.name && e.value !== "").map((e) => [e.name, e.type === "number" ? Number(e.value) : e.value]));
 const Money = (props) => <input type="number" step={1} min={1} max={2147483647} inputMode="numeric" required {...props} />;
 
+const inquiries = (n) => n + (n === 1 ? " inquiry" : " inquiries");
 function Request({ listings, channels, send, busy }) {
   const [channel, choose] = useState("marketplace");
   const picked = channels.find((c) => c.code === channel);
@@ -86,7 +87,7 @@ function Staff({ campaign, leads, act, busy }) {
       <label>Text<textarea name="body" required maxLength={300} rows={3} /></label>
       <button disabled={busy}>Add creative</button>
     </form>}
-    <p>{leads.leads} inquiries, {leads.qualified} qualified by the supplier.</p>
+    <p>{inquiries(leads.leads)}, {leads.qualified} qualified by the supplier.</p>
   </>;
 }
 function Customer({ campaign, act, busy }) {
@@ -147,7 +148,7 @@ function Detail({ api, run, busy, id, staff, channels, changed, close }) {
             <h3>Creatives</h3>
             {creatives.length ? <ul className="ad-list">{creatives.map((x) => <Creative key={x.id} item={x} staff={staff} act={act} busy={busy} />)}</ul> : <p>No creatives yet.</p>}
             <h3>Results</h3>
-            <p>{leads.leads} inquiries came from this campaign. The supplier marked {leads.qualified} as qualified.</p>
+            <p>{inquiries(leads.leads)} came from this campaign. The supplier marked {leads.qualified} as qualified.</p>
             {results.length ? <>
               <p>Staff entered these numbers from the source in each row. {total.impressions.toLocaleString("en-IN")} impressions and {total.clicks.toLocaleString("en-IN")} clicks in the days below.</p>
               <div className="scroll" role="region" aria-label="Results by day" tabIndex={0}><table>
@@ -181,7 +182,7 @@ function Advertising({ api, run, busy }) {
           {!d.staff && <details><summary>Request a campaign</summary><Request listings={d.listings} channels={d.channels} send={send} busy={busy} /></details>}
           <label>Show<select value={filter.status} onChange={(e) => setFilter({ status: e.target.value, page: 0 })}><option value="">All campaigns</option>{Object.keys(states).map((s) => <option key={s} value={s}>{label(s, d.staff)}</option>)}</select></label>
           {d.campaigns.length ? <ul className="ad-list">{d.campaigns.map((c) => <li key={c.id}>
-            <span><strong>{c.title}</strong>{d.staff && `, ${c.name}`}<small>{d.channels.find((x) => x.code === c.channel)?.name}. {label(c.status, d.staff)}. {money(c.spend)} of {money(c.budget)} spent. {c.leads} inquiries.</small></span>
+            <span><strong>{c.title}</strong>{d.staff && `, ${c.name}`}<small>{d.channels.find((x) => x.code === c.channel)?.name}. {label(c.status, d.staff)}. {money(c.spend)} of {money(c.budget)} spent. {inquiries(c.leads)}.</small></span>
             <button className="plain" aria-label={`Open campaign ${c.id}: ${c.title}`} onClick={() => show(c.id)}>Open</button>
           </li>)}</ul> : <p>{filter.status ? "No campaigns in this state." : "No campaigns yet."}</p>}
           {(filter.page > 0 || d.more) && <div className="actions">

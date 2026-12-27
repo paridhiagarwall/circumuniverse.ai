@@ -94,7 +94,7 @@ try {
     await s.getByLabel(/^Business type/).selectOption("supplier");
     await fill(s, { name, city: "Nashik", evidence: "Synthetic 1", email, password });
     await button(s, "Register").click();
-    await expect(status(s)).toHaveText("Registered. Your business is pending review.");
+    await expect(status(s)).toHaveText("Check your email. If you already have an account, the message says so.");
     await fill(s, { token: "0".repeat(64) });
     await button(s, "Confirm email").click();
     await expect(alert(s)).toBeVisible();
@@ -275,7 +275,7 @@ try {
     await fill(x, { reference: "manual-1" });
     await button(x, "Start campaign").click();
     await expect(x).toContainText("Running");
-    const today = (await one("select to_char(now() at time zone 'utc','YYYY-MM-DD') d")).d;
+    const today = (await one("select to_char(now() at time zone 'Asia/Kolkata','YYYY-MM-DD') d")).d;
     await fill(x, { day: today, impressions: 900, clicks: 12, source: "Synthetic export" });
     await button(x, "Save results").click();
     await expect(status(one_)).toHaveText("Results saved");
@@ -379,7 +379,7 @@ try {
     await button(s, "Reload").click();
     await expect(s.getByLabel("Search title, category or SKU")).toBeVisible();
   });
-  await todo("QA-01 a form never saves into the business of another account", async () => {
+  await step("QA-01 a form never saves into the business of another account", async () => {
     const first = await actor("supplier"), second = await actor("supplier"), p = await signedIn(first, "#/storefront"), title = "Mine " + tag();
     await enter(p, second);
     const form = formOf(p, "Publish listing");
@@ -388,7 +388,7 @@ try {
     await expect(p.locator("main > [role]").first()).toBeVisible();
     expect(await count("listings where org=$1", second.org)).toBe(0);
   });
-  await todo("QA-02 a repeat after a lost registration answer signs the person in or explains it", async () => {
+  await step("QA-02 a repeat after a lost registration answer signs the person in or explains it", async () => {
     const p = await visitor("#/register");
     await p.getByLabel(/^Business type/).selectOption("buyer");
     await fill(p, { name: "Lost " + tag(), city: "Pune", evidence: "Synthetic", email: tag() + "@example.test", password });
@@ -399,20 +399,20 @@ try {
     await expect(p.locator("main > [role]").first()).toBeVisible();
     await expect(alert(p)).not.toHaveText("This record already exists.", { timeout: 1500 });
   });
-  await todo("QA-03 refresh keeps an open request, and Back closes it", async () => {
+  await step("QA-03 refresh keeps an open request, and Back closes it", async () => {
     const { buyer, title } = await request(), p = await signedIn(buyer, "#/requests");
     await button(p, "Open " + title).click();
     await expect(p.getByRole("heading", { name: title })).toBeVisible();
     await p.reload();
     await expect(p.getByRole("heading", { name: title })).toBeVisible({ timeout: 1500 });
   });
-  await todo("QA-05 an opened notice is read", async () => {
+  await step("QA-05 an opened notice is read", async () => {
     const { buyer } = await request(), p = await signedIn(buyer, "#/notifications");
     await button(p.getByTestId("notification").first(), "Open").click();
     await expect(p.getByRole("heading", { level: 1, name: "Requests" })).toBeVisible();
     await expect.poll(() => count("notifications where org=$1 and read is null", buyer.org), { timeout: 1500 }).toBe(0);
   });
-  await todo("QA-06 an expired quotation is not the lowest open total", async () => {
+  await step("QA-06 an expired quotation is not the lowest open total", async () => {
     const { buyer, seller, id } = await request();
     await (await actor("supplier")).api("quote", { request: id, total: 200, terms: "On delivery", days: 5 });
     await one("alter table quotes disable trigger user");
@@ -421,22 +421,22 @@ try {
     const p = await signedIn(buyer, "#/requests?request=" + id);
     await expect(p.getByRole("region", { name: "Quotation comparison" }).locator("tbody tr").nth(1).locator("td").first()).not.toContainText("Lowest open total", { timeout: 1500 });
   });
-  await todo("QA-07 a pending supplier reads that the review is still open", async () => {
+  await step("QA-07 a pending supplier reads that the review is still open", async () => {
     const p = await signedIn(await (async () => { const a = await actor("supplier"); await one("update organizations set status='pending' where id=$1", a.org); await one("insert into reviews(org,evidence,confirmed) values($1,'Synthetic',now())", a.org); return a; })(), "#/discover");
     await expect(p.locator("main")).toContainText(/pending|waiting|being reviewed/i, { timeout: 1500 });
   });
-  await todo("QA-08 a failure shows plain words, not a program error", async () => {
+  await step("QA-08 a failure shows plain words, not a program error", async () => {
     const p = await signedIn(await actor("supplier"), "#/storefront");
     await p.route("**/v1/store", (route) => route.fulfill({ status: 502, contentType: "text/html", body: "<html>Bad gateway</html>" }));
     await button(p, "Publish storefront").click();
     await expect(alert(p)).toBeVisible();
     await expect(alert(p)).not.toContainText(/JSON|token|unexpected|pattern/i, { timeout: 1500 });
   });
-  await todo("QA-09 each page has its own document title", async () => {
+  await step("QA-09 each page has its own document title", async () => {
     const p = await signedIn(await actor("supplier"), "#/orders");
     await expect(p).toHaveTitle(/Orders/, { timeout: 1500 });
   });
-  await todo("QA-10 long names fit the Advertising page at 320 px", async () => {
+  await step("QA-10 long names fit the Advertising page at 320 px", async () => {
     const seller = await actor("supplier"), id = await listing(seller.org, "Corrugatedcartons".repeat(5));
     await seller.api("campaign", { listing: id, objective: "o", audience: "a", budget: 100, days: 5 });
     const p = await signedIn(seller, "#/advertising");

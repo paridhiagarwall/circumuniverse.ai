@@ -2,12 +2,14 @@ import { useRef, useState } from "react";
 import { Pager, Suspended } from "../procurement/parts.jsx";
 import { moment } from "../procurement/labels.js";
 import "../procurement/procurement.css";
+import { noFilter } from "../common.js";
 import { Loaded, useCommand } from "../ui.jsx";
 import { Conversation } from "./Conversation.jsx";
 import "./inbox.css";
 import { usePolling } from "./usePolling.js";
 export function Inbox({ me, api, run, busy, move, filter }) {
-  const [view, show] = useState({ q: "", unread: false, page: 0 }), [id, open] = useState(Number(filter?.thread) || null), state = useCommand(api, "inbox", view), list = useRef(null);
+  const [view, show] = useState({ q: "", unread: false, page: 0 }), id = Number(filter?.thread) || null, state = useCommand(api, "inbox", view), list = useRef(null);
+  const open = (thread) => move("Inbox", thread ? { ...noFilter, thread } : noFilter);
   usePolling(state.reload);
   const close = () => { const from = id; open(null); setTimeout(() => list.current?.querySelector(`[data-thread="${from}"]`)?.focus()); };
   return (

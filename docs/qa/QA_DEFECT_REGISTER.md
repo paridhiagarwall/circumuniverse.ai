@@ -5,32 +5,32 @@ Task CU-QA-001. Commit reviewed: `8e33c3c`, 27 and 28 December 2026.
 An AI reviewer (Claude) found these defects. It did not write the product code. This is not acceptance by a person.
 All tests ran on this computer with synthetic data. The findings of the [security audit](../security/SECURITY_AUDIT.md) are not repeated here.
 
-There are 22 open defects: 1 high, 10 medium and 11 low. The product code is unchanged.
+QA found 22 defects: 1 high, 10 medium and 11 low. The orchestrator fixed 21 on `fix/qa-defects` on 28 December 2026. QA-15 stays open: it needs a check on real Safari first. The sections below describe the state before the fixes, so they still say Open.
 
 | ID | Severity | Defect | Status |
 |---|---|---|---|
-| QA-01 | High | A form saves into the business of another account | Open |
-| QA-02 | Medium | A repeat after a lost registration answer ends in a dead end | Open |
-| QA-06 | Medium | An expired quotation is marked as the lowest open total | Open |
-| QA-17 | Medium | Products shows a wrong price and SKU, because two texts touch | Open |
-| QA-14 | Medium | The security suite stops at its first step, so its checks do not run | Open |
-| QA-03 | Medium | Refresh and Back lose an open request or order | Open |
-| QA-05 | Medium | A notice stays unread after it is opened | Open |
-| QA-12 | Medium | Mark all read on an older page leaves the newer notices unread | Open |
-| QA-04 | Medium | A buyer has a public storefront | Open |
-| QA-11 | Medium | Campaign results accept a date before the campaign | Open |
-| QA-13 | Medium | The journey editor drops unsaved work without a question | Open |
-| QA-07 | Low | A pending supplier does not read that the review is open | Open |
-| QA-08 | Low | A failure shows a program error | Open |
+| QA-01 | High | A form saves into the business of another account | Fixed, retest by QA pending |
+| QA-02 | Medium | A repeat after a lost registration answer ends in a dead end | Fixed, retest by QA pending |
+| QA-06 | Medium | An expired quotation is marked as the lowest open total | Fixed, retest by QA pending |
+| QA-17 | Medium | Products shows a wrong price and SKU, because two texts touch | Fixed, retest by QA pending |
+| QA-14 | Medium | The security suite stops at its first step, so its checks do not run | Fixed, retest by QA pending |
+| QA-03 | Medium | Refresh and Back lose an open request or order | Fixed, retest by QA pending |
+| QA-05 | Medium | A notice stays unread after it is opened | Fixed, retest by QA pending |
+| QA-12 | Medium | Mark all read on an older page leaves the newer notices unread | Fixed, retest by QA pending |
+| QA-04 | Medium | A buyer has a public storefront | Fixed, retest by QA pending |
+| QA-11 | Medium | Campaign results accept a date before the campaign | Fixed, retest by QA pending |
+| QA-13 | Medium | The journey editor drops unsaved work without a question | Fixed, retest by QA pending |
+| QA-07 | Low | A pending supplier does not read that the review is open | Fixed, retest by QA pending |
+| QA-08 | Low | A failure shows a program error | Fixed, retest by QA pending |
 | QA-15 | Low | Reload does not repair a page that first opened without a network, in an older WebKit | Open |
-| QA-16 | Low | A request with a cancelled order stays under Ordered | Open |
-| QA-10 | Low | A long title breaks Advertising at 320 px | Open |
-| QA-20 | Low | A long business name pushes the unread badge out of the Inbox list | Open |
-| QA-09 | Low | Every workspace page has the same document title | Open |
-| QA-18 | Low | A duplicate gets a message that does not say what is wrong | Open |
-| QA-19 | Low | The request limit is shown as a connection problem | Open |
-| QA-21 | Low | MFA setup asks for a code that cannot exist yet | Open |
-| QA-22 | Low | Wrong plural | Open |
+| QA-16 | Low | A request with a cancelled order stays under Ordered | Fixed, retest by QA pending |
+| QA-10 | Low | A long title breaks Advertising at 320 px | Fixed, retest by QA pending |
+| QA-20 | Low | A long business name pushes the unread badge out of the Inbox list | Fixed, retest by QA pending |
+| QA-09 | Low | Every workspace page has the same document title | Fixed, retest by QA pending |
+| QA-18 | Low | A duplicate gets a message that does not say what is wrong | Fixed, retest by QA pending |
+| QA-19 | Low | The request limit is shown as a connection problem | Fixed, retest by QA pending |
+| QA-21 | Low | MFA setup asks for a code that cannot exist yet | Fixed, retest by QA pending |
+| QA-22 | Low | Wrong plural | Fixed, retest by QA pending |
 
 A `todo` test shows the wanted behaviour and fails today. It does not fail the suite. After a fix, `qa-journey` prints `FIXED`: change `todo` to `step`.
 

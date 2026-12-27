@@ -24,6 +24,6 @@ export async function actor(kind, role = kind === "supplier" ? "owner" : "buyer"
     assert.equal(res.status, status, action + ": " + JSON.stringify(result));
     return result;
   };
-  return { id, org, email, api };
+  return { id, org, email, api, cookie: "cu=" + token };
 }
 export { randomUUID };

@@ -70,26 +70,31 @@ test("a suspended buyer's open request disappears and takes no quotation", async
   assert.deepEqual(await all("select id from quotes where request=$1", request), []);
 });
 
-test("QA-04 the public store address does not show a buyer", { todo: "QA-04" }, async () => {
+test("QA-04 the public store address does not show a buyer", async () => {
   const buyer = await actor("buyer");
   const state = await (await fetch(`${url}/v1/state?store=${buyer.org}`)).json();
   assert.equal(state.store, null);
 });
 
-test("QA-11 campaign results cannot have a date before the campaign started", { todo: "QA-11" }, async () => {
+test("QA-11 campaign results cannot have a date before the campaign started", async () => {
   const seller = await actor("supplier"), staff = await actor("platform", "ads", (await one("select org from members where email='ads@example.test'")).org);
   const { id } = await seller.api("campaign", { listing: await listing(seller.org), objective: "o", audience: "a", budget: 100, days: 5 });
   const move = async (who, status, extra) => who.api("advance", { id, status, version: (await one("select version from campaigns where id=$1", id)).version, ...extra });
   await move(staff, "proposed", { proposal: "One week" });
   await move(seller, "approved");
   await move(staff, "active");
-  assert.notEqual(await outcome(staff.api("ad_result", { campaign: id, day: "1990-01-01", impressions: 5, clicks: 5, source: "Synthetic" })), 200);
+  await staff.api("ad_result", { campaign: id, day: "1990-01-01", impressions: 5, clicks: 5, source: "Synthetic" }, 400);
 });
 
-test("QA-12 mark all read on an older page also reads the newer notices", { todo: "QA-12" }, async () => {
+test("QA-12 mark all read on an older page also reads the newer notices", async () => {
   const seller = await actor("supplier");
   for (let n = 0; n < 30; n++) await one("insert into notifications(org,kind,subject,page) values($1,'guidance',$2,'Leads')", seller.org, "Notice " + n);
   const ids = (await all("select id from notifications where org=$1 order by id desc", seller.org)).map((x) => x.id);
-  await seller.api("read_notifications", { id: ids[25] });
+  // The older page still knows the newest notice, and the button sends that one.
+  const older = await (await fetch(`${url}/v1/state?notificationsCursor=${Buffer.from(`[${ids[24]}]`).toString("base64url")}`, { headers: { cookie: seller.cookie } })).json();
+  assert.equal(older.newestNotice, ids[0]);
+  await seller.api("read_notifications", { id: ids[3], one: true });
+  assert.equal((await one("select count(*)::int n from notifications where org=$1 and read is null", seller.org)).n, 29);
+  await seller.api("read_notifications", { id: older.newestNotice });
   assert.equal((await one("select count(*)::int n from notifications where org=$1 and read is null", seller.org)).n, 0);
 });

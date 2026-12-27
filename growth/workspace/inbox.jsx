@@ -2,4 +2,4 @@
 import { Inbox } from "./inbox/Inbox.jsx";
 import { Preferences } from "./inbox/Preferences.jsx";
 // The key opens another conversation when a notice points to one while the inbox is already open.
-export const pages = { Inbox: (props) => <Inbox key={props.filter?.thread || "all"} {...props} />, Preferences };
+export const pages = { Inbox: (props) => <Inbox {...props} />, Preferences };

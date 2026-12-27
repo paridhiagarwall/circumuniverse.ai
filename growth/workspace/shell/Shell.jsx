@@ -8,7 +8,7 @@ import { Navigation } from "./Sidebar.jsx";
 import { SkipLink } from "./PublicHeader.jsx";
 import { Popover } from "./Popover.jsx";
 import { groupOf } from "./navigation.js";
-import { readNotice } from "./notices.js";
+import { markRead, readNotice } from "./notices.js";
 import { useThemeChoice } from "./theme.js";
 const Palette = lazy(() => import("./Palette.jsx"));
 
@@ -42,7 +42,7 @@ function Breadcrumb({ me, page, store, move }) {
     </nav>
   );
 }
-function Notices({ me, data, move, track }) {
+function Notices({ api, me, data, move, track }) {
   const unread = data.unread || 0;
   return (
     <Popover
@@ -78,7 +78,7 @@ function Notices({ me, data, move, track }) {
                       type="button"
                       onClick={() => {
                         track("notification_opened", { id: n.id });
-                        open(page || "Notifications", filter);
+                        markRead(api, n).then(() => open(page || "Notifications", filter));
                       }}
                     >
                       <strong>
@@ -244,7 +244,7 @@ export default function Shell({ me, data, page, store, api, busy, move, track, s
             <kbd aria-hidden="true">{/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘K" : "Ctrl K"}</kbd>
           </button>
           {data.notifications && me.status === "verified" && me.kind !== "platform" && (
-            <Notices me={me} data={data} move={move} track={track} />
+            <Notices api={api} me={me} data={data} move={move} track={track} />
           )}
           <Account me={me} busy={busy} signOut={signOut} />
         </header>

@@ -40,7 +40,7 @@ if (missing.length) throw Error("Check settings: " + missing.join(", "));
 const hosted = stage() === "preview";
 // Local counters stay in memory. Hosted counters must survive across function instances.
 const limit = (name, options) =>
-  rateLimit({ windowMs: 60000, message: { error: "Slow down" }, ...options, ...(hosted ? { store: new SharedLimit(pool, name) } : {}) });
+  rateLimit({ windowMs: 60000, message: { error: "Too many requests. Wait a minute and try again." }, ...options, ...(hosted ? { store: new SharedLimit(pool, name) } : {}) });
 const checkout = checkoutConfig();
 // Feature modules. Each command checks its own permission before it reads or writes.
 const features = { ...crm, ...catalogCommands, ...console_, ...engage, ...subscriptions, ...procurement, ...inbox, ...advertising, ...files };
@@ -219,6 +219,10 @@ app.all("/v1/:action", async (req, res) => {
         `select m.id,m.email,m.role,o.id org,o.name,o.city,o.kind,o.status,o.bio,o.store_version,${effective} plan,o.revision,o.ends,o.grace_until,o.cycle,o.trial,o.next_plan,o.next_cycle,staff_permissions() permissions from members m join organizations o on m.org=o.id where m.id=$1 and m.id=session_user_id() ${read ? "" : authentication ? "for update of m" : marketplaceRowLock}`,
         session.id,
       );
+    if (!read && me && req.get("X-Member") && req.get("X-Member") !== String(me.id)) {
+      res.set("X-Account", "other");
+      check(false, 409, "Another account is signed in in this browser now. Nothing was saved. The page shows that account.");
+    }
     function str(key, max = 300) {
       let v = body[key];
       check(
@@ -459,9 +463,10 @@ app.all("/v1/:action", async (req, res) => {
         case "read_notifications":
           allow(seller || buyer);
           await rows(
-            "update notifications set read=now() where org=$1 and id<=$2 and read is null",
+            "update notifications set read=now() where org=$1 and (id=$2 or (id<$2 and not $3)) and read is null",
             org,
             id(),
+            body.one === true,
           );
           return { ok: true };
         case "listing_image": {
@@ -665,6 +670,8 @@ app.all("/v1/:action", async (req, res) => {
     if (e.code === "23514" && ["list", "edit_listing"].includes(action) && !e.message.includes("violates"))
       return res.status(409).json({ error: e.message });
     if (malformed.includes(e.code)) return res.status(400).json({ error: "Check the supplied fields" });
+    if (e.code === "23505" && action === "register")
+      return res.status(409).json({ error: "This business name is registered already. If it is your account, sign in. If not, use another name." });
     if (e.code === "23505")
       return res.status(409).json({ error: "This record already exists." });
     if (e.safe) return res.status(e.status).json({ error: e.message });

@@ -9,10 +9,10 @@ export function Comparison({ request, quotes, history, run, busy, reload }) {
     if (q.status !== "active") return quoteStatus[q.status] + (q.reason ? ": " + q.reason : "");
     return waits(q) ? "Waiting for the supplier to confirm your changed request" : q.expired ? "Expired" : "Open";
   };
-  const lowest = Math.min(...quotes.filter((q) => q.status === "active").map((q) => q.total));
+  const lowest = Math.min(...quotes.filter((q) => q.status === "active" && !q.expired).map((q) => q.total));
   const rows = [
     ["Status", state],
-    ["Total with freight", (q) => <>{money(q.total)}{q.status === "active" && q.total === lowest && quotes.length > 1 && <small>Lowest open total</small>}</>],
+    ["Total with freight", (q) => <>{money(q.total)}{q.status === "active" && !q.expired && q.total === lowest && quotes.length > 1 && <small>Lowest open total</small>}</>],
     ["Freight in total", (q) => money(q.freight)],
     ["Unit price with freight", (q) => "₹" + (q.total / request.qty).toLocaleString("en-IN", { maximumFractionDigits: 2 })],
     ["Lead time", (q) => days(q.lead_days)],

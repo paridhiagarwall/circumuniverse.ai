@@ -97,15 +97,17 @@ export function AccountSecurity({ api, busy, wait, fail, tell, move, set, stopLo
             {
               <>
                 <Field type="password" name="password" label="Current password" autoComplete="current-password" />
-                <Field
-                  name="otp"
-                  label={security.secret ? "New authenticator code" : "Current authenticator code"}
-                  autoComplete="one-time-code"
-                  inputMode="numeric"
-                  maxLength={6}
-                  required={!!security.secret}
-                />
-                {!security.secret && (
+                {(security.secret || security.enabled) && (
+                  <Field
+                    name="otp"
+                    label={security.secret ? "New authenticator code" : "Current authenticator code"}
+                    autoComplete="one-time-code"
+                    inputMode="numeric"
+                    maxLength={6}
+                    required={!!security.secret}
+                  />
+                )}
+                {security.enabled && !security.secret && (
                   <Field
                     name="recoveryCode"
                     label="Recovery code · alternative to current authenticator code"

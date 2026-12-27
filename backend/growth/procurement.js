@@ -102,7 +102,7 @@ export const procurement = {
     buyer(c);
     const status = ["open", "expired", "ordered", "cancelled"].includes(c.body.status) ? c.body.status : "";
     const found = await c.rows(
-      `select * from (select ${lines},(select count(*)::int from quotes q where q.request=r.id) quotes,
+      `select * from (select ${lines},(select count(*)::int from quotes q where q.request=r.id) quotes,(select o.status from orders o where o.request=r.id) order_status,
         (select count(*)::int from quotes q where q.request=r.id and q.status='active' and q.request_revision<r.revision) waiting from requests r where r.buyer=$1) x
        where $2='' or status=$2 order by id desc limit ${PAGE + 1} offset $3`, c.org, status, pageOf(c.body.page) * PAGE);
     const counts = await c.rows(`select ${effective} status,count(*)::int n from requests r where r.buyer=$1 group by 1`, c.org);

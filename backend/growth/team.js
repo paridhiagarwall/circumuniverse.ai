@@ -81,13 +81,16 @@ export async function team({
   }
   check(action === "invite");
   const email = str("email", 180).toLowerCase();
-  check(/^\S+@\S+\.\S+$/.test(email) && email !== me.email);
-  conflict(
+  check(/^\S+@\S+\.\S+$/.test(email));
+  check(email !== me.email, 400, "This is your own address. Enter the address of a colleague.");
+  check(
     !(await one(
       "select id from invitations where org=$1 and email=$2 and revoked is null and (accepted is not null or expires>now())",
       me.org,
       email,
     )),
+    409,
+    "This colleague has an invitation already. Revoke it before you send another one.",
   );
   const sent = await deliver(
     email,
