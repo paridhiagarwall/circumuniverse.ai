@@ -14,7 +14,7 @@
   },
   "rewrites": [
     {
-      "source": "/(v1|images|webhooks|jobs)/(.*)",
+      "source": "/(v1|images|files|webhooks|jobs)/(.*)",
       "destination": "/api"
     },
     {

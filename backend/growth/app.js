@@ -27,7 +27,7 @@ import { planCatalog } from "./plans.js";
 import { procurement } from "./procurement.js";
 import { inbox } from "./inbox.js";
 import { advertising } from "./advertising.js";
-import { files } from "./files.js";
+import { downloadFile, files } from "./files.js";
 import { checkoutConfig, abandonCheckout, prepareCheckout } from "./provider-api.js";
 import { paymentsPool, assertPaymentsRole } from "./payments-db.js";
 import { verifyWebhook } from "./razorpay-webhook.js";
@@ -118,7 +118,9 @@ app.get("/images/:id",
     if (!image) return res.status(404).json({ error: "No image" });
     res.type(image.mime).send(image.data);
   });
+app.get("/files/:id", limit("file", { limit: 300 }), downloadFile(pool));
 app.use("/v1/listing_image", express.json({ limit: "420kb" }));
+app.use(["/v1/file_upload", "/v1/evidence_upload"], express.json({ limit: "1400kb" }));
 app.use(["/v1/crm_import", "/v1/catalog_import"], express.json({ limit: "200kb" }));
 app.use(["/v1/journey_save", "/v1/journey_validate"], express.json({ limit: "100kb" }));
 app.use(
