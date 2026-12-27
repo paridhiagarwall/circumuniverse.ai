@@ -854,6 +854,13 @@ function App() {
                       <CheckCircle2 aria-label="Verified" size={16} />
                     </button>
                     <small>{l.city}</small>
+                    <small>
+                      {l.ratings ? "★ " + l.rating + " from " + l.ratings + " orders" : "No ratings yet"}
+                    </small>
+                    {buyer &&
+                      (data.saved?.some((s) => s.id === l.org)
+                        ? button("Remove saved supplier", "unsave_supplier", { id: l.org }, "Removed")
+                        : button("Save supplier", "save_supplier", { id: l.org }, "Supplier saved"))}
                     {buyer &&
                       (leads.some((d) => d.listing === l.id) ? (
                         <p>Inquiry sent</p>
@@ -991,6 +998,19 @@ function App() {
                 Forgot password?
               </button>
             )}
+          </section>
+        )}
+        {page === "Dashboard" && me && buyer && data.saved?.length > 0 && (
+          <section aria-label="Saved suppliers">
+            <h2>Saved suppliers</h2>
+            {data.saved.map((s) => (
+              <p key={s.id}>
+                <button className="link" onClick={() => move("Discover", { ...empty, store: s.id })}>
+                  {s.name}
+                </button>{" "}
+                · {s.city}
+              </p>
+            ))}
           </section>
         )}
         {page === "Dashboard" && me && (
@@ -1326,6 +1346,19 @@ function App() {
             {orders.map((o) => (
               <section key={o.id}>
                 PO #{o.id} · {o.title} · {money(o.total)} · {date(o.created)}
+                {o.stars && <p>Rating: {o.stars} of 5</p>}
+                {buyer && !o.stars &&
+                  form(
+                    "rate",
+                    "Rate supplier",
+                    <>
+                      <Field name="stars" label="Stars (1 to 5)" type="number" max={5} />
+                      <Field name="comment" label="Comment (optional)" maxLength={500} required={false} />
+                    </>,
+                    { id: o.id },
+                    null,
+                    "Rating saved",
+                  )}
               </section>
             ))}
           </>
@@ -1569,6 +1602,10 @@ function App() {
                 {o.city} · {o.kind} · {o.plan} · {o.status}
               </p>
               {o.evidence && <p>Registry reference · {o.evidence}</p>}
+              {o.status === "verified" &&
+                button("Suspend business", "suspend", { id: o.id }, "Business suspended", "Suspend " + o.name + "? Its listings leave the marketplace.")}
+              {o.status === "suspended" &&
+                button("Restore business", "restore", { id: o.id }, "Business restored")}
               {o.status === "pending" &&
                 form(
                   "reject",

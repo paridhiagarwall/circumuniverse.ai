@@ -268,6 +268,26 @@ test("authorization, lifecycle, concurrency and entitlement boundaries", async (
     1,
   );
   assert.equal((await state(a)).notifications[0].kind, "order");
+  const order = (await state(b)).orders.find((o) => o.request === request.id);
+  await a("rate", { id: order.id, stars: 5 }, 403);
+  await b("rate", { id: order.id, stars: 6 }, 400);
+  await b("rate", { id: order.id, stars: 4, comment: "On time" });
+  await b("rate", { id: order.id, stars: 1 }, 409);
+  const rated = (await b("state?q=" + id)).listings.find((l) => l.id === item.id);
+  assert.equal(Number(rated.rating), 4);
+  assert.equal(rated.ratings, 1);
+  await b("save_supplier", { id: rated.org });
+  await b("save_supplier", { id: rated.org });
+  assert.equal((await state(b)).saved.length, 1);
+  await a("save_supplier", { id: rated.org }, 403);
+  await a("suspend", { id: rated.org }, 403);
+  await admin("suspend", { id: rated.org });
+  assert.ok(!(await b("state?q=" + id)).listings.length);
+  await a("list", { ...listing, title: id + "suspended" }, 403);
+  await admin("restore", { id: rated.org });
+  assert.ok((await b("state?q=" + id)).listings.length);
+  await b("unsave_supplier", { id: rated.org });
+  assert.equal((await state(b)).saved.length, 0);
   for (let i = 4; i <= 20; i++)
     await a("list", { ...listing, title: id + "-" + i });
   await a("list", { ...listing, title: id + "-21" }, 409);

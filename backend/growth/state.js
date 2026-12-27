@@ -54,7 +54,7 @@ export async function readState(rows, user, query) {
   }
   const page = Math.min(10000, Math.max(0, parseInt(query.page) || 0));
   const listings = await rows(
-    `select l.*,o.name,o.bio,o.city,l.campaign is not null sponsored,image_version(l.id) image from catalog l join directory o on o.id=l.org
+    `select l.*,o.name,o.bio,o.city,l.campaign is not null sponsored,image_version(l.id) image,s.average rating,s.total ratings from catalog l cross join lateral supplier_score(l.org) s join directory o on o.id=l.org
  where l.visible and o.status='verified' and concat_ws(' ',title,details,category,name,city) ilike '%'||$1||'%' and ($2='' or category=$2) and ($3=0 or l.org=$3)
  order by sponsored desc,l.id desc limit 13 offset $4`,
     String(query.q || "").slice(0, 100),
@@ -93,8 +93,13 @@ export async function readState(rows, user, query) {
     me.status === "verified" && (supplier || me.kind === "buyer")
       ? (await rows(summarySql, org))[0]
       : null;
+  const saved =
+    me.kind === "buyer" && me.status === "verified"
+      ? await rows("select s.supplier id,d.name,d.city from saved_suppliers s join directory d on d.id=s.supplier where s.org=$1 order by d.name limit 100", org)
+      : [];
   const state = {
     ...base,
+    saved,
     summary,
     review,
     invitations:
@@ -144,7 +149,7 @@ export async function readState(rows, user, query) {
     )[0]?.n ?? 0,
     orders: await feed(
       "orders",
-      "select p.*,q.total,r.title from orders p join quotes q on p.quote=q.id join requests r on r.id=p.request where supplier=$1 or buyer=$1 order by p.id desc",
+      "select p.*,q.total,r.title,q.supplier,(select stars from supplier_ratings g where g.order_id=p.id) stars from orders p join quotes q on p.quote=q.id join requests r on r.id=p.request where supplier=$1 or buyer=$1 order by p.id desc",
       org,
     ),
     campaigns: await feed(

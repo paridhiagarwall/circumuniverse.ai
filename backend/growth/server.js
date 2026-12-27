@@ -448,6 +448,46 @@ app.all("/v1/:action", async (req, res) => {
           );
           return event("lead_updated", id());
         }
+        case "rate": {
+          allow(buyer);
+          const comment = body.comment ?? "";
+          check(typeof comment === "string" && comment.length <= 500 && !comment.includes("\0"), 400, "Check comment");
+          conflict(
+            await one(
+              `insert into supplier_ratings(order_id,buyer,supplier,stars,comment)
+ select p.id,r.buyer,q.supplier,$3,$4 from orders p join requests r on r.id=p.request join quotes q on q.id=p.quote
+ where p.id=$1 and r.buyer=$2 returning order_id`,
+              id(),
+              org,
+              num("stars", 1, 5),
+              comment.trim(),
+            ),
+          );
+          return event("supplier_rated", id());
+        }
+        case "save_supplier":
+          allow(buyer);
+          conflict(await one("select id from directory where id=$1", id()));
+          await rows("insert into saved_suppliers(org,supplier) values($1,$2) on conflict do nothing", org, id());
+          return { ok: true };
+        case "unsave_supplier":
+          allow(buyer);
+          await rows("delete from saved_suppliers where org=$1 and supplier=$2", org, id());
+          return { ok: true };
+        case "suspend":
+        case "restore": {
+          allow(me.role === "admin");
+          const [from, to] = action === "suspend" ? ["verified", "suspended"] : ["suspended", "verified"];
+          conflict(
+            await one(
+              "update organizations set status=$1 where id=$2 and status=$3 and kind!='platform' returning id",
+              to,
+              id(),
+              from,
+            ),
+          );
+          return event("business_" + (action === "suspend" ? "suspended" : "restored"), id());
+        }
         case "edit_listing": {
           allow(seller);
           const category = str("category");
