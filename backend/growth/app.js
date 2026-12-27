@@ -574,60 +574,6 @@ app.all("/v1/:action", async (req, res) => {
             ),
           );
           return event("lead_qualified", id());
-        case "rfq": {
-          allow(buyer);
-          const r = await one(
-            "insert into requests(buyer,title,qty,expires) values($1,$2,$3,now()+$4*interval '1 day') returning id",
-            org,
-            str("title"),
-            num("qty"),
-            body.days === undefined ? 30 : num("days", 1, 90),
-          );
-          await event("rfq_created", r.id);
-          return r;
-        }
-        case "quote": {
-          allow(seller);
-          const rid = num("request");
-          conflict(await one("select 1 where lock_request($1)", rid));
-          const q = await one(
-            "insert into quotes(request,supplier,total,terms,expires,freight) values($1,$2,$3,$4,now()+$5*interval '1 day',$6) returning id",
-            rid,
-            org,
-            num("total"),
-            str("terms"),
-            num("days", 1, 90),
-            body.freight === undefined ? 0 : num("freight", 0, num("total")),
-          );
-          await event("quotation_submitted", q.id);
-          return q;
-        }
-        case "revise_quote": {
-          allow(seller);
-          const rid = num("request");
-          conflict(await one("select 1 where lock_request($1)", rid));
-          const old = await one("select * from quotes where request=$1 and supplier=$2", rid, org);
-          conflict(old);
-          await rows(
-            "insert into quote_revisions(quote,revision,total,freight,terms,expires) values($1,$2,$3,$4,$5,$6)",
-            old.id,
-            old.revision,
-            old.total,
-            old.freight,
-            old.terms,
-            old.expires,
-          );
-          await rows(
-            "update quotes set total=$2,terms=$3,expires=now()+$4*interval '1 day',freight=$5,revision=revision+1 where id=$1",
-            old.id,
-            num("total"),
-            str("terms"),
-            num("days", 1, 90),
-            body.freight === undefined ? 0 : num("freight", 0, num("total")),
-          );
-          await event("quotation_revised", old.id);
-          return { id: old.id };
-        }
         case "export":
           allow(seller || buyer);
           return {
@@ -638,32 +584,6 @@ app.all("/v1/:action", async (req, res) => {
             quotations: await rows("select q.id,q.request,q.total,q.freight,q.terms,q.revision from quotes q join requests r on r.id=q.request where q.supplier=$1 or r.buyer=$1 order by q.id", org),
             orders: await rows("select p.id,p.request,p.quote,p.created from orders p join quotes q on q.id=p.quote join requests r on r.id=p.request where q.supplier=$1 or r.buyer=$1 order by p.id", org),
           };
-        case "accept": {
-          allow(buyer);
-          const q = await one(
-            "select q.request,q.revision from quotes q join requests r on r.id=q.request where q.id=$1 and r.buyer=$2 and q.expires>clock_timestamp()",
-            id(),
-            org,
-          );
-          allow(q);
-          conflict(
-            await one(
-              "update requests set status='ordered' where id=$1 and status='open' and expires>clock_timestamp() returning id",
-              q.request,
-            ),
-          );
-          // The request row is now locked. A revised price must not be accepted unseen.
-          const current = (await one("select revision from quotes where id=$1", id())).revision;
-          conflict(current === 1 ? (body.revision ?? 1) === 1 : body.revision === current);
-          const order = await one(
-            "insert into orders(request,quote) values($1,$2) returning id",
-            q.request,
-            id(),
-          );
-          await event("quotation_accepted", id());
-          await event("order_created", order.id);
-          return order;
-        }
         case "refund_decide":
           allow(me.role === "admin");
           check(/^pay_[A-Za-z0-9]{1,100}$/.test(body.payment) && ["kept", "ended"].includes(body.decision));
