@@ -38,7 +38,7 @@ The actor is empty when staff or a worker caused the event.
 |notification_opened|`ref`, a notification of the same organization|
 |feedback_submitted|`page`|
 
-The interface does not send client events yet. Active people are therefore counted from recorded actions until the workspace shell calls `track_use`.
+The workspace sends page_viewed, marketplace_searched, supplier_viewed and notification_opened. It sends no event for staff. It sends page_viewed only for the page names in `workspace_pages()`, and the Advertising page uses its first name, Campaigns. It does not send product_viewed or feedback_submitted yet, because it has no product page and no feedback form.
 
 ## Metrics
 

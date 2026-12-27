@@ -1,13 +1,17 @@
+import { plans } from "../backend/growth/plans.js";
 import { registry } from "./workspace/registry.js";
 // Hash routes keep the page across reload and browser Back without server rewrites.
 export const publicPages = ["Discover", "Sign in", "Register", "Recover", "Reset password", "Join team"];
+export const signInPages = publicPages.slice(1);
+// Where a signed-in person starts, or lands when a page is closed to them.
+export const firstPage = (me) =>
+  ["Dashboard", "Overview", "Review", "Advertising"].find((page) => pagesFor(me).includes(page)) || "Discover";
 export function pagesFor(me) {
   if (!me) return publicPages;
   const owner = me.role === "owner",
     seller = me.kind === "supplier",
     verified = me.status === "verified",
     buyer = me.kind === "buyer" && verified,
-    ads = me.role === "ads",
     admin = me.role === "admin";
   return [
     "Discover",
@@ -15,7 +19,6 @@ export function pagesFor(me) {
     ...(buyer || (seller && verified) ? ["Dashboard", "Notifications", "Requests", "Leads", "Orders"] : []),
     ...(seller ? ["Storefront"] : []),
     ...(owner && verified ? ["Membership", "Team"] : []),
-    ...((owner && verified) || ads ? ["Campaigns"] : []),
     ...(admin ? ["Review", "Audit"] : []),
     ...registry.filter((page) => page.show(me)).map((page) => page.name),
   ];
@@ -31,15 +34,23 @@ const allPages = [
   "Storefront",
   "Membership",
   "Team",
-  "Campaigns",
   "Review",
   "Audit",
   ...registry.map((page) => page.name),
 ];
+// Older links and saved guidance still use the first name.
+const renamed = { Campaigns: "Advertising" };
+export const currentName = (page) => renamed[page] || page;
 const slug = (page) => page.toLowerCase().replaceAll(" ", "-");
 const number = (value) => (/^[0-9]{1,9}$/.test(value) ? Number(value) : 0);
 const market = ["city", "maxPrice", "maxMinimum", "stock", "rating", "sort"];
-const keys = { Discover: ["q", "category", "store", "page", ...market], Pipeline: ["deal"], Contacts: ["q"] };
+const keys = {
+  Register: ["plan"],
+  Membership: ["plan"],
+  Discover: ["q", "category", "store", "page", ...market],
+  Pipeline: ["deal"],
+  Contacts: ["q"],
+};
 // Extra filters are present only when they hold an accepted value.
 const accept = {
   city: (value) => value.trim().slice(0, 60),
@@ -49,9 +60,11 @@ const accept = {
   rating: (value) => /^[1-5]$/.test(value) && Number(value),
   sort: (value) => ["price", "newest"].includes(value) && value,
   deal: number,
+  plan: (value) => Object.hasOwn(plans, value) && plans[value][0] > 0 && value,
 };
 function extras(page, query) {
-  const names = page === "Discover" ? market : page === "Pipeline" ? ["deal"] : [];
+  const names =
+    page === "Discover" ? market : page === "Pipeline" ? ["deal"] : ["Register", "Membership"].includes(page) ? ["plan"] : [];
   return Object.fromEntries(names.map((name) => [name, accept[name](query.get(name) || "")]).filter(([, value]) => value));
 }
 // Feed cursors stay out of the URL, so a reload starts at the first records.
@@ -63,7 +76,7 @@ export function toHash(page, filter) {
 export function fromHash(hash) {
   const [path, search] = hash.replace(/^#\/?/, "").split(/\?(.*)/s);
   const query = new URLSearchParams(search);
-  const page = allPages.find((name) => slug(name) === path) || "Discover";
+  const page = currentName([...allPages, ...Object.keys(renamed)].find((name) => slug(name) === path) || "Discover");
   return {
     page,
     filter: {

@@ -390,6 +390,9 @@ main:focus {
   position: relative;
   overflow-x: auto;
 }
+.scroll table {
+  overflow-wrap: normal;
+}
 .empty {
   padding: 28px 20px;
   text-align: center;
@@ -543,6 +546,28 @@ main > [role="status"] {
 }
 
 /* Shell */
+.setup ol {
+  margin-bottom: 14px;
+  padding: 0;
+  list-style: none;
+}
+.setup li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+.setup li > svg {
+  flex-shrink: 0;
+  color: var(--brand);
+}
+.setup li > span {
+  flex: 1;
+}
+.setup li small {
+  display: block;
+}
 .skip {
   position: fixed;
   z-index: 40;

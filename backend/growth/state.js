@@ -62,7 +62,8 @@ export async function readState(rows, user, query) {
   const listings = await rows(
     // The inner query picks one page. Ratings, photos and detail are then read for those rows only.
     `select l.id,l.org,l.title,l.category,l.details,l.price,l.minimum,l.visible,l.campaign,d.sku,d.lead_days,d.stock,d.billing_unit,d.demo,
- l.name,l.bio,l.city,l.sponsored,image_version(l.id) image,s.average rating,s.total ratings from (
+ l.name,l.bio,l.city,l.sponsored,image_version(l.id) image,s.average rating,s.total ratings,
+  exists(select from leads own where own.listing=l.id and own.buyer=$10) asked from (
  select l.*,o.name,o.bio,o.city,l.campaign is not null sponsored from catalog l join directory o on o.id=l.org
  where l.visible and concat_ws(' ',l.title,l.details,l.category,o.name,o.city) ilike '%'||$1||'%' and ($2='' or l.category=$2) and ($3=0 or l.org=$3)
  and ($5='' or lower(o.city)=lower($5)) and ($6=0 or l.price<=$6) and ($7=0 or l.minimum<=$7)
@@ -77,11 +78,15 @@ export async function readState(rows, user, query) {
     digits(query.maxMinimum),
     ["in_stock", "made_to_order", "out_of_stock"].includes(query.stock) ? query.stock : "",
     /^[1-5]$/.test(query.rating) ? Number(query.rating) : 0,
+    me?.kind === "buyer" ? org : null,
   );
+  // A supplier without a visible listing still has a storefront.
+  const store = digits(query.store) ? (await rows("select id,name,city,bio from directory where id=$1", digits(query.store)))[0] || null : null;
   const base = {
     me,
     listings: listings.slice(0, 12),
     more: listings.length > 12,
+    store,
     plans,
     checkout: await readCheckout(rows, me),
   };

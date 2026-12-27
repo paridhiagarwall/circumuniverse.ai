@@ -16,6 +16,11 @@ export function useCommand(api, action, body = {}) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [action, key]);
   useEffect(() => { reload(); }, [reload]);
+  // The shell asks for fresh data after a conflict, or when the person opens the same page again.
+  useEffect(() => {
+    addEventListener("cu-stale", reload);
+    return () => removeEventListener("cu-stale", reload);
+  }, [reload]);
   return { ...state, reload };
 }
 export function Loaded({ state, empty, children }) {
@@ -30,7 +35,8 @@ export function Field({ label, name, options, type = "text", ...props }) {
     <label>
       {label}
       {options ? (
-        <select name={name} {...props}>
+        // Text inputs follow a changed record by themselves. A select needs a new key.
+        <select key={props.defaultValue} name={name} {...props}>
           {options.map((o) => (
             <option key={o.value ?? o} value={o.value ?? o}>
               {o.label ?? o}

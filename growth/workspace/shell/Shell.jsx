@@ -8,7 +8,7 @@ import { Navigation } from "./Sidebar.jsx";
 import { SkipLink } from "./PublicHeader.jsx";
 import { Popover } from "./Popover.jsx";
 import { groupOf } from "./navigation.js";
-import { noticeKinds } from "./notices.js";
+import { readNotice } from "./notices.js";
 import { useThemeChoice } from "./theme.js";
 const Palette = lazy(() => import("./Palette.jsx"));
 
@@ -42,7 +42,7 @@ function Breadcrumb({ me, page, store, move }) {
     </nav>
   );
 }
-function Notices({ data, move }) {
+function Notices({ me, data, move, track }) {
   const unread = data.unread || 0;
   return (
     <Popover
@@ -70,18 +70,27 @@ function Notices({ data, move }) {
             <p className="panel-title">{unread ? unread + " unread" : "Nothing unread"}</p>
             {!data.notifications?.length && <p>New inquiries, quotations, orders and messages appear here.</p>}
             <ul className="notices">
-              {data.notifications?.slice(0, 6).map((n) => (
-                <li key={n.id} data-unread={!n.read || undefined}>
-                  <button type="button" onClick={() => open(noticeKinds[n.kind]?.page || "Notifications")}>
-                    <strong>
-                      {noticeKinds[n.kind]?.title || "Update"}
-                      {!n.read && <span className="hidden"> (unread)</span>}
-                    </strong>
-                    <span>{n.subject}</span>
-                    <small>{day(n.created)}</small>
-                  </button>
-                </li>
-              ))}
+              {data.notifications?.slice(0, 6).map((n) => {
+                const { title, page } = readNotice(n, me);
+                return (
+                  <li key={n.id} data-unread={!n.read || undefined}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        track("notification_opened", { id: n.id });
+                        open(page || "Notifications");
+                      }}
+                    >
+                      <strong>
+                        {title}
+                        {!n.read && <span className="hidden"> (unread)</span>}
+                      </strong>
+                      <span>{n.subject}</span>
+                      <small>{day(n.created)}</small>
+                    </button>
+                  </li>
+                );
+              })}
             </ul>
             <button type="button" className="plain wide" onClick={() => open("Notifications")}>
               See all notices
@@ -140,7 +149,7 @@ function Account({ me, busy, signOut }) {
   );
 }
 // `locked` stops background requests. A refused request would end the page that shows recovery codes.
-export default function Shell({ me, data, page, store, api, busy, move, signOut, locked, children }) {
+export default function Shell({ me, data, page, store, api, busy, move, track, signOut, locked, children }) {
   const narrow = useSyncExternalStore(watch, () => small.matches);
   const [collapsed, setCollapsed] = useState(() => recall("cu-sidebar") === "collapsed");
   const [drawer, setDrawer] = useState(false);
@@ -233,7 +242,9 @@ export default function Shell({ me, data, page, store, api, busy, move, signOut,
             <span className="finder-label">Quick find</span>
             <kbd aria-hidden="true">{/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘K" : "Ctrl K"}</kbd>
           </button>
-          {data.notifications && me.status === "verified" && me.kind !== "platform" && <Notices data={data} move={move} />}
+          {data.notifications && me.status === "verified" && me.kind !== "platform" && (
+            <Notices me={me} data={data} move={move} track={track} />
+          )}
           <Account me={me} busy={busy} signOut={signOut} />
         </header>
         {children}

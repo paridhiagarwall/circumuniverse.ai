@@ -3,7 +3,8 @@ import { stageNames } from "../common.js";
 import { StageMark } from "../StageMark.jsx";
 import { Field, Loaded, day, money, useCommand } from "../ui.jsx";
 import { formBody, useAction } from "./hooks.js";
-import { DealFields, OwnerField, Problem, Window } from "./parts.jsx";
+import { DealFields, OwnerField, Problem } from "./parts.jsx";
+import { Window } from "../shell/Dialog.jsx";
 import { sources, targets } from "./stages.js";
 function describe({ kind, body }) {
   if (kind === "created") return "Created: " + (sources[body] || body);

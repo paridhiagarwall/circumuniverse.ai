@@ -4,9 +4,11 @@ import { createRoot } from "react-dom/client";
 import "@fontsource-variable/anybody/wdth.css";
 import "@fontsource-variable/hanken-grotesk/index.css";
 import "./style.css";
-import { fromHash, pagesFor, toHash } from "./route.js";
+import { firstPage, fromHash, pagesFor, publicPages, signInPages, toHash } from "./route.js";
 import { registry } from "./workspace/registry.js";
-import { noFilter as empty } from "./workspace/common.js";
+import { forReader, noFilter as empty, problem, whyClosed } from "./workspace/common.js";
+import { creates, settled } from "./workspace/creates.js";
+import { measuredName } from "./workspace/measured.js";
 import { Discover } from "./workspace/market.jsx";
 import { Auth, JoinTeam, Recover, ResetPassword } from "./workspace/sign-in.jsx";
 import { PageBoundary, Unbuilt } from "./workspace/shell/PageBoundary.jsx";
@@ -28,7 +30,6 @@ const memberViews = {
   Requests: page(trade, (m) => m.Requests),
   Leads: page(trade, (m) => m.Leads),
   Orders: page(trade, (m) => m.Orders),
-  Campaigns: page(trade, (m) => m.Campaigns),
   Membership: page(
     () => import("./workspace/membership.jsx"),
     (m) => m.Membership,
@@ -57,27 +58,10 @@ function App() {
   const securityEpoch = useRef(0);
   const seq = useRef(0);
   const pending = useRef(new Map());
+  const wanted = useRef(null);
   const [network, setNetwork] = useState(false);
   async function api(action, body) {
-    const retryable =
-      body &&
-      [
-        "provider_checkout",
-        "provider_review_request",
-        "provider_review_decide",
-        "rfq",
-        "quote",
-        "lead",
-        "accept",
-        "advance",
-        "list",
-        "edit_listing",
-        "remove_listing",
-        "message",
-        "revise_quote",
-        "campaign",
-        "store",
-      ].includes(action);
+    const retryable = body && creates.has(action);
     const fingerprint = retryable && JSON.stringify([data?.me?.id, action, body]);
     if (retryable && !pending.current.has(fingerprint)) pending.current.set(fingerprint, crypto.randomUUID());
     const res = await fetch("/v1/" + action, {
@@ -90,20 +74,13 @@ function App() {
       body: JSON.stringify(body),
     });
     const result = await res.json();
-    if (
-      retryable &&
-      res.status < 500 &&
-      !(
-        ["provider_checkout", "provider_review_request", "provider_review_decide"].includes(action) &&
-        [408, 429].includes(res.status)
-      )
-    )
-      pending.current.delete(fingerprint);
-    if (res.status === 401 && data?.me && (!action.startsWith("mfa_") || action === "mfa_status")) {
+    if (retryable && settled(res.status)) pending.current.delete(fingerprint);
+    const ended = res.status === 401 && data?.me && (!action.startsWith("mfa_") || action === "mfa_status");
+    if (ended) {
       set(null);
-      move("Sign in");
+      onEnd.current(page, filter, true);
     }
-    if (!res.ok) throw Object.assign(Error(result.error), { status: res.status });
+    if (!res.ok) throw Object.assign(Error(forReader(result.error, data?.me)), { status: res.status, ended });
     return result;
   }
   async function load(f, requestedPage = page) {
@@ -113,34 +90,34 @@ function App() {
       if (ticket === seq.current) {
         set(d);
         setNetwork(false);
-        if (!pagesFor(d.me).includes(requestedPage)) {
-          ++securityEpoch.current;
-          history.replaceState(null, "", toHash("Discover", f));
-          go("Discover");
-          fail("");
-        }
+        if (pagesFor(d.me).includes(requestedPage)) return;
+        if (!d.me) return onEnd.current(requestedPage, f, Boolean(data?.me));
+        ++securityEpoch.current;
+        const instead = firstPage(d.me);
+        history.replaceState(null, "", toHash(instead, empty));
+        go(instead);
+        filterBy(empty);
+        fail("");
+        // Everyone has a first page, so nobody needs a reason for it. Sign-in pages mean "already signed in".
+        if (requestedPage !== "Dashboard" && !publicPages.includes(requestedPage)) tell(whyClosed(d.me, requestedPage));
       }
     } catch {
       if (ticket === seq.current) setNetwork(true);
     }
   }
+  // Use is counted for customers only. A lost count never disturbs the page.
+  function track(name, body) {
+    if (data?.me && data.me.kind !== "platform") api("track_use", { name, ...body }).catch(() => {});
+  }
   const onRoute = useRef();
-  useEffect(() => {
-    onRoute.current = show;
-  });
-  useEffect(() => {
-    const open = () => {
-      const route = fromHash(location.hash);
-      onRoute.current(route.page, route.filter);
-    };
-    open();
-    window.addEventListener("popstate", open);
-    return () => window.removeEventListener("popstate", open);
-  }, []);
+  const onUse = useRef();
+  const onEnd = useRef();
   function move(p, f = empty) {
     const hash = toHash(p, f);
     if (hash !== (location.hash || "#/discover")) history.pushState(null, "", hash);
     show(p, f);
+    // The page stays mounted, so its own lists read their data again.
+    if (p === page) dispatchEvent(new Event("cu-stale"));
   }
   function show(p, f) {
     const epoch = ++securityEpoch.current;
@@ -154,6 +131,7 @@ function App() {
           if (epoch === securityEpoch.current) fail(e.message);
         });
     }
+    if (!signInPages.includes(p)) wanted.current = null;
     go(p);
     filterBy(f);
     tell("");
@@ -161,6 +139,40 @@ function App() {
     load(f, p);
     window.scrollTo(0, 0);
   }
+  // The page that a visitor asked for. It opens after sign-in.
+  function askToSignIn(target, f, ended) {
+    history.replaceState(null, "", toHash("Sign in", empty));
+    show("Sign in", empty);
+    wanted.current = { page: target, filter: f };
+    tell(ended ? "Your session ended. Sign in to return to " + target + "." : "Sign in to open " + target + ".");
+  }
+  useEffect(() => {
+    onRoute.current = show;
+    onUse.current = track;
+    onEnd.current = askToSignIn;
+  });
+  const person = data?.me?.id,
+    counted = measuredName(page),
+    search = page === "Discover" ? filter.q : "",
+    supplier = page === "Discover" ? data?.store?.id : 0;
+  useEffect(() => {
+    if (person && counted) onUse.current("page_viewed", { page: counted });
+  }, [person, counted]);
+  useEffect(() => {
+    if (person && search) onUse.current("marketplace_searched");
+  }, [person, search]);
+  useEffect(() => {
+    if (person && supplier) onUse.current("supplier_viewed", { id: supplier });
+  }, [person, supplier]);
+  useEffect(() => {
+    const open = () => {
+      const route = fromHash(location.hash);
+      onRoute.current(route.page, route.filter);
+    };
+    open();
+    window.addEventListener("popstate", open);
+    return () => window.removeEventListener("popstate", open);
+  }, []);
   async function act(action, body, next, message) {
     wait(true);
     fail("");
@@ -171,12 +183,21 @@ function App() {
         pending.current.clear();
         set(null);
       }
-      if (next) move(next);
+      // A new business is not verified yet, so only the marketplace can open again.
+      const back = action === "login" || (action === "register" && wanted.current?.page === "Discover") ? wanted.current : null;
+      if (back) move(back.page, back.filter);
+      else if (next) move(next);
       else await load(filter);
       tell(message || "Saved");
       return true;
     } catch (e) {
-      fail(e instanceof TypeError ? "Connection interrupted. Retry the same form to check your submission." : e.message);
+      if (e.ended) return false;
+      // The form keeps what the person typed. Only the record behind it is read again.
+      if (e.status === 409) {
+        dispatchEvent(new Event("cu-stale"));
+        await load(filter);
+      }
+      fail(problem(e));
       window.scrollTo(0, 0);
       return false;
     } finally {
@@ -228,7 +249,6 @@ function App() {
     Leads: ["leads"],
     Orders: ["orders"],
     Membership: ["mine", "payments"],
-    Campaigns: ["mine", "campaigns"],
     Review: ["organizations"],
     Audit: ["events"],
   };
@@ -251,8 +271,9 @@ function App() {
     );
   }
   function view() {
-    const kit = { me, api, busy, move, data, page, filter, act, form, button, load, fail };
-    if (page === "Discover") return <Discover {...kit} />;
+    const kit = { me, api, busy, move, data, page, filter, act, form, button, load, tell, fail, track };
+    const comeBack = (target) => (wanted.current = target);
+    if (page === "Discover") return <Discover {...kit} comeBack={comeBack} />;
     const Public = publicViews[page];
     if (Public) return <Public {...kit} />;
     if (!me || !pagesFor(me).includes(page)) return null;
@@ -316,10 +337,11 @@ function App() {
         me={me}
         data={data}
         page={page}
-        store={page === "Discover" && filter.store ? data.listings[0]?.name || "Supplier" : ""}
+        store={page === "Discover" && filter.store ? data.store?.name || "Supplier" : ""}
         api={api}
         busy={busy}
         move={move}
+        track={track}
         locked={Boolean(security?.recoveryCodes)}
         signOut={() => {
           ++securityEpoch.current;

@@ -94,7 +94,8 @@ try {
   expect(beforeVendor.me.plan).toBe('Pro');
   expect(beforePackaging.me.plan).toBe('Free');
   expect(beforeOwner.checkout.settlements.length).toBeGreaterThan(0);
-  expect(beforePackaging.checkout.intents).toEqual([]);
+  // The provider journey left one closed checkout here. Nobody paid it, so it has no review form.
+  expect(beforePackaging.checkout.intents.map(row => row.state)).toEqual(['closed']);
   await expect(packaging.getByRole('button', { name: /Request (cancellation|refund) review/ })).toHaveCount(0);
   await expect(owner.getByText(/Requests and reviews alone do NOT stop renewals/).first()).toBeVisible();
   await expect(owner.getByText('Billing status: Active', { exact: true })).toBeVisible();
@@ -102,7 +103,7 @@ try {
   await expect(owner.getByText('Payment confirmation can take a moment. Refresh membership to check the latest status.', { exact: true })).toBeVisible();
   const paymentOptions = owner.locator('[name=payment] option');
   for (const label of await paymentOptions.allTextContents()) {
-    expect(label).toContain('Pro');
+    expect(label).toContain('Growth');
     expect(label).toContain('Paid access until');
     expect(label).not.toMatch(/pay_/);
   }

@@ -1,5 +1,5 @@
 import React, { useRef, useState } from "react";
-import { plans } from "../../backend/growth/plans.js";
+import { planCatalog, plans } from "../../backend/growth/plans.js";
 import { estimate } from "./calc.js";
 import { questions, solutions } from "./content.js";
 import { money, Questions } from "./Home.jsx";
@@ -13,34 +13,41 @@ const Top = ({ title, children }) => (
   </section>
 );
 const fits = { Free: "Test two listings before you pay.", Pro: "For a small maker with a steady range.", Scale: "For a wide catalogue of stock lines." };
+const offered = Object.entries(planCatalog).filter(([, p]) => p.offered);
+const onRequest = Object.values(planCatalog).filter((p) => !p.offered);
 export function Plans({ seen, heading: Heading = "h3" }) {
   return (
     <>
       <div className="plans">
-        {Object.entries(plans).map(([name, [price, listings]]) => (
-          <article key={name}>
-            <Heading className="plan-name">{name}</Heading>
+        {offered.map(([code, { label, monthly: price, annual, listings, seats }]) => (
+          <article key={code}>
+            <Heading className="plan-name">{label}</Heading>
             <p className="price">
               {price ? money(price) : "₹0"}
               <span> a month</span>
             </p>
             <p className="limit">
-              <strong>{listings}</strong> live listings
+              <strong>{listings}</strong> live listings, {seats} seats
             </p>
-            <p>{fits[name]}</p>
-            <a className="button second" href="/app/#/register" onClick={() => seen("pricing_plan_selected")}>
-              {price ? "Join free, then choose " + name : "Start free"}
+            {annual > 0 && annual === price * 12 && <p>{money(annual)} a year, the same as 12 monthly payments.</p>}
+            <p>{fits[code]}</p>
+            <a className="button second" href={"/app/#/register" + (price ? "?plan=" + code : "")} onClick={() => seen("pricing_plan_selected")}>
+              {price ? "Join free, then choose " + label : "Start free"}
             </a>
           </article>
         ))}
       </div>
       <p className="note">Pilot prices. Paid plans run in a test environment, so no real money is charged yet. Advertising budgets are separate.</p>
+      <p className="note">
+        {onRequest.map(({ label, listings, seats }) => `${label} (${listings.toLocaleString("en-IN")} live listings, ${seats} seats)`).join(" and ")} have no public price yet. Ask us through Help in your workspace.
+      </p>
     </>
   );
 }
 export function Pricing({ seen }) {
   const rows = [
-    ["Live listings", ...Object.values(plans).map(([, n]) => n)],
+    ["Live listings", ...offered.map(([, p]) => p.listings)],
+    ["Seats for your team", ...offered.map(([, p]) => p.seats)],
     ["Storefront", "Yes", "Yes", "Yes"],
     ["Inquiries and messages", "Yes", "Yes", "Yes"],
     ["Quotations and purchase orders", "Yes", "Yes", "Yes"],
@@ -51,7 +58,7 @@ export function Pricing({ seen }) {
   ];
   return (
     <>
-      <Top title="Pay for more listings. Everything else is included.">Buyers never pay to join. Suppliers choose a plan by how many listings they need live at once.</Top>
+      <Top title="Pay for more listings and seats. Everything else is included.">Buyers never pay to join. Suppliers choose a plan by how many live listings and team seats they need.</Top>
       <section className="band">
         <div className="wrap">
           <Plans seen={seen} heading="h2" />
@@ -65,9 +72,9 @@ export function Pricing({ seen }) {
               <thead>
                 <tr>
                   <th scope="col">Included</th>
-                  {Object.keys(plans).map((name) => (
-                    <th scope="col" key={name}>
-                      {name}
+                  {offered.map(([code, { label }]) => (
+                    <th scope="col" key={code}>
+                      {label}
                     </th>
                   ))}
                 </tr>
@@ -84,7 +91,7 @@ export function Pricing({ seen }) {
               </tbody>
             </table>
           </div>
-          <p>Plans are monthly. Annual billing and free trials do not exist yet.</p>
+          <p>You choose monthly or annual payment in your workspace, and you see the exact amount and date before you confirm. Each supplier can try the Growth plan once for free. The trial needs no card and ends by itself.</p>
         </div>
       </section>
     </>
@@ -226,7 +233,7 @@ export function Advertising({ seen }) {
             ))}
           </ol>
           <p>Your plan does not include an advertising budget. During the pilot, spend is entered by hand and no real money moves.</p>
-          <a className="button big" href="/app/#/campaigns" onClick={() => seen("advertising_cta_clicked")}>
+          <a className="button big" href="/app/#/advertising" onClick={() => seen("advertising_cta_clicked")}>
             Request a campaign
           </a>
         </div>

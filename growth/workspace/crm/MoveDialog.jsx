@@ -2,7 +2,8 @@ import { useState } from "react";
 import { StageMark } from "../StageMark.jsx";
 import { Field } from "../ui.jsx";
 import { useAction } from "./hooks.js";
-import { Problem, Window } from "./parts.jsx";
+import { Problem } from "./parts.jsx";
+import { Window } from "../shell/Dialog.jsx";
 import { targets } from "./stages.js";
 // The keyboard and touch way to move a deal. A drop on Won or Lost also asks here.
 export function MoveDialog({ deal, to, send, onClose }) {

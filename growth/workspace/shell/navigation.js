@@ -16,7 +16,6 @@ export function groupOf(page, me) {
   if (home[page]) return home[page];
   if (["Requests", "Leads", "Orders"].includes(page)) return me?.kind === "supplier" ? "Sales" : "Buying";
   if (page === "Storefront") return "Catalog";
-  if (page === "Campaigns") return "Advertising";
   return registry.find((entry) => entry.name === page)?.group || "";
 }
 const first = ["Dashboard", "Discover", "Inbox", "Notifications", "Leads", "Pipeline", "Storefront", "Products"];

@@ -26,9 +26,15 @@ export function Storefront({ me, data, busy, act, fail, form, button }) {
               {form(
                 "store",
                 "Publish storefront",
-                <Field name="bio" label="Business description" defaultValue={me.bio || ""} key={me.store_version} />,
+                <Field name="bio" label="Business description" defaultValue={me.bio || ""} />,
                 { version: me.store_version },
               )}
+            </section>
+          )}
+          {!me.bio && !owner && (
+            <section className="empty">
+              <h2>The storefront is not published yet</h2>
+              <p>The owner of your business must publish the storefront first. After that, you can publish listings here.</p>
             </section>
           )}
           {me.bio && (
@@ -52,22 +58,20 @@ export function Storefront({ me, data, busy, act, fail, form, button }) {
               {l.title} · {money(l.price)} · {l.published ? "Published" : "Hidden"}
               <details>
                 <summary>Edit listing</summary>
-                <div key={JSON.stringify([l.title, l.category, l.details, l.price, l.minimum])}>
-                  {form(
-                    "edit_listing",
-                    "Save changes",
-                    <>
-                      <Field name="title" label="Offering" maxLength={90} defaultValue={l.title} />
-                      <Field name="category" label="Type" options={cats} defaultValue={l.category} />
-                      <Field name="details" label="Specifications or licence terms" defaultValue={l.details} />
-                      <Field name="price" label="Unit price (₹)" type="number" defaultValue={l.price} />
-                      <Field name="minimum" label="Minimum units" type="number" defaultValue={l.minimum} />
-                    </>,
-                    { id: l.id },
-                    null,
-                    "Listing updated",
-                  )}
-                </div>
+                {form(
+                  "edit_listing",
+                  "Save changes",
+                  <>
+                    <Field name="title" label="Offering" maxLength={90} defaultValue={l.title} />
+                    <Field name="category" label="Type" options={cats} defaultValue={l.category} />
+                    <Field name="details" label="Specifications or licence terms" defaultValue={l.details} />
+                    <Field name="price" label="Unit price (₹)" type="number" defaultValue={l.price} />
+                    <Field name="minimum" label="Minimum units" type="number" defaultValue={l.minimum} />
+                  </>,
+                  { id: l.id },
+                  null,
+                  "Listing updated",
+                )}
               </details>
               <label>
                 Listing image (PNG, JPEG or WebP, up to 300 KB)
@@ -151,21 +155,19 @@ export function Requests({ me, data, busy, page, filter, move, form, button }) {
                 {seller && r.status === "open" && (
                   <details>
                     <summary>Revise quote</summary>
-                    <div key={q.revision}>
-                      {form(
-                        "revise_quote",
-                        "Send revision",
-                        <>
-                          <Field name="total" label="Delivered total (₹)" type="number" defaultValue={q.total} />
-                          <Field name="freight" label="Freight included (₹)" type="number" min={0} defaultValue={q.freight} />
-                          <Field name="terms" label="Lead time and terms" defaultValue={q.terms} />
-                          <Field name="days" label="Valid for days" type="number" max={90} defaultValue={7} />
-                        </>,
-                        { request: r.id },
-                        null,
-                        "Quote revised",
-                      )}
-                    </div>
+                    {form(
+                      "revise_quote",
+                      "Send revision",
+                      <>
+                        <Field name="total" label="Delivered total (₹)" type="number" defaultValue={q.total} />
+                        <Field name="freight" label="Freight included (₹)" type="number" min={0} defaultValue={q.freight} />
+                        <Field name="terms" label="Lead time and terms" defaultValue={q.terms} />
+                        <Field name="days" label="Valid for days" type="number" max={90} defaultValue={7} />
+                      </>,
+                      { request: r.id },
+                      null,
+                      "Quote revised",
+                    )}
                   </details>
                 )}
                 {buyer &&
@@ -308,75 +310,6 @@ export function Orders({ me, data, form, move }) {
             )}
         </section>
       ))}
-    </>
-  );
-}
-export function Campaigns({ me, data, form, button }) {
-  const { mine, campaigns } = data;
-  const { owner, ads } = rolesOf(me);
-  return (
-    <>
-      <p>Marketplace sponsorship sandbox · No real spend. Reporting counts inquiries submitted through sponsored listings.</p>
-      {owner &&
-        (mine.some((l) => l.published) ? (
-          <section>
-            {form(
-              "campaign",
-              "Request campaign",
-              <>
-                <Field
-                  label="Listing"
-                  name="listing"
-                  options={mine.filter((l) => l.published).map((l) => ({ label: l.title, value: l.id }))}
-                />
-                <Field label="Objective" name="objective" />
-                <Field label="Audience and region" name="audience" />
-                <Field name="budget" type="number" label="Maximum spend (₹)" />
-                <Field name="days" label="Days" type="number" max={90} />
-              </>,
-            )}
-          </section>
-        ) : (
-          <p>Publish a listing first.</p>
-        ))}
-      {campaigns.map((c) => {
-        const step = (status, label) =>
-          button(label, "advance", { id: c.id, status }, "Campaign " + status, "Confirm " + status + " status?");
-        return (
-          <section key={c.id}>
-            <small>
-              {c.name} · {c.status}
-            </small>
-            <h2>{c.title}</h2>
-            <p>
-              {c.objective} · {c.audience} · {money(c.budget)} for {c.days} days
-            </p>
-            <p>{c.proposal}</p>
-            {ads &&
-              c.status === "requested" &&
-              form("advance", "Send proposal", <Field label="Placement and terms" name="proposal" />, {
-                id: c.id,
-                status: "proposed",
-              })}
-            {owner && c.status === "proposed" && step("approved", "Approve budget")}
-            {owner && ["requested", "proposed", "approved"].includes(c.status) && step("cancelled", "Cancel campaign")}
-            {ads && c.status === "approved" && step("active", "Activate sandbox")}
-            {ads &&
-              c.status === "active" &&
-              form(
-                "advance",
-                "Complete campaign",
-                <Field label="Manual sandbox spend (₹)" name="spend" type="number" min={0} max={c.budget} />,
-                { id: c.id, status: "completed" },
-              )}
-            {["active", "completed"].includes(c.status) && (
-              <p>
-                {c.leads} leads · {c.qualified} qualified · {money(c.spend)} recorded spend
-              </p>
-            )}
-          </section>
-        );
-      })}
     </>
   );
 }

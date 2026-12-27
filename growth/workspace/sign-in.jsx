@@ -1,14 +1,38 @@
+import { useEffect } from "react";
+import { label } from "../../backend/growth/plans.js";
+import { chosenPlan } from "./common.js";
 import { Field } from "./ui.jsx";
-export function Auth({ page, form, move }) {
+const businessTypes = [
+  { value: "", label: "Choose one" },
+  { value: "buyer", label: "Buyer: we look for products" },
+  { value: "supplier", label: "Supplier: we sell products or services" },
+];
+export function Auth({ page, filter, form, move }) {
+  const plan = page === "Register" && filter.plan;
+  useEffect(() => {
+    if (plan) chosenPlan.set(plan);
+  }, [plan]);
   return (
     <section className="auth">
+      {plan && (
+        <p>
+          You chose the {label(plan)} plan. Every supplier starts free. After your business is approved, we show you this plan
+          again, and you decide then.
+        </p>
+      )}
       {form(
         page === "Register" ? "register" : "login",
         page,
         <>
           {page === "Register" && (
             <>
-              <Field name="kind" label="Business type" options={["buyer", "supplier"]} />
+              <Field
+                name="kind"
+                label="Business type (you cannot change it later)"
+                defaultValue=""
+                required
+                options={businessTypes}
+              />
               <Field name="name" label="Organization" maxLength={80} />
               <Field name="city" label="City" maxLength={60} />
               <Field name="evidence" label="Business registry reference (synthetic only)" maxLength={160} />

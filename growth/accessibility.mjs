@@ -351,6 +351,60 @@ async function shell(page) {
   await expect(opener).toBeFocused();
   await expect(side).toHaveCount(0);
 }
+// Every page and open panel: no overflow at four widths, and no axe finding at two widths in both themes.
+async function everywhere(page, name) {
+  for (const theme of ["light", "dark"]) {
+    await page.evaluate((value) => (document.documentElement.dataset.theme = value), theme);
+    for (const width of [320, 768, 1440, 1920]) {
+      await page.setViewportSize({ width, height: 900 });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), name + " at " + width).toBeLessThanOrEqual(0);
+      if (width === 320 || width === 1440) await rules(page, [name, theme, width].join(" "));
+    }
+  }
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.evaluate(() => (document.documentElement.dataset.theme = "light"));
+}
+const loaded = (page) => expect(page.getByText("Loading…")).toHaveCount(0);
+// The owner leaves a campaign and a ticket, so staff pages have a record to open.
+async function owner(page) {
+  await sales(page);
+  await go(page, "Advertising");
+  await page.getByText("Request a campaign", { exact: true }).click();
+  for (const [name, value] of Object.entries({ objective: "Launch", audience: "Pune", budget: "3000", days: "7" })) await page.locator(`[name=${name}]`).fill(value);
+  await everywhere(page, "campaign request");
+  await page.getByRole("button", { name: "Request campaign" }).click();
+  await page.getByRole("button", { name: /^Open campaign/ }).first().click();
+  await expect(page.getByRole("heading", { name: /^Campaign \d+$/ })).toBeVisible();
+  await loaded(page);
+  await everywhere(page, "campaign, customer view");
+  await go(page, "Help");
+  await page.getByLabel("Subject").fill("Invoice copy");
+  await page.getByLabel("What happened?").fill("Please send the last invoice.");
+  await page.getByRole("button", { name: "Send", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Invoice copy" })).toBeVisible();
+  await page.getByText("Messages (1)").click();
+  await everywhere(page, "ticket, customer view");
+  await go(page, "Membership");
+  await page.getByRole("button", { name: "Choose Growth" }).click();
+  await expect(page.getByRole("dialog", { name: "Change to Growth" })).toContainText("Due now");
+  await everywhere(page, "plan preview");
+  await page.getByRole("button", { name: "Confirm ₹1,499" }).click();
+  await expect(page.getByRole("heading", { name: "Growth plan" })).toBeVisible();
+}
+async function staff(page) {
+  const open = async (name, control, label) => {
+    await go(page, name);
+    await control.first().click();
+    await loaded(page);
+    await everywhere(page, label);
+  };
+  await open("Advertising", page.locator("main").getByRole("button", { name: /^Open campaign/ }), "campaign, staff view");
+  await open("Customers", page.locator("main").getByRole("button", { name: /^Open / }), "customer");
+  await open("Segments", page.locator("main").getByRole("button", { name: "New segment" }), "segment editor");
+  await open("Journeys", page.locator("main").getByRole("button", { name: /^Open / }), "journey editor");
+  await open("Accounts", page.locator("main").getByRole("button", { name: /^Open / }), "account");
+  await open("Support desk", page.locator("main").getByRole("button", { name: /^Open ticket/ }), "ticket, staff view");
+}
 async function market(page) {
   await page.getByText("Filters and order").click();
   await page.getByLabel("Supplier city").fill("pune");
@@ -371,10 +425,10 @@ async function market(page) {
   await expect(page.locator(".offer")).not.toHaveCount(2);
 }
 const workspaces = [
-  ["owner@example.test", { before: sales, after: shell }],
+  ["owner@example.test", { before: owner, after: shell }],
   ["buyer@example.test", { before: market }],
 ];
-if (process.env.GROWTH_DEMO_FACTORS || process.env.GROWTH_MAIL_CONTAINER) workspaces.push(["admin@example.test", {}]);
+if (process.env.GROWTH_DEMO_FACTORS || process.env.GROWTH_MAIL_CONTAINER) workspaces.push(["admin@example.test", { after: staff }]);
 else console.log("SKIP workspace admin@example.test: no code source in this environment");
 const engine = await chromium.launch();
 try {
@@ -390,16 +444,7 @@ try {
       expect(new Set(names).size, "Page names appear once").toBe(names.length);
       for (const name of names) {
         await go(page, name);
-        for (const theme of ["light", "dark"]) {
-          await page.evaluate((value) => (document.documentElement.dataset.theme = value), theme);
-          for (const width of [320, 768, 1440, 1920]) {
-            await page.setViewportSize({ width, height: 900 });
-            expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), name + " at " + width).toBeLessThanOrEqual(0);
-            if (width === 320 || width === 1440) await rules(page, [name, theme, width].join(" "));
-          }
-        }
-        await page.setViewportSize({ width: 1440, height: 900 });
-        await page.evaluate(() => (document.documentElement.dataset.theme = "light"));
+        await everywhere(page, name);
       }
       await after?.(page);
       expect(problems).toEqual([]);
