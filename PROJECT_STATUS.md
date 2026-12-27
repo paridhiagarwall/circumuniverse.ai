@@ -36,3 +36,7 @@ PR #382 separates trusted authentication operations from the marketplace databas
 ## Controlled integration milestone
 
 Merged authentication checks passed on main at da59bad. Controlled email now supports explicit loopback SMTP capture and a TLS-only test transport restricted to a configured recipient. Encrypted jobs carry token expiry. Razorpay test API, raw webhook signatures and a restricted reconciliation worker are exercised with injected fixtures. Provider checkout is deliberately unavailable in the running app until the remaining activation gates are satisfied. No private credentials, external email, provider calls or deployment were used. See docs/qa/INTEGRATION_MILESTONE.md for evidence.
+
+## Provider checkout milestone
+
+Owner checkout preparation, bounded private checkout/payment state, raw signed webhook ingress and a separate payment worker are now connected. Provider fixtures passed the complete API and browser journey without network calls. Database mode is checked before app startup and worker processing. Marketplace entitlements can no longer be updated directly; the atomic simulator function refuses provider databases. Production, external messages and credential-backed provider validation remain gated. See docs/qa/PROVIDER_CHECKOUT.md and the milestone PR for validation evidence.

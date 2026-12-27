@@ -26,7 +26,7 @@ export COMPOSE_PROJECT_NAME="growth-$(openssl rand -hex 8)"
 export GROWTH_ENV="$HOME/.$COMPOSE_PROJECT_NAME.env"
 (
   set -eC
-  for key in PGPASSWORD GROWTH_RUNTIME_PASSWORD GROWTH_DELIVERY_PASSWORD GROWTH_AUTH_PASSWORD GROWTH_MFA_SECRET DEMO_PASSWORD
+  for key in PGPASSWORD GROWTH_RUNTIME_PASSWORD GROWTH_DELIVERY_PASSWORD GROWTH_AUTH_PASSWORD GROWTH_PAYMENTS_PASSWORD GROWTH_MFA_SECRET DEMO_PASSWORD
   do
     value=$(openssl rand -hex 32)
     printf '%s=%s\n' "$key" "$value"
@@ -53,7 +53,7 @@ For fresh storage only, follow the [Growth workflow](../../.github/workflows/gro
   set -e
   dc build app
   dc up -d --wait db
-  dc exec -T -e GROWTH_RUNTIME_PASSWORD -e GROWTH_DELIVERY_PASSWORD -e GROWTH_AUTH_PASSWORD db psql -X -v ON_ERROR_STOP=1 -f backend/growth/provision.sql
+  dc exec -T -e GROWTH_RUNTIME_PASSWORD -e GROWTH_DELIVERY_PASSWORD -e GROWTH_AUTH_PASSWORD -e GROWTH_PAYMENTS_PASSWORD db psql -X -v ON_ERROR_STOP=1 -f backend/growth/provision.sql
   dc run --rm -T -e PGUSER=growth -e PGPASSWORD -e DEMO_PASSWORD app node backend/growth/seed.js
   dc exec -T db psql -X -v ON_ERROR_STOP=1 -f backend/growth/isolation.sql
   dc up -d --wait --wait-timeout 90 app delivery
@@ -61,10 +61,18 @@ For fresh storage only, follow the [Growth workflow](../../.github/workflows/gro
 )
 ```
 
-provision.sql runs migrate.sql and sets distinct restricted marketplace, authentication and delivery passwords. Applying 001.sql alone omits policies and later schema changes. The bootstrap role growth owns the database and runs seed and isolation checks. The persistent app receives the runtime password as PGPASSWORD. Never substitute the bootstrap login. Review [operations](OPERATIONS_RUNBOOK.md) before testing.
+provision.sql runs migrate.sql and sets distinct restricted marketplace, authentication, delivery and payment-worker passwords. Applying 001.sql alone omits policies and later schema changes. The bootstrap role growth owns the database and runs seed and isolation checks. The persistent app receives the runtime password as PGPASSWORD. Never substitute the bootstrap login. Review [operations](OPERATIONS_RUNBOOK.md) before testing.
 
 For an unchanged project use `dc stop` and `dc start` only on your own instance. Recheck health. Preserve credentials and volumes. Never reseed on restart. Before changing versions follow [backup](BACKUP_AND_RESTORE.md) and [rollback](ROLLBACK_PLAN.md).
 
 The final app image uses pinned Node 24 on Alpine 3.25, with updated OS packages and no npm or Yarn. CI scans both the source tree and the built image and retains a seven-day JSON report. No image is published by the workflow. The native and Compose environments remain development-only.
 
 Apply upgrades with application writes paused. Migration 010 invalidates old privileged sessions on first application. Existing platform accounts need independent factor enrollment through a reviewed operator process before resuming access. A fresh synthetic seed provisions only the two demo factors into a private fixture file. Re-running seed against existing accounts is unsupported. Never use demo provisioning as public enrollment or a production recovery bypass.
+
+## Provider checkout fixtures
+
+Run `bash growth/provider-drill.sh` with PostgreSQL 17 tools on PATH after building Growth and installing Chromium. It creates fresh private storage, configures `provider_fixture`, starts the app and offline worker, checks checkout/webhook/entitlement boundaries, runs the browser journey, replays migrations and stops its own processes. No provider credentials or external sends are used.
+
+For a fresh Compose provider fixture, generate a private random `RZP_WEBHOOK_SECRET`, set `GROWTH_PAYMENT_MODE=provider_fixture`, provision the database, then run `dc exec -T -e GROWTH_PAYMENT_MODE db psql -X -v ON_ERROR_STOP=1 -f backend/growth/configure-provider.sql` before starting app services. Start the optional worker with `dc --profile provider up -d --wait app delivery payments`. The payment container receives only its payment credential and provider configuration. Its private heartbeat checks liveness after bounded work.
+
+A database with billing history cannot switch modes through this configuration script. Reuse a matching database or create a fresh isolated fixture. Never rewrite payment history to bypass this guard. See [checkout evidence and activation gates](../qa/PROVIDER_CHECKOUT.md).

@@ -25,6 +25,19 @@ alter role growth_auth password :'auth_password';
 do $$begin raise exception 'Set a private random authentication password'; end$$;
 \endif
 
+\getenv payments_password GROWTH_PAYMENTS_PASSWORD
+select length(:'payments_password')>=32 as strong \gset
+\if :strong
+alter role growth_payments password :'payments_password';
+\else
+do $$begin raise exception 'Set a private random payment worker password'; end$$;
+\endif
+select :'payments_password'<>:'runtime_password' and :'payments_password'<>:'delivery_password' and :'payments_password'<>:'auth_password' as unique_payment \gset
+\if :unique_payment
+\else
+do $$begin raise exception 'Use distinct payment credentials'; end$$;
+\endif
+
 select :'auth_password'<>:'runtime_password' and :'auth_password'<>:'delivery_password'
  and :'runtime_password'<>:'delivery_password' as distinct_credentials \gset
 \if :distinct_credentials

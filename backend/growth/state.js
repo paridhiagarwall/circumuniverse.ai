@@ -1,3 +1,4 @@
+import { readCheckout } from "./provider-api.js";
 import { plans, effective } from "./db.js";
 export async function readState(rows, user, query) {
   const me = user || null,
@@ -66,6 +67,7 @@ export async function readState(rows, user, query) {
     listings: listings.slice(0, 12),
     more: listings.length > 12,
     plans,
+    checkout: await readCheckout(rows, me),
   };
   if (!me) return base;
   const review = (

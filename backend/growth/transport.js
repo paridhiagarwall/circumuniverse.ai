@@ -50,7 +50,7 @@ function tlsOptions(env, names) {
   };
 }
 
-function allowed(req, names, secure) {
+function allowed(req, names, secure, providerWebhook) {
   const headers = req.headersDistinct;
   if (headers.host?.length !== 1 || headers.origin?.length > 1) return false;
   const port = req.socket.localPort;
@@ -63,6 +63,7 @@ function allowed(req, names, secure) {
   const origin = req.headers.origin;
   if (origin !== undefined)
     return origin === (secure ? "https://" : "http://") + authority;
+  if (providerWebhook && req.method === "POST" && req.url === "/webhooks/razorpay" && !req.headers["sec-fetch-site"]) return true;
   // Non-browser scripts use the existing Growth API header.
   return (
     ["GET", "HEAD"].includes(req.method) ||
@@ -92,7 +93,7 @@ export function createTransport(app, env = process.env) {
     throw Error("Certificate SAN must cover HOST");
 
   const handle = (req, res) => {
-    if (!allowed(req, names, secure)) {
+    if (!allowed(req, names, secure, ["provider_fixture","razorpay_test"].includes(env.GROWTH_PAYMENT_MODE))) {
       res.writeHead(403, { "Content-Type": "application/json" });
       return res.end('{"error":"Forbidden"}');
     }

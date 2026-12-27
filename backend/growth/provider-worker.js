@@ -8,7 +8,7 @@ const seconds = value => Number.isSafeInteger(value) && value > 0;
 const valid = condition => { if (!condition) throw providerError(422, 'verification_failed'); };
 
 // One bounded pass. Creation has no retry path once its claim has committed.
-export async function processPaymentJobs(pool, { client, env = process.env } = {}) {
+export async function processPaymentJobs(pool, { client, env = process.env, progress = async () => {} } = {}) {
   const { plans } = paymentConfig(env);
   const fetchPayment = client?.fetchTestPayment || client?.fetchPayment;
   const fetchInvoice = client?.fetchTestInvoice || client?.fetchInvoice;
@@ -17,6 +17,7 @@ export async function processPaymentJobs(pool, { client, env = process.env } = {
     throw providerError(503, 'provider_client_required');
   const counts = { claimed: 0, ready: 0, uncertain: 0, failed: 0, processed: 0, ignored: 0, queued: 0, settled: 0 };
   const options = { env };
+  await progress();
   await paymentsTransaction(pool, db => db.query(`update provider_intents set state='uncertain',
     last_error='creation_uncertain' where state='working' and coalesce(claimed_at,created)<now()-interval '10 minutes'`));
   for (let n = 0; n < BATCH; n++) {
@@ -62,6 +63,7 @@ export async function processPaymentJobs(pool, { client, env = process.env } = {
         last_error='creation_uncertain' where id=$1 and state='working'`, [intent.id]));
     }
     counts[state]++;
+    await progress();
   }
   for (let n = 0; n < BATCH; n++) {
     const outcome = await paymentsTransaction(pool, async db => {
@@ -127,6 +129,7 @@ export async function processPaymentJobs(pool, { client, env = process.env } = {
     if (!outcome) break;
     counts[outcome.state]++;
     if (outcome.settled) counts.settled++;
+    await progress();
   }
   return counts;
 }

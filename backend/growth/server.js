@@ -12,9 +12,11 @@ import { pool, plans, effective } from "./db.js";
 import { readState } from "./state.js";
 import { recovery } from "./identity.js";
 import { billing, reconcileBilling } from "./billing.js";
-// Provider modules remain an offline contract until credential-backed staging validation.
-if (process.env.GROWTH_PAYMENT_MODE && process.env.GROWTH_PAYMENT_MODE !== "fixture")
-  throw Error("Provider checkout is not activated; use offline fixtures");
+import { checkoutConfig, prepareCheckout } from "./provider-api.js";
+import { paymentsPool, assertPaymentsRole } from "./payments-db.js";
+import { verifyWebhook } from "./razorpay-webhook.js";
+import { enqueueEvent } from "./provider-integration.js";
+const checkout = checkoutConfig();
 const app = express();
 const {
   rows: [guard],
@@ -30,6 +32,9 @@ if (
 if (!/^[a-f0-9]{64}$/i.test(process.env.GROWTH_MFA_SECRET ?? ""))
   throw Error("Configure GROWTH_MFA_SECRET");
 await assertAuthRole();
+const { rows: [billingSettings] } = await pool.query("select mode from billing_settings where singleton");
+if (billingSettings?.mode !== checkout.mode) throw Error("Payment mode differs from the provisioned database");
+if (checkout.available) await assertPaymentsRole();
 const transport = createTransport(app);
 app.use((req, res, next) => {
   const started = performance.now();
@@ -49,9 +54,25 @@ app.use(
   helmet(),
   express.static(new URL("../../growth/dist/", import.meta.url).pathname),
 );
+app.post("/webhooks/razorpay",
+  rateLimit({ limit: 120, windowMs: 60000, message: { error: "Slow down" } }),
+  express.raw({ type: "application/json", limit: "200kb" }),
+  async (req, res) => {
+    res.set("Cache-Control", "no-store");
+    if (!checkout.available) return res.status(503).json({ error: "Provider webhook disabled" });
+    let event;
+    try { event = verifyWebhook(req.body, req.headers, checkout.verifyEnv); }
+    catch { return res.status(400).json({ error: "Invalid provider webhook" }); }
+    try { return res.json(await enqueueEvent(paymentsPool, event)); }
+    catch (error) {
+      if ([400,404,409].includes(error.status)) return res.status(error.status).json({ error: "Provider event rejected" });
+      throw error;
+    }
+  });
 app.get("/health", async (req, res) => {
   await pool.query("select 1 from organizations limit 1");
   await authPool.query("select 1 from members limit 0");
+  if (checkout.available) await paymentsPool.query("select 1 from billing_settings limit 1");
   res.json({ ok: true });
 });
 app.use(
@@ -453,7 +474,10 @@ app.all("/v1/:action", async (req, res) => {
           await event("order_created", order.id);
           return order;
         }
+        case "provider_checkout":
+          return prepareCheckout({ body, me, key: req.get("Idempotency-Key"), rows, one, check, allow, conflict, config: checkout });
         case "billing":
+          check(checkout.mode === "fixture", 409, "The local billing simulator is disabled");
           return billing({
             action,
             body,
@@ -469,6 +493,7 @@ app.all("/v1/:action", async (req, res) => {
             plans,
           });
         case "reconcile":
+          check(checkout.mode === "fixture", 409, "Use provider settlement history");
           allow(owner);
           return reconcileBilling(rows, org);
         case "campaign": {

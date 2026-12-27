@@ -22,3 +22,9 @@
 
 16. Keep SMTP local by default. Explicit capture uses literal loopback only. External SMTP test mode forces a controlled recipient and verified TLS, and still requires send authorization. Expire encrypted messages with their tokens; stable SMTP Message-ID does not promise exactly-once acceptance.
 17. Prepare Razorpay contracts and reconciliation with injected offline fixtures. Reject provider activation at application startup until HTTP integration, credentials, simulator privilege separation and staging evidence are complete. Do not imply provider readiness from signature fixtures. The payment worker has no automatic executable adapter.
+
+18. Keep legacy `fixture`, offline `provider_fixture`, and credential-backed `razorpay_test` distinct. Persist the database payment mode under bootstrap control and check it in both app and worker. Refuse mode changes with billing history.
+19. Revoke runtime plan/expiry/revision updates. The legacy simulator uses an atomic security-definer transition restricted to session-derived verified supplier owners in fixture databases. Provider databases reject this function.
+20. Prepare one subscription per supplier with keyed checkout requests and no automatic replay of uncertain creation. Closed or uncertain subscriptions require operator review before replacement. Real test API calls require the explicit approved_test network setting; no live keys or live payments are supported.
+
+21. Explicitly place pg_temp last in every Growth SECURITY DEFINER function search path, including older authentication and tenant functions. Schema-qualify new entitlement relations. A temporary-table regression must not replace the protected billing mode or session identity.
