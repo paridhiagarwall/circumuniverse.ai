@@ -1,0 +1,60 @@
+id,source,requirement,status,evidence,next
+P3-04,Prompt 3 §4,Spend nothing on additional software,verified,"No paid service, plan or API was activated. New dependency: @xyflow/react (MIT)",Keep
+P3-05,Prompt 3 §5,Audit the repository and baseline,verified,docs/audit/PHASE_3_GAP_ANALYSIS.md,
+P3-06,Prompt 3 §6,Reconcile earlier requirements,partial,This file,Update after each merge
+P3-07,Prompt 3 §7,Discover and record skills,partial,docs/audit/PHASE_3_SKILL_USAGE.md,Record skills used by each slice
+P3-09,Prompt 3 §9,Audit the existing Supabase project,verified,Read-only audit. The project belongs to the legacy application (45 public tables),Owner decides on a growth schema
+P3-10,Prompt 3 §10,Isolate Growth data,partial,"Own growth schema and roles, tested locally",Hosted check needs approval
+P3-11,Prompt 3 §11,Repeatable migrations,verified,backend/growth/migrate.sql applied twice by the restore and upgrade drills,
+P3-12,Prompt 3 §12,Work through a transaction pooler,verified_locally,growth/hosted-drill.sh,Hosted check needs approval
+P3-13,Prompt 3 §13,Evaluate Supabase authentication,partial,Decision to keep the tested custom authentication,Record the comparison
+P3-14,Prompt 3 §14,Storage adapter and access rules,planned,,Slice CU-STO-001
+P3-15,Prompt 3 §15,Evaluate Realtime with polling fallback,planned,,Slice CU-COM-001
+P3-16,Prompt 3 §16,Reliable background jobs,verified_locally,"023.sql, jobs.js, hosted-drill.sh",Supabase Cron needs approval
+P3-17,Prompt 3 §17-18,Run on Vercel functions,verified_locally,"growth/api/index.js, growth/vercel.json, hosted-drill.sh",A real preview needs approval
+P3-19,Prompt 3 §19,Respect hosting terms,verified,Account is on the Hobby plan. No commercial launch,Pro plan before launch
+P3-20,Prompt 3 §20,Validate environment settings,verified,runtime-check.js,
+P3-21,Prompt 3 §21,Reuse the shared Razorpay account safely,partial,Account rules researched. No key used,Owner supplies test keys and website approval
+P3-22,Prompt 3 §22,Isolate products in one payment account,verified_locally,provider-scenario.js: unrelated events change nothing,Validate with test keys
+P3-23a,Prompt 3 §23,"Trial, monthly and annual plans, proration, seats",verified_locally,"029.sql, subscriptions-scenario.js",Interface after the workspace merge
+P3-23b,Prompt 3 §23,Starter and Enterprise plans,partial,Configured and not for sale. No approved price,Owner approves prices
+P3-23c,Prompt 3 §23,Add-ons,partial,Staff can grant extra listings and seats. No paid add-on,Owner approves prices
+P3-23d,Prompt 3 §23,Late payment never adds free time,verified_locally,subscriptions-scenario.js and provider-scenario.js,
+P3-23e,Prompt 3 §23,Downgrades keep all data,verified_locally,subscriptions-scenario.js,
+P3-23f,Prompt 3 §23,Refund events and review,verified_locally,"022.sql, provider-scenario.js",Refund policy needs approval
+P3-24,Prompt 3 §24,Persona directory,in_progress,,CU-JRN-001
+P3-25,Prompt 3 §25-27,"Journeys, blueprints, state and sequence diagrams",in_progress,,CU-JRN-001
+P3-28,Prompt 3 §28,Refine product requirements,planned,,CU-DOC-001
+P3-29,Prompt 3 §29,Enterprise workspace interface,in_progress,,CU-UI-001
+P3-30,Prompt 3 §30,"Catalog detail, import, comparison, filters",in_progress,,CU-MKT-001
+P3-31a,Prompt 3 §31,"RFQ, quotation, revision, comparison, acceptance, order",verified_locally,"flow.js, journey.mjs",
+P3-31b,Prompt 3 §31,"RFQ edit and cancel, rejection, order status, supplier matching, accepted-term snapshot",planned,,CU-PRC-001
+P3-32,Prompt 3 §32,CRM engine,verified_locally,"024.sql, crm-scenario.js",Pages in CU-UI-001
+P3-33,Prompt 3 §33,"Inbox, unread state, search, attachments, preferences",planned,Messages on an inquiry exist,CU-COM-001
+P3-34,Prompt 3 §34,Advertising center,partial,Manual request and approval flow exists,CU-ADS-001
+P3-35,Prompt 3 §35,Build-versus-buy analysis,partial,Research done with official sources,CU-DOC-001
+P3-36,Prompt 3 §36-44,"Events, segments, journeys, builder, onboarding",in_progress,,CU-ENG-001
+P3-45,Prompt 3 §45-46,Analytics and customer health,in_progress,,CU-ENG-001
+P3-47,Prompt 3 §47-49,"Admin console, roles, approvals, flags",in_progress,"025.sql defines 11 roles",CU-ADM-001
+P3-50,Prompt 3 §50,AI readiness without cost,planned,,CU-DOC-001
+P3-51,Prompt 3 §51,Keep the cinematic website and fix mobile variability,partial,Website kept. Earlier measurements varied,CU-WEB-001
+P3-52,Prompt 3 §52,Security remediation and review,partial,Refund and shared-account defects fixed,CU-SEC-001 after integration
+P3-53,Prompt 3 §53-54,Test the 16 required journeys,partial,Existing suites,CU-QA-001 after integration
+P3-55,Prompt 3 §55-56,Hosted tests on Supabase and Vercel,blocked,Local equivalents pass,Owner approval
+P3-58,Prompt 3 §58,Draft policies,planned,,CU-DOC-002. Legal approval required
+P3-59,Prompt 3 §59,Pilot kit,planned,,CU-DOC-002
+P3-60,Prompt 3 §60,Deployment preparation,partial,"growth/vercel.json, DEPLOYMENT_GUIDE.md",CU-DOC-001
+P3-66,Prompt 3 §66,Final 40-item report,planned,,After final regression
+P3A-01,Prompt 3A,One repository and one integration branch,verified,rebuild/growth,
+P3A-02,Prompt 3A,A branch for each feature,verified,docs/engineering/BRANCH_INVENTORY.md,
+P3A-03,Prompt 3A,Small conventional commits and merge commits,verified,git log --graph rebuild/growth,
+P3A-04,Prompt 3A,Engineering guides and templates,verified,"docs/engineering, .github",
+P3A-05,Prompt 3A,"Issues, pull requests, labels, milestones",blocked,Bodies are prepared in PULL_REQUEST_REGISTER.md,Owner approves the first push
+P3A-06,Prompt 3A,CI on GitHub,blocked,Local suites pass. Actions quota was exhausted on 2026-10-25,Owner approves the first push
+P3A-07,Prompt 3A,No manufactured activity,verified,Every commit holds real work,Keep
+P3B-01,Prompt 3B §3-6,Native specialist agents with stored definitions,verified,".claude/agents, AGENT_REGISTRY.md",
+P3B-02,Prompt 3B §8-11,Owned tasks in dependency order and in parallel,verified,"TASK_DEPENDENCIES.md, five worktrees",
+P3B-03,Prompt 3B §12-13,Structured and accepted handoffs,in_progress,HANDOFF_REGISTER.md,Record each handoff
+P3B-04,Prompt 3B §21,Independent review,planned,REVIEW_REGISTER.md,After integration
+P3B-05,Prompt 3B §25,Defect records and retests,planned,,CU-QA-001
+P3B-06,Prompt 3B §33,Engineering progress view,verified,Repository files. No separate tool was built,
