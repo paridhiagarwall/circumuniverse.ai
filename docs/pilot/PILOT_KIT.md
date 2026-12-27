@@ -1,28 +1,6 @@
 # Pune packaging pilot kit
 
-No interview or pilot has happened. Do not contact anyone until the owner approves the list, the message and the consent text. The research plan and its hypotheses are in [the discovery plan](../research/CUSTOMER_DISCOVERY_PLAN.md).
-
-## Supplier interview, 30 minutes
-
-Ask for past behavior, not opinions about the product.
-
-1. Tell me about the last new buyer you won. Where did they first find you?
-2. What happened between the first call and the first order? How many days?
-3. How do you keep track of people who asked for a price? Can you show me?
-4. Think of the last inquiry that wasted your time. What was wrong with it?
-5. What did you spend last year to get inquiries? Which part would you pay for again?
-6. Who answers inquiries when you are away?
-7. How do you decide a price for a new box size? What do you need to know first?
-8. What would make you stop using a tool like this in the first month?
-
-## Buyer interview, 30 minutes
-
-1. Tell me about the last time you bought corrugated boxes from a new supplier.
-2. How many suppliers did you ask? How did you choose them?
-3. How did you compare the quotations? Can you show me one?
-4. What went wrong with a supplier in the past year?
-5. What must you check before a first order?
-6. Who else has to agree?
+No interview or pilot has happened. Do not contact anyone until the owner approves the list, the message and the consent text. The supplier and buyer interview guides are in [the discovery plan](../research/CUSTOMER_DISCOVERY_PLAN.md).
 
 ## Onboarding script
 
