@@ -14,7 +14,8 @@ const load = async (c, id = c.id()) => {
   c.allow(found);
   return found;
 };
-const seen = (c, campaign) => c.conflict(c.body.version === undefined ? campaign.channel === "marketplace" : c.body.version === campaign.version);
+// The caller names the version that it read, so nobody agrees to terms that changed meanwhile.
+const seen = (c, campaign) => c.conflict(c.body.version === campaign.version);
 const mine = (c, campaign) => {
   owner(c);
   c.allow(campaign.org === c.org);
