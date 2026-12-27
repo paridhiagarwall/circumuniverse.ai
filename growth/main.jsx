@@ -101,6 +101,8 @@ function App() {
       if (ticket === seq.current) {
         set(d);
         setNetwork("");
+        // Another tab signed in with a different account. Text in open forms is gone, so the page says why.
+        if (data?.me && d.me && data.me.id !== d.me.id) fail("Another account is signed in in this browser now. The page shows that account.");
         if (pagesFor(d.me).includes(requestedPage)) return;
         if (!d.me) return onEnd.current(requestedPage, f, Boolean(data?.me));
         ++securityEpoch.current;
@@ -120,7 +122,7 @@ function App() {
   function track(name, body) {
     if (data?.me && data.me.kind !== "platform") api("track_use", { name, ...body }).catch(() => {});
   }
-  const onRoute = useRef();
+  const onBack = useRef();
   const onUse = useRef();
   const onEnd = useRef();
   function move(p, f = empty) {
@@ -159,7 +161,8 @@ function App() {
     tell(ended ? "Your session ended. Sign in to return to " + target + "." : "Sign in to open " + target + ".");
   }
   useEffect(() => {
-    onRoute.current = show;
+    // The browser changed the address already. When the person stays, the address comes back.
+    onBack.current = (p, f) => (draft.leave() ? show(p, f) : history.pushState(null, "", toHash(page, filter)));
     onUse.current = track;
     onEnd.current = askToSignIn;
   });
@@ -182,7 +185,7 @@ function App() {
   useEffect(() => {
     const open = () => {
       const route = fromHash(location.hash);
-      onRoute.current(route.page, route.filter);
+      onBack.current(route.page, route.filter);
     };
     open();
     window.addEventListener("popstate", open);

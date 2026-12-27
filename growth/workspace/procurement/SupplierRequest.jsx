@@ -55,7 +55,7 @@ function OpenRequests({ api, open }) {
       </div>
       <Loaded state={state} empty={(d) => !d.requests.length && <p>{view.matching ? "No open request matches your published products." : "No open request waits for your quotation."}</p>}>
         {(d) => <ul className="items">{d.requests.map((r) => <li key={r.id}>
-          <div><strong>{r.title}</strong><small>{r.name} · {r.qty.toLocaleString("en-IN")} units{r.city ? " · " + r.city : ""} · Closes {day(r.expires)}</small>
+          <div><strong>{r.title}</strong><small>{r.name} · {r.qty.toLocaleString("en-IN")} {r.qty === 1 ? "unit" : "units"}{r.city ? " · " + r.city : ""} · Closes {day(r.expires)}</small>
             {(r.invited || r.reasons) && <small>{[r.invited && "You are invited", ...(r.reasons ?? []).map((x) => reasonText[x]), r.product && "Your product: " + r.product].filter(Boolean).join(" · ")}</small>}</div>
           <button className="plain" aria-label={"Open " + r.title} onClick={() => open(r.id)}>Open</button>
         </li>)}</ul>}

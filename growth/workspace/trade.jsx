@@ -77,7 +77,7 @@ export function Storefront({ me, data, busy, act, fail, form, button }) {
                   </>,
                   { id: l.id, version: l.version },
                   null,
-                  "Listing updated",
+                  (saved) => (saved.held ? "Saved. Staff check this product before buyers see it." : "Listing updated"),
                 )}
               </details>
               <label>

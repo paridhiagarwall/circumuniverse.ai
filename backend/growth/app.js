@@ -536,21 +536,21 @@ app.all("/v1/:action", async (req, res) => {
           allow(seller);
           const category = str("category");
           check(["Physical", "Digital", "SaaS", "Service"].includes(category));
-          conflict(
-            await one(
-              "update listings set title=$1,category=$2,details=$3,price=$4,minimum=$5 where id=$6 and org=$7 and removed is null and version=coalesce($8,version) returning id",
-              str("title", 90),
-              category,
-              str("details"),
-              num("price"),
-              num("minimum"),
-              id(),
-              org,
-              // The form sends the version it shows, so a colleague's later edit is not lost.
-              body.version === undefined ? null : num("version"),
-            ),
+          const item = await one(
+            "update listings set title=$1,category=$2,details=$3,price=$4,minimum=$5 where id=$6 and org=$7 and removed is null and version=coalesce($8,version) returning held",
+            str("title", 90),
+            category,
+            str("details"),
+            num("price"),
+            num("minimum"),
+            id(),
+            org,
+            // The form sends the version it shows, so a colleague's later edit is not lost.
+            body.version === undefined ? null : num("version"),
           );
-          return event("product_updated", id());
+          conflict(item);
+          await event("product_updated", id());
+          return item;
         }
         case "remove_listing":
           allow(seller);
