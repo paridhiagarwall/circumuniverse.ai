@@ -1,5 +1,6 @@
 // Security review. The findings are in docs/security/SECURITY_AUDIT.md. Tests with a number retest one finding.
 // Mark a test for a new open finding with "todo", and remove the mark when the finding is fixed.
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
@@ -706,6 +707,21 @@ test("security boundaries", async (t) => {
     const policy = (await send("/v1/state", { method: "GET" })).headers["content-security-policy"];
     assert.doesNotMatch(policy, /https?:|\*|unsafe-eval/);
     assert.match(policy, /font-src 'self' data:/);
+  });
+
+  await t.test("every page and answer carries the security headers, and the hosted settings match", async () => {
+    const { headers } = JSON.parse(readFileSync(new URL("../../growth/vercel.json", import.meta.url), "utf8"));
+    const parts = (policy) => policy.split(";").filter((x) => x && x !== "upgrade-insecure-requests").sort();
+    for (const path of ["/", "/app/", "/v1/state", "/files/0"]) {
+      const got = (await send(path, { method: "GET" })).headers;
+      for (const { key, value } of headers.find((x) => x.source === "/(.*)").headers) {
+        const name = key.toLowerCase();
+        if (name === "x-robots-tag") continue;
+        if (name === "content-security-policy") assert.deepEqual(parts(got[name]), parts(value), path);
+        else assert.equal(got[name], value, path + " " + key);
+      }
+      assert.equal(got["x-powered-by"], undefined);
+    }
   });
 
   // Second review: procurement, inbox and files.

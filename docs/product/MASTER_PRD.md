@@ -20,14 +20,14 @@ Help factories compare offers from verified suppliers, and help suppliers turn d
 |F Software listings|Billing unit, demo requests|Verified|`journey.mjs`, `catalog-scenario.js`|[F](prds/F_SOFTWARE_AND_SAAS.md)|
 |G Buyer portal|Inquiries, saved suppliers and products, comparison|Verified|`catalog-journey.mjs`|[G](prds/G_BUYER_PORTAL.md)|
 |H CRM|Contacts, deals, tasks, import and export|Verified|`crm-scenario.js`|[H](prds/H_LEAD_MANAGEMENT.md)|
-|I and J Procurement|Requests, quotations, revisions, orders|Verified. More steps in CU-PRC-001|`flow.js`, `journey.mjs`|[I](prds/I_RFQ_AND_QUOTES.md), [J](prds/J_ORDERS.md)|
+|I and J Procurement|Requests, quotations, revisions, orders|Verified|`flow.js`, `procurement-scenario.js`, `procurement-journey.mjs`|[I](prds/I_RFQ_AND_QUOTES.md), [J](prds/J_ORDERS.md)|
 |K Subscriptions|Trial, monthly and annual terms, proration, grace, seats, grants|Verified in the simulator and with offline provider fixtures|`subscriptions-scenario.js`, `provider-drill.sh`|[K](prds/K_SUBSCRIPTIONS.md)|
 |L and M Advertising|Requests, proposals, creatives, money records, results|Verified as manual work. No outside account is connected|`advertising-scenario.js`|[L](prds/L_MANAGED_ADVERTISING.md)|
-|N Communications|Notifications and messages|Partial. Inbox in CU-COM-001|`flow.js`|[N](prds/N_COMMUNICATIONS.md)|
+|N Communications|Notifications and messages|Verified|`inbox-scenario.js`, `procurement-journey.mjs`|[N](prds/N_COMMUNICATIONS.md)|
 |O Analytics|Company dashboard and staff analytics|Verified|`engage-scenario.js`|[Metrics](../analytics/METRIC_DEFINITIONS.md)|
 |P AI assistance|Not built|Deferred|None|[AI readiness](../architecture/AI_READINESS.md)|
 |Q Super Admin|Staff, approvals, support, flags|Verified|`console-scenario.js`|[PRD](SUPER_ADMIN_PRD.md)|
-|R Trust and security|Row rules, audit, limits|Verified by the authors. Independent review in CU-SEC-001|`isolation.sql` and every scenario|[Security](../architecture/SECURITY_ARCHITECTURE.md)|
+|R Trust and security|Row rules, audit, limits|Verified. Another agent reviewed it. No person has|`isolation.sql`, `security-scenario.js`|[Security](../architecture/SECURITY_ARCHITECTURE.md)|
 |S Integrations|Mail worker, payment worker, job endpoint|Verified offline|`provider-drill.sh`, `hosted-drill.sh`|[Payments](../integrations/RAZORPAY_SHARED_ACCOUNT_STRATEGY.md)|
 |T Engagement|Events, segments, journeys, onboarding|Verified|`engage-scenario.js`|[PRD](ENGAGEMENT_PLATFORM_PRD.md)|
 

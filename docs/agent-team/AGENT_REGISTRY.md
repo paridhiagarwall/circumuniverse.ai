@@ -12,7 +12,11 @@ Claude Code runs subagents in the background, each with its own context. Agents 
 |UI/UX (05), Design System (06), Frontend (08), CRM pages (14)|`growth-interface`|CU-UI-001|
 |Customer Journey (04), Business Analyst (03)|`growth-journeys`|CU-JRN-001|
 |Market Research (02)|Web research agent|Hosting, payment and tool facts|
-
-Not started yet: Functional QA (20), Automation and Performance QA (21), Cybersecurity (22), Advertising (15), Documentation and Release (24). They need the integrated product.
+|Procurement and Communications (13)|`growth-engineer` instructions|CU-PRC-001, CU-COM-001, CU-STO-001|
+|Super Admin (19)|`growth-engineer` instructions|CU-ADM-002|
+|UI/UX (05), Frontend (08)|`growth-interface` instructions|CU-BIL-002, CU-UI-002|
+|Cybersecurity (22)|A general agent with review instructions|CU-SEC-001, CU-SEC-002|
+|Functional QA (20), Automation and Performance QA (21)|A general agent with test instructions|CU-QA-001|
+|Advertising (15), Documentation and Release (24)|The main session and one documentation agent|CU-ADS-001, CU-DOC-001, CU-DOC-002|
 
 The new definitions load when a session starts. In the session that created them, the same instructions were given to general agents.
