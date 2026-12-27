@@ -91,7 +91,7 @@ export function Pricing({ seen }) {
               </tbody>
             </table>
           </div>
-          <p>Plans are monthly. Annual billing and free trials do not exist yet.</p>
+          <p>You choose monthly or annual payment in your workspace, and you see the exact amount and date before you confirm. Each supplier can try the Growth plan once for free. The trial needs no card and ends by itself.</p>
         </div>
       </section>
     </>
