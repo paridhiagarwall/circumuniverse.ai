@@ -217,7 +217,7 @@ test("authorization, lifecycle, concurrency and entitlement boundaries", async (
     ["denied", outsider.id, outsider.org, lead.id],
   );
   assert.ok(!(await state(other)).leads.some((l) => l.id === lead.id));
-  await b("lead", { listing: item.id, consent: true, note: "Duplicate" }, 409);
+  assert.deepEqual(await b("lead", { listing: item.id, consent: true, note: "Second need" }), { id: lead.id, continued: true });
   await a("qualify", lead);
   await step(ads, "completed");
   const cancelled = await a("campaign", {
@@ -277,6 +277,10 @@ test("authorization, lifecycle, concurrency and entitlement boundaries", async (
   assert.equal((await state(a)).notifications[0].kind, "order");
   const order = (await state(b)).orders.find((o) => o.request === request.id);
   await a("rate", { id: order.id, stars: 5 }, 403);
+  await b("rate", { id: order.id, stars: 4 }, 409);
+  await a("order_confirm", { id: order.id });
+  await a("order_dispatch", { id: order.id });
+  await b("order_deliver", { id: order.id });
   await b("rate", { id: order.id, stars: 6 }, 400);
   await b("rate", { id: order.id, stars: 4, comment: "On time" });
   await b("rate", { id: order.id, stars: 1 }, 409);

@@ -472,23 +472,6 @@ app.all("/v1/:action", async (req, res) => {
           await rows("insert into messages(lead,sender,body) values($1,$2,$3)", id(), org, str("body", 1000));
           return event("message_sent", id());
         }
-        case "rate": {
-          allow(buyer);
-          const comment = body.comment ?? "";
-          check(typeof comment === "string" && comment.length <= 500 && !comment.includes("\0"), 400, "Check comment");
-          conflict(
-            await one(
-              `insert into supplier_ratings(order_id,buyer,supplier,stars,comment)
- select p.id,r.buyer,q.supplier,$3,$4 from orders p join requests r on r.id=p.request join quotes q on q.id=p.quote
- where p.id=$1 and r.buyer=$2 returning order_id`,
-              id(),
-              org,
-              num("stars", 1, 5),
-              comment.trim(),
-            ),
-          );
-          return event("supplier_rated", id());
-        }
         case "save_supplier":
           allow(buyer);
           conflict(await one("select id from directory where id=$1", id()));
@@ -541,32 +524,6 @@ app.all("/v1/:action", async (req, res) => {
             ),
           );
           return event("product_removed", id());
-        case "lead": {
-          allow(buyer);
-          check(
-            body.consent === true,
-            400,
-            "Confirm sharing your email with this supplier",
-          );
-          const item = await one(
-            "select id,campaign from catalog where id=$1",
-            num("listing"),
-          );
-          conflict(item);
-          if (body.campaign != null)
-            conflict(num("campaign") === item.campaign);
-          const lead = await one(
-            "insert into leads(buyer,listing,note,campaign,contact,consent_at) values($1,$2,$3,$4,$5,now()) returning id",
-            org,
-            item.id,
-            str("note"),
-            body.campaign ?? null,
-            me.id,
-          );
-          await event("inquiry_submitted", lead.id);
-          await event("lead_created", lead.id);
-          return lead;
-        }
         case "qualify":
           allow(seller);
           allow(

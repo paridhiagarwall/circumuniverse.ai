@@ -26,6 +26,18 @@ alter table requests add column if not exists reason text check(length(reason) b
 alter table requests drop constraint if exists requests_status;
 alter table requests add constraint requests_status check(status in ('open','ordered','cancelled') and (status='cancelled')=(reason is not null));
 grant update(title,qty,category,city,needed,specs,notes,expires,reason) on requests to growth_runtime;
+-- An offer that starts from an inquiry stays between the buyer and that supplier.
+alter table requests add column if not exists lead int references leads;
+alter table requests add column if not exists private_to int references organizations;
+create index if not exists requests_lead on requests(lead) where lead is not null;
+drop policy if exists request_read on requests;
+create policy request_read on requests for select using(buyer=tenant_id() or (actor_role() in ('owner','sales') and
+ ((status='open' and expires>now() and coalesce(private_to,tenant_id())=tenant_id()) or participated(id))));
+create or replace function lock_request(r int) returns boolean language plpgsql security definer set search_path=pg_catalog,growth,pg_temp as $$
+begin
+ perform id from requests where id=r and status='open' and expires>clock_timestamp() and actor_role() in ('sales','owner') and coalesce(private_to,tenant_id())=tenant_id() for update;
+ return found;
+end$$;
 create table if not exists request_revisions(
  request int not null references requests, revision int not null, title text not null, qty int not null, category text, city text, needed date,
  specs jsonb not null, notes text, replaced timestamptz not null default clock_timestamp(), primary key(request,revision));
@@ -35,7 +47,7 @@ alter table quotes add column if not exists lead_days int check(lead_days betwee
 alter table quotes add column if not exists minimum int check(minimum>0);
 alter table quotes add column if not exists note text check(length(note) between 1 and 500);
 alter table quotes add column if not exists request_revision int not null default 1;
-alter table quotes add column if not exists status text not null default 'active' check(status in ('active','rejected','accepted','closed'));
+alter table quotes add column if not exists status text not null default 'active' check(status in ('active','rejected','accepted','closed','withdrawn'));
 alter table quotes add column if not exists reason text check(length(reason) between 1 and 300);
 alter table quotes add column if not exists final boolean not null default false;
 grant update(lead_days,minimum,note,request_revision) on quotes to growth_runtime;
@@ -126,9 +138,9 @@ end$$;
 create or replace function follow_request() returns trigger language plpgsql security definer set search_path=pg_catalog,growth,pg_temp as $$
 begin
  if tg_op='INSERT' then
-  if new.status='open' then
+  if new.status='open' and new.private_to is null then
    perform tell_org(m.supplier,'request',new.title,'A new request matches your products.','request:'||new.id)
-    from (select * from match_requests(new.id,null) order by score desc,supplier limit 20) m;
+    from (select * from match_requests(new.id,null) order by score desc,supplier limit 500) m;
   end if;
  elsif new.revision<>old.revision then
   update quotes set final=false where request=new.id and final;
@@ -147,18 +159,21 @@ declare r requests%rowtype; app boolean:=coalesce(actor_role(),'') in ('owner','
  if tg_op='UPDATE' and not app then return new; end if;
  select * into r from requests where id=new.request for update;
  if app and (r.status<>'open' or r.expires<=clock_timestamp()) then raise exception 'This request is closed' using errcode='23514'; end if;
+ if app and (r.private_to<>new.supplier or not exists(select from directory where id=r.buyer)) then raise exception 'This buyer is not available' using errcode='23514'; end if;
  if tg_op='INSERT' then
   new.status:='active'; new.reason:=null; new.final:=false; new.revision:=1; new.request_revision:=r.revision;
   delete from request_declines where request=new.request and supplier=new.supplier;
   return new;
  end if;
- if new.revision=old.revision+1 and old.status in ('active','rejected') then
+ if new.revision=old.revision+1 and old.status in ('active','rejected','withdrawn') then
   if old.final then raise exception 'You already sent the one revision that is allowed after a rejection' using errcode='23514'; end if;
   insert into quote_revisions(quote,revision,total,freight,terms,expires,lead_days,minimum,note,request_revision)
    values(old.id,old.revision,old.total,old.freight,old.terms,old.expires,old.lead_days,old.minimum,old.note,old.request_revision);
   new.final:=old.status='rejected'; new.status:='active'; new.reason:=null; new.request_revision:=r.revision;
   return new;
  end if;
+ -- No application role can write the status, so this comes from withdraw_quote.
+ if old.status='active' and new.status='withdrawn' and new.revision=old.revision then return new; end if;
  -- A confirmation accepts the changed request without changing the offer.
  if old.status='active' and old.request_revision<r.revision and new.request_revision=r.revision and old.expires>clock_timestamp()
   and (new.revision,new.total,new.freight,new.terms,new.expires,new.lead_days,new.minimum,new.note) is not distinct from
@@ -168,15 +183,16 @@ end$$;
 create or replace function follow_quote() returns trigger language plpgsql security definer set search_path=pg_catalog,growth,pg_temp as $$
 declare r requests%rowtype; begin
  select * into r from requests where id=new.request;
- if new.status in ('rejected','closed') and new.status<>old.status then
-  update deals set stage='lost',lost_reason=left(case new.status when 'rejected' then 'Buyer rejected the quotation: '||new.reason else new.reason end,300),version=version+1
+ if new.status in ('rejected','closed','withdrawn') and new.status<>old.status then
+  update deals set stage='lost',lost_reason=left(case new.status when 'rejected' then 'Buyer rejected the quotation: '||new.reason when 'withdrawn' then 'You withdrew the quotation'||coalesce(': '||new.reason,'') else new.reason end,300),version=version+1
    where quote=new.id and stage not in ('won','lost');
   if new.status='rejected' then
    perform tell_org(new.supplier,'quote',r.title,'The buyer rejected your quotation: '||new.reason||case when new.final then '' else ' You can revise it once.' end,'request:'||r.id);
-  elsif r.status='ordered' then perform tell_org(new.supplier,'quote',r.title,'The buyer accepted another quotation.','request:'||r.id); end if;
- elsif old.status='rejected' and new.status='active' then
+  elsif new.status='withdrawn' then perform tell_org(r.buyer,'quote',r.title,'A supplier withdrew its quotation.'||coalesce(' '||new.reason,''),'request:'||r.id);
+  elsif r.status='ordered' and old.status<>'withdrawn' then perform tell_org(new.supplier,'quote',r.title,'The buyer accepted another quotation.','request:'||r.id); end if;
+ elsif old.status in ('rejected','withdrawn') and new.status='active' then
   -- A lost deal reopens as contacted first. That is the rule of the pipeline.
-  update deals set stage='contacted',lost_reason=null where quote=new.id and stage='lost' and lost_reason like 'Buyer rejected the quotation:%';
+  update deals set stage='contacted',lost_reason=null where quote=new.id and stage='lost' and (lost_reason like 'Buyer rejected the quotation:%' or lost_reason like 'You withdrew the quotation%');
   if found then update deals set stage='negotiation',version=version+1 where quote=new.id; end if;
  elsif new.revision=old.revision and new.request_revision<>old.request_revision then
   perform tell_org(r.buyer,'quote',r.title,'A supplier confirmed the quotation for your changed request.','request:'||r.id);
@@ -213,26 +229,13 @@ begin
  end if;
  return null;
 end$$;
--- A won deal stays won, except when its order was cancelled. Replaces the function of 024.
-create or replace function guard_deal() returns trigger language plpgsql security definer set search_path=pg_catalog,growth,pg_temp as $$
-begin
- if new.owner is not null and not exists(select from members where id=new.owner and org=new.org and not disabled) then
-  raise exception 'Owner must be an active colleague' using errcode='23514'; end if;
- if tg_op='UPDATE' and old.stage='won' and new.stage<>'won' and not (new.stage='lost' and exists(select from orders where quote=new.quote and status='cancelled')) then
-  raise exception 'A won deal cannot move' using errcode='23514'; end if;
- if tg_op='UPDATE' and old.stage='lost' and new.stage not in ('lost','contacted') then raise exception 'Reopen a lost deal as contacted' using errcode='23514'; end if;
- new.closed:=case when new.stage in ('won','lost') then coalesce(case when tg_op='UPDATE' and new.stage=old.stage then old.closed end,now()) end;
- new.updated:=now();
- return new;
-end$$;
-
 -- Deterministic matching. Every row says why it matches, and only published products count.
 create or replace function match_requests(only_request int,only_supplier int) returns table(request int,supplier int,listing int,reasons text[],score int)
  language sql stable security definer set search_path=pg_catalog,growth,pg_temp as $$
  with wanted as materialized (
   select r.id,r.category,r.city,r.qty,nullif((select string_agg(''''||replace(replace(w,'\','\\'),'''','''''')||'''','|')
     from unnest(tsvector_to_array(to_tsvector('english',r.title))) w where w !~ '^[0-9.,-]+$'),'')::tsquery words
-  from requests r where r.id=only_request or (only_request is null and r.status='open' and r.expires>now()) order by r.id desc limit 200),
+  from requests r where r.private_to is null and (r.id=only_request or (only_request is null and r.status='open' and r.expires>now())) order by r.id desc limit 200),
  offered as materialized (
   select c.id,c.org,c.category,c.minimum,d.city,to_tsvector('english',c.title) words from catalog c join directory d on d.id=c.org where only_supplier is null or c.org=only_supplier),
  pairs as (
@@ -256,7 +259,7 @@ create or replace function my_matches() returns table(request int,listing int,re
 create or replace function invite_suppliers(r int,wanted int[],item int) returns int language plpgsql security definer set search_path=pg_catalog,growth,pg_temp as $$
 declare topic text; seller int; s int; added int:=0; begin
  if actor_role() is distinct from 'buyer' or not owns_request(r) then return null; end if;
- select title into topic from requests where id=r and status='open' and expires>clock_timestamp() for update;
+ select title into topic from requests where id=r and status='open' and private_to is null and expires>clock_timestamp() for update;
  if not found then raise exception 'This request is closed' using errcode='23514'; end if;
  if item is not null then
   select org into seller from catalog where id=item;
@@ -279,7 +282,7 @@ end$$;
 create or replace function decline_request(r int,why text) returns boolean language plpgsql security definer set search_path=pg_catalog,growth,pg_temp as $$
 declare q requests%rowtype; begin
  if coalesce(actor_role(),'') not in ('owner','sales') then return null; end if;
- select * into q from requests where id=r and status='open' and expires>clock_timestamp() for update;
+ select * into q from requests where id=r and status='open' and private_to is null and expires>clock_timestamp() for update;
  if not found then return null; end if;
  if exists(select from quotes where request=r and supplier=tenant_id()) then raise exception 'You already sent a quotation' using errcode='23514'; end if;
  insert into request_declines(request,supplier,reason) values(r,tenant_id(),why) on conflict do nothing;
@@ -295,6 +298,31 @@ begin
  if not found then return false; end if;
  update quotes set status='rejected',reason=why where id=i and status='active' and revision=seen;
  return found;
+end$$;
+
+create or replace function withdraw_quote(r int,why text) returns int language plpgsql security definer set search_path=pg_catalog,growth,pg_temp as $$
+declare i int; begin
+ if not lock_request(r) then return null; end if;
+ update quotes set status='withdrawn',reason=why where request=r and supplier=tenant_id() and status='active' returning id into i;
+ return i;
+end$$;
+-- The supplier writes the request for the buyer, because the need is already in the inquiry.
+create or replace function request_from_lead(l int,amount int,topic text,days int) returns int language plpgsql security definer set search_path=pg_catalog,growth,pg_temp as $$
+declare d leads%rowtype; item listings%rowtype; made int; begin
+ select x.* into d from leads x where x.id=l for update;
+ select * into item from listings where id=d.listing and org=tenant_id();
+ if item.id is null or coalesce(actor_role(),'') not in ('owner','sales') then return null; end if;
+ if exists(select from requests r join quotes q on q.request=r.id where r.lead=l and r.status='open' and r.expires>now() and q.status='active') then
+  raise exception 'Your quotation for this inquiry is still open. Revise it instead.' using errcode='23514'; end if;
+ insert into requests(buyer,title,qty,category,notes,expires,lead,private_to) values(d.buyer,coalesce(topic,item.title),amount,item.category,d.note,now()+days*interval '1 day',l,item.org) returning id into made;
+ return made;
+end$$;
+-- The open deal of the inquiry carries the quotation. The name puts this trigger before crm_quote, which then finds the deal.
+create or replace function claim_deal() returns trigger language plpgsql security definer set search_path=pg_catalog,growth,pg_temp as $$
+begin
+ update deals d set quote=new.id,value=new.total,stage=case when d.stage in ('new','contacted','qualified') then 'quoted' else d.stage end,version=d.version+1
+  from requests r where r.id=new.request and r.lead=d.lead and r.lead is not null and d.org=new.supplier and d.quote is null and d.stage not in ('won','lost');
+ return null;
 end$$;
 
 -- One function moves an order, so each side can take only its own steps.
@@ -339,9 +367,25 @@ create or replace function order_log(o int) returns table(action text,note text,
  language sql stable security definer set search_path=pg_catalog,growth,pg_temp as
  $$select h.action,h.note,h.at,g.name,h.org=tenant_id(),case when h.org=tenant_id() then m.email end
   from order_history h join organizations g on g.id=h.org left join members m on m.id=h.actor where h.order_id=o and order_side(o) is not null order by h.id$$;
-revoke all on function guard_request(),follow_request(),guard_quote(),follow_quote(),guard_order(),follow_order(),guard_deal(),record_terms(int),match_requests(int,int),
- request_matches(int),my_matches(),invite_suppliers(int,int[],int),decline_request(int,text),reject_quote(int,int,text),order_step(int,text,text),order_log(int) from public;
-grant execute on function request_matches(int),my_matches(),invite_suppliers(int,int[],int),decline_request(int,text),reject_quote(int,int,text),order_step(int,text,text),order_log(int) to growth_runtime;
+revoke all on function guard_request(),follow_request(),guard_quote(),follow_quote(),guard_order(),follow_order(),record_terms(int),match_requests(int,int),
+ request_matches(int),my_matches(),invite_suppliers(int,int[],int),decline_request(int,text),reject_quote(int,int,text),withdraw_quote(int,text),request_from_lead(int,int,text,int),claim_deal(),order_step(int,text,text),order_log(int) from public;
+grant execute on function request_matches(int),my_matches(),invite_suppliers(int,int[],int),decline_request(int,text),reject_quote(int,int,text),withdraw_quote(int,text),request_from_lead(int,int,text,int),order_step(int,text,text),order_log(int) to growth_runtime;
+
+-- A business that someone traded with stays readable after a suspension. Everybody else sees verified businesses only.
+create or replace view partners as
+ select o.id,o.name,o.city,o.status='suspended' suspended from organizations o where o.status='verified' or o.id=tenant_id() or (o.status='suspended' and (
+  exists(select from quotes q join requests r on r.id=q.request where (r.buyer=tenant_id() and q.supplier=o.id) or (q.supplier=tenant_id() and r.buyer=o.id))
+  or exists(select from leads d join listings l on l.id=d.listing where (d.buyer=tenant_id() and l.org=o.id) or (l.org=tenant_id() and d.buyer=o.id))));
+revoke all on partners from public;
+grant select on partners to growth_runtime;
+-- A rating needs a delivered order. A second need on the same product continues the open conversation.
+create or replace function guard_rating() returns trigger language plpgsql security definer set search_path=pg_catalog,growth,pg_temp as $$
+begin
+ if not exists(select from orders where id=new.order_id and status in ('delivered','closed')) then raise exception 'Confirm the delivery first. Then you can rate the supplier.' using errcode='23514'; end if;
+ return new;
+end$$;
+revoke all on function guard_rating() from public;
+drop trigger if exists guard_rating on supplier_ratings; create trigger guard_rating before insert on supplier_ratings for each row execute function guard_rating();
 
 -- Existing records. Each statement changes nothing the second time.
 update quotes q set status=case when p.quote=q.id then 'accepted' else 'closed' end,reason=case when p.quote<>q.id then 'Buyer accepted another quotation' end
@@ -366,6 +410,7 @@ revoke all on function notify_org() from public;
 drop trigger if exists guard_request on requests; create trigger guard_request before update on requests for each row execute function guard_request();
 drop trigger if exists follow_request on requests; create trigger follow_request after insert or update on requests for each row execute function follow_request();
 drop trigger if exists guard_quote on quotes; create trigger guard_quote before insert or update on quotes for each row execute function guard_quote();
+drop trigger if exists claim_deal on quotes; create trigger claim_deal after insert on quotes for each row execute function claim_deal();
 drop trigger if exists follow_quote on quotes; create trigger follow_quote after update on quotes for each row execute function follow_quote();
 drop trigger if exists guard_order on orders; create trigger guard_order before insert on orders for each row execute function guard_order();
 drop trigger if exists follow_order on orders; create trigger follow_order after insert or update on orders for each row execute function follow_order();

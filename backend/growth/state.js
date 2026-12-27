@@ -130,18 +130,18 @@ export async function readState(rows, user, query) {
       : [],
     leads: await feed(
       "leads",
-      `select d.*,l.title,l.category,o.name,contact_email(d.id) email from leads d join listing_labels l on d.listing=l.id join directory o on o.id=case when d.buyer=$1 then l.org else d.buyer end where d.buyer=$1 or l.org=$1 order by d.id desc`,
+      `select d.*,l.title,l.category,o.name,o.suspended,contact_email(d.id) email from leads d join listing_labels l on d.listing=l.id join partners o on o.id=case when d.buyer=$1 then l.org else d.buyer end where d.buyer=$1 or l.org=$1 order by d.id desc`,
       org,
     ),
     requests: await feed(
       "requests",
-      "select r.*,o.name,exists(select from quotes own where own.request=r.id and own.supplier=$1) has_quote,exists(select from request_invites i where i.request=r.id and i.supplier=$1) invited,exists(select from request_declines x where x.request=r.id and x.supplier=$1) declined,r.needed::text needed,case when r.status='open' and r.expires<=now() then 'expired' else r.status end status from requests r join directory o on r.buyer=o.id where buyer=$1 or ($2 and (r.status='open' or exists(select from quotes where request=r.id and supplier=$1))) order by id desc",
+      "select r.*,o.name,o.suspended,exists(select from quotes own where own.request=r.id and own.supplier=$1) has_quote,exists(select from request_invites i where i.request=r.id and i.supplier=$1) invited,exists(select from request_declines x where x.request=r.id and x.supplier=$1) declined,r.needed::text needed,case when r.status='open' and r.expires<=now() then 'expired' else r.status end status from requests r join partners o on r.buyer=o.id where buyer=$1 or ($2 and (r.status='open' or exists(select from quotes where request=r.id and supplier=$1))) order by id desc",
       org,
       supplier,
     ),
     quotes: await feed(
       "quotes",
-      "select q.*,o.name from quotes q join requests r on r.id=q.request join directory o on o.id=q.supplier where (supplier=$1 or buyer=$1) and ($2=0 or q.request=$2) order by total",
+      "select q.*,o.name,o.suspended from quotes q join requests r on r.id=q.request join partners o on o.id=q.supplier where (supplier=$1 or buyer=$1) and ($2=0 or q.request=$2) order by total",
       org,
       /^[0-9]{1,9}$/.test(query.quotesRequest)
         ? Number(query.quotesRequest)
@@ -160,7 +160,7 @@ export async function readState(rows, user, query) {
     )[0]?.n ?? 0,
     orders: await feed(
       "orders",
-      "select p.*,q.total,r.title,q.supplier,p.cancel_by=$1 cancel_mine,(select stars from supplier_ratings g where g.order_id=p.id) stars from orders p join quotes q on p.quote=q.id join requests r on r.id=p.request where supplier=$1 or buyer=$1 order by p.id desc",
+      "select p.*,q.total,t.title,t.quantity,t.freight,t.terms,t.lead_days,q.supplier,o.name,o.suspended,(select comment from supplier_ratings g where g.order_id=p.id) comment,p.cancel_by=$1 cancel_mine,(select stars from supplier_ratings g where g.order_id=p.id) stars from orders p join quotes q on p.quote=q.id join requests r on r.id=p.request join order_terms t on t.order_id=p.id join partners o on o.id=case when r.buyer=$1 then q.supplier else r.buyer end where q.supplier=$1 or r.buyer=$1 order by p.id desc",
       org,
     ),
     campaigns: await feed(

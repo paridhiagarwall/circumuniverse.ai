@@ -50,7 +50,7 @@ async function lockRequest(c) {
   return id;
 }
 const effective = "case when r.status='open' and r.expires<=now() then 'expired' else r.status end";
-const lines = "r.id,r.title,r.qty,r.category,r.city,r.needed::text,r.specs,r.notes,r.expires,r.revision,r.version,r.reason," + effective + " status";
+const lines = "r.id,r.title,r.qty,r.category,r.city,r.needed::text,r.specs,r.notes,r.expires,r.revision,r.version,r.reason,r.lead,r.private_to is not null private," + effective + " status";
 async function step(c, name, event, reason = null) {
   trader(c);
   const { status } = await guarded(() => c.one("select order_step($1,$2,$3) status", c.id(), name, reason), c);
@@ -109,16 +109,16 @@ export const procurement = {
   async rfq_detail(c) {
     trader(c);
     const { rows, me } = c;
-    const request = await c.one(`select ${lines},r.buyer,d.name from requests r join directory d on d.id=r.buyer where r.id=$1`, c.id());
+    const request = await c.one(`select ${lines},r.buyer,d.name,d.suspended from requests r join partners d on d.id=r.buyer where r.id=$1`, c.id());
     c.check(request, 404, "Request unavailable");
     const quotes = await rows(
-      `select q.id,q.supplier,d.name,d.city,q.total,q.freight,q.terms,q.expires,q.expires<=now() expired,q.lead_days,q.minimum,q.note,q.revision,q.status,q.reason,q.final,
-        q.request_revision,s.average rating,s.total ratings from quotes q join directory d on d.id=q.supplier cross join lateral supplier_score(q.supplier) s where q.request=$1 order by q.total,q.id`, request.id);
+      `select q.id,q.supplier,d.name,d.city,d.suspended,q.total,q.freight,q.terms,q.expires,q.expires<=now() expired,q.lead_days,q.minimum,q.note,q.revision,q.status,q.reason,q.final,
+        q.request_revision,s.average rating,s.total ratings from quotes q join partners d on d.id=q.supplier cross join lateral supplier_score(q.supplier) s where q.request=$1 order by q.total,q.id`, request.id);
     return {
       request, quotes,
       revisions: await rows("select revision,title,qty,category,city,needed::text,specs,notes,replaced from request_revisions where request=$1 order by revision desc", request.id),
       history: await rows("select v.quote,v.revision,v.total,v.freight,v.terms,v.lead_days,v.minimum,v.note,v.replaced from quote_revisions v join quotes q on q.id=v.quote where q.request=$1 order by v.quote,v.revision desc", request.id),
-      invites: await rows("select i.supplier,d.name,i.listing,x.created declined,x.reason from request_invites i left join directory d on d.id=i.supplier left join request_declines x on x.request=i.request and x.supplier=i.supplier where i.request=$1 order by i.created,i.supplier", request.id),
+      invites: await rows("select i.supplier,d.name,i.listing,x.created declined,x.reason from request_invites i left join partners d on d.id=i.supplier left join request_declines x on x.request=i.request and x.supplier=i.supplier where i.request=$1 order by i.created,i.supplier", request.id),
       declined: me.kind === "supplier" && Boolean(await c.one("select 1 from request_declines where request=$1 and supplier=$2", request.id, c.org)),
       order: (await c.one("select id,status from orders where request=$1", request.id)) ?? null,
     };
@@ -174,12 +174,60 @@ export const procurement = {
     c.conflict((await c.one("select reject_quote($1,$2,$3) ok", c.id(), c.num("revision"), c.str("reason", 250))).ok);
     return c.event("quotation_rejected", c.id());
   },
+  async quote_withdraw(c) {
+    seller(c);
+    const { q } = await guarded(async () => c.one("select withdraw_quote($1,$2) q", c.num("request"), optional(c, "reason", (k) => c.str(k, 250))), c);
+    c.conflict(q);
+    return c.event("quotation_withdrawn", q);
+  },
+  // A private offer for the buyer who asked. The deal of the inquiry carries it.
+  async quote_inquiry(c) {
+    seller(c);
+    const offer = readOffer(c);
+    const { id: request } = await guarded(async () => c.one("select request_from_lead($1,$2,$3,$4) id", c.num("lead"), c.num("qty"), optional(c, "title", c.str), offer[2]), c);
+    c.check(request, 404, "Inquiry unavailable");
+    const [total, terms, days, ...rest] = offer;
+    const q = await guarded(() => c.one("insert into quotes(request,supplier,total,terms,expires,freight,lead_days,minimum,note) values($1,$2,$3,$4,now()+$5*interval '1 day',$6,$7,$8,$9) returning id",
+      request, c.org, total, terms, days, ...rest), c);
+    await c.event("quotation_submitted", q.id);
+    return { id: q.id, request };
+  },
+  async lead(c) {
+    buyer(c);
+    const { one, body } = c;
+    c.check(body.consent === true, 400, "Confirm sharing your email with this supplier");
+    const item = await one("select id,campaign from catalog where id=$1", c.num("listing"));
+    c.conflict(item);
+    if (body.campaign != null) c.conflict(c.num("campaign") === item.campaign);
+    const note = c.str("note");
+    const lead = await one("insert into leads(buyer,listing,note,campaign,contact,consent_at) values($1,$2,$3,$4,$5,now()) on conflict(buyer,listing) do nothing returning id", c.org, item.id, note, body.campaign ?? null, c.me.id);
+    if (lead) {
+      await c.event("inquiry_submitted", lead.id);
+      await c.event("lead_created", lead.id);
+      return lead;
+    }
+    // One conversation for each product. A new need continues it.
+    const { id } = await one("select id from leads where buyer=$1 and listing=$2", c.org, item.id);
+    await c.rows("insert into messages(lead,sender,body) values($1,$2,$3)", id, c.org, note);
+    await c.event("message_sent", id);
+    return { id, continued: true };
+  },
+  async rate(c) {
+    buyer(c);
+    const comment = c.body.comment ?? "";
+    c.check(typeof comment === "string" && comment.length <= 500 && !comment.includes("\0"), 400, "Check comment");
+    c.conflict(await guarded(() => c.one(
+      `insert into supplier_ratings(order_id,buyer,supplier,stars,comment) select p.id,r.buyer,q.supplier,$3,$4 from orders p join requests r on r.id=p.request join quotes q on q.id=p.quote
+       where p.id=$1 and r.buyer=$2 returning order_id`, c.id(), c.org, c.num("stars", 1, 5), comment.trim()), c));
+    return c.event("supplier_rated", c.id());
+  },
   async accept(c) {
     buyer(c);
     const { one, body, org } = c, id = c.id();
-    const q = await one("select q.request from quotes q join requests r on r.id=q.request where q.id=$1 and r.buyer=$2 and q.expires>clock_timestamp()", id, org);
+    const q = await one("select q.request from quotes q join requests r on r.id=q.request where q.id=$1 and r.buyer=$2", id, org);
     c.allow(q);
-    c.conflict(await guarded(() => one("update requests set status='ordered' where id=$1 and status='open' and expires>clock_timestamp() returning id", q.request), c));
+    const locked = await guarded(() => one("update requests set status='ordered' where id=$1 and status='open' and expires>clock_timestamp() returning id", q.request), c);
+    c.check(locked, 409, "This request is closed or expired");
     // The request row is now locked. A revised price must not be accepted unseen.
     const current = (await one("select revision from quotes where id=$1", id)).revision;
     c.conflict(current === 1 ? (body.revision ?? 1) === 1 : body.revision === current);
@@ -200,8 +248,10 @@ export const procurement = {
     trader(c);
     const order = await c.one("select p.*,order_side(p.id) side,p.cancel_by=$2 cancel_mine from orders p where p.id=$1", c.id(), c.org);
     c.check(order?.side, 404, "Order unavailable");
+    const other = await c.one("select id,name,suspended from partners where id=(select case $2 when 'buyer' then q.supplier else r.buyer end from orders p join requests r on r.id=p.request join quotes q on q.id=p.quote where p.id=$1)", order.id, order.side);
     return {
-      order,
+      order, other,
+      rating: (await c.one("select stars,comment,created from supplier_ratings where order_id=$1", order.id)) ?? null,
       terms: await c.one("select *,needed::text from order_terms where order_id=$1", order.id),
       history: await c.rows("select * from order_log($1)", order.id),
     };
