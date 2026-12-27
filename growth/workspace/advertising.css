@@ -71,3 +71,11 @@
   margin: 0;
   overflow-wrap: anywhere;
 }
+.advertising .fields + p,
+.advertising > label,
+.advertising > label + p {
+  margin-top: 14px;
+}
+.advertising > label {
+  display: block;
+}

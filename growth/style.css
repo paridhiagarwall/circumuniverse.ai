@@ -390,6 +390,9 @@ main:focus {
   position: relative;
   overflow-x: auto;
 }
+.scroll table {
+  overflow-wrap: normal;
+}
 .empty {
   padding: 28px 20px;
   text-align: center;

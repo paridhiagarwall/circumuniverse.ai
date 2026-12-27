@@ -60,7 +60,7 @@ export function Choice({ me, sub, closed, provider, annual, ask, move }) {
               <p>The same as 12 monthly payments.</p>
             )}
             <p>
-              {plan.listings} live listings, {plan.seats} seats
+              {plan.listings.toLocaleString("en-IN")} live listings, {plan.seats} seats
             </p>
             <p>{notes[code]}</p>
             {action(code, plan)}
