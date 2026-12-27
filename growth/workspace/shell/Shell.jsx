@@ -35,7 +35,7 @@ function Breadcrumb({ me, page, store, move }) {
             </a>
           </li>
         ) : (
-          group && <li className="crumb-group">{group}</li>
+          group && group !== page && <li className="crumb-group">{group}</li>
         )}
         <li aria-current="page">{store || page}</li>
       </ol>

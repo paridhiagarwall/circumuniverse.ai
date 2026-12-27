@@ -30,3 +30,8 @@ test("contact files survive quotes, and exported cells never run as formulas", (
   assert.equal(text, "name,company,phone,tags\r\n'=1+1,'@SUM(A1),'+91 98765 43210,\"'-x,y\"\r\n\"' =2\"\"\",,,ok\r\n");
   assert.equal(readContacts(text).contacts[0].phone, "+91 98765 43210");
 });
+test("marketplace filters round trip, and bad values are dropped", () => {
+  const filter = { q: "", category: "", store: 0, page: 0, city: "Pune", maxPrice: 500, maxMinimum: 20, stock: "in_stock", rating: 4, sort: "price" };
+  assert.deepEqual(fromHash(toHash("Discover", filter)), { page: "Discover", filter });
+  assert.deepEqual(fromHash("#/discover?maxPrice=-1&stock=lots&rating=9&sort=id&city=%20").filter, { q: "", category: "", store: 0, page: 0 });
+});

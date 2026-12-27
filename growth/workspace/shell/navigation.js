@@ -10,16 +10,16 @@ const home = {
   Team: "Account",
   "Account security": "Account",
 };
-const order = ["Workspace", "Sales", "Buying", "Catalog", "Platform", "Engagement", "Account"];
+const order = ["Workspace", "Sales", "Buying", "Catalog", "Advertising", "Platform", "Engagement", "Account"];
 // A supplier's trade pages belong to Sales. A buyer's belong to Buying.
 export function groupOf(page, me) {
   if (home[page]) return home[page];
   if (["Requests", "Leads", "Orders"].includes(page)) return me?.kind === "supplier" ? "Sales" : "Buying";
   if (page === "Storefront") return "Catalog";
-  if (page === "Campaigns") return me?.kind === "supplier" ? "Catalog" : "Platform";
+  if (page === "Campaigns") return "Advertising";
   return registry.find((entry) => entry.name === page)?.group || "";
 }
-const first = ["Dashboard", "Discover", "Notifications", "Leads", "Pipeline", "Storefront", "Products"];
+const first = ["Dashboard", "Discover", "Inbox", "Notifications", "Leads", "Pipeline", "Storefront", "Products"];
 const rank = (page) => first.indexOf(page) + 1 || 99;
 export function groupsFor(me) {
   const pages = pagesFor(me);

@@ -1100,6 +1100,9 @@ footer {
   gap: 14px;
   margin-top: 14px;
 }
+.filters {
+  margin-top: 14px;
+}
 .offer {
   display: flex;
   flex-direction: column;

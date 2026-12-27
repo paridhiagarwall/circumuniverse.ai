@@ -182,8 +182,17 @@ async function signIn(browser, email, problems, options = {}) {
   await page.goto(new URL("/app/#/sign-in", target).href);
   await page.locator("[name=email]").fill(email);
   await page.locator("[name=password]").fill(password);
-  if (email.startsWith("admin")) await page.locator("[name=otp]").fill(await fixtureOtp(email));
-  await page.locator("main form").getByRole("button", { name: "Sign in" }).click();
+  const send = async () => {
+    if (email.startsWith("admin")) await page.locator("[name=otp]").fill(await fixtureOtp(email));
+    await page.locator("main form").getByRole("button", { name: "Sign in" }).click();
+    await expect(page.locator("main > [role=status], main > [role=alert]")).toBeVisible();
+    return page.getByRole("status").isVisible();
+  };
+  // Each code works once, so a code used by an earlier suite needs the next 30-second window.
+  if (!(await send())) {
+    await page.waitForTimeout(31000);
+    await send();
+  }
   await expect(page.getByRole("status")).toContainText("Signed in");
   return page;
 }
@@ -342,11 +351,31 @@ async function shell(page) {
   await expect(opener).toBeFocused();
   await expect(side).toHaveCount(0);
 }
+async function market(page) {
+  await page.getByText("Filters and order").click();
+  await page.getByLabel("Supplier city").fill("pune");
+  await page.getByLabel("Highest unit price (₹)").fill("400");
+  await page.getByLabel("Sort by").selectOption("price");
+  await page.getByRole("button", { name: "Apply filters" }).click();
+  await expect(page).toHaveURL(/city=pune&maxPrice=400&sort=price$/);
+  await expect(page.locator(".offer h3")).toHaveText(["Corrugated cartons", "Deep groove bearing"]);
+  await rules(page, "marketplace filters");
+  await page.reload();
+  await expect(page.locator(".offer")).toHaveCount(2);
+  const offer = page.locator(".offer").first();
+  await offer.getByRole("button", { name: "Save product" }).click();
+  await expect(page.getByRole("status")).toContainText("Product saved");
+  await offer.getByRole("button", { name: "Remove saved product" }).click();
+  await expect(offer.getByRole("button", { name: "Save product" })).toBeVisible();
+  await page.getByRole("button", { name: "Clear filters" }).click();
+  await expect(page.locator(".offer")).not.toHaveCount(2);
+}
 const workspaces = [
   ["owner@example.test", { before: sales, after: shell }],
-  ["buyer@example.test", {}],
-  ["admin@example.test", {}],
+  ["buyer@example.test", { before: market }],
 ];
+if (process.env.GROWTH_DEMO_FACTORS || process.env.GROWTH_MAIL_CONTAINER) workspaces.push(["admin@example.test", {}]);
+else console.log("SKIP workspace admin@example.test: no code source in this environment");
 const engine = await chromium.launch();
 try {
   for (const [email, { before, after }] of workspaces) {

@@ -19,12 +19,6 @@ const home = () => import("./workspace/home.jsx"),
   trade = () => import("./workspace/trade.jsx"),
   account = () => import("./workspace/account.jsx"),
   platform = () => import("./workspace/platform.jsx");
-const modules = {
-  crm: () => import("./workspace/crm.jsx"),
-  catalog: () => import("./workspace/catalog.jsx"),
-  console: () => import("./workspace/console.jsx"),
-  engage: () => import("./workspace/engage.jsx"),
-};
 const publicViews = { "Sign in": Auth, Register: Auth, Recover, "Reset password": ResetPassword, "Join team": JoinTeam };
 const memberViews = {
   Dashboard: page(home, (m) => m.Dashboard),
@@ -43,7 +37,14 @@ const memberViews = {
   Review: page(platform, (m) => m.Review),
   Audit: page(platform, (m) => m.Audit),
 };
-const featureViews = Object.fromEntries(registry.map(({ name, module }) => [name, page(modules[module], (m) => m.pages[name])]));
+// A registry entry names its file, so a new module needs no change here.
+const modules = import.meta.glob([
+  "./workspace/*.jsx",
+  "!./workspace/{ui,market,sign-in,StageMark,billing-reviews,home,trade,account,membership,platform}.jsx",
+]);
+const featureViews = Object.fromEntries(
+  registry.map(({ name, module }) => [name, page(modules[`./workspace/${module}.jsx`], (m) => m.pages[name])]),
+);
 function App() {
   const [data, set] = useState(null),
     [filter, filterBy] = useState(() => fromHash(location.hash).filter),

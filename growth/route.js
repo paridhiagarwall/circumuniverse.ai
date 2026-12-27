@@ -38,7 +38,22 @@ const allPages = [
 ];
 const slug = (page) => page.toLowerCase().replaceAll(" ", "-");
 const number = (value) => (/^[0-9]{1,9}$/.test(value) ? Number(value) : 0);
-const keys = { Discover: ["q", "category", "store", "page"], Pipeline: ["deal"], Contacts: ["q"] };
+const market = ["city", "maxPrice", "maxMinimum", "stock", "rating", "sort"];
+const keys = { Discover: ["q", "category", "store", "page", ...market], Pipeline: ["deal"], Contacts: ["q"] };
+// Extra filters are present only when they hold an accepted value.
+const accept = {
+  city: (value) => value.trim().slice(0, 60),
+  maxPrice: number,
+  maxMinimum: number,
+  stock: (value) => ["in_stock", "made_to_order", "out_of_stock"].includes(value) && value,
+  rating: (value) => /^[1-5]$/.test(value) && Number(value),
+  sort: (value) => ["price", "newest"].includes(value) && value,
+  deal: number,
+};
+function extras(page, query) {
+  const names = page === "Discover" ? market : page === "Pipeline" ? ["deal"] : [];
+  return Object.fromEntries(names.map((name) => [name, accept[name](query.get(name) || "")]).filter(([, value]) => value));
+}
 // Feed cursors stay out of the URL, so a reload starts at the first records.
 export function toHash(page, filter) {
   const query = new URLSearchParams();
@@ -56,7 +71,7 @@ export function fromHash(hash) {
       category: query.get("category") || "",
       store: number(query.get("store")),
       page: number(query.get("page")),
-      ...(page === "Pipeline" && number(query.get("deal")) ? { deal: number(query.get("deal")) } : {}),
+      ...extras(page, query),
     },
   };
 }

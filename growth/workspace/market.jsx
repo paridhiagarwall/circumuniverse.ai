@@ -1,6 +1,20 @@
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Search, ArrowRight, Box, CheckCircle2, FileText, MapPin, Monitor, Settings2 } from "lucide-react";
 import { categories as cats, noFilter as empty, rolesOf } from "./common.js";
 import { Field, money } from "./ui.jsx";
+const stockNames = { in_stock: "In stock", made_to_order: "Made to order", out_of_stock: "Out of stock" };
+const stockChoices = [{ value: "", label: "Any" }, ...Object.entries(stockNames).map(([value, label]) => ({ value, label }))];
+const ratingChoices = [
+  { value: "", label: "Any" },
+  { value: 3, label: "3 or more" },
+  { value: 4, label: "4 or more" },
+  { value: 5, label: "5" },
+];
+const sortChoices = [
+  { value: "", label: "Relevance" },
+  { value: "price", label: "Lowest price" },
+  { value: "newest", label: "Newest" },
+];
 const icons = {
   Physical: Box,
   Digital: FileText,
@@ -34,10 +48,74 @@ function Drawing() {
     </svg>
   );
 }
-export function Discover({ me, data, filter, page, move, form, button }) {
+const extra = { city: "", maxPrice: 0, maxMinimum: 0, stock: "", rating: 0, sort: "" };
+function Filters({ filter, move }) {
+  const used = Object.keys(extra).filter((name) => filter[name]);
+  const key = used.map((name) => filter[name]).join("|");
+  return (
+    <details className="filters" open={used.length > 0}>
+      <summary>{used.length ? "Filters and order (" + used.length + " set)" : "Filters and order"}</summary>
+      <form
+        key={key}
+        className="fields"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const chosen = Object.fromEntries([...new FormData(e.currentTarget)].map(([name, value]) => [name, value.trim()]));
+          move("Discover", { ...filter, ...chosen, page: 0 });
+        }}
+      >
+        <Field name="city" label="Supplier city" maxLength={60} required={false} defaultValue={filter.city || ""} />
+        <Field
+          name="maxPrice"
+          label="Highest unit price (₹)"
+          type="number"
+          max={999999999}
+          required={false}
+          defaultValue={filter.maxPrice || ""}
+        />
+        <Field
+          name="maxMinimum"
+          label="Highest minimum order"
+          type="number"
+          max={999999999}
+          required={false}
+          defaultValue={filter.maxMinimum || ""}
+        />
+        <Field name="stock" label="Stock" defaultValue={filter.stock || ""} options={stockChoices} />
+        <Field name="rating" label="Verified rating" defaultValue={filter.rating || ""} options={ratingChoices} />
+        <Field name="sort" label="Sort by" defaultValue={filter.sort || ""} options={sortChoices} />
+        <button>Apply filters</button>
+        {used.length > 0 && (
+          <button type="button" className="plain" onClick={() => move("Discover", { ...filter, ...extra, page: 0 })}>
+            Clear filters
+          </button>
+        )}
+      </form>
+    </details>
+  );
+}
+// Buyers only. The list stays unknown until the server answers, and then the buttons appear.
+function useSavedProducts(api, buyer) {
+  const [ids, setIds] = useState(null);
+  const call = useRef(api);
+  const reload = useCallback(
+    () =>
+      call.current("saved_products", {}).then(
+        (d) => setIds(d.products.map((p) => p.id)),
+        () => setIds(null),
+      ),
+    [],
+  );
+  useEffect(() => {
+    if (buyer) reload();
+  }, [buyer, reload]);
+  return [ids, reload];
+}
+export function Discover({ me, api, act, busy, data, filter, page, move, form, button }) {
   const { listings, leads } = data;
   const { buyer, admin } = rolesOf(me);
   const store = listings[0];
+  const [savedIds, reloadSaved] = useSavedProducts(api, buyer);
   return (
     <>
       {filter.store ? (
@@ -101,6 +179,7 @@ export function Discover({ me, data, filter, page, move, form, button }) {
         ))}
         {filter.q && <button onClick={() => move("Discover")}>Clear search ×</button>}
       </div>
+      <Filters filter={filter} move={move} />
       <div className="grid">
         {listings.map((l) => {
           const Icon = icons[l.category];
@@ -119,7 +198,10 @@ export function Discover({ me, data, filter, page, move, form, button }) {
               <h3>{l.title}</h3>
               <p>{l.details}</p>
               <strong>{money(l.price)}</strong>
-              <small>Minimum {l.minimum}</small>
+              <small>
+                Minimum {l.minimum}
+                {l.stock ? ", " + stockNames[l.stock].toLowerCase() : ""}
+              </small>
               <hr />
               <button className="link" onClick={() => move("Discover", { ...empty, store: l.org })}>
                 {l.name}
@@ -127,6 +209,25 @@ export function Discover({ me, data, filter, page, move, form, button }) {
               </button>
               <small>{l.city}</small>
               <small>{l.ratings ? "★ " + l.rating + " from " + l.ratings + " orders" : "No ratings yet"}</small>
+              {buyer && savedIds && (
+                <button
+                  disabled={busy}
+                  onClick={async () => {
+                    const saved = savedIds.includes(l.id);
+                    if (
+                      await act(
+                        saved ? "unsave_product" : "save_product",
+                        { id: l.id },
+                        null,
+                        saved ? "Product removed from saved" : "Product saved",
+                      )
+                    )
+                      reloadSaved();
+                  }}
+                >
+                  {savedIds.includes(l.id) ? "Remove saved product" : "Save product"}
+                </button>
+              )}
               {buyer &&
                 (data.saved?.some((s) => s.id === l.org)
                   ? button("Remove saved supplier", "unsave_supplier", { id: l.org }, "Removed")
@@ -158,7 +259,7 @@ export function Discover({ me, data, filter, page, move, form, button }) {
           );
         })}
       </div>
-      {!listings.length && <p>No matching offerings. Try a different category or city.</p>}
+      {!listings.length && <p>No matching offerings. Try a different category or city, or clear the filters.</p>}
       <div className="bar">
         {filter.page > 0 && <button onClick={() => move(page, { ...filter, page: filter.page - 1 })}>Previous</button>}
         {data.more && <button onClick={() => move(page, { ...filter, page: filter.page + 1 })}>Next</button>}

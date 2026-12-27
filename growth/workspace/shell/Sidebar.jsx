@@ -15,6 +15,10 @@ import {
   LayoutDashboard,
   LifeBuoy,
   ListChecks,
+  Mail,
+  ShoppingCart,
+  SlidersHorizontal,
+  Target,
   Megaphone,
   PackageCheck,
   Scale,
@@ -30,6 +34,10 @@ import {
 } from "lucide-react";
 import { groupsFor } from "./navigation.js";
 const icons = {
+  Inbox: Mail,
+  Procurement: ShoppingCart,
+  Preferences: SlidersHorizontal,
+  Advertising: Target,
   Dashboard: LayoutDashboard,
   Discover: FileSearch,
   Notifications: Bell,

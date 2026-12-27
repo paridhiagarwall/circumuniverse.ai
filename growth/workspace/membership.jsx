@@ -46,9 +46,9 @@ export function Membership({ me, data, busy, act, load, filter, form, button }) 
           <section>
             <h2>{me.plan} plan</h2>
             <p>
-              {mine.filter((l) => l.published).length} of {plans[me.plan][1]} listings shown on this page (partial count) ·
-              Razorpay test simulation · No real charges. Paid access lasts one month. Plan changes take effect immediately.
-              Downgrades keep the oldest listings within the limit.
+              {mine.filter((l) => l.published).length} of {plans[me.plan]?.[1] ?? "your agreed number of"} listings shown on this
+              page (partial count) · Razorpay test simulation · No real charges. Paid access lasts one month. Plan changes take
+              effect immediately. Downgrades keep the oldest listings within the limit.
             </p>
             <div className="chips">
               {me.plan !== "Free" && (
