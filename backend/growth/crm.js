@@ -135,7 +135,26 @@ export const crm = {
     const due = body.due || null, deal = optional(body, "deal"), owner = optional(body, "owner") ?? c.me.id;
     check((due === null || (/^\d{4}-\d\d-\d\d$/.test(due) && !Number.isNaN(Date.parse(due)))) && Number.isInteger(owner), 400, "Check the due date and owner");
     if (deal !== null) check(Number.isInteger(deal) && (await c.one("select id from deals where id=$1", deal)), 404, "Deal unavailable");
+    if (body.id !== undefined) {
+      // The deal of a task stays. An owner who left can keep the task until someone chooses a new one.
+      const task = await c.one("select owner from tasks where id=$1", c.id());
+      check(task, 404, "Task unavailable");
+      const sql = "update tasks set title=$2,due=$3" + (task.owner === owner ? "" : ",owner=$4") + " where id=$1 returning id";
+      return guarded(() => c.one(sql, c.id(), c.str("title", 200), due, ...(task.owner === owner ? [] : [owner])), check);
+    }
     return guarded(() => c.one("insert into tasks(org,deal,title,due,owner,author) values($1,$2,$3,$4,$5,$6) returning id", c.org, deal, c.str("title", 200), due, owner, c.me.id), check);
+  },
+  async crm_delete_task(c) {
+    seller(c);
+    c.check((await c.one("select crm_delete_task($1) done", c.id())).done, 404, "Task unavailable");
+    return { ok: true };
+  },
+  async crm_delete_contact(c) {
+    seller(c);
+    const { result } = await c.one("select crm_erase_contact($1) result", c.id());
+    c.check(result, 404, "Contact unavailable");
+    await c.event("contact_erased", c.id());
+    return { result };
   },
   async crm_done_task(c) {
     seller(c);

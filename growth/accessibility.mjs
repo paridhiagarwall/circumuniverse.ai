@@ -308,6 +308,23 @@ async function sales(page) {
   await expect(page.locator("section.late")).toContainText("Send samples");
   await page.getByRole("checkbox", { name: /Send samples/ }).click();
   await expect(page.getByRole("heading", { name: /^Done in the last 14 days/ })).toBeVisible();
+  // A task can change and go. A contact is deleted from its edit window.
+  await page.locator("summary", { hasText: "Change Send samples" }).click();
+  await page.getByLabel("Task", { exact: true }).fill("Send three samples");
+  await rules(page, "task editor");
+  await page.getByRole("button", { name: "Save task" }).click();
+  await page.locator("summary", { hasText: "Change Send three samples" }).click();
+  await page.getByRole("button", { name: "Delete task" }).click();
+  await expect(page.getByText("Send three samples")).toHaveCount(0);
+  await go(page, "Contacts");
+  await page.getByRole("button", { name: "Add contact", exact: true }).click();
+  await page.getByRole("dialog").getByLabel("Name").fill("Short Stay");
+  await page.getByRole("dialog").getByRole("button", { name: "Save contact" }).click();
+  await page.getByRole("button", { name: "Edit Short Stay" }).click();
+  await page.getByRole("dialog").locator("summary", { hasText: "Delete this contact" }).click();
+  await rules(page, "delete contact");
+  await page.getByRole("button", { name: "Delete Short Stay" }).click();
+  await expect(page.getByText("Short Stay deleted.")).toBeVisible();
   // Quick find by keyboard: a page, a deal and an offer search.
   await page.keyboard.press("Control+k");
   const find = page.getByRole("combobox", { name: "Find a page, offer, deal or person" });
