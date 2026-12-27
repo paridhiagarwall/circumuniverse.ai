@@ -187,7 +187,8 @@ jobs:
           [[ $(docker inspect -f '{{.Image}}' "$(dc ps -q app)") == "$BUILT_IMAGE_ID" ]]
           curl -fsS http://127.0.0.1:4317/health
           dc exec -T -e DEMO_PASSWORD="$DEMO_PASSWORD" app node --test backend/growth/flow.js
-          dc exec -T app node --test --experimental-test-coverage --test-coverage-lines=90 --test-coverage-branches=80 --test-coverage-include=backend/growth/billing.js --test-coverage-include=backend/growth/identity.js --test-coverage-include=backend/growth/totp.js backend/growth/*-check.js
+          # Certificate fixture generation runs in the native job, where OpenSSL CLI is installed.
+          dc exec -T app node --test --experimental-test-coverage --test-coverage-lines=90 --test-coverage-branches=80 --test-coverage-include=backend/growth/billing.js --test-coverage-include=backend/growth/identity.js --test-coverage-include=backend/growth/totp.js backend/growth/identity-check.js backend/growth/billing-check.js backend/growth/razorpay-check.js backend/growth/feed-check.js backend/growth/outbox-check.js
           export GROWTH_SCREEN_DIR="$RUNNER_TEMP/screens/"
           mkdir -p "$GROWTH_SCREEN_DIR"
           node growth/accessibility.mjs
