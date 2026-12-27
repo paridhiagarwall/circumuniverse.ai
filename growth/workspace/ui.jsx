@@ -1,0 +1,27 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+// Loads one command and reloads on demand. A late answer never replaces a newer one.
+export function useCommand(api, action, body = {}) {
+  const [state, set] = useState({ data: null, error: "", loading: true });
+  const turn = useRef(0), key = JSON.stringify(body);
+  const reload = useCallback(async () => {
+    const mine = ++turn.current;
+    set((s) => ({ ...s, loading: true }));
+    try {
+      const data = await api(action, JSON.parse(key));
+      if (mine === turn.current) set({ data, error: "", loading: false });
+    } catch (e) {
+      if (mine === turn.current) set((s) => ({ ...s, error: e.message, loading: false }));
+    }
+    // api is recreated on each render but always calls the same endpoint.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [action, key]);
+  useEffect(() => { reload(); }, [reload]);
+  return { ...state, reload };
+}
+export function Loaded({ state, empty, children }) {
+  if (state.error) return <div role="alert">{state.error} <button onClick={state.reload}>Try again</button></div>;
+  if (!state.data) return <p>Loading…</p>;
+  return empty?.(state.data) || children(state.data);
+}
+export const money = (n) => "₹" + Number(n).toLocaleString("en-IN");
+export const day = (d) => new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
