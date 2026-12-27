@@ -1,12 +1,48 @@
 # USER STORIES
 
-Module letters reference [epics](EPICS.md). Each story includes its test contract. Dash means no upstream module.
+Module letters reference [epics](EPICS.md). Dash means no upstream module.
+
+## Status on 27 December 2026
+
+Stories US-001 to US-019 below are the first targets. Their endpoint names are proposals and differ from the code. Use this table for what exists.
+
+|Stories|Status|Proof|
+|---|---|---|
+|US-001 to US-009|Verified locally|`flow.js`, `journey.mjs`, `catalog-scenario.js`, `crm-scenario.js`|
+|US-010 Orders|Partial. One order for each acceptance is verified. Order steps are in CU-PRC-001|`flow.js`|
+|US-011 Subscriptions|Verified in the simulator and with offline provider fixtures|`subscriptions-scenario.js`, `provider-drill.sh`|
+|US-012, US-013 Advertising|Verified as manual work|`advertising-scenario.js`|
+|US-014 Communications|Partial. Inbox in CU-COM-001|`flow.js`|
+|US-015 Analytics|Verified locally|`engage-scenario.js`|
+|US-016 AI assistance|Deferred|None|
+|US-017 Super Admin|Verified locally|`console-scenario.js`|
+|US-018 Trust and security|Verified by the authors. Independent review in CU-SEC-001|`isolation.sql`|
+|US-019 Integrations|Verified offline|`provider-drill.sh`|
+
+## Stories added in Phase 3
+
+|ID|Story|Accepted when|Status|
+|---|---|---|---|
+|US-020|As a supplier owner, I import my product list, so that I do not type each item|Good rows are saved, bad rows show a reason, and the plan limit holds|Verified: `catalog-scenario.js`|
+|US-021|As a buyer, I compare saved products side by side|Only published products appear, and missing values say "Not stated"|Verified: `catalog-journey.mjs`|
+|US-022|As a salesperson, I move a deal and record why it was lost|A stale move is refused, and the history shows who moved it|Verified: `crm-scenario.js`|
+|US-023|As an owner, I see the exact price before I change my plan|The preview equals the charge, and a downgrade waits for the paid date|Verified in the engine: `subscriptions-scenario.js`. Page in CU-BIL-002|
+|US-024|As an owner, I try a paid plan once without a card|The trial ends by itself and never starts twice|Verified: `subscriptions-scenario.js`|
+|US-025|As an owner, I approve the budget, fee and text of a campaign|Nothing starts before all three, and approved terms cannot change|Verified: `advertising-scenario.js`|
+|US-026|As an administrator, I need a colleague's approval to suspend a business|My own approval is refused|Verified: `console-scenario.js`|
+|US-027|As support, I answer a ticket and keep private notes|The customer never sees a note|Verified: `console-scenario.js`|
+|US-028|As customer success, I see why a customer is at risk|Each deduction shows a reason|Verified: `engage-scenario.js`|
+|US-029|As a growth manager, I draw a journey and test it on one company before I publish|A broken drawing cannot be published|Verified: `engage-scenario.js`|
+|US-030|As a customer, I switch guidance off|No further guidance arrives|Verified: `engage-scenario.js`|
+|US-031|As an owner, I start again after a checkout that nobody paid|The old checkout closes, and a late payment waits for a person|Verified: `provider-scenario.js`|
+
+## First target stories
 
 ## US-001 · E-A · Public marketplace
 
 As a buyer, I want to find local stockists, so that I can avoid calling irrelevant sellers.
 
-Objective — avoid calling irrelevant sellers. Must · M · MVP · proposed, implementation unverified. Precondition — buyer with eligible source records from DEF or an isolated test fixture.
+Objective — avoid calling irrelevant sellers. Must · M · MVP. See the status table. Precondition — buyer with eligible source records from DEF or an isolated test fixture.
 
 PR-001 · Return only live listings from verified active stores.
 
@@ -30,7 +66,7 @@ PR-001 · Return only live listings from verified active stores.
 
 As a organization owner, I want to register and select a workspace, so that I can keep company records separate.
 
-Objective — keep company records separate. Must · L · MVP · proposed, implementation unverified. Precondition — organization owner with eligible source records from R or an isolated test fixture.
+Objective — keep company records separate. Must · L · MVP. See the status table. Precondition — organization owner with eligible source records from R or an isolated test fixture.
 
 PR-002 · Derive scope from active membership and revoke on logout.
 
@@ -54,7 +90,7 @@ PR-002 · Derive scope from active membership and revoke on logout.
 
 As a supplier owner, I want to submit company evidence, so that I can earn publication rights.
 
-Objective — earn publication rights. Must · M · MVP · proposed, implementation unverified. Precondition — supplier owner with eligible source records from B or an isolated test fixture.
+Objective — earn publication rights. Must · M · MVP. See the status table. Precondition — supplier owner with eligible source records from B or an isolated test fixture.
 
 PR-003 · Reject duplicate IDs and non-PDF or mismatched content before review.
 
@@ -78,7 +114,7 @@ PR-003 · Reject duplicate IDs and non-PDF or mismatched content before review.
 
 As a verified supplier, I want to publish my company profile, so that I can give buyers a trusted destination.
 
-Objective — give buyers a trusted destination. Must · M · MVP · proposed, implementation unverified. Precondition — verified supplier with eligible source records from C or an isolated test fixture.
+Objective — give buyers a trusted destination. Must · M · MVP. See the status table. Precondition — verified supplier with eligible source records from C or an isolated test fixture.
 
 PR-004 · Require verification and globally unique normalized slug.
 
@@ -102,7 +138,7 @@ PR-004 · Require verification and globally unique normalized slug.
 
 As a store owner, I want to publish a bearing SKU, so that I can attract precise inquiries.
 
-Objective — attract precise inquiries. Must · M · MVP · proposed, implementation unverified. Precondition — store owner with eligible source records from DK or an isolated test fixture.
+Objective — attract precise inquiries. Must · M · MVP. See the status table. Precondition — store owner with eligible source records from DK or an isolated test fixture.
 
 PR-005 · Require positive integer MOQ, nonnegative INR price and available shared quota.
 
@@ -126,7 +162,7 @@ PR-005 · Require positive integer MOQ, nonnegative INR price and available shar
 
 As a software vendor, I want to offer a demo, so that I can capture purchase intent without shipping.
 
-Objective — capture purchase intent without shipping. Must · M · MVP · proposed, implementation unverified. Precondition — software vendor with eligible source records from DKH or an isolated test fixture.
+Objective — capture purchase intent without shipping. Must · M · MVP. See the status table. Precondition — software vendor with eligible source records from DKH or an isolated test fixture.
 
 PR-006 · Require live SaaS listing and deduplicate requests per buyer and listing per day.
 
@@ -150,7 +186,7 @@ PR-006 · Require live SaaS listing and deduplicate requests per buyer and listi
 
 As a procurement buyer, I want to send a specification, so that I can receive relevant replies.
 
-Objective — receive relevant replies. Must · M · MVP · proposed, implementation unverified. Precondition — procurement buyer with eligible source records from AB or an isolated test fixture.
+Objective — receive relevant replies. Must · M · MVP. See the status table. Precondition — procurement buyer with eligible source records from AB or an isolated test fixture.
 
 PR-007 · Route only to listing owner and block self-inquiry.
 
@@ -174,7 +210,7 @@ PR-007 · Route only to listing owner and block self-inquiry.
 
 As a supplier rep, I want to qualify an inquiry, so that I can focus follow-up on real demand.
 
-Objective — focus follow-up on real demand. Must · M · MVP · proposed, implementation unverified. Precondition — supplier rep with eligible source records from B or an isolated test fixture.
+Objective — focus follow-up on real demand. Must · M · MVP. See the status table. Precondition — supplier rep with eligible source records from B or an isolated test fixture.
 
 PR-008 · Merge normalized contacts within organization while preserving distinct needs.
 
@@ -198,7 +234,7 @@ PR-008 · Merge normalized contacts within organization while preserving distinc
 
 As a buyer, I want to compare supplier offers, so that I can select one viable quote.
 
-Objective — select one viable quote. Must · L · MVP · proposed, implementation unverified. Precondition — buyer with eligible source records from BC or an isolated test fixture.
+Objective — select one viable quote. Must · L · MVP. See the status table. Precondition — buyer with eligible source records from BC or an isolated test fixture.
 
 PR-009 · Only author accepts one current unexpired INR quote atomically, suppliers see own bids only.
 
@@ -222,7 +258,7 @@ PR-009 · Only author accepts one current unexpired INR quote atomically, suppli
 
 As a buyer, I want to issue a purchase order, so that I can preserve agreed terms.
 
-Objective — preserve agreed terms. Should · M · V1 · proposed, implementation unverified. Precondition — buyer with eligible source records from I or an isolated test fixture.
+Objective — preserve agreed terms. Should · M · V1. See the status table. Precondition — buyer with eligible source records from I or an isolated test fixture.
 
 PR-010 · One order per accepted quote, no settlement.
 
@@ -246,7 +282,7 @@ PR-010 · One order per accepted quote, no settlement.
 
 As a billing owner, I want to change listing capacity, so that I can publish more items within budget.
 
-Objective — publish more items within budget. Must · L · MVP · proposed, implementation unverified. Precondition — billing owner with eligible source records from B or an isolated test fixture.
+Objective — publish more items within budget. Must · L · MVP. See the status table. Precondition — billing owner with eligible source records from B or an isolated test fixture.
 
 PR-011 · Only trusted confirmation changes capacity, ignore duplicate or older callbacks.
 
@@ -270,7 +306,7 @@ PR-011 · Only trusted confirmation changes capacity, ignore duplicate or older 
 
 As a campaign manager, I want to prepare a proposal, so that I can obtain spending authority.
 
-Objective — obtain spending authority. Must · L · MVP · proposed, implementation unverified. Precondition — campaign manager with eligible source records from B or an isolated test fixture.
+Objective — obtain spending authority. Must · L · MVP. See the status table. Precondition — campaign manager with eligible source records from B or an isolated test fixture.
 
 PR-012 · No self-approval or external spend, changes invalidate approval.
 
@@ -294,7 +330,7 @@ PR-012 · No self-approval or external spend, changes invalidate approval.
 
 As a campaign owner, I want to review simulated performance, so that I can assess the proposal.
 
-Objective — assess the proposal. Must · M · MVP · proposed, implementation unverified. Precondition — campaign owner with eligible source records from L or an isolated test fixture.
+Objective — assess the proposal. Must · M · MVP. See the status table. Precondition — campaign owner with eligible source records from L or an isolated test fixture.
 
 PR-013 · Label simulated data and reject clicks above impressions or spend above cap.
 
@@ -318,7 +354,7 @@ PR-013 · Label simulated data and reject clicks above impressions or spend abov
 
 As a member, I want to see updates in my inbox, so that I can respond before deadlines.
 
-Objective — respond before deadlines. Should · M · V1 · proposed, implementation unverified. Precondition — member with eligible source records from B or an isolated test fixture.
+Objective — respond before deadlines. Should · M · V1. See the status table. Precondition — member with eligible source records from B or an isolated test fixture.
 
 PR-014 · Only recipient sees notice and target permissions are rechecked.
 
@@ -342,7 +378,7 @@ PR-014 · Only recipient sees notice and target permissions are rechecked.
 
 As a business owner, I want to measure qualified demand, so that I can decide whether to renew.
 
-Objective — decide whether to renew. Must · M · MVP · proposed, implementation unverified. Precondition — business owner with eligible source records from H or an isolated test fixture.
+Objective — decide whether to renew. Must · M · MVP. See the status table. Precondition — business owner with eligible source records from H or an isolated test fixture.
 
 PR-015 · Deduplicate by source and exclude test activity in live view.
 
@@ -366,7 +402,7 @@ PR-015 · Deduplicate by source and exclude test activity in live view.
 
 As a supplier rep, I want to review suggested replies, so that I can reduce drafting time.
 
-Objective — reduce drafting time. Could · M · V2 · proposed, implementation unverified. Precondition — supplier rep with eligible source records from HR or an isolated test fixture.
+Objective — reduce drafting time. Could · M · V2. See the status table. Precondition — supplier rep with eligible source records from HR or an isolated test fixture.
 
 PR-016 · No autonomous sends or private cross-company context.
 
@@ -390,7 +426,7 @@ PR-016 · No autonomous sends or private cross-company context.
 
 As a platform reviewer, I want to moderate suppliers, so that I can protect marketplace trust.
 
-Objective — protect marketplace trust. Must · M · MVP · proposed, implementation unverified. Precondition — platform reviewer with eligible source records from CK or an isolated test fixture.
+Objective — protect marketplace trust. Must · M · MVP. See the status table. Precondition — platform reviewer with eligible source records from CK or an isolated test fixture.
 
 PR-017 · Require privileged role and reason, subscription view read-only.
 
@@ -414,7 +450,7 @@ PR-017 · Require privileged role and reason, subscription view read-only.
 
 As a security reviewer, I want to detect forbidden access, so that I can protect private records.
 
-Objective — protect private records. Must · L · MVP · proposed, implementation unverified. Precondition — security reviewer with eligible source records from – or an isolated test fixture.
+Objective — protect private records. Must · L · MVP. See the status table. Precondition — security reviewer with eligible source records from – or an isolated test fixture.
 
 PR-018 · Check membership and object rights on every read and write, conceal foreign existence.
 
@@ -438,7 +474,7 @@ PR-018 · Check membership and object rights on every read and write, conceal fo
 
 As a integration owner, I want to retry delivery safely, so that I can avoid duplicate exports.
 
-Objective — avoid duplicate exports. Should · M · V1 · proposed, implementation unverified. Precondition — integration owner with eligible source records from BR or an isolated test fixture.
+Objective — avoid duplicate exports. Should · M · V1. See the status table. Precondition — integration owner with eligible source records from BR or an isolated test fixture.
 
 PR-019 · Allowlisted targets only, back off on 429 and stop on revoked grant.
 
