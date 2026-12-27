@@ -107,6 +107,7 @@ try {
     await expect(page.getByRole("heading", { level: 1, name: "Leads" })).toBeVisible();
     // The same when a command finds the ended session.
     await nav(page, "Storefront");
+    await expect(button(page, "Publish storefront")).toBeVisible();
     await one("delete from sessions s using members m where m.id=s.member and m.email='owner@example.test'");
     await button(page, "Publish storefront").click();
     await expect(status(page)).toHaveText("Your session ended. Sign in to return to Storefront.");
