@@ -32,7 +32,7 @@ export async function prepareCheckout({ body, me, key, rows, one, check, allow, 
   const prior = await one('select id,plan,state from provider_intents where org=$1 and client_key=$2', me.org, key);
   if (prior) { conflict(prior.plan === body.plan); return { ...prior, replayed: true }; }
   check(me.plan === 'Free', 409, 'Use the existing subscription; paid plan changes require review');
-  const active = await one("select id from provider_intents where org=$1 and state in ('queued','working','ready','uncertain','closed')", me.org);
+  const active = await one("select id from provider_intents where org=$1 and state in ('queued','working','ready','uncertain')", me.org);
   conflict(!active);
   const id = randomUUID();
   await rows('insert into provider_intents(id,org,plan,client_key,provider_plan_id) values($1,$2,$3,$4,$5)', id, me.org, body.plan, key, config.plans[body.plan]);

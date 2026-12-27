@@ -69,6 +69,14 @@ test('lifecycle reviews are owned, replay-safe, audited and financially inert',a
   assert.equal((await one('select body_hash from provider_events where id=$1',event)).body_hash,hash);
   await assert.rejects(operate(payments,{operation:'retry_event',target:event,operator:'fixture-reviewer',reason:'Duplicate',env:process.env}),{code:'event_retry_rejected'});
   assert.equal((await one('select count(*)::int n from provider_operations where target in ($1,$2)',uncertain,event)).n,2);
+  await admin.query('update provider_intents set review_required=true where id=$1',[uncertain]);
+  const clear={operation:'clear_review',target:uncertain,operator:'fixture-reviewer',reason:'Refund reviewed',env:process.env};
+  assert.equal((await operate(payments,clear)).ok,true);
+  assert.equal((await one('select review_required from provider_intents where id=$1',uncertain)).review_required,false);
+  await assert.rejects(operate(payments,clear),{code:'review_clear_rejected'});
+  const lapsed=await actor();
+  await admin.query("insert into provider_intents(id,org,plan,client_key,provider_plan_id,state) values($1,$2,'Pro',$3,'plan_fixturePro','closed')",[randomUUID(),lapsed.org,randomUUID()]);
+  assert.equal((await lapsed.api('provider_checkout',{plan:'Pro'},200,randomUUID())).state,'queued');
   const report=await operate(payments,{operation:'inspect',env:process.env});assert.ok(Array.isArray(report.events));
   await assert.rejects(payments.query('delete from provider_operations'),{code:'42501'});
   assert.equal((await one('select plan from organizations where id=$1',ops.org)).plan,'Free');

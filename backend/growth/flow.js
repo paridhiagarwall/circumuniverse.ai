@@ -281,6 +281,12 @@ test("authorization, lifecycle, concurrency and entitlement boundaries", async (
   await a("revoke", { id: invitation.id });
   assert.equal((await state(sales)).me, null);
   await sales("login", { email: staff.email, password: staff.password }, 401);
+  await a("invite", { email: staff.email });
+  const password = staff.password + "-again";
+  await sales("join", { email: staff.email, password, token: await fixtureToken(staff.email, "invite", accepted.token) });
+  await sales("login", { email: staff.email, password: staff.password }, 401);
+  await sales("login", { email: staff.email, password });
+  assert.equal((await state(sales)).me.role, "sales");
   await a("logout", {});
   assert.equal((await state(a)).me, null);
 });

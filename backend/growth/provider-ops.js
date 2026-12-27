@@ -25,7 +25,7 @@ export async function operate(pool, { operation, target, providerId, operator, r
     attention: (await db.query("select id,org,provider_id,state,review_required from provider_intents where review_required or state='uncertain' order by created,id limit 25")).rows,
     failures: (await db.query("select id,event,subscription_id,payment_id,attempts,state from provider_events where state='failed' order by created,id limit 25")).rows,
   }));
-  if (!['retry_event','bind_intent'].includes(operation) || typeof operator !== 'string' || !/^[A-Za-z0-9@._-]{1,100}$/.test(operator) || typeof reason !== 'string' || !reason.trim() || reason.length > 300 || /[\x00-\x1f\x7f]/.test(reason)) throw providerError(400,'operator_input');
+  if (!['retry_event','bind_intent','clear_review'].includes(operation) || typeof operator !== 'string' || !/^[A-Za-z0-9@._-]{1,100}$/.test(operator) || typeof reason !== 'string' || !reason.trim() || reason.length > 300 || /[\x00-\x1f\x7f]/.test(reason)) throw providerError(400,'operator_input');
   let subscription;
   if (operation === 'bind_intent') {
     if (!uuid(target) || !/^sub_[A-Za-z0-9]{1,100}$/.test(providerId || '') || typeof client?.fetchTestSubscription !== 'function') throw providerError(400,'operator_input');
@@ -48,6 +48,10 @@ export async function operate(pool, { operation, target, providerId, operator, r
       }
       if (['created','authenticated'].includes(subscription.status) && !checkoutURL) throw providerError(409,'binding_rejected');
       await db.query("update provider_intents set provider_id=$2,provider_status=$3,state=case when $3 in ('cancelled','completed','expired') then 'closed' else 'ready' end,last_error=null,url=$4 where id=$1",[target,providerId,subscription.status,checkoutURL]);
+    } else if (operation === 'clear_review') {
+      if (!uuid(target)) throw providerError(400,'operator_input');
+      const { rowCount } = await db.query('update provider_intents set review_required=false where id=$1 and review_required',[target]);
+      if (!rowCount) throw providerError(409,'review_clear_rejected');
     } else {
       const { rows: [event] } = await db.query("select id from provider_events where id=$1 and state='failed' for update",[target]);
       if (!event) throw providerError(409,'event_retry_rejected');
@@ -61,7 +65,7 @@ export async function main({ env = process.env, argv = process.argv.slice(2) } =
   settings(env);
   if (env.PGUSER !== 'growth_payments' || env.PGDATABASE !== 'growth' || !env.PGHOST || env.DATABASE_URL || env.PGSERVICE || env.PGSERVICEFILE) throw providerError(503,'operator_database');
   const [operation,target,providerId] = argv;
-  if ((operation === 'inspect' && argv.length !== 1) || (operation === 'retry_event' && argv.length !== 2) || (operation === 'bind_intent' && argv.length !== 3) || !['inspect','retry_event','bind_intent'].includes(operation)) throw providerError(400,'operator_arguments');
+  if ((operation === 'inspect' && argv.length !== 1) || (['retry_event','clear_review'].includes(operation) && argv.length !== 2) || (operation === 'bind_intent' && argv.length !== 3) || !['inspect','retry_event','bind_intent','clear_review'].includes(operation)) throw providerError(400,'operator_arguments');
   const { Pool } = await import('pg');
   const pool = new Pool({ user:'growth_payments',database:'growth',host:env.PGHOST,port:env.PGPORT ? Number(env.PGPORT) : 5432,password:env.PGPASSWORD,max:2,connectionTimeoutMillis:5000,statement_timeout:15000 });
   try {

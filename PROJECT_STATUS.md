@@ -40,3 +40,11 @@ Merged authentication checks passed on main at da59bad. Controlled email now sup
 ## Provider checkout milestone
 
 Owner checkout preparation, bounded private checkout/payment state, raw signed webhook ingress and a separate payment worker are now connected. Provider fixtures passed the complete API and browser journey without network calls. Database mode is checked before app startup and worker processing. Marketplace entitlements can no longer be updated directly; the atomic simulator function refuses provider databases. Production, external messages and credential-backed provider validation remain gated. See docs/qa/PROVIDER_CHECKOUT.md and the milestone PR for validation evidence.
+
+## Subscription lifecycle and fixes · 27 December 2026
+
+Owners can request a cancellation or refund review. Admins record a decision. Neither action changes money or access. `provider-ops.js` adds audited `inspect`, `retry_event`, `bind_intent` and `clear_review` operations.
+
+Fixed: a closed subscription no longer blocks a new checkout. A new invitation reactivates a revoked sales member and clears that member's MFA factors. The billing status shows labels for review holds and paused subscriptions.
+
+Local checks passed: unit checks, lint, the native API and browser journeys, and the restore, authentication upgrade and provider drills. The container job was not run locally. Nothing was pushed or deployed.

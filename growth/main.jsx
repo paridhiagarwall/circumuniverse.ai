@@ -275,6 +275,7 @@ function App() {
     active: "Active", pending: "Payment pending", halted: "Payment needs attention",
     created: "Awaiting payment", authenticated: "Payment method confirmed",
     cancelled: "Cancelled", completed: "Completed", expired: "Expired",
+    paused: "Paused", needs_review: "Needs review",
     none: "No subscription", no_subscription: "No subscription",
   };
   const billingStatus = checkout?.billing_status
@@ -300,7 +301,7 @@ function App() {
     </section>;
   }
   const activeIntent = intents.some((i) =>
-    ["pending", "queued", "working", "ready", "uncertain", "closed"].includes(i.state));
+    ["pending", "queued", "working", "ready", "uncertain"].includes(i.state));
   const activePlan = me?.plan !== "Free" && Date.parse(me?.ends) > Date.now();
   function checkoutLink(intent) {
     if (activePlan || checkout?.mode !== "razorpay_test" || intent.state !== "ready") return null;
