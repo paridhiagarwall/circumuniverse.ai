@@ -254,6 +254,9 @@ test("product catalog", async (t) => {
     assert.deepEqual(await ids("&rating=4"), []);
     const rfq = await buyer.api("rfq", { title: "Rated " + word, qty: 1 }), quote = await other.api("quote", { request: rfq.id, total: 5, terms: "Now", days: 5 });
     const order = await buyer.api("accept", { id: quote.id });
+    await other.api("order_confirm", { id: order.id });
+    await other.api("order_dispatch", { id: order.id });
+    await buyer.api("order_deliver", { id: order.id });
     await buyer.api("rate", { id: order.id, stars: 4 });
     assert.deepEqual([await ids("&rating=4"), await ids("&rating=5")], [[far.id], []]);
     // A running campaign leads the default order and keeps its label. An explicit price sort is strict.

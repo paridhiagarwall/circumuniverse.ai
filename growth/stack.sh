@@ -6,6 +6,8 @@ set -euo pipefail
 umask 077
 cd "$(dirname "$0")/.."
 port=$1; shift
+# A foreign server on this port would answer the tests in place of ours.
+if (exec 3<>"/dev/tcp/127.0.0.1/$port") 2> /dev/null; then echo "Port $port is in use" >&2; exit 1; fi
 unset PGSERVICE PGOPTIONS PGPASSWORD PGSSLMODE GROWTH_MAIL_CONTAINER DATABASE_URL
 PGHOST=$(mktemp -d /tmp/growth-ci.XXXXXXXX)
 export PGHOST PGPORT=$((port + 51000)) PGDATABASE=growth PGUSER=bootstrap NODE_ENV=test HOST=127.0.0.1 PORT="$port"

@@ -21,7 +21,7 @@ export const closureTerms = {
   kept: [
     { records: "Quotations, orders, messages and ratings", why: "They also belong to the other business in the deal." },
     { records: "Payments and subscription records", why: "Accounting needs them." },
-    { records: "The verification record and the activity record", why: "They show who did what if a dispute starts later." },
+    { records: "The verification record with its documents, and the activity record", why: "They show who did what if a dispute starts later." },
     { records: "Contacts, deals, tasks and support tickets", why: "Automatic removal does not exist yet. Nobody outside the marketplace staff can open them." },
   ],
   erased: "The email address and password of every member. Two staff members must agree to this step after the closure.",

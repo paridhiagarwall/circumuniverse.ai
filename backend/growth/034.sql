@@ -275,7 +275,10 @@ select row_number() over(),* from (values
  ('viewed_products',array['viewed_products'],false,'select listing,at from viewed_products where org=$1 order by listing'),
  ('inquiries',array['leads'],false,'select d.id,d.listing,d.note,d.qualified,d.consent_at from leads d join listings l on l.id=d.listing where $1 in (d.buyer,l.org) order by d.id'),
  ('inquiry_notes',array['lead_tracking'],false,'select lead,stage,note,updated from lead_tracking where org=$1 order by lead'),
- ('messages',array['messages'],false,'select m.id,m.lead,m.sender=$1 sent,m.body,m.created from messages m join leads d on d.id=m.lead join listings l on l.id=d.listing where $1 in (d.buyer,l.org) order by m.id'),
+ ('conversations',array['threads'],false,'select id,buyer,supplier,lead,request,created from threads where $1 in (buyer,supplier) order by id'),
+ ('messages',array['messages'],false,'select m.id,m.thread conversation,m.sender=$1 sent,m.body,m.created from messages m join threads t on t.id=m.thread where $1 in (t.buyer,t.supplier) order by m.id'),
+ ('message_files',array['files'],false,'select f.id,f.message,f.name,f.mime,f.size,f.org=$1 sent,f.created from files f join messages m on m.id=f.message join threads t on t.id=m.thread where $1 in (t.buyer,t.supplier) order by f.created,f.id'),
+ ('verification_documents',array[]::text[],true,'select id,name,mime,size,created from files where org=$1 and purpose=''verification'' order by created,id'),
  ('contacts',array['contacts'],false,'select id,name,company,email,phone,tags,source,created,updated from contacts where org=$1 order by id'),
  ('deals',array['deals'],false,'select id,contact,lead,quote,title,value,stage,priority,owner,tags,lost_reason,source,created,updated,closed from deals where org=$1 order by id'),
  ('deal_activity',array['deal_activity'],false,'select id,deal,actor,kind,body,at from deal_activity where org=$1 order by id'),
@@ -312,6 +315,8 @@ select row_number() over(),* from (values
 ) s(section,tables,owner_only,query)$$;
 create or replace function export_omitted() returns table(records text,why text,tables text[]) language sql immutable set search_path=pg_catalog,pg_temp as $$values
  ('Product image files','The file lists each image. Open the product to save the image.',array[]::text[]),
+ ('Contents of attached files','The file lists each attachment. Open the conversation or the verification page to save it.',array['file_data']),
+ ('Read marks and hidden notice kinds','They belong to one person and only change what that person sees.',array['thread_reads','muted_kinds']),
  ('Internal staff notes on tickets','Staff write them for each other.',array[]::text[]),
  ('Passwords, authenticators, sessions and security codes','They protect the account. A copy would be a risk.',array['sessions','mfa_factors','mfa_steps','password_resets','confirmations','outbox','receipts','rate_limits']),
  ('Internal approvals, follow-ups and customer groups','Staff use them to do their work. Decisions about your business appear in your account.',array['approvals','follow_ups','segments','segment_versions']),
