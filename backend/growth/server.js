@@ -388,6 +388,34 @@ app.all("/v1/:action", async (req, res) => {
           await event("product_published", item.id);
           return item;
         }
+        case "edit_listing": {
+          allow(seller);
+          const category = str("category");
+          check(["Physical", "Digital", "SaaS", "Service"].includes(category));
+          conflict(
+            await one(
+              "update listings set title=$1,category=$2,details=$3,price=$4,minimum=$5 where id=$6 and org=$7 and removed is null returning id",
+              str("title", 90),
+              category,
+              str("details"),
+              num("price"),
+              num("minimum"),
+              id(),
+              org,
+            ),
+          );
+          return event("product_updated", id());
+        }
+        case "remove_listing":
+          allow(seller);
+          conflict(
+            await one(
+              "update listings set visible=false,removed=now() where id=$1 and org=$2 and removed is null returning id",
+              id(),
+              org,
+            ),
+          );
+          return event("product_removed", id());
         case "lead": {
           allow(buyer);
           check(
@@ -584,6 +612,8 @@ app.all("/v1/:action", async (req, res) => {
         "advance",
         "store",
         "list",
+        "edit_listing",
+        "remove_listing",
       ].includes(action);
     let response;
     if (tracked) {

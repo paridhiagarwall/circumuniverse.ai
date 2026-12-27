@@ -114,6 +114,8 @@ function App() {
         "accept",
         "advance",
         "list",
+        "edit_listing",
+        "remove_listing",
         "campaign",
         "store",
       ].includes(action);
@@ -1017,6 +1019,40 @@ function App() {
                   <section key={l.id}>
                     {l.title} · {money(l.price)} ·{" "}
                     {l.published ? "Published" : "Hidden"}
+                    <details>
+                      <summary>Edit listing</summary>
+                      <div
+                        key={JSON.stringify([
+                          l.title,
+                          l.category,
+                          l.details,
+                          l.price,
+                          l.minimum,
+                        ])}
+                      >
+                        {form(
+                          "edit_listing",
+                          "Save changes",
+                          <>
+                            <Field name="title" label="Offering" maxLength={90} defaultValue={l.title} />
+                            <Field name="category" label="Type" options={cats} defaultValue={l.category} />
+                            <Field name="details" label="Specifications or licence terms" defaultValue={l.details} />
+                            <Field name="price" label="Unit price (₹)" type="number" defaultValue={l.price} />
+                            <Field name="minimum" label="Minimum units" type="number" defaultValue={l.minimum} />
+                          </>,
+                          { id: l.id },
+                          null,
+                          "Listing updated",
+                        )}
+                      </div>
+                    </details>
+                    {button(
+                      "Delete listing",
+                      "remove_listing",
+                      { id: l.id },
+                      "Listing deleted",
+                      "Delete " + l.title + "? Buyers will no longer see it.",
+                    )}
                   </section>
                 ))}
               </>

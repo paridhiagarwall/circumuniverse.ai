@@ -72,6 +72,10 @@ async function publish(p, type, title) {
   await fill(p, { title, details: "Factory packaging · per unit", price: 46 });
   await click(p, "Publish listing");
   await wait(p, title + " ·");
+  await p.locator("summary", { hasText: "Edit listing" }).click();
+  await p.locator("details [name=price]").fill("47");
+  await click(p, "Save changes");
+  await wait(p, "Listing updated");
 }
 try {
   const admin = await session("admin"),

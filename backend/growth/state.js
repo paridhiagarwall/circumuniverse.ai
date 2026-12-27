@@ -90,7 +90,7 @@ export async function readState(rows, user, query) {
     mine: supplier
       ? await feed(
           "mine",
-          "select l.*,l.id in(select id from catalog) published from listings l where org=$1 order by id desc",
+          "select l.*,l.id in(select id from catalog) published from listings l where org=$1 and removed is null order by id desc",
           org,
         )
       : [],
