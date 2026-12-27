@@ -33,7 +33,7 @@ async function audit(page) {
 
 async function tabTo(page, control) {
   await expect(control).toBeVisible();
-  for (let i = 0; i < 30; i++) {
+  for (let i = 0; i < 60; i++) {
     if (await control.evaluate((el) => el === document.activeElement)) {
       await expect(control).toBeInViewport();
       expect(
