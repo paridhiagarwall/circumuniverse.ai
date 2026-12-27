@@ -57,7 +57,16 @@ test('private provider creation, replay, settlement, retries and tenant restrict
     assert.deepEqual(await enqueueEvent(payments, event), { ok: true, replayed: true });
     assert.equal((await enqueueEvent(payments, { ...event, id: external('event') })).replayed, true);
     await assert.rejects(enqueueEvent(payments, { ...event, bodyHash: 'a'.repeat(64) }), { status: 409 });
-    await assert.rejects(enqueueEvent(payments, { ...f.event(), subscriptionId: external('sub') }), { status: 404 });
+    // Unrelated products share the merchant account. Their objects are acknowledged and change nothing.
+    const untouched = await one('select (select count(*)::int from provider_events) events,(select count(*)::int from provider_settlements) paid,(select sum(revision)::int from organizations) revisions');
+    for (const foreign of [{ subscriptionId: external('sub') }, { subscriptionId: external('sub'), intent: uuid() },
+      { event: 'refund.processed', subscriptionId: null, paymentId: external('pay') }, { ignored: true }])
+      assert.deepEqual(await enqueueEvent(payments, { ...f.event(), ...foreign }), { ok: true, ignored: true });
+    assert.deepEqual(await one('select (select count(*)::int from provider_events) events,(select count(*)::int from provider_settlements) paid,(select sum(revision)::int from organizations) revisions'), untouched);
+    // Our own subscription, announced before its identifier is stored, is retried instead of dropped.
+    const early = await fixture();
+    await assert.rejects(enqueueEvent(payments, { ...early.event(), intent: early.id }), { status: 404 });
+    await admin.query("update provider_intents set state='failed' where id=$1", [early.id]);
     assert.equal((await run(f)).settled, 1);
     assert.equal((await one('select plan from organizations where id=$1', [f.org])).plan, 'Pro');
     const earned = await one('select ends,revision from organizations where id=$1', [f.org]);

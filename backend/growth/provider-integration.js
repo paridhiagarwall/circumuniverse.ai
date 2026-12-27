@@ -25,12 +25,15 @@ export async function paymentsTransaction(pool, work) {
   } finally { db.release(); }
 }
 export async function enqueueEvent(pool, verified) {
-  const { id, bodyHash, event, subscriptionId, paymentId = null, createdAt } = verified || {};
+  if (verified?.ignored) return { ok: true, ignored: true };
+  const { id, bodyHash, event, paymentId = null, createdAt, intent = null } = verified || {};
+  let { subscriptionId } = verified || {};
+  const refund = typeof event === 'string' && event.startsWith('refund.');
   const sourceTime = typeof createdAt === 'number' ? new Date(createdAt * 1000) : new Date(createdAt);
   if (typeof id !== 'string' || !id.length || id.length > 200 ||
       typeof bodyHash !== 'string' || !/^[a-f0-9]{64}$/.test(bodyHash) ||
       typeof event !== 'string' || !event.length || event.length > 100 ||
-      typeof subscriptionId !== 'string' || !subID.test(subscriptionId) ||
+      (refund ? paymentId === null : typeof subscriptionId !== 'string' || !subID.test(subscriptionId)) ||
       (paymentId !== null && (typeof paymentId !== 'string' || !payID.test(paymentId))) ||
       createdAt == null || !Number.isFinite(sourceTime.getTime())) throw providerError(400, 'invalid_event');
   return paymentsTransaction(pool, async db => {
@@ -40,8 +43,21 @@ export async function enqueueEvent(pool, verified) {
     const { rows } = await db.query('select id,body_hash from provider_events where id=$1 or body_hash=$2', [id,bodyHash]);
     if (rows.some(row => row.id === id && row.body_hash !== bodyHash)) throw providerError(409, 'event_conflict');
     if (rows.length) return { ok: true, replayed: true };
-    const { rowCount } = await db.query("select id from provider_intents where provider_id=$1 and state in ('ready','closed')", [subscriptionId]);
-    if (!rowCount) throw providerError(404, 'subscription_unknown');
+    if (refund) {
+      // A refund names only a payment. Accept it when that payment is already tied to one of our subscriptions.
+      const { rows: [known] } = await db.query(`select i.provider_id from provider_settlements s join provider_intents i on i.id=s.intent where s.payment_id=$1
+        union select subscription_id from provider_events where payment_id=$1 limit 1`, [paymentId]);
+      if (!known) return { ok: true, ignored: true };
+      subscriptionId = known.provider_id;
+    } else {
+      const { rowCount } = await db.query("select id from provider_intents where provider_id=$1 and state in ('ready','closed')", [subscriptionId]);
+      if (!rowCount) {
+        // Our own subscription can be announced before it is stored. Only then ask the provider to retry.
+        const { rowCount: ours } = await db.query("select id from provider_intents where id::text=$1 and provider_id is null", [intent]);
+        if (ours) throw providerError(404, 'subscription_not_bound');
+        return { ok: true, ignored: true };
+      }
+    }
     await db.query(`insert into provider_events(id,body_hash,event,subscription_id,payment_id,created_at)
       values($1,$2,$3,$4,$5,$6)`, [id,bodyHash,event,subscriptionId,paymentId,sourceTime]);
     return { ok: true, replayed: false };
