@@ -167,6 +167,7 @@ body {
   background: var(--sunk);
 }
 :where(button.link) {
+  justify-content: flex-start;
   min-height: 24px;
   padding: 0;
   background: none;
@@ -471,7 +472,11 @@ main:focus {
   stroke: var(--bad);
   stroke-width: 2;
 }
+main > [role="status"] {
+  width: fit-content;
+}
 .deal-line {
+  margin-top: 14px;
   display: flex;
   flex-wrap: wrap;
   gap: 4px 14px;
@@ -1127,6 +1132,7 @@ footer {
 .offer hr {
   margin: 10px 0 6px;
 }
+.offer > .row,
 .offer > button:not(.link),
 .offer > details {
   margin: 10px 0 0;

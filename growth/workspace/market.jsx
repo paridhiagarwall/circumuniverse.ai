@@ -209,29 +209,32 @@ export function Discover({ me, api, act, busy, data, filter, page, move, form, b
               </button>
               <small>{l.city}</small>
               <small>{l.ratings ? "★ " + l.rating + " from " + l.ratings + " orders" : "No ratings yet"}</small>
-              {buyer && savedIds && (
-                <button
-                  disabled={busy}
-                  onClick={async () => {
-                    const saved = savedIds.includes(l.id);
-                    if (
-                      await act(
-                        saved ? "unsave_product" : "save_product",
-                        { id: l.id },
-                        null,
-                        saved ? "Product removed from saved" : "Product saved",
-                      )
-                    )
-                      reloadSaved();
-                  }}
-                >
-                  {savedIds.includes(l.id) ? "Remove saved product" : "Save product"}
-                </button>
+              {buyer && (
+                <div className="row">
+                  {savedIds && (
+                    <button
+                      disabled={busy}
+                      onClick={async () => {
+                        const saved = savedIds.includes(l.id);
+                        if (
+                          await act(
+                            saved ? "unsave_product" : "save_product",
+                            { id: l.id },
+                            null,
+                            saved ? "Product removed from saved" : "Product saved",
+                          )
+                        )
+                          reloadSaved();
+                      }}
+                    >
+                      {savedIds.includes(l.id) ? "Remove saved product" : "Save product"}
+                    </button>
+                  )}
+                  {data.saved?.some((s) => s.id === l.org)
+                    ? button("Remove saved supplier", "unsave_supplier", { id: l.org }, "Removed")
+                    : button("Save supplier", "save_supplier", { id: l.org }, "Supplier saved")}
+                </div>
               )}
-              {buyer &&
-                (data.saved?.some((s) => s.id === l.org)
-                  ? button("Remove saved supplier", "unsave_supplier", { id: l.org }, "Removed")
-                  : button("Save supplier", "save_supplier", { id: l.org }, "Supplier saved"))}
               {buyer &&
                 (leads.some((d) => d.listing === l.id) ? (
                   <p>Inquiry sent</p>

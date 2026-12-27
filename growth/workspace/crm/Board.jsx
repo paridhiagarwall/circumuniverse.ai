@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { StageMark } from "../StageMark.jsx";
 import { day, money } from "../ui.jsx";
-import { targets, total } from "./stages.js";
+import { localDay, targets, total } from "./stages.js";
 const ownerName = (team, id) => team.find((m) => m.id === id)?.email.split("@")[0];
 function Card({ deal, team, moving, open, askMove, drag }) {
   const owner = ownerName(team, deal.owner);
+  const late = deal.due && localDay(new Date(deal.due)) < localDay();
   return (
     <li
       className="card"
@@ -27,7 +28,12 @@ function Card({ deal, team, moving, open, askMove, drag }) {
           <span className={"priority " + deal.priority}>{deal.priority === "high" ? "High priority" : "Low priority"}</span>
         )}
       </p>
-      {deal.due && <small>Next task {day(deal.due)}</small>}
+      {deal.due && (
+        <small className={late ? "overdue" : undefined}>
+          {late ? "Late task, " : "Next task "}
+          {day(deal.due)}
+        </small>
+      )}
       {deal.lost_reason && <small>Lost: {deal.lost_reason}</small>}
       {deal.tags.length > 0 && <small>{deal.tags.join(", ")}</small>}
       <div className="card-foot">
@@ -79,7 +85,7 @@ export function Board({ stages, deals, team, moving, open, askMove, drop }) {
                 <StageMark stage={stage} /> <span className="column-count">{cards.length}</span>
               </h2>
               <p>
-                {money(total(cards))}
+                {unpriced < cards.length || !cards.length ? money(total(cards)) : null}
                 {unpriced > 0 && <small> {unpriced} without a value</small>}
               </p>
             </div>

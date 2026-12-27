@@ -88,7 +88,7 @@ function Sales({ api, move }) {
                             </span>
                           </span>
                         </td>
-                        <td>{money(r.value)}</td>
+                        <td>{r.count && !r.value ? "Not set" : money(r.value)}</td>
                       </tr>
                     ))}
                   </tbody>

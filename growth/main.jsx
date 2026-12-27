@@ -233,7 +233,8 @@ function App() {
   };
   function feedNavigation(name) {
     const meta = data.feeds?.[name];
-    if (!meta) return null;
+    // One full page needs no controls.
+    if (!meta || (!meta.more && !filter[name + "Cursor"])) return null;
     return (
       <section key={name} aria-label={name + " pagination"}>
         <p>
