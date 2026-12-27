@@ -12,5 +12,11 @@
 |feat/workspace-shell, feat/engagement-engine|Passed, 21 suites|
 |fix/journey-gaps|Passed for each affected suite|
 |perf/policies-and-search|Passed, 12 database and API suites|
+|feat/account-recovery|Passed, 23 suites|
+|feat/procurement|The account suite failed: new tables were missing from the export. Fixed and passed|
+|feat/workspace-completion, review/security|Two browser suites failed because of test timing and wording. Fixed and passed|
+|feat/trade-placement|Accessibility failed because of a loading text and a tab limit. The journey used a port that browsers refuse. Both passed after changes|
+|feat/crm-erasure|Affected suites passed|
+|fix/security-findings|Two browser suites expected the old registration text. All suites passed after the change|
 
 Run `bash growth/verify.sh` for the full regression. The regression covers build, lint, SQL policies, readiness, unit, API flow, accessibility and website, authentication upgrade, restore, hosted runtime, MFA, browser journey, payment provider and each scenario test.

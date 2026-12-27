@@ -9,14 +9,14 @@ Stories US-001 to US-019 below are the first targets. Their endpoint names are p
 |Stories|Status|Proof|
 |---|---|---|
 |US-001 to US-009|Verified locally|`flow.js`, `journey.mjs`, `catalog-scenario.js`, `crm-scenario.js`|
-|US-010 Orders|Partial. One order for each acceptance is verified. Order steps are in CU-PRC-001|`flow.js`|
+|US-010 Orders|Verified locally|`flow.js`, `procurement-scenario.js`|
 |US-011 Subscriptions|Verified in the simulator and with offline provider fixtures|`subscriptions-scenario.js`, `provider-drill.sh`|
 |US-012, US-013 Advertising|Verified as manual work|`advertising-scenario.js`|
-|US-014 Communications|Partial. Inbox in CU-COM-001|`flow.js`|
+|US-014 Communications|Verified locally|`inbox-scenario.js`, `procurement-journey.mjs`|
 |US-015 Analytics|Verified locally|`engage-scenario.js`|
 |US-016 AI assistance|Deferred|None|
 |US-017 Super Admin|Verified locally|`console-scenario.js`|
-|US-018 Trust and security|Verified by the authors. Independent review in CU-SEC-001|`isolation.sql`|
+|US-018 Trust and security|Verified locally. Another agent reviewed it. No person has|`isolation.sql`, `security-scenario.js`|
 |US-019 Integrations|Verified offline|`provider-drill.sh`|
 
 ## Stories added in Phase 3

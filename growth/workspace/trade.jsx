@@ -53,13 +53,17 @@ export function Storefront({ me, data, busy, act, fail, form, button }) {
                   <Field name="price" label="Unit price (₹)" type="number" />
                   <Field name="minimum" label="Minimum units" type="number" defaultValue={1} />
                 </>,
+                {},
+                null,
+                (saved) => (saved.held ? "Saved. Staff check this product before buyers see it." : "Listing published"),
               )}
             </section>
           )}
           {mine.map((l) => (
             <section key={l.id}>
-              {l.title} · {money(l.price)} · {l.published ? "Published" : "Hidden"}
-              <details>
+              {l.title} · {money(l.price)} · {l.published ? "Published" : l.state === "held" ? "Held by staff" : "Hidden"}
+              {/* A new version opens a fresh form, so old text is never sent with a new version. */}
+              <details key={l.version}>
                 <summary>Edit listing</summary>
                 {form(
                   "edit_listing",
@@ -71,7 +75,7 @@ export function Storefront({ me, data, busy, act, fail, form, button }) {
                     <Field name="price" label="Unit price (₹)" type="number" defaultValue={l.price} />
                     <Field name="minimum" label="Minimum units" type="number" defaultValue={l.minimum} />
                   </>,
-                  { id: l.id },
+                  { id: l.id, version: l.version },
                   null,
                   "Listing updated",
                 )}

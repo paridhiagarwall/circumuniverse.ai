@@ -67,7 +67,7 @@ export function Auth({ page, filter, form, move }) {
         </>,
         {},
         "Discover",
-        page === "Register" ? "Registered. Your business is pending review." : "Signed in",
+        page === "Register" ? "Check your email. If you already have an account, the message says so." : "Signed in",
       )}
       {page === "Sign in" && (
         <button className="plain" onClick={() => move("Join team")}>

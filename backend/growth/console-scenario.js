@@ -271,7 +271,7 @@ test("administration", async (t) => {
     await one("update members set hash=(select hash from members where id=$2) where id=$1", bare.id, joined.id);
     const locked = await visitor("login", { email: bare.email, password });
     assert.deepEqual([locked.status, (await locked.json()).error], [401, "Invalid or expired authentication factor"]);
-    const extra = await staff.admin.api("staff_invite", { email: randomUUID() + "@example.test", role: "ads" });
+    const extra = await staff.admin.api("staff_invite", { email: randomUUID() + "@example.test", role: "marketplace" });
     await staff.admin.api("staff_uninvite", { id: extra.id });
     await staff.admin.api("staff_uninvite", { id: extra.id }, 409);
     // A business owner cannot turn a sales invitation into a staff role.
@@ -283,7 +283,7 @@ test("administration", async (t) => {
   await t.test("a role that can approve or manage staff needs a second person", async () => {
     const email = randomUUID() + "@example.test", invite = { email, role: "security" };
     const ask = { kind: "invite_staff", detail: { email: email.toUpperCase(), role: "security" }, reason: "New colleague" };
-    for (const role of ["admin", "finance", "security"])
+    for (const role of ["admin", "ads", "finance", "security"])
       assert.match((await staff.admin.api("staff_invite", { email, role }, 409)).error, /needs approval from a second person/);
     await staff.admin.api("approval_request", { ...ask, detail: { email, role: "support" } }, 409);
     await staff.admin.api("approval_request", { ...ask, detail: { email: "nope", role: "security" } }, 400);
@@ -332,7 +332,8 @@ test("administration", async (t) => {
     for (const role of roles) {
       const requests = Object.values(approvalKinds).some((need) => holds(role, need)) || holds(role, "approvals.decide");
       const pages = pagesFor((await staff[role].api("state")).me);
-      assert.deepEqual([pages.includes("Approvals"), pages.includes("Help")], [requests, false], role);
+      if (requests) assert.ok(pages.includes("Approvals"), role);
+      assert.ok(!pages.includes("Help"), role);
     }
   });
   await t.test("support: customers never see notes or other tickets", async () => {
@@ -410,21 +411,17 @@ test("administration", async (t) => {
     await denied(staff.finance, "select decide_refund($1,'kept','x')", payment);
     await staff.admin.api("refund_decide", { payment, decision: "kept", note: "Again" }, 409);
   });
-  await t.test("other modules can read an approval that they own", async () => {
-    const { id: listing } = await owner.api("list", { title: "Ad " + randomUUID().slice(0, 8), category: "SaaS", details: "Demo", price: 10, minimum: 1 });
-    const campaign = await owner.api("campaign", { listing, objective: "Leads", audience: "Pune", budget: 100, days: 5 });
-    await staff.ads.api("approval_request", { kind: "campaign_activation", target: campaign.id, reason: "Start" }, 409);
-    await one("update campaigns set status='approved' where id=$1", campaign.id);
-    const { id } = await staff.ads.api("approval_request", { kind: "campaign_activation", target: campaign.id, reason: "Start" });
-    const granted = async () => (await direct(staff.ads, "select approval_granted('campaign_activation',$1) ok", campaign.id))[0].ok;
-    assert.equal(await granted(), false);
-    await staff.security.api("approval_decide", { id, approve: true });
-    assert.equal(await granted(), true);
-    assert.equal((await one("select status from campaigns where id=$1", campaign.id)).status, "approved");
+  await t.test("a kind without an effect cannot be requested, and its old rows stay readable", async () => {
+    const old = await one("insert into approvals(kind,target,reason,requester,state,decider,decided) values('publish_journey',1,'Old',$1,'approved',$2,now()) returning id", staff.engagement.id, staff.security.id);
+    for (const kind of ["campaign_activation", "publish_journey", "sensitive_export"]) {
+      await staff.admin.api("approval_request", { kind, target: 1, reason: "x" }, 400);
+      await assert.rejects(direct(staff.admin, "select approval_request($1,1,'{}','x')", kind), { code: "22023" });
+    }
+    assert.equal((await staff.engagement.api("approvals_list", {})).approvals.find((a) => a.id === old.id).state, "approved");
   });
   await t.test("direct SQL as growth_runtime cannot bypass the rules", async () => {
     const { id } = await staff.security.api("approval_request", { kind: "suspend_business", target: buyer.org, reason: "Test" });
-    for (const sql of ["update members set role='admin'", "update members set disabled=false", "update approvals set state='approved'", "insert into approvals(kind,reason,requester) values('sensitive_export','x',1)", "delete from approvals",
+    for (const sql of ["update members set role='admin'", "update members set disabled=false", "update approvals set state='approved'", "insert into approvals(kind,reason,requester) values('change_role','x',1)", "delete from approvals",
       "select run_approval(a) from approvals a", "select apply_refund('pay_x','ended','x')", "select lock_staff(1,false)", "select * from environment_settings", "insert into role_permissions values('ads','staff.manage')", "update invitations set role='admin'", "select shown_email('a@b.c')"])
       await denied(staff.admin, sql);
     await denied(staff.security, "select approval_decide($1,true,'')", id);

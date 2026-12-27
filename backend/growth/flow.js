@@ -153,12 +153,15 @@ test("authorization, lifecycle, concurrency and entitlement boundaries", async (
     audience: "Pune",
     days: 3,
   });
-  const step = (c, status, code) =>
-    c(
+  let version = 1;
+  const step = async (c, status, code) => {
+    await c(
       "advance",
-      { id: camp.id, status, proposal: "Feature for three days", spend: 500 },
+      { id: camp.id, status, version, proposal: "Feature for three days", spend: 500 },
       code,
     );
+    if (!code) version++;
+  };
   await step(ads, "active", 409);
   await step(ads, "proposed");
   await step(other, "approved", 403);
@@ -227,10 +230,10 @@ test("authorization, lifecycle, concurrency and entitlement boundaries", async (
     audience: "Pune",
     days: 1,
   });
-  await a("advance", { id: cancelled.id, status: "cancelled" });
+  await a("advance", { id: cancelled.id, status: "cancelled", version: 1 });
   await ads(
     "advance",
-    { id: cancelled.id, status: "proposed", proposal: "Late" },
+    { id: cancelled.id, status: "proposed", proposal: "Late", version: 2 },
     409,
   );
   assert.equal(

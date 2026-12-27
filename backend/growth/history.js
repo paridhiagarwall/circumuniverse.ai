@@ -50,9 +50,10 @@ await ads("advance", {
   ...campaign,
   status: "proposed",
   proposal: "Feature software in discovery for one week",
+  version: 1,
 });
-await vendor("advance", { ...campaign, status: "approved" });
-await ads("advance", { ...campaign, status: "active" });
+await vendor("advance", { ...campaign, status: "approved", version: 2 });
+await ads("advance", { ...campaign, status: "active", version: 3 });
 const lead = await buyer("lead", {
   consent: true,
   listing,
@@ -60,7 +61,7 @@ const lead = await buyer("lead", {
   note: "Show shift reports across both assembly lines.",
 });
 await vendor("qualify", lead);
-await ads("advance", { ...campaign, status: "completed", spend: 1800 });
+await ads("advance", { ...campaign, status: "completed", spend: 1800, version: 4 });
 const rfq = await buyer("rfq", {
   title: "5-ply cartons, delivered to Surat",
   qty: 500,

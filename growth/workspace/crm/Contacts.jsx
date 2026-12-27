@@ -7,7 +7,7 @@ import { toCsv } from "./csv.js";
 import { formBody, useAction, useDebounced } from "./hooks.js";
 import { Problem } from "./parts.jsx";
 import { Window } from "../shell/Dialog.jsx";
-function ContactForm({ api, contact, onSaved, onClose }) {
+function ContactForm({ api, contact, onSaved, onDeleted, onClose }) {
   const { busy, error, perform } = useAction();
   return (
     <Window title={contact ? "Edit " + contact.name : "Add a contact"} onClose={onClose}>
@@ -48,6 +48,26 @@ function ContactForm({ api, contact, onSaved, onClose }) {
         <Problem>{error}</Problem>
         <button disabled={busy}>Save contact</button>
       </form>
+      {contact && (
+        <details>
+          <summary>Delete this contact</summary>
+          <p>
+            {contact.deals
+              ? "Name, company, email, phone and tags are erased. The deals and their notes stay, so check the notes for personal data."
+              : "The contact is deleted."}{" "}
+            Nobody can undo this.
+          </p>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={async () => {
+              if (await perform(() => api("crm_delete_contact", { id: contact.id }))) onDeleted(contact.name);
+            }}
+          >
+            Delete {contact.name}
+          </button>
+        </details>
+      )}
     </Window>
   );
 }
@@ -214,6 +234,11 @@ export function Contacts({ api, move, filter }) {
           onSaved={(name, similar) => {
             setOpen(null);
             setNotice({ text: name + " saved.", similar });
+            state.reload();
+          }}
+          onDeleted={(name) => {
+            setOpen(null);
+            setNotice({ text: name + " deleted." });
             state.reload();
           }}
         />

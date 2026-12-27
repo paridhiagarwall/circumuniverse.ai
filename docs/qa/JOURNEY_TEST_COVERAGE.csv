@@ -1,0 +1,17 @@
+journey,name,local_result,tests,negative_cases_and_limits,hosted_result
+1,Supplier activation,passed,"journey.mjs, flow.js",security-scenario.js: rejected and pending businesses,not run
+2,Procurement,passed,"procurement-journey.mjs, flow.js","procurement-scenario.js: expired, declined, concurrent acceptance",not run
+3,Software vendor,passed,"flow.js, crm-scenario.js",A demo request becomes a deal. Checked through the API,not run
+4,Billing,passed,"provider-journey.mjs, subscriptions-scenario.js, workspace-journey.mjs",provider-scenario.js with a fake provider. Test keys not used,not run
+5,Failed payment,passed,"provider-scenario.js, subscriptions-scenario.js",Late payment keeps the billing date,not run
+6,Refund,passed,provider-scenario.js,"Partial, repeated and later refunds",not run
+7,Advertising,passed,"advertising-scenario.js, journey.mjs",No outside channel runs,not run
+8,Engagement,passed,"engage-scenario.js, lifecycle-journey.mjs","Two workers, retries, quiet hours",not run
+9,Customer onboarding,passed,"workspace-journey.mjs, engage-scenario.js",,not run
+10,Team permissions,passed,"flow.js, account-scenario.js",security-scenario.js: seats and revoked members,not run
+11,Tenant isolation,passed,"isolation.sql, security-scenario.js",Every scenario has a rival company,not run
+12,Razorpay product isolation,passed,provider-scenario.js,Unrelated events change nothing. No real account used,not run
+13,Storage isolation,passed,"inbox-scenario.js, security-scenario.js",Local storage. Supabase Storage not tested,not run
+14,Serverless execution,passed,hosted-scenario.js,Two processes on one computer. Vercel not tested,not run
+15,Scheduled jobs,passed,"runtime-check.js, hosted-scenario.js, engage-scenario.js",No real scheduler ran,not run
+16,Public conversion,passed,"site-journey.mjs, journey.mjs, workspace-journey.mjs",,not run

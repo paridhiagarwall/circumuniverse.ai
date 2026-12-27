@@ -1,18 +1,21 @@
 import { createHash, randomBytes } from "node:crypto";
+import { mailAllowed, mailLimit } from "./limits.js";
 import { enqueue } from "./outbox.js";
 import bcrypt from "bcryptjs";
 const hash = (token) => createHash("sha256").update(token).digest("hex");
-async function deliver(check, email, purpose, member, save, rows) {
+// Returns false when the address or the organization reached its limit. Then nothing changes.
+async function deliver(email, purpose, me, save, rows) {
+  if (!(await mailAllowed(rows, email, purpose, me.org))) return false;
   const token = randomBytes(32).toString("hex");
   await save(hash(token));
-  await enqueue(rows, { email, purpose, token }, { member });
+  await enqueue(rows, { email, purpose, token }, { member: me.id });
+  return true;
 }
-export async function issueConfirmation(check, rows, me, email) {
-  await deliver(
-    check,
+export async function issueConfirmation(rows, me, email) {
+  return deliver(
     email,
     "confirm",
-    me.id,
+    me,
     (digest) =>
       rows(
         `insert into confirmations(org,member,digest,expires) values($1,$2,$3,now()+interval '30 minutes')
@@ -66,16 +69,9 @@ export async function team({
           me.org,
         ),
       );
-      return issueConfirmation(check, rows, me, me.email);
+      return check(await issueConfirmation(rows, me, me.email), 429, mailLimit);
     }
-    conflict(
-      await one(
-        "delete from confirmations where org=$1 and digest=$2 and expires>clock_timestamp() returning org",
-        me.org,
-        hash(str("token", 64)),
-      ),
-    );
-    await rows("update reviews set confirmed=now() where org=$1", me.org);
+    conflict((await one("select confirm_contact($1) ok", hash(str("token", 64)))).ok);
     return event("contact_confirmed", me.org);
   }
   allow(me.role === "owner" && me.status === "verified");
@@ -93,11 +89,10 @@ export async function team({
       email,
     )),
   );
-  await deliver(
-    check,
+  const sent = await deliver(
     email,
     "invite",
-    me.id,
+    me,
     async (digest) => {
       const invitation = await one(
         "insert into invitations(org,email,digest,expires) values($1,$2,$3,now()+interval '1 day') returning id",
@@ -109,4 +104,5 @@ export async function team({
     },
     rows,
   );
+  check(sent, 429, mailLimit);
 }

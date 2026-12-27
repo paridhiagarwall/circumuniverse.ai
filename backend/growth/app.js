@@ -3,7 +3,9 @@ import { authPool, assertAuthRole } from "./auth-db.js";
 import { verifyFactor, manageFactor } from "./mfa.js";
 import { createTransport } from "./transport.js";
 import { hostedTransport } from "./hosted.js";
-import { SharedLimit } from "./limits.js";
+import { SharedLimit, mailAllowed, signin } from "./limits.js";
+import { enqueue } from "./outbox.js";
+import { replayed } from "./replay.js";
 import { authorized, jobPools, runJobs } from "./jobs.js";
 import { missingSettings, stage } from "./runtime.js";
 import { team, issueConfirmation } from "./team.js";
@@ -80,7 +82,8 @@ app.use((req, res, next) => {
 
 app.use(
   // Safari upgrades loopback requests too, so plain local HTTP would load no scripts or styles.
-  helmet({ contentSecurityPolicy: { directives: { upgradeInsecureRequests: hosted || process.env.GROWTH_TLS_CERT ? [] : null } } }),
+  // The defaults allow styles and fonts from every https address. The pages use their own files, inline style values and one embedded font.
+  helmet({ contentSecurityPolicy: { directives: { fontSrc: ["'self'", "data:"], styleSrc: ["'self'", "'unsafe-inline'"], upgradeInsecureRequests: hosted || process.env.GROWTH_TLS_CERT ? [] : null } } }),
   express.static(new URL("../../growth/dist/", import.meta.url).pathname),
 );
 app.post("/webhooks/razorpay",
@@ -129,31 +132,22 @@ app.use(
   limit("api", { limit: 500 }),
   express.json({ limit: "12kb" }),
 );
-app.use(
-  [
-    "/v1/register",
-    "/v1/login",
-    "/v1/recover",
-    "/v1/reset",
-    "/v1/join",
-    "/v1/resend",
-    "/v1/confirm",
-    "/v1/mfa_start",
-    "/v1/mfa_enable",
-    "/v1/mfa_disable",
-  ],
-  limit("auth", { limit: 40, message: { error: "Try again in one minute" } }),
-);
+const guessable = new Set(["register", "login", "recover", "reset", "join", "resend", "confirm", "mfa_start", "mfa_enable", "mfa_disable"]);
+const authLimit = limit("auth", { limit: 40, message: { error: "Try again in one minute" } });
+// The router decodes the name first, so another spelling of the path counts too.
+app.all("/v1/:action", (req, res, next) => (guessable.has(req.params.action.toLowerCase()) ? authLimit(req, res, next) : next()));
 function check(ok, status = 400, message = "Check the supplied fields") {
   if (!ok) throw Object.assign(new Error(message), { status, safe: true });
 }
+// PostgreSQL refuses these values itself: wrong type, null character, number or date out of range.
+const malformed = ["22P02", "22P05", "22003", "22007", "22008", "22021", "22023"];
 const hash = (value) => createHash("sha256").update(value).digest("hex");
 app.post("/v1/track", async (req, res) => {
   const { name, page } = req.body ?? {};
   try {
     await pool.query("select count_site_event($1,$2)", [String(name), String(page)]);
   } catch (error) {
-    if (error.code !== "22023") throw error;
+    if (!malformed.includes(error.code)) throw error;
     return res.status(400).json({ error: "Unknown event" });
   }
   res.status(204).end();
@@ -175,7 +169,7 @@ app.all("/v1/:action", async (req, res) => {
   const client = await (authentication ? authPool : pool).connect();
   const rows = async (sql, ...args) => (await client.query(sql, args)).rows;
   const one = async (...args) => (await rows(...args))[0];
-  let me, token;
+  let me, token, bucket, device;
   const digest = hash(
     req.headers.cookie?.match(/(?:^|; *)cu=([a-f0-9]{64})(?:;|$)/)?.[1] || "",
   );
@@ -205,11 +199,16 @@ app.all("/v1/:action", async (req, res) => {
             req.get("X-Workspace") === "growth",
       400,
     );
+    const body = req.body ?? {};
+    check(typeof body === "object" && !Array.isArray(body));
+    if (action === "login" && typeof body.email === "string" && !body.email.includes("\0")) {
+      // Counted before the password check and outside the transaction, so parallel guesses and refused ones count too.
+      bucket = await signin.bucket(one, body.email.trim().toLowerCase().slice(0, 180), req.headers.cookie?.match(/(?:^|; *)cu-device=([0-9]+\.[a-f0-9]{64})(?:;|$)/)?.[1]);
+      check((await one("select hits from hit_limit($1,$2)", bucket, signin.seconds)).hits <= signin.tries, 429, "Too many failed sign-ins for this account. Try again in 5 minutes.");
+    }
     await rows(
       read ? "begin isolation level repeatable read read only" : "begin",
     );
-    const body = req.body ?? {};
-    check(typeof body === "object" && !Array.isArray(body));
     await rows("select set_config('growth.digest',$1,true)", digest);
     const session = await one(
       "select id,org,role from members where id=session_user_id() and not disabled",
@@ -291,8 +290,9 @@ app.all("/v1/:action", async (req, res) => {
             hash(str("token", 64)),
           );
           await context(target);
+          device = target?.id;
         }
-        return recovery({ action, body, one, rows, check, str });
+        return recovery({ action, body, one, rows, check, str, allowed: (email) => mailAllowed(rows, email, "recover") });
       }
       if (action === "login" || action === "register") {
         const email = str("email", 180).toLowerCase(),
@@ -309,6 +309,7 @@ app.all("/v1/:action", async (req, res) => {
         if (action === "register") {
           const kind = str("kind");
           check(["supplier", "buyer"].includes(kind));
+          const evidence = str("evidence", 160);
           me = await one(
             "select * from register_org($1,$2,$3,$4,$5)",
             str("name", 80),
@@ -317,6 +318,24 @@ app.all("/v1/:action", async (req, res) => {
             email,
             await bcrypt.hash(pass, 11),
           );
+          token = randomBytes(32).toString("hex");
+          await rows("delete from sessions where digest=$1 or expires<=now()", digest);
+          if (!me) {
+            // This address has an account. The answer is the same as for a new one, and only the owner learns the difference.
+            // The cookie has no session behind it.
+            if ((await one("select id from members where email=$1 and not disabled", email)) && (await mailAllowed(rows, email, "exists")))
+              await enqueue(rows, { email, purpose: "exists" }, { email });
+            return registered;
+          }
+          await context(me);
+          await rows("insert into sessions(digest,member) values($1,$2)", hash(token), me.id);
+          await rows("select set_config('growth.digest',$1,true)", hash(token));
+          await rows("insert into reviews(org,evidence) values($1,$2)", me.org, evidence);
+          await issueConfirmation(rows, me, email);
+          await event("organization_created", me.org);
+          await event("business_verification_submitted", me.org);
+          await event("user_registered", me.id);
+          return registered;
         } else {
           me = await one(
             "select id,org,hash,email,role from members where email=$1 and not disabled for update",
@@ -329,7 +348,9 @@ app.all("/v1/:action", async (req, res) => {
           );
         }
         await context(me);
-        if (action === "login") await verifyFactor(me, body, check, one);
+        await verifyFactor(me, body, check, one);
+        await rows("select clear_limit($1)", bucket);
+        device = me.id;
         token = randomBytes(32).toString("hex");
         await rows(
           "delete from sessions where digest=$1 or expires<=now()",
@@ -340,18 +361,6 @@ app.all("/v1/:action", async (req, res) => {
           hash(token),
           me.id,
         );
-        if (action === "register") {
-          await rows("select set_config('growth.digest',$1,true)", hash(token));
-          await rows(
-            "insert into reviews(org,evidence) values($1,$2)",
-            me.org,
-            str("evidence", 160),
-          );
-          await issueConfirmation(check, rows, me, email);
-          await event("organization_created", me.org);
-          await event("business_verification_submitted", me.org);
-          await event("user_registered", me.id);
-        }
         return;
       }
       check(me, 401, "Sign in first");
@@ -435,7 +444,7 @@ app.all("/v1/:action", async (req, res) => {
             "Listing limit reached. Upgrade in Membership.",
           );
           const item = await one(
-            "insert into listings(org,title,category,details,price,minimum) values($1,$2,$3,$4,$5,$6) returning id",
+            "insert into listings(org,title,category,details,price,minimum) values($1,$2,$3,$4,$5,$6) returning id,held",
             org,
             str("title", 90),
             category,
@@ -444,7 +453,7 @@ app.all("/v1/:action", async (req, res) => {
             num("minimum"),
           );
           await event("product_created", item.id);
-          await event("product_published", item.id);
+          if (!item.held) await event("product_published", item.id);
           return item;
         }
         case "read_notifications":
@@ -509,7 +518,7 @@ app.all("/v1/:action", async (req, res) => {
           check(["Physical", "Digital", "SaaS", "Service"].includes(category));
           conflict(
             await one(
-              "update listings set title=$1,category=$2,details=$3,price=$4,minimum=$5 where id=$6 and org=$7 and removed is null returning id",
+              "update listings set title=$1,category=$2,details=$3,price=$4,minimum=$5 where id=$6 and org=$7 and removed is null and version=coalesce($8,version) returning id",
               str("title", 90),
               category,
               str("details"),
@@ -517,6 +526,8 @@ app.all("/v1/:action", async (req, res) => {
               num("minimum"),
               id(),
               org,
+              // The form sends the version it shows, so a colleague's later edit is not lost.
+              body.version === undefined ? null : num("version"),
             ),
           );
           return event("product_updated", id());
@@ -586,18 +597,7 @@ app.all("/v1/:action", async (req, res) => {
     const tracked =
       key &&
       me &&
-      (Object.hasOwn(features, action) || [
-        "rfq",
-        "lead",
-        "accept",
-        "quote",
-        "store",
-        "list",
-        "edit_listing",
-        "remove_listing",
-        "message",
-        "revise_quote",
-      ].includes(action));
+      replayed.has(action);
     let response;
     if (tracked) {
       check(
@@ -605,7 +605,7 @@ app.all("/v1/:action", async (req, res) => {
           key,
         ),
       );
-      const fingerprint = hash(JSON.stringify([action, body]));
+      const fingerprint = hash(JSON.stringify([action, body])), access = hash(JSON.stringify([me.role, me.status, me.permissions]));
       const prior = await one(
         "select fingerprint,response from receipts where org=$1 and actor=$2 and key=$3",
         org,
@@ -613,7 +613,10 @@ app.all("/v1/:action", async (req, res) => {
         key,
       );
       if (prior) {
-        conflict(prior.fingerprint === fingerprint);
+        const [print, was] = prior.fingerprint.split(":");
+        conflict(print === fingerprint);
+        // The answer belongs to the access that the person had then.
+        allow(was === access);
         response = prior.response;
       } else {
         response = (await execute()) || { ok: true };
@@ -622,13 +625,14 @@ app.all("/v1/:action", async (req, res) => {
           org,
           me.id,
           key,
-          fingerprint,
+          fingerprint + ":" + access,
           response,
         );
       }
     } else response = await execute();
     await rows("commit");
     if (token) res.cookie("cu", token, transport.cookie);
+    if (device) res.cookie("cu-device", signin.device(device), { ...transport.cookie, maxAge: 180 * 86400000 });
     if (["logout", "mfa_enable", "mfa_disable"].includes(action))
       res.clearCookie("cu", transport.clearCookie);
     res.json(response || { ok: true });
@@ -650,11 +654,17 @@ app.all("/v1/:action", async (req, res) => {
         await rows("commit");
       } catch (auditError) {
         await rows("rollback");
-        throw auditError;
+        // Without its session (two administrators remove each other at once), the member cannot write the record.
+        if (auditError.code !== "42501") throw auditError;
+        console.error(JSON.stringify({ level: "warn", code: "denied_not_recorded", member: me.id, action: action.slice(0, 60) }));
       }
     }
     if (e.code === "23514" && e.constraint === "seats")
       return res.status(409).json({ error: "All seats in this plan are used. Upgrade in Membership." });
+    // A supplier cannot use a title again that staff hid. Triggers write these sentences for people.
+    if (e.code === "23514" && ["list", "edit_listing"].includes(action) && !e.message.includes("violates"))
+      return res.status(409).json({ error: e.message });
+    if (malformed.includes(e.code)) return res.status(400).json({ error: "Check the supplied fields" });
     if (e.code === "23505")
       return res.status(409).json({ error: "This record already exists." });
     if (e.safe) return res.status(e.status).json({ error: e.message });
@@ -674,5 +684,7 @@ app.use((err, req, res, _next) => {
     .status(err.status === 413 ? 413 : err.status === 400 ? 400 : 500)
     .json({ error: "Could not process request" });
 });
+// Exactly the same for a new address and for one that has an account.
+const registered = Object.freeze({ ok: true, next: "check_email" });
 const dummy = await bcrypt.hash(randomBytes(24).toString("hex"), 11);
 export { app, transport };

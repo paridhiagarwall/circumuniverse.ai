@@ -188,7 +188,7 @@ export const catalog = {
         report.invalid.push({ row: index + 1, reason: message });
       }
     }
-    await rows("insert into events(actor,org,action,target) select $1,$2,a,t from unnest($3::int[]) t cross join unnest(array['product_created','product_published']) a", c.me.id, org, created);
+    await rows("insert into events(actor,org,action,target) select $1,$2,a,l.id from listings l cross join unnest(array['product_created','product_published']) a where l.id=any($3::int[]) and (l.visible or a='product_created')", c.me.id, org, created);
     await c.event("catalog_imported", report.added + report.updated);
     return report;
   },

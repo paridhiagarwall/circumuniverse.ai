@@ -75,6 +75,9 @@ test("supplier CRM", async (t) => {
   await t.test("a deal won by mistake can move back, and an imported contact joins its buyer", async () => {
     const [seller, customer] = [await actor("supplier"), await actor("buyer")];
     await seller.api("crm_save_contact", { name: "Known", email: customer.email });
+    // The saved address belongs to the buyer only after the buyer shares it in an inquiry.
+    const item = await seller.api("list", { title: "Bags", category: "Physical", details: "x", price: 1, minimum: 1 });
+    await customer.api("lead", { listing: item.id, note: "x", consent: true });
     const rfq = await customer.api("rfq", { title: "Bags " + randomUUID(), qty: 10 });
     await seller.api("quote", { request: rfq.id, total: 90, terms: "x", days: 7 });
     assert.equal((await one("select count(*)::int n from contacts where org=$1 and partner=$2", seller.org, customer.org)).n, 1);
@@ -101,6 +104,26 @@ test("supplier CRM", async (t) => {
     await rival.api("crm_done_task", { id: task.id, done: true }, 404);
     await seller.api("crm_done_task", { id: task.id, done: true });
     assert.equal((await all("select 1 from tasks where org=$1 and done is null", seller.org)).length, 0);
+  });
+  await t.test("a contact is erased on request, and a task can change or go", async () => {
+    const alone = await seller.api("crm_save_contact", { name: "Meera", email: "meera@example.test" });
+    const known = await seller.api("crm_save_contact", { name: "Dev", company: "Dev Traders", email: "dev@example.test", phone: "+91 90000 00001", tags: "vip" });
+    const deal = await seller.api("crm_save_deal", { contact: known.id, title: "Half-yearly supply" });
+    await rival.api("crm_delete_contact", { id: alone.id }, 404);
+    assert.deepEqual(await sales.api("crm_delete_contact", { id: alone.id }), { result: "deleted" });
+    assert.deepEqual(await seller.api("crm_delete_contact", { id: known.id }), { result: "cleared" });
+    await seller.api("crm_delete_contact", { id: alone.id }, 404);
+    const left = await one("select * from contacts where id=$1", known.id);
+    assert.deepEqual([left.name, left.company, left.email, left.phone, left.tags, left.partner], ["Removed contact " + known.id, "", null, null, [], null]);
+    assert.ok(await one("select 1 from deals where id=$1", deal.id));
+    const task = await seller.api("crm_save_task", { title: "Send sample", due: "2030-01-31" });
+    await seller.api("crm_save_task", { id: task.id, title: "Send two samples", due: "", owner: sales.id });
+    const saved = await one("select title,due,owner from tasks where id=$1", task.id);
+    assert.deepEqual([saved.title, saved.due, saved.owner], ["Send two samples", null, sales.id]);
+    await rival.api("crm_save_task", { id: task.id, title: "Mine" }, 404);
+    await rival.api("crm_delete_task", { id: task.id }, 404);
+    await seller.api("crm_delete_task", { id: task.id });
+    await seller.api("crm_delete_task", { id: task.id }, 404);
   });
   await t.test("the database refuses writes outside the CRM commands", async () => {
     for (const table of ["contacts", "deals", "deal_activity", "tasks"])

@@ -16,6 +16,29 @@ Found by reading the code at `d2765fb` and running it on a private local stack w
 
 Pages that other engineers are building now are not counted as defects. See [TO_BE](TO_BE/README.md).
 
+## Status after integration
+
+"Fixed" means that the change is merged locally and an automated test covers it. No person has confirmed any of them.
+
+|Status|Gaps|Proof|
+|---|---|---|
+|Fixed|G-01, G-22, G-23, G-41, G-44|`crm-scenario.js`, `accessibility.mjs`, `catalog-scenario.js`|
+|Fixed|G-02, G-12, G-26, G-34, G-35, G-40, G-42, G-43, G-45|`workspace-journey.mjs`|
+|Fixed|G-03, G-10, G-11, G-20, G-21, G-32, G-38|`procurement-scenario.js`, `inbox-scenario.js`, `procurement-journey.mjs`|
+|Fixed|G-04, G-08, G-13, G-17, G-19, G-28, G-29, G-33, G-39|`account-scenario.js`, `account-journey.mjs`|
+|Fixed|G-05, G-27|`console-scenario.js`|
+|Fixed|G-06, G-07, G-31, G-46|`provider-scenario.js`|
+|Fixed|G-09|`inbox-scenario.js`. Security notices have no sender yet|
+|Fixed|G-15|`advertising-scenario.js`|
+|Fixed|G-16|`accessibility.mjs` uses each page|
+|Fixed|G-36, G-37|`email-check.js`, `growth/verify.sh`. The workflow has not run on GitHub|
+|Partly fixed|G-18|Records stay visible. Acceptance of a suspended supplier's quotation is SEC-10 in [the security audit](../security/SECURITY_AUDIT.md)|
+|Partly fixed|G-30|The plan page shows the date, and cancelling keeps paid time. The older sandbox refund rule is unchanged|
+|Open|G-14|Needs provider test mode. Must close before live payments|
+|Open|G-24, G-25|One person belongs to one company with one type. Confirm the need in interviews first|
+
+Known limits of the fixes: a sole owner or a sole administrator who loses the authenticator and all codes has no way back inside the product. A closed company cannot be opened again.
+
 ## Critical
 
 ### G-01 A revoked salesperson can block a buyer from accepting any quotation

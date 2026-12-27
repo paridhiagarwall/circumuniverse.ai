@@ -296,7 +296,7 @@ export function Legal() {
           <h2>Who can see it</h2>
           <p>Published listings and your storefront are public. Your business email goes to a supplier only when you agree to share it with an inquiry. Trading records are visible to the two businesses involved.</p>
           <h2>This website</h2>
-          <p>The website counts page visits and button clicks as daily totals. It stores no visitor name, address, device or tracking cookie. A sign-in cookie keeps you signed in. Your browser remembers your theme and motion choices.</p>
+          <p>The website counts page visits and button clicks as daily totals. It stores no visitor name, address, device or tracking cookie. A sign-in cookie keeps you signed in. A second cookie, kept for 180 days, remembers that this browser signed in before. It protects your account when someone else guesses passwords. Your browser remembers your theme and motion choices.</p>
           <h2>Your data</h2>
           <p>Download your organization's records from the dashboard. Account deletion is not self-service yet.</p>
           <h2 id="accessibility">Accessibility</h2>

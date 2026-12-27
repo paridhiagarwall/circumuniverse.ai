@@ -101,7 +101,9 @@ test("product catalog", async (t) => {
 
   await t.test("a tier above a reduced price is not offered", async () => {
     const own = await find(seller, id);
-    await seller.api("edit_listing", { id, title: own.title, category: own.category, details: own.details, price: 95, minimum: 10 });
+    const { version } = await one("select version from listings where id=$1", id);
+    await seller.api("edit_listing", { id, title: own.title, category: own.category, details: own.details, price: 95, minimum: 10, version });
+    await seller.api("edit_listing", { id, title: own.title, category: own.category, details: "Old text", price: 95, minimum: 10, version }, 409);
     assert.deepEqual((await buyer.api("catalog_product", { id })).product.tiers.map((x) => x.minimum), [100, 500]);
     assert.equal((await find(seller, id)).tiers.length, 3);
     await seller.api("edit_listing", { id, title: own.title, category: own.category, details: own.details, price: 100, minimum: 10 });
@@ -149,7 +151,10 @@ test("product catalog", async (t) => {
     assert.deepEqual((await list(small, { status: "archived" })).map((p) => p.id), [c.id]);
     await upgrade(small.org);
     await small.api("catalog_restore", { id: c.id });
-    await small.api("list", item());
+    // A product is hidden, so staff look at the next new one first.
+    const next = await small.api("list", item());
+    assert.equal(next.held, true);
+    await staff.api("listing_show", { id: next.id });
     await one("update organizations set plan='Free',ends=null where id=$1", small.org);
     assert.deepEqual([(await list(small, { status: "over_limit" })).length, (await list(small, { status: "live" })).length], [1, 2]);
     assert.equal((await one("select count(*)::int n from listings where org=$1", small.org)).n, 4);

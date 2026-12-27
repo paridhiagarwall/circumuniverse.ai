@@ -565,7 +565,8 @@ declare f jsonb; tickets_found jsonb; begin
  f:=org_facts(who);
  if f is null then return null; end if;
  insert into events(actor,org,action,target) values(session_user_id(),tenant_id(),'customer_viewed',who);
- if to_regclass('growth.tickets') is not null then
+ -- A role without the support permission gets null, so the page shows no ticket section.
+ if to_regclass('growth.tickets') is not null and staff_can('support.read') then
   -- Column names belong to the support module, so only known plain fields are copied.
   select coalesce(jsonb_agg(x.t),'[]') into tickets_found from (select jsonb_strip_nulls(jsonb_build_object('id',t.j->'id','subject',t.j->'subject','status',coalesce(t.j->'status',t.j->'state'),'created',t.j->'created')) t
    from (select to_jsonb(k) j from tickets k) t where t.j->>'org'=who::text order by (t.j->>'id')::bigint desc limit 20) x;
