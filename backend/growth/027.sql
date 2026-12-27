@@ -129,6 +129,12 @@ begin
  insert into events(actor,org,action,target) values(who,invitation.org,'invite_accepted',invitation.id);
  return true;
 end$$;
+-- Roles that can approve requests or manage staff. Such an invitation needs a second person when two or more people can approve.
+create or replace function sensitive_role(r text) returns boolean language sql stable security definer set search_path=pg_catalog,growth,pg_temp as
+ $$select exists(select from role_permissions where role=r and permission in ('approvals.decide','staff.manage'))$$;
+create or replace function enough_deciders() returns boolean language sql stable security definer set search_path=pg_catalog,growth,pg_temp as
+ $$select count(*)>=2 from members m join role_permissions p on p.role=m.role and p.permission='approvals.decide' where m.org=tenant_id() and not m.disabled$$;
+revoke all on function sensitive_role(text),enough_deciders() from public;
 create or replace function staff_list() returns jsonb language plpgsql stable security definer set search_path=pg_catalog,growth,pg_temp as $$
 begin
  if not staff_can('staff.manage') then raise exception 'Access denied' using errcode='42501'; end if;
@@ -137,16 +143,29 @@ begin
     'mfa',exists(select from mfa_factors f where f.member=m.id and f.secret is not null)) order by m.disabled,m.id),'[]') from members m where m.org=tenant_id()),
   'invitations',(select coalesce(jsonb_agg(jsonb_build_object('id',i.id,'email',i.email,'role',i.role,'expires',i.expires) order by i.id desc),'[]')
     from invitations i where i.org=tenant_id() and i.accepted is null and i.revoked is null and i.expires>now()),
+  'approval_roles',(select coalesce(jsonb_agg(role order by role),'[]') from (select distinct role from role_permissions) r where enough_deciders() and sensitive_role(role)),
+  'approved',(select coalesce(jsonb_agg(jsonb_build_object('id',a.id,'email',a.detail->>'email','role',a.detail->>'role') order by a.id),'[]') from approvals a
+    where a.kind='invite_staff' and a.requester=session_user_id() and a.state='approved' and a.used is null and a.decided>now()-interval '7 days'),
   'roles',(select jsonb_object_agg(role,permissions) from (select role,jsonb_agg(permission order by permission) permissions from role_permissions group by role) r));
 end$$;
 create or replace function staff_invite(mail text,new_role text,secret text) returns int language plpgsql security definer set search_path=pg_catalog,growth,pg_temp as $$
-declare made int; begin
+declare made int; granted int; begin
+ perform pg_advisory_xact_lock(741743,27);
  if not staff_can('staff.manage') then raise exception 'Access denied' using errcode='42501'; end if;
  if not is_staff_role(new_role) then raise exception 'Choose a staff role' using errcode='22023'; end if;
  if exists(select from members where email=mail and not (org=tenant_id() and disabled)) then raise exception 'This email already has an account' using errcode='23514'; end if;
  if exists(select from invitations where org=tenant_id() and email=mail and accepted is null and revoked is null and expires>now()) then
   raise exception 'This email already has an open invitation' using errcode='23514'; end if;
+ if sensitive_role(new_role) and enough_deciders() then
+  -- One approval pays for one invitation with exactly this email and role.
+  update approvals set used=now() where id=(select id from approvals where kind='invite_staff' and requester=session_user_id() and state='approved' and used is null
+   and decided>now()-interval '7 days' and detail=jsonb_build_object('email',mail,'role',new_role) order by id limit 1 for update) returning id into granted;
+  if granted is null then raise exception 'This role needs approval from a second person. Ask for approval first.' using errcode='23514'; end if;
+ end if;
  insert into invitations(org,email,digest,expires,role) values(tenant_id(),mail,secret,now()+interval '1 day',new_role) returning id into made;
+ if granted is null and sensitive_role(new_role) then
+  insert into events(actor,org,action,target) values(session_user_id(),tenant_id(),'staff_invited_without_approval',made);
+ end if;
  insert into events(actor,org,action,target) values(session_user_id(),tenant_id(),'staff_invited',made);
  return made;
 end$$;
@@ -184,20 +203,24 @@ end$$;
 -- 4. Two-person approval.
 create table if not exists approvals(
  id serial primary key,
- kind text not null check(kind in ('suspend_business','restore_business','change_role','refund_decision','campaign_activation','sensitive_export','publish_journey')),
+ kind text not null,
  target int, detail jsonb not null default '{}', reason text not null check(length(reason) between 1 and 300),
  state text not null default 'pending' check(state in ('pending','approved','rejected','expired')),
  requester int not null references members, decider int references members, note text check(length(note)<=300),
  created timestamptz not null default now(), expires timestamptz not null default now()+interval '7 days', decided timestamptz,
  check((state in ('approved','rejected'))=(decider is not null)), check((decider is null)=(decided is null)), check(decider<>requester));
-create unique index if not exists approvals_open on approvals(kind,coalesce(target,0),coalesce(detail->>'payment',''),(case when kind='sensitive_export' then requester else 0 end)) where state='pending';
+alter table approvals add column if not exists used timestamptz;
+alter table approvals drop constraint if exists approvals_kind_check;
+alter table approvals add constraint approvals_kind_check check(kind in ('suspend_business','restore_business','change_role','invite_staff','refund_decision','campaign_activation','sensitive_export','publish_journey'));
+drop index if exists approvals_open;
+create unique index approvals_open on approvals(kind,coalesce(target,0),coalesce(detail->>'payment',detail->>'email',''),(case when kind='sensitive_export' then requester else 0 end)) where state='pending';
 alter table approvals enable row level security;
 revoke all on approvals from public,growth_runtime;
 grant select on approvals to growth_runtime;
 drop policy if exists approval_read on approvals;
 create policy approval_read on approvals for select to growth_runtime using(requester=(select session_user_id()) or (select staff_can('approvals.decide')));
 create or replace function approval_needs(k text) returns text language sql immutable set search_path=pg_catalog,pg_temp as
- $$select case k when 'suspend_business' then 'accounts.suspend' when 'restore_business' then 'accounts.suspend' when 'change_role' then 'staff.manage'
+ $$select case k when 'suspend_business' then 'accounts.suspend' when 'restore_business' then 'accounts.suspend' when 'change_role' then 'staff.manage' when 'invite_staff' then 'staff.manage'
   when 'refund_decision' then 'billing.decide' when 'campaign_activation' then 'ads.manage' when 'sensitive_export' then 'customers.read' when 'publish_journey' then 'engage.write' end$$;
 create or replace function approval_request(k text,t int,d jsonb,why text) returns int language plpgsql security definer set search_path=pg_catalog,growth,pg_temp as $$
 declare made int; clean jsonb:='{}'; begin
@@ -212,6 +235,12 @@ declare made int; clean jsonb:='{}'; begin
   if not exists(select from members where id=t and org=tenant_id() and not disabled and role<>d->>'role') then
    raise exception 'Staff member unavailable or already in this role' using errcode='23514'; end if;
   clean:=jsonb_build_object('role',d->>'role');
+ elsif k='invite_staff' then
+  t:=null; clean:=jsonb_build_object('email',lower(trim(d->>'email')),'role',d->>'role');
+  if clean->>'email' is null or length(clean->>'email')>180 or clean->>'email' !~ '^\S+@\S+\.\S+$' then raise exception 'Check email' using errcode='22023'; end if;
+  if not is_staff_role(d->>'role') then raise exception 'Choose a staff role' using errcode='22023'; end if;
+  if not sensitive_role(d->>'role') then raise exception 'This role needs no approval. Send the invitation.' using errcode='23514'; end if;
+  if exists(select from members where email=clean->>'email' and not (org=tenant_id() and disabled)) then raise exception 'This email already has an account' using errcode='23514'; end if;
  elsif k='refund_decision' then
   if d->>'decision' is null or d->>'decision' not in ('kept','ended') then raise exception 'Invalid decision' using errcode='22023'; end if;
   if not exists(select from provider_refunds where payment_id=d->>'payment' and state='open') then raise exception 'This refund is not open' using errcode='23514'; end if;
@@ -246,10 +275,11 @@ begin
   and not exists(select from provider_refunds r where r.intent=i.id and r.state='open');
  return true;
 end$$;
+-- One step for administrators only. Finance uses a refund_decision approval.
 create or replace function decide_refund(payment text,decision text,remark text) returns boolean
  language plpgsql security definer set search_path=pg_catalog,growth,pg_temp as $$
 begin
- if not staff_can('billing.decide') then raise exception 'Refund review unavailable' using errcode='42501'; end if;
+ if actor_role() is distinct from 'admin' or not staff_can('billing.decide') then raise exception 'Refund review unavailable' using errcode='42501'; end if;
  return apply_refund(payment,decision,remark);
 end$$;
 -- Internal dispatcher. It runs inside the decision, so the action and the decision succeed or fail together.
@@ -269,7 +299,7 @@ declare done text; begin
  elsif a.kind='refund_decision' then
   if not apply_refund(a.detail->>'payment',a.detail->>'decision',a.reason) then raise exception 'This refund is not open' using errcode='23514'; end if;
   done:='refund_'||(a.detail->>'decision');
- else return; -- The owning module reads the approved record. See approval_granted.
+ else return; -- staff_invite or the owning module reads the approved record. See approval_granted.
  end if;
  insert into events(actor,org,action,target) values(session_user_id(),tenant_id(),done,a.target);
 end$$;
@@ -279,8 +309,8 @@ declare a approvals%rowtype; next_state text:=case when ok then 'approved' else 
  select * into a from approvals where id=i for update;
  if not found or ok is null or a.state<>'pending' or a.expires<=now() then raise exception 'This request is closed or expired' using errcode='23514'; end if;
  if a.requester=session_user_id() then raise exception 'Another person must decide this request' using errcode='42501'; end if;
- if a.kind='change_role' and (a.target=session_user_id() or not exists(select from members where id=a.requester and org=tenant_id())) then
-  raise exception 'You cannot decide this role change' using errcode='42501'; end if;
+ if a.kind in ('change_role','invite_staff') and (a.target=session_user_id() or not exists(select from members where id=a.requester and org=tenant_id())) then
+  raise exception 'You cannot decide this staff request' using errcode='42501'; end if;
  if ok then
   if not exists(select from members m join organizations o on o.id=m.org join role_permissions p on p.role=m.role
     where m.id=a.requester and not m.disabled and o.kind='platform' and p.permission=approval_needs(a.kind)) then

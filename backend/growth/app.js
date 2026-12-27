@@ -662,7 +662,8 @@ app.all("/v1/:action", async (req, res) => {
           return order;
         }
         case "refund_decide":
-          allow(can("billing.decide"));
+          // One step for administrators only. Finance uses approval_request.
+          allow(me.role === "admin" && can("billing.decide"));
           check(/^pay_[A-Za-z0-9]{1,100}$/.test(body.payment) && ["kept", "ended"].includes(body.decision));
           conflict((await one("select decide_refund($1,$2,$3) done", body.payment, body.decision, str("note"))).done);
           return event("refund_" + body.decision);

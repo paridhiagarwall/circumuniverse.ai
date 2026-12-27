@@ -35,6 +35,7 @@ export const approvalKinds = {
   suspend_business: "accounts.suspend",
   restore_business: "accounts.suspend",
   change_role: "staff.manage",
+  invite_staff: "staff.manage",
   refund_decision: "billing.decide",
   campaign_activation: "ads.manage",
   sensitive_export: "customers.read",
@@ -95,7 +96,7 @@ const commands = {
     check(Object.hasOwn(approvalKinds, kind), 400, "Check kind");
     c.allow(c.can(approvalKinds[kind]));
     const detail = body.detail ?? {};
-    check(typeof detail === "object" && !Array.isArray(detail) && Object.values(detail).every((v) => typeof v === "string" && v.length <= 120 && !v.includes("\0")), 400, "Check detail");
+    check(typeof detail === "object" && !Array.isArray(detail) && Object.values(detail).every((v) => typeof v === "string" && v.length <= 180 && !v.includes("\0")), 400, "Check detail");
     return ask(c, kind, body.target == null ? null : c.num("target"), detail);
   },
   async approval_decide(c) {
