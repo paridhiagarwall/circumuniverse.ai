@@ -41,7 +41,7 @@ async function login(email, admin = false) {
     errors.push('Outbound request blocked');
     return route.abort();
   });
-  await page.goto(origin.href);
+  await page.goto(new URL("/app/", origin).href);
   await click(page, 'Sign in');
   await page.locator('[name=email]').fill(email);
   await page.locator('[name=password]').fill(password);

@@ -9,5 +9,5 @@ export const pool = new pg.Pool({
   options: "-c search_path=growth",
   connectionTimeoutMillis: 4000,
 });
-export const plans = { Free: [0, 2], Pro: [1499, 20], Scale: [3999, 100] };
+export { plans } from "./plans.js";
 export const effective = "case when ends>now() then plan else 'Free' end";

@@ -415,6 +415,9 @@ function App() {
             <Orbit size={29} />
             CircumUniverse
           </button>
+          <a className="site-link" href="/">
+            About
+          </a>
           <nav>
             {tabs.map((t) => (
               <button
@@ -1667,6 +1670,23 @@ function App() {
                 )}
             </section>
           ))}
+        {page === "Audit" && admin && (
+          <section className="card">
+            <h2>Website, last 30 days</h2>
+            <p>Counts of actions, not people. No visitor is identified.</p>
+            {data.site.length ? (
+              <ul>
+                {data.site.map((s) => (
+                  <li key={s.name}>
+                    {s.name.replaceAll("_", " ")}: {s.total}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p>No visits recorded yet.</p>
+            )}
+          </section>
+        )}
         {page === "Audit" &&
           admin &&
           data.events.map((e) => (

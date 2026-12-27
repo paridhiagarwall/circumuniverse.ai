@@ -67,6 +67,9 @@ main {
   flex-wrap: wrap;
   padding: 10px 0;
 }
+.site-link {
+  color: inherit;
+}
 nav {
   margin-right: auto;
   flex-wrap: wrap;
@@ -434,32 +437,23 @@ footer {
   border-top: 1px solid #dde3e1;
   padding: 8px 0;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark;
-  }
-  body {
-    background: #0f181b;
-    color: #e2e9e8;
-  }
-  header,
-  section:not(.hero),
-  input,
-  select {
-    background: #172327;
-    border-color: #2c3d42;
-  }
-  small,
-  .stats dt {
-    color: #9fb3b8;
-  }
-  .stats div,
-  .thread li {
-    border-color: #2c3d42;
-  }
-  button.link,
-  button.plain,
-  nav button {
-    color: #8fd8cb;
-  }
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+:root[data-theme="dark"] body {
+  background: #0f181b;
+  color: #e2e9e8;
+}
+:root[data-theme="dark"] header, :root[data-theme="dark"] section:not(.hero), :root[data-theme="dark"] input, :root[data-theme="dark"] select {
+  background: #172327;
+  border-color: #2c3d42;
+}
+:root[data-theme="dark"] small, :root[data-theme="dark"] .stats dt {
+  color: #9fb3b8;
+}
+:root[data-theme="dark"] .stats div, :root[data-theme="dark"] .thread li {
+  border-color: #2c3d42;
+}
+:root[data-theme="dark"] button.link, :root[data-theme="dark"] button.plain, :root[data-theme="dark"] nav button {
+  color: #8fd8cb;
 }

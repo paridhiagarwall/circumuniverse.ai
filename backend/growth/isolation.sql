@@ -64,3 +64,21 @@ do $$begin
  if tenant_id() is not null or exists(select from payments) or exists(select from quotes) then raise exception 'context leaked'; end if;
 end$$;
 rollback;
+begin;
+set local role growth_runtime;
+set local search_path=growth;
+do $$begin
+ perform count_site_event('pricing_viewed','pricing');
+ if exists(select from site_totals) then raise exception 'website totals visible without an administrator'; end if;
+ begin
+  insert into site_totals(name,page,total) values('pricing_viewed','pricing',1000);
+  raise exception 'website totals writable';
+ exception when insufficient_privilege then null;
+ end;
+ begin
+  perform count_site_event('anything','pricing');
+  raise exception 'unknown website event accepted';
+ exception when sqlstate '22023' then null;
+ end;
+end$$;
+rollback;

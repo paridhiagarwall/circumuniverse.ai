@@ -23,3 +23,10 @@
 - Added upgrade, database-boundary, UI and recovery regressions and operator guidance.
 
 - Fixed a reproduced lock-order deadlock between marketplace and authentication audit writes.
+
+## Public website and workspace additions
+
+- Added a public website at `/` with a 3D carton story and working demos. The workspace moved to `/app/`.
+- Added anonymous daily website totals, visible to administrators.
+- Added photos, dashboard, messages, pipeline, ratings, saved suppliers, suspension, quotation revisions and data download.
+- Fixed Safari loading no scripts or styles over local HTTP.

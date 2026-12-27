@@ -28,3 +28,8 @@
 20. Prepare one subscription per supplier with keyed checkout requests and no automatic replay of uncertain creation. Closed or uncertain subscriptions require operator review before replacement. Real test API calls require the explicit approved_test network setting; no live keys or live payments are supported.
 
 21. Explicitly place pg_temp last in every Growth SECURITY DEFINER function search path, including older authentication and tenant functions. Schema-qualify new entitlement relations. A temporary-table regression must not replace the protected billing mode or session identity.
+
+22. A closed subscription no longer blocks a new checkout. This replaces that part of decision 20. Uncertain and held subscriptions still need operator review.
+23. Serve the public website at `/` and the workspace at `/app/` from one build. Keep one price source in `plans.js`.
+24. Count website actions as daily totals without visitor identity or cookies. This gives up visitor paths and true conversion rates.
+25. Keep indexing off until a public address is set at build time.

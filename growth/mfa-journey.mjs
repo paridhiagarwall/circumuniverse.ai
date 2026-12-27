@@ -18,7 +18,7 @@ async function register(label) {
   const context = await browser.newContext();
   const page = await context.newPage();
   page.on("pageerror", (e) => errors.push(e.message));
-  await page.goto(url);
+  await page.goto(url + "/app/");
   await click(page, "Join free");
   const email = `mfa-${label}-${suffix}@example.test`;
   await page.selectOption("[name=kind]", "buyer");

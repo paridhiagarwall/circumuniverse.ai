@@ -21,3 +21,11 @@ Next milestones
 - [ ] P1 Add quote revision and buyer decision reminders. Pilot once consent and legal review allow outreach.
 - [ ] P1 Add retained messaging, notifications, accessible localization, cursor pagination, partial refunds and validated ROI attribution.
 - [ ] P2 Evaluate AI, exports and country expansion only after observing paid renewals. See docs/product/PRODUCT_ROADMAP.md.
+
+Website
+- [x] Public website, demos, themes, motion control, fallback, events and cross-browser checks.
+- [x] Quote revision, messaging, notifications, ratings, saved suppliers, suspension and data download.
+- [ ] Measure the home page on real phones and settle its mobile score.
+- [ ] Add approved privacy policy, terms and a contact channel. Then set `GROWTH_SITE_URL` to allow indexing.
+- [ ] Review with people who use screen readers.
+- [ ] Run the container job with the new build files.

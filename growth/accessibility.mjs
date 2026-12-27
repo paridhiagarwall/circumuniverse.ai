@@ -139,7 +139,7 @@ try {
       const page = await context.newPage();
       page.setDefaultTimeout(5000);
       page.on("pageerror", (error) => errors.push(error.message));
-      await page.goto(target.href, { waitUntil: "domcontentloaded" });
+      await page.goto(new URL("/app/", target).href, { waitUntil: "domcontentloaded" });
       await expect(
         page.getByRole("heading", { name: "Marketplace", exact: true }),
       ).toBeVisible();

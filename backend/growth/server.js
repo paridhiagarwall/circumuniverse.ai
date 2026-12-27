@@ -53,7 +53,8 @@ app.use((req, res, next) => {
 });
 
 app.use(
-  helmet(),
+  // Safari upgrades loopback requests too, so plain local HTTP would load no scripts or styles.
+  helmet({ contentSecurityPolicy: { directives: { upgradeInsecureRequests: process.env.GROWTH_TLS_CERT ? [] : null } } }),
   express.static(new URL("../../growth/dist/", import.meta.url).pathname),
 );
 app.post("/webhooks/razorpay",
@@ -115,6 +116,16 @@ function check(ok, status = 400, message = "Check the supplied fields") {
   if (!ok) throw Object.assign(new Error(message), { status, safe: true });
 }
 const hash = (value) => createHash("sha256").update(value).digest("hex");
+app.post("/v1/track", async (req, res) => {
+  const { name, page } = req.body ?? {};
+  try {
+    await pool.query("select count_site_event($1,$2)", [String(name), String(page)]);
+  } catch (error) {
+    if (error.code !== "22023") throw error;
+    return res.status(400).json({ error: "Unknown event" });
+  }
+  res.status(204).end();
+});
 app.all("/v1/:action", async (req, res) => {
   res.set("Cache-Control", "no-store");
   const { action } = req.params;

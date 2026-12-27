@@ -29,7 +29,7 @@ async function session(role, kind) {
   p.setDefaultTimeout(4500);
   p.on("pageerror", (e) => errors.push(e.message));
   p.on("dialog", (d) => d.accept());
-  await p.goto(url);
+  await p.goto(url + "/app/");
   await click(p, kind ? "Join free" : "Sign in");
   if (kind) {
     await p.selectOption("[name=kind]", kind);

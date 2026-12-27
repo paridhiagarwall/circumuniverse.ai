@@ -5,6 +5,7 @@ COPY package.json package-lock.json ./
 RUN npm ci --ignore-scripts
 COPY postcss.config.* ./
 COPY --exclude=.env* --exclude=node_modules --exclude=dist growth/ growth/
+COPY backend/growth/plans.js backend/growth/
 RUN npx vite build growth && test -s growth/dist/index.html
 
 FROM node:24-alpine3.25@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f

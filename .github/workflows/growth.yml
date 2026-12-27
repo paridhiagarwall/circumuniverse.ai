@@ -47,7 +47,7 @@ jobs:
             --test-coverage-include=backend/growth/billing.js \
             --test-coverage-include=backend/growth/identity.js \
             --test-coverage-include=backend/growth/totp.js --test-coverage-include=backend/growth/mfa.js \
-            backend/growth/*-check.js growth/route-check.js
+            backend/growth/*-check.js growth/route-check.js growth/site/site-check.js
       - name: Exercise policies, recovery, API and browser flows on a private socket
         shell: bash
         run: |
@@ -100,6 +100,7 @@ jobs:
           export GROWTH_SCREEN_DIR="$PGHOST/screens/"
           mkdir "$GROWTH_SCREEN_DIR"
           node growth/accessibility.mjs
+          node growth/site-journey.mjs
           # Reset the shared login rate limit and the privileged TOTP window.
           sleep 61
           node growth/journey.mjs

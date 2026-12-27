@@ -173,6 +173,12 @@ export async function readState(rows, user, query) {
           `select o.id,name,kind,status,city,${effective} plan,r.evidence,r.reason,r.version,r.confirmed from organizations o left join reviews r on r.org=o.id where kind!='platform' order by o.id desc`,
         )
       : [],
+    site: admin
+      ? await rows(`select name,sum(total)::int total from site_totals where day>current_date-30 group by name
+          union all select case action when 'user_registered' then 'signup_completed' else action end,count(*)::int
+          from events where action in ('user_registered','subscription_started') and created>now()-interval '30 days' group by action
+          order by name`)
+      : [],
     events: admin
       ? await feed("events", "select * from events order by id desc")
       : [],
