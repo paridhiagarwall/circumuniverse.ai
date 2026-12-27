@@ -1,0 +1,89 @@
+.inbox {
+  display: grid;
+  grid-template-columns: minmax(260px, 340px) minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+.inbox > section {
+  margin: 0;
+  min-width: 0;
+}
+.inbox .threads {
+  margin: 12px 0;
+  padding: 0;
+  list-style: none;
+}
+.inbox .threads button {
+  display: block;
+  width: 100%;
+  margin: 0 0 4px;
+  padding: 10px 12px;
+  text-align: left;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+.inbox .threads button[aria-current] {
+  background: var(--tint);
+  border-color: var(--ink);
+}
+.inbox .threads strong {
+  display: block;
+}
+.inbox .log-box {
+  max-height: 56vh;
+  margin: 12px 0;
+  overflow-y: auto;
+  background: var(--sunk);
+  border-radius: 8px;
+}
+.inbox .log {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  list-style: none;
+}
+.inbox .log li {
+  align-self: flex-start;
+  max-width: min(85%, 60ch);
+  padding: 8px 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+.inbox .log li.mine {
+  align-self: flex-end;
+  background: var(--tint);
+}
+.inbox .log p {
+  margin: 0;
+  white-space: pre-wrap;
+}
+.inbox .log a {
+  display: block;
+}
+.inbox .badge {
+  padding: 0 7px;
+  background: var(--ink);
+  color: var(--surface);
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.inbox .narrow {
+  display: none;
+}
+/* A phone shows the list or the conversation, never both. */
+@media (max-width: 900px) {
+  .inbox {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .inbox[data-open="true"] > .list,
+  .inbox[data-open="false"] > .pane {
+    display: none;
+  }
+  .inbox .narrow {
+    display: inline-flex;
+  }
+}

@@ -1,0 +1,11 @@
+export const requestStatus = { open: "Open", expired: "Expired", ordered: "Ordered", cancelled: "Cancelled" };
+export const quoteStatus = { active: "Open", rejected: "Rejected", accepted: "Accepted", closed: "Closed", withdrawn: "Withdrawn" };
+export const orderStatus = { placed: "Placed", confirmed: "Confirmed", dispatched: "Dispatched", delivered: "Delivered", closed: "Closed", cancelled: "Cancelled" };
+export const orderAction = { ...orderStatus, cancel_requested: "Cancellation requested", cancel_refused: "Cancellation request ended", problem: "Problem reported" };
+export const reasonText = { words: "Product name matches", category: "Same category", minimum: "Minimum order fits the quantity", city: "Same city", rating: "Verified rating of 4 or more" };
+export const noMoney = "CircumUniverse does not hold or move money. The buyer pays the supplier directly, on the accepted terms.";
+export const number = (n) => Number(n).toLocaleString("en-IN");
+export const days = (n) => (n === null || n === undefined ? "Not stated" : n === 1 ? "1 day" : n + " days");
+export const stars = (q) => (q.ratings ? `${q.rating} of 5 (${q.ratings})` : "No ratings yet");
+export const plural = (n, word) => n + " " + word + (n === 1 ? "" : "s");
+export const moment = (d) => new Date(d).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
