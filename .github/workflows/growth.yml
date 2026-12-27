@@ -47,7 +47,7 @@ jobs:
             --test-coverage-include=backend/growth/billing.js \
             --test-coverage-include=backend/growth/identity.js \
             --test-coverage-include=backend/growth/totp.js --test-coverage-include=backend/growth/mfa.js \
-            backend/growth/*-check.js
+            backend/growth/*-check.js growth/route-check.js
       - name: Exercise policies, recovery, API and browser flows on a private socket
         shell: bash
         run: |

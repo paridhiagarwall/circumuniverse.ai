@@ -1,0 +1,46 @@
+// Hash routes keep the page across reload and browser Back without server rewrites.
+export const publicPages = ["Discover", "Sign in", "Register", "Recover", "Reset password", "Join team"];
+export function pagesFor(me) {
+  if (!me) return publicPages;
+  const owner = me.role === "owner",
+    seller = me.kind === "supplier",
+    verified = me.status === "verified",
+    buyer = me.kind === "buyer" && verified,
+    ads = me.role === "ads",
+    admin = me.role === "admin";
+  return [
+    "Discover",
+    "Account security",
+    ...(buyer || (seller && verified) ? ["Requests", "Leads", "Orders"] : []),
+    ...(seller ? ["Storefront"] : []),
+    ...(owner && verified ? ["Membership", "Team"] : []),
+    ...((owner && verified) || ads ? ["Campaigns"] : []),
+    ...(admin ? ["Review", "Audit"] : []),
+  ];
+}
+const allPages = [...publicPages, "Account security", "Requests", "Leads", "Orders", "Storefront",
+  "Membership", "Team", "Campaigns", "Review", "Audit"];
+const slug = (page) => page.toLowerCase().replaceAll(" ", "-");
+const number = (value) => (/^[0-9]{1,9}$/.test(value) ? Number(value) : 0);
+// Feed cursors stay out of the URL, so a reload starts at the first records.
+export function toHash(page, filter) {
+  const query = new URLSearchParams();
+  if (page === "Discover")
+    for (const key of ["q", "category", "store", "page"])
+      if (filter[key]) query.set(key, filter[key]);
+  return "#/" + slug(page) + (query.size ? "?" + query : "");
+}
+export function fromHash(hash) {
+  const [path, search] = hash.replace(/^#\/?/, "").split(/\?(.*)/s);
+  const query = new URLSearchParams(search);
+  const page = allPages.find((name) => slug(name) === path) || "Discover";
+  return {
+    page,
+    filter: {
+      q: (query.get("q") || "").slice(0, 100),
+      category: query.get("category") || "",
+      store: number(query.get("store")),
+      page: number(query.get("page")),
+    },
+  };
+}

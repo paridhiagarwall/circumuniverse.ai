@@ -76,6 +76,11 @@ async function publish(p, type, title) {
   await p.locator("details [name=price]").fill("47");
   await click(p, "Save changes");
   await wait(p, "Listing updated");
+  await p.reload();
+  await p.getByRole("heading", { name: "Publish a listing" }).waitFor();
+  await click(p, "Requests");
+  await p.goBack();
+  await p.getByRole("heading", { name: "Publish a listing" }).waitFor();
 }
 try {
   const admin = await session("admin"),

@@ -14,6 +14,7 @@ import {
   ArrowRight,
 } from "lucide-react";
 import "./style.css";
+import { fromHash, pagesFor, toHash } from "./route.js";
 const money = (n) => "₹" + n.toLocaleString("en-IN");
 const cats = ["Physical", "Digital", "SaaS", "Service"];
 const icons = {
@@ -91,8 +92,8 @@ function Field({ label, name, options, type = "text", ...props }) {
 }
 function App() {
   const [data, set] = useState(null),
-    [filter, filterBy] = useState(empty),
-    [page, go] = useState("Discover"),
+    [filter, filterBy] = useState(() => fromHash(location.hash).filter),
+    [page, go] = useState(() => fromHash(location.hash).page),
     [msg, tell] = useState(""),
     [error, fail] = useState(""),
     [busy, wait] = useState(false);
@@ -156,27 +157,37 @@ function App() {
       if (ticket === seq.current) {
         set(d);
         setNetwork(false);
-        if (
-          !d.me &&
-          data?.me &&
-          ![
-            "Discover",
-            "Sign in",
-            "Register",
-            "Recover",
-            "Reset password",
-          ].includes(requestedPage)
-        )
+        if (!pagesFor(d.me).includes(requestedPage)) {
+          ++securityEpoch.current;
+          history.replaceState(null, "", toHash("Discover", f));
           go("Discover");
+          fail("");
+        }
       }
     } catch {
       if (ticket === seq.current) setNetwork(true);
     }
   }
+  const onRoute = useRef();
   useEffect(() => {
-    load(empty);
+    onRoute.current = show;
+  });
+  useEffect(() => {
+    const open = () => {
+      const route = fromHash(location.hash);
+      onRoute.current(route.page, route.filter);
+    };
+    open();
+    window.addEventListener("popstate", open);
+    return () => window.removeEventListener("popstate", open);
   }, []);
   function move(p, f = empty) {
+    const hash = toHash(p, f);
+    if (hash !== (location.hash || "#/discover"))
+      history.pushState(null, "", hash);
+    show(p, f);
+  }
+  function show(p, f) {
     const epoch = ++securityEpoch.current;
     setSecurity(null);
     if (p === "Account security") {
@@ -313,15 +324,7 @@ function App() {
         !url.port && !url.username && !url.password ? url.href : null;
     } catch { return null; }
   }
-  const tabs = [
-    "Discover",
-    ...(me ? ["Account security"] : []),
-    ...(buyer || (seller && verified) ? ["Requests", "Leads", "Orders"] : []),
-    ...(seller ? ["Storefront"] : []),
-    ...(owner && verified ? ["Membership", "Team"] : []),
-    ...((owner && verified) || ads ? ["Campaigns"] : []),
-    ...(admin ? ["Review", "Audit"] : []),
-  ];
+  const tabs = me ? pagesFor(me) : ["Discover"];
   const button = (label, action, body, message, confirmText) => (
     <button
       disabled={busy}
