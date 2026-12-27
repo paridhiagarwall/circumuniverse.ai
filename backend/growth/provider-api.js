@@ -25,6 +25,14 @@ export async function readCheckout(rows, me, config = checkoutConfig()) {
     settlements: await rows('select s.intent,s.payment_id,s.amountminor,s.currency,s.period_start,s.period_end,s.invoice_id,i.plan,coalesce(r.refundedminor,0) refundedminor from provider_settlements s join provider_intents i on i.id=s.intent left join provider_refunds r on r.payment_id=s.payment_id where i.org=$1 order by s.created desc,s.payment_id desc limit 25', me.org),
   };
 }
+// Closes a checkout that nobody paid or that the provider halted, so the owner can start over.
+export async function abandonCheckout({ body, me, one, check, allow, conflict, event, config = checkoutConfig() }) {
+  check(config.available, 409, 'Provider checkout is disabled');
+  allow(me?.role === 'owner' && me.kind === 'supplier' && me.status === 'verified');
+  check(Object.keys(body).length === 1 && typeof body.intent === 'string' && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(body.intent));
+  conflict((await one('select abandon_intent($1) done', body.intent)).done);
+  return event('checkout_abandoned');
+}
 export async function prepareCheckout({ body, me, key, rows, one, check, allow, conflict, config = checkoutConfig() }) {
   check(config.available, 409, 'Provider checkout is disabled');
   allow(me?.role === 'owner' && me.kind === 'supplier' && me.status === 'verified');

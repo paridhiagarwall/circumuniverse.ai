@@ -96,6 +96,8 @@ export async function processPaymentJobs(pool, { client, env = process.env, prog
           else state = 'ignored';
         } else if (event.event === 'subscription.charged') {
           valid(!!event.payment_id);
+          // The owner started over, so a person must decide what happens to this payment.
+          if (intent.abandoned) throw providerError(422, 'abandoned_payment');
           const payment = await fetchPayment.call(client, event.payment_id, options);
           valid(payment?.id === event.payment_id && typeof payment.invoice_id === 'string' && /^inv_[A-Za-z0-9_-]+$/.test(payment.invoice_id));
           const invoice = await fetchInvoice.call(client, payment.invoice_id, options);
@@ -125,6 +127,7 @@ export async function processPaymentJobs(pool, { client, env = process.env, prog
           const { rows: [bound] } = await db.query('select intent from provider_settlements where payment_id=$1', [payment.id]);
           valid(bound?.intent === intent.id);
           settled = !!rowCount;
+          if (settled) await db.query('select provider_event($1,$2)', [intent.id, org.plan === 'Free' || org.trial || !org.ends || org.ends.getTime() <= Date.now()]);
           if (settled) await db.query(`update organizations set plan=$2,cycle=$5,ends=to_timestamp($3),period_start=to_timestamp($4),trial=false,grace_until=null,revision=revision+1
             where id=$1 and (trial or plan='Free' or ends is null or ends<to_timestamp($3)) and to_timestamp($3)>now()`, [intent.org,intent.plan,end,start,intent.cycle]);
         } else state = 'ignored';
@@ -139,7 +142,8 @@ export async function processPaymentJobs(pool, { client, env = process.env, prog
         await db.query('rollback to savepoint verification');
         if (error?.code === 'refund_review_required' && intent)
           await recordRefund(db, intent.id, error.payment, error.payment.status === 'refunded' ? error.payment.amount : error.payment.amount_refunded);
-        state = ['verification_failed','refund_review_required','23505'].includes(error?.code) || event.attempts >= 4 ? 'failed' : 'queued';
+        if (error?.code === 'abandoned_payment') await db.query('update provider_intents set review_required=true where id=$1', [intent.id]);
+        state = ['verification_failed','refund_review_required','abandoned_payment','23505'].includes(error?.code) || event.attempts >= 4 ? 'failed' : 'queued';
         settled = false;
       }
       await db.query('release savepoint verification');
@@ -150,6 +154,19 @@ export async function processPaymentJobs(pool, { client, env = process.env, prog
     if (!outcome) break;
     counts[outcome.state]++;
     if (outcome.settled) counts.settled++;
+    await progress();
+  }
+  // A missed notice must not leave an old status for ever. This updates the status only, never access.
+  const { rows: old } = await paymentsTransaction(pool, db => db.query(`update provider_intents set checked=now() where id in (
+    select id from provider_intents where state='ready' and provider_id is not null and coalesce(checked,created)<now()-interval '6 hours'
+    order by coalesce(checked,created),id for update skip locked limit 5) returning id,provider_id,provider_plan_id`));
+  for (const intent of old) {
+    try {
+      const subscription = await client.fetchTestSubscription(intent.provider_id, options);
+      valid(subscription?.id === intent.provider_id && subscription.plan_id === intent.provider_plan_id && subscription.notes?.intent === intent.id && statuses.has(subscription.status));
+      await paymentsTransaction(pool, db => db.query(`update provider_intents set provider_status=$2,
+        state=case when $2 in ('cancelled','completed','expired') then 'closed' else state end where id=$1 and state='ready'`, [intent.id,subscription.status]));
+    } catch { /* The next check is six hours later. */ }
     await progress();
   }
   return counts;

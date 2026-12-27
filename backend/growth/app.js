@@ -28,7 +28,7 @@ import { procurement } from "./procurement.js";
 import { inbox } from "./inbox.js";
 import { advertising } from "./advertising.js";
 import { files } from "./files.js";
-import { checkoutConfig, prepareCheckout } from "./provider-api.js";
+import { checkoutConfig, abandonCheckout, prepareCheckout } from "./provider-api.js";
 import { paymentsPool, assertPaymentsRole } from "./payments-db.js";
 import { verifyWebhook } from "./razorpay-webhook.js";
 import { enqueueEvent } from "./provider-integration.js";
@@ -569,7 +569,8 @@ app.all("/v1/:action", async (req, res) => {
         }
         case "qualify":
           allow(seller);
-          allow(
+          allow(await one("select d.id from leads d join listings l on l.id=d.listing where d.id=$1 and l.org=$2", id(), org));
+          conflict(
             await one(
               "update leads set qualified=true from listings l where leads.id=$1 and leads.listing=l.id and l.org=$2 and not qualified returning leads.id",
               id(),
@@ -676,6 +677,8 @@ app.all("/v1/:action", async (req, res) => {
         case "provider_review_request":
         case "provider_review_decide":
           return lifecycleReview({ action, body, me, key: req.get("Idempotency-Key"), rows, one, check, allow, conflict, event, config: checkout });
+        case "provider_checkout_abandon":
+          return abandonCheckout({ body, me, one, check, allow, conflict, event, config: checkout });
         case "provider_checkout":
           return prepareCheckout({ body, me, key: req.get("Idempotency-Key"), rows, one, check, allow, conflict, config: checkout });
         case "billing":
