@@ -30,6 +30,11 @@ export function remember(key, value) {
     /* Nothing to do. */
   }
 }
+// The plan from the pricing page waits on this device until the business is approved.
+export const chosenPlan = {
+  get: () => recall("cu-plan"),
+  set: (plan) => remember("cu-plan", plan),
+};
 export const stageNames = {
   new: "New",
   contacted: "Contacted",
@@ -39,3 +44,19 @@ export const stageNames = {
   won: "Won",
   lost: "Lost",
 };
+// The server speaks to an owner about plans. Other staff cannot open Membership.
+export const forReader = (message, me) =>
+  me && me.role !== "owner"
+    ? message.replace("Upgrade in Membership.", "Ask the owner of your business for a larger plan.")
+    : message;
+// The text for a command that failed. The page has read the record again before this shows.
+export function problem(e) {
+  if (e instanceof TypeError) return "Connection interrupted. Retry the same form to check your submission.";
+  return e.message.startsWith("Unavailable or already updated")
+    ? "This changed after you opened it, or it is no longer available. The page now shows the latest version. Check it and try again."
+    : e.message;
+}
+export function whyClosed(me, page) {
+  if (me.kind !== "platform" && me.status !== "verified") return page + " opens after your business is verified.";
+  return page + " is not part of your account. Your role is " + me.role + ".";
+}

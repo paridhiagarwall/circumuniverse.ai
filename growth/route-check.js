@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { currentName, fromHash, pagesFor, toHash } from "./route.js";
+import { currentName, firstPage, fromHash, pagesFor, toHash } from "./route.js";
 import { creates, settled } from "./workspace/creates.js";
 import { parseCsv, readContacts, toCsv } from "./workspace/crm/csv.js";
 
@@ -20,6 +20,15 @@ test("the first name of the advertising page still opens it", () => {
   assert.equal(fromHash("#/campaigns").page, "Advertising");
   assert.equal(currentName("Campaigns"), "Advertising");
   assert.equal(currentName("Leads"), "Leads");
+});
+test("a paid plan from the pricing page stays in the registration link", () => {
+  assert.equal(fromHash("#/register?plan=Pro").filter.plan, "Pro");
+  for (const plan of ["Free", "Starter", "toString", ""]) assert.equal(fromHash("#/register?plan=" + plan).filter.plan, undefined);
+});
+test("people start on a page that their account has", () => {
+  assert.equal(firstPage({ role: "owner", kind: "supplier", status: "pending" }), "Discover");
+  assert.equal(firstPage({ role: "sales", kind: "supplier", status: "verified" }), "Dashboard");
+  assert.equal(firstPage({ role: "ads", kind: "platform", status: "verified", permissions: ["ads.manage"] }), "Advertising");
 });
 test("a key is kept until the server settles the command, and reads send none", () => {
   for (const status of [401, 408, 429, 500, 503]) assert.equal(settled(status), false);

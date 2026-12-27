@@ -3,9 +3,9 @@ import { createRoot } from "react-dom/client";
 import "@fontsource-variable/anybody/wdth.css";
 import "@fontsource-variable/hanken-grotesk/index.css";
 import "./style.css";
-import { fromHash, pagesFor, toHash } from "./route.js";
+import { firstPage, fromHash, pagesFor, publicPages, signInPages, toHash } from "./route.js";
 import { registry } from "./workspace/registry.js";
-import { noFilter as empty } from "./workspace/common.js";
+import { forReader, noFilter as empty, problem, whyClosed } from "./workspace/common.js";
 import { creates, settled } from "./workspace/creates.js";
 import { Discover } from "./workspace/market.jsx";
 import { Auth, JoinTeam, Recover, ResetPassword } from "./workspace/sign-in.jsx";
@@ -56,6 +56,7 @@ function App() {
   const securityEpoch = useRef(0);
   const seq = useRef(0);
   const pending = useRef(new Map());
+  const wanted = useRef(null);
   const [network, setNetwork] = useState(false);
   async function api(action, body) {
     const retryable = body && creates.has(action);
@@ -72,11 +73,12 @@ function App() {
     });
     const result = await res.json();
     if (retryable && settled(res.status)) pending.current.delete(fingerprint);
-    if (res.status === 401 && data?.me && (!action.startsWith("mfa_") || action === "mfa_status")) {
+    const ended = res.status === 401 && data?.me && (!action.startsWith("mfa_") || action === "mfa_status");
+    if (ended) {
       set(null);
-      move("Sign in");
+      askToSignIn(page, filter, true);
     }
-    if (!res.ok) throw Object.assign(Error(result.error), { status: res.status });
+    if (!res.ok) throw Object.assign(Error(forReader(result.error, data?.me)), { status: res.status, ended });
     return result;
   }
   async function load(f, requestedPage = page) {
@@ -86,16 +88,27 @@ function App() {
       if (ticket === seq.current) {
         set(d);
         setNetwork(false);
-        if (!pagesFor(d.me).includes(requestedPage)) {
-          ++securityEpoch.current;
-          history.replaceState(null, "", toHash("Discover", f));
-          go("Discover");
-          fail("");
-        }
+        if (pagesFor(d.me).includes(requestedPage)) return;
+        if (!d.me) return askToSignIn(requestedPage, f, Boolean(data?.me));
+        ++securityEpoch.current;
+        const instead = firstPage(d.me);
+        history.replaceState(null, "", toHash(instead, empty));
+        go(instead);
+        filterBy(empty);
+        fail("");
+        // Everyone has a first page, so nobody needs a reason for it. Sign-in pages mean "already signed in".
+        if (requestedPage !== "Dashboard" && !publicPages.includes(requestedPage)) tell(whyClosed(d.me, requestedPage));
       }
     } catch {
       if (ticket === seq.current) setNetwork(true);
     }
+  }
+  // The page that a visitor asked for. It opens after sign-in.
+  function askToSignIn(target, f, ended) {
+    history.replaceState(null, "", toHash("Sign in", empty));
+    show("Sign in", empty);
+    wanted.current = { page: target, filter: f };
+    tell(ended ? "Your session ended. Sign in to return to " + target + "." : "Sign in to open " + target + ".");
   }
   const onRoute = useRef();
   useEffect(() => {
@@ -127,6 +140,7 @@ function App() {
           if (epoch === securityEpoch.current) fail(e.message);
         });
     }
+    if (!signInPages.includes(p)) wanted.current = null;
     go(p);
     filterBy(f);
     tell("");
@@ -144,12 +158,21 @@ function App() {
         pending.current.clear();
         set(null);
       }
-      if (next) move(next);
+      // A new business is not verified yet, so only the marketplace can open again.
+      const back = action === "login" || (action === "register" && wanted.current?.page === "Discover") ? wanted.current : null;
+      if (back) move(back.page, back.filter);
+      else if (next) move(next);
       else await load(filter);
       tell(message || "Saved");
       return true;
     } catch (e) {
-      fail(e instanceof TypeError ? "Connection interrupted. Retry the same form to check your submission." : e.message);
+      if (e.ended) return false;
+      // The form keeps what the person typed. Only the record behind it is read again.
+      if (e.status === 409) {
+        dispatchEvent(new Event("cu-stale"));
+        await load(filter);
+      }
+      fail(problem(e));
       window.scrollTo(0, 0);
       return false;
     } finally {
@@ -224,7 +247,8 @@ function App() {
   }
   function view() {
     const kit = { me, api, busy, move, data, page, filter, act, form, button, load, fail };
-    if (page === "Discover") return <Discover {...kit} />;
+    const comeBack = (target) => (wanted.current = target);
+    if (page === "Discover") return <Discover {...kit} comeBack={comeBack} />;
     const Public = publicViews[page];
     if (Public) return <Public {...kit} />;
     if (!me || !pagesFor(me).includes(page)) return null;
@@ -287,7 +311,7 @@ function App() {
         me={me}
         data={data}
         page={page}
-        store={page === "Discover" && filter.store ? data.listings[0]?.name || "Supplier" : ""}
+        store={page === "Discover" && filter.store ? data.store?.name || "Supplier" : ""}
         api={api}
         busy={busy}
         move={move}

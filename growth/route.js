@@ -1,6 +1,11 @@
+import { plans } from "../backend/growth/plans.js";
 import { registry } from "./workspace/registry.js";
 // Hash routes keep the page across reload and browser Back without server rewrites.
 export const publicPages = ["Discover", "Sign in", "Register", "Recover", "Reset password", "Join team"];
+export const signInPages = publicPages.slice(1);
+// Where a signed-in person starts, or lands when a page is closed to them.
+export const firstPage = (me) =>
+  ["Dashboard", "Overview", "Review", "Advertising"].find((page) => pagesFor(me).includes(page)) || "Discover";
 export function pagesFor(me) {
   if (!me) return publicPages;
   const owner = me.role === "owner",
@@ -39,7 +44,7 @@ export const currentName = (page) => renamed[page] || page;
 const slug = (page) => page.toLowerCase().replaceAll(" ", "-");
 const number = (value) => (/^[0-9]{1,9}$/.test(value) ? Number(value) : 0);
 const market = ["city", "maxPrice", "maxMinimum", "stock", "rating", "sort"];
-const keys = { Discover: ["q", "category", "store", "page", ...market], Pipeline: ["deal"], Contacts: ["q"] };
+const keys = { Register: ["plan"], Discover: ["q", "category", "store", "page", ...market], Pipeline: ["deal"], Contacts: ["q"] };
 // Extra filters are present only when they hold an accepted value.
 const accept = {
   city: (value) => value.trim().slice(0, 60),
@@ -49,9 +54,10 @@ const accept = {
   rating: (value) => /^[1-5]$/.test(value) && Number(value),
   sort: (value) => ["price", "newest"].includes(value) && value,
   deal: number,
+  plan: (value) => Object.hasOwn(plans, value) && plans[value][0] > 0 && value,
 };
 function extras(page, query) {
-  const names = page === "Discover" ? market : page === "Pipeline" ? ["deal"] : [];
+  const names = page === "Discover" ? market : page === "Pipeline" ? ["deal"] : page === "Register" ? ["plan"] : [];
   return Object.fromEntries(names.map((name) => [name, accept[name](query.get(name) || "")]).filter(([, value]) => value));
 }
 // Feed cursors stay out of the URL, so a reload starts at the first records.

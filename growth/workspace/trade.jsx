@@ -26,9 +26,15 @@ export function Storefront({ me, data, busy, act, fail, form, button }) {
               {form(
                 "store",
                 "Publish storefront",
-                <Field name="bio" label="Business description" defaultValue={me.bio || ""} key={me.store_version} />,
+                <Field name="bio" label="Business description" defaultValue={me.bio || ""} />,
                 { version: me.store_version },
               )}
+            </section>
+          )}
+          {!me.bio && !owner && (
+            <section className="empty">
+              <h2>The storefront is not published yet</h2>
+              <p>The owner of your business must publish the storefront first. After that, you can publish listings here.</p>
             </section>
           )}
           {me.bio && (
@@ -52,22 +58,20 @@ export function Storefront({ me, data, busy, act, fail, form, button }) {
               {l.title} · {money(l.price)} · {l.published ? "Published" : "Hidden"}
               <details>
                 <summary>Edit listing</summary>
-                <div key={JSON.stringify([l.title, l.category, l.details, l.price, l.minimum])}>
-                  {form(
-                    "edit_listing",
-                    "Save changes",
-                    <>
-                      <Field name="title" label="Offering" maxLength={90} defaultValue={l.title} />
-                      <Field name="category" label="Type" options={cats} defaultValue={l.category} />
-                      <Field name="details" label="Specifications or licence terms" defaultValue={l.details} />
-                      <Field name="price" label="Unit price (₹)" type="number" defaultValue={l.price} />
-                      <Field name="minimum" label="Minimum units" type="number" defaultValue={l.minimum} />
-                    </>,
-                    { id: l.id },
-                    null,
-                    "Listing updated",
-                  )}
-                </div>
+                {form(
+                  "edit_listing",
+                  "Save changes",
+                  <>
+                    <Field name="title" label="Offering" maxLength={90} defaultValue={l.title} />
+                    <Field name="category" label="Type" options={cats} defaultValue={l.category} />
+                    <Field name="details" label="Specifications or licence terms" defaultValue={l.details} />
+                    <Field name="price" label="Unit price (₹)" type="number" defaultValue={l.price} />
+                    <Field name="minimum" label="Minimum units" type="number" defaultValue={l.minimum} />
+                  </>,
+                  { id: l.id },
+                  null,
+                  "Listing updated",
+                )}
               </details>
               <label>
                 Listing image (PNG, JPEG or WebP, up to 300 KB)
@@ -151,21 +155,19 @@ export function Requests({ me, data, busy, page, filter, move, form, button }) {
                 {seller && r.status === "open" && (
                   <details>
                     <summary>Revise quote</summary>
-                    <div key={q.revision}>
-                      {form(
-                        "revise_quote",
-                        "Send revision",
-                        <>
-                          <Field name="total" label="Delivered total (₹)" type="number" defaultValue={q.total} />
-                          <Field name="freight" label="Freight included (₹)" type="number" min={0} defaultValue={q.freight} />
-                          <Field name="terms" label="Lead time and terms" defaultValue={q.terms} />
-                          <Field name="days" label="Valid for days" type="number" max={90} defaultValue={7} />
-                        </>,
-                        { request: r.id },
-                        null,
-                        "Quote revised",
-                      )}
-                    </div>
+                    {form(
+                      "revise_quote",
+                      "Send revision",
+                      <>
+                        <Field name="total" label="Delivered total (₹)" type="number" defaultValue={q.total} />
+                        <Field name="freight" label="Freight included (₹)" type="number" min={0} defaultValue={q.freight} />
+                        <Field name="terms" label="Lead time and terms" defaultValue={q.terms} />
+                        <Field name="days" label="Valid for days" type="number" max={90} defaultValue={7} />
+                      </>,
+                      { request: r.id },
+                      null,
+                      "Quote revised",
+                    )}
                   </details>
                 )}
                 {buyer &&

@@ -111,10 +111,9 @@ function useSavedProducts(api, buyer) {
   }, [buyer, reload]);
   return [ids, reload];
 }
-export function Discover({ me, api, act, busy, data, filter, page, move, form, button }) {
-  const { listings, leads } = data;
+export function Discover({ me, api, act, busy, data, filter, page, move, form, button, comeBack }) {
+  const { listings, store } = data;
   const { buyer, admin } = rolesOf(me);
-  const store = listings[0];
   const [savedIds, reloadSaved] = useSavedProducts(api, buyer);
   return (
     <>
@@ -123,8 +122,15 @@ export function Discover({ me, api, act, busy, data, filter, page, move, form, b
           <button className="plain" onClick={() => move("Discover")}>
             ← All suppliers
           </button>
-          <h1>{store?.name}</h1>
-          {store?.bio}
+          <h1>{store ? store.name : "Supplier not available"}</h1>
+          {store ? (
+            <>
+              <p>{store.city}. Verified business.</p>
+              <p>{store.bio || "This supplier has not written a description yet."}</p>
+            </>
+          ) : (
+            <p>This storefront is closed, or the link is wrong.</p>
+          )}
         </section>
       ) : (
         <section className="hero">
@@ -236,7 +242,7 @@ export function Discover({ me, api, act, busy, data, filter, page, move, form, b
                 </div>
               )}
               {buyer &&
-                (leads.some((d) => d.listing === l.id) ? (
+                (l.asked ? (
                   <p>Inquiry sent</p>
                 ) : (
                   <details>
@@ -257,12 +263,27 @@ export function Discover({ me, api, act, busy, data, filter, page, move, form, b
                     )}
                   </details>
                 ))}
+              {!me && (
+                <button
+                  onClick={() => {
+                    move("Register");
+                    comeBack({ page: "Discover", filter: { ...empty, store: l.org } });
+                  }}
+                >
+                  Join to send an inquiry
+                </button>
+              )}
               {admin && button("Hide listing", "moderate", { id: l.id }, "Listing hidden", "Remove from public search?")}
             </section>
           );
         })}
       </div>
-      {!listings.length && <p>No matching offerings. Try a different category or city, or clear the filters.</p>}
+      {!listings.length &&
+        (store && !filter.q && !filter.category && !Object.keys(extra).some((name) => filter[name]) ? (
+          <p>{store.name} has no offers in the marketplace now.</p>
+        ) : (
+          (store || !filter.store) && <p>No matching offerings. Try a different category or city, or clear the filters.</p>
+        ))}
       <div className="bar">
         {filter.page > 0 && <button onClick={() => move(page, { ...filter, page: filter.page - 1 })}>Previous</button>}
         {data.more && <button onClick={() => move(page, { ...filter, page: filter.page + 1 })}>Next</button>}
