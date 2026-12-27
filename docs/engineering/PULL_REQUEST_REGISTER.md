@@ -11,4 +11,10 @@ No pull request exists for Phase 3 yet, because nothing was pushed. Open these i
 |5|feat/subscription-engine|Add trial, annual terms, proration and seats|Subscription scenario and provider drill|Starter, Enterprise and add-on prices need approval|
 |6|docs/engineering-workflow|Add the team, workflow and requirement records|Links checked|None|
 
-The branches build on each other. Because they are already merged locally in this order, one integration pull request from `rebuild/growth` is the simpler choice if separate reviews are not wanted.
+## Recommended: one integration pull request
+
+The later branches build on each other and are already merged locally. Open one pull request from `rebuild/growth` to `main` after the owner approves the push. Keep the merge commits, so each branch stays readable. Keep `[skip render]` in the merge message, because `main` is connected to a host.
+
+- **Title:** Growth platform: CRM, procurement, billing, admin, engagement and advertising
+- **Evidence:** [regression report](../qa/REGRESSION_REPORT.md), [security audit](../security/SECURITY_AUDIT.md), [defect register](../qa/QA_DEFECT_REGISTER.md)
+- **Limits:** no hosted run, no provider test key, no review by a person
