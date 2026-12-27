@@ -145,7 +145,7 @@ jobs:
           dc exec -T app node --test --experimental-test-coverage --test-coverage-lines=90 --test-coverage-branches=80 --test-coverage-include=backend/growth/billing.js --test-coverage-include=backend/growth/identity.js --test-coverage-include=backend/growth/totp.js --test-coverage-include=backend/growth/mfa.js backend/growth/mfa-check.js backend/growth/totp-check.js backend/growth/identity-check.js backend/growth/billing-check.js backend/growth/razorpay-check.js backend/growth/feed-check.js backend/growth/outbox-check.js backend/growth/email-check.js backend/growth/provider-check.js backend/growth/provider-worker-check.js backend/growth/activation-check.js backend/growth/provider-runner-check.js backend/growth/provider-api-check.js backend/growth/lifecycle-check.js
           export GROWTH_SCREEN_DIR="$RUNNER_TEMP/screens/"
           mkdir -p "$GROWTH_SCREEN_DIR"
-          node growth/accessibility.mjs
+          # The native job runs the accessibility suite, which needs a fresh database.
           # Fresh TOTP window after the API flow consumed its privileged login codes.
           sleep 31
           GROWTH_MAIL_CONTAINER=1 node growth/journey.mjs

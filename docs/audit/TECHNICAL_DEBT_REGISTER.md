@@ -1,4 +1,20 @@
-# Technical debt and release dependencies
+# Technical debt register
+
+Growth items come first. The legacy items at the end come from the first audit.
+
+|ID|Debt|Effect|Repair|When|
+|---|---|---|---|---|
+|D-01|`app.js` still holds the oldest commands in one switch|Slow to review, merge conflicts|Move each command to its module when it next changes|With the next change|
+|D-02|Two billing engines exist: the first simulator command (`billing`) and the subscription module|Two places to change one rule. Refunding a second simulated month ends the first month too|Remove `billing` after its tests move|Before live payments|
+|D-03|Customer facts for segments are calculated live|About 0.3 s per rule at 2,000 organizations|Store daily facts|Before 10,000 organizations|
+|D-04|Search uses `ilike` without a text index|About 42 ms at 10,000 listings|Add a trigram or text index|Above 50,000 listings, or p95 above 200 ms|
+|D-05|One organization is a supplier or a buyer, never both|A wholesaler needs two accounts|Give one organization two capabilities|After interviews confirm the need|
+|D-06|Files in PostgreSQL by default|The database grows with each file|Switch to the storage adapter|When hosted storage is approved|
+|D-07|Browser tests use Chromium for most journeys|Other browsers can fail unseen|Run the release set on Firefox and WebKit|Each release|
+|D-08|No type check for JavaScript|Some mistakes appear only at run time|Add checked JSDoc to shared modules|After the pilot|
+|D-09|Legacy one-time-code counter resets on a new code (`backend/controllers/authController.js:358`)|Weak protection against guessing|Keep one counter per account|Before anyone hosts the legacy app|
+
+## Legacy items
 
 Priorities reflect possible customer impact and evidence gaps at `8144f48`. They are recommendations, not observed test failures.
 

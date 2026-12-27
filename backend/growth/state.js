@@ -57,12 +57,16 @@ export async function readState(rows, user, query) {
   // Unknown filter values fall back to "no filter".
   const digits = (value) => (/^[0-9]{1,9}$/.test(value) ? Number(value) : 0);
   const order = { price: "l.price,l.id desc", newest: "l.id desc" };
+  const sorting = Object.hasOwn(order, String(query.sort)) ? order[query.sort] : "sponsored desc,l.id desc";
   const listings = await rows(
-    `select l.id,l.org,l.title,l.category,l.details,l.price,l.minimum,l.visible,l.campaign,l.sku,l.lead_days,l.stock,l.billing_unit,l.demo,
- o.name,o.bio,o.city,l.campaign is not null sponsored,image_version(l.id) image,s.average rating,s.total ratings from catalog_details l cross join lateral supplier_score(l.org) s join directory o on o.id=l.org
- where l.visible and o.status='verified' and concat_ws(' ',title,details,category,name,city) ilike '%'||$1||'%' and ($2='' or category=$2) and ($3=0 or l.org=$3)
- and ($5='' or lower(o.city)=lower($5)) and ($6=0 or l.price<=$6) and ($7=0 or l.minimum<=$7) and ($8='' or l.stock=$8) and ($9=0 or s.average>=$9)
- order by ${Object.hasOwn(order, String(query.sort)) ? order[query.sort] : "sponsored desc,l.id desc"} limit 13 offset $4`,
+    // The inner query picks one page. Ratings, photos and detail are then read for those rows only.
+    `select l.id,l.org,l.title,l.category,l.details,l.price,l.minimum,l.visible,l.campaign,d.sku,d.lead_days,d.stock,d.billing_unit,d.demo,
+ l.name,l.bio,l.city,l.sponsored,image_version(l.id) image,s.average rating,s.total ratings from (
+ select l.*,o.name,o.bio,o.city,l.campaign is not null sponsored from catalog l join directory o on o.id=l.org
+ where l.visible and concat_ws(' ',l.title,l.details,l.category,o.name,o.city) ilike '%'||$1||'%' and ($2='' or l.category=$2) and ($3=0 or l.org=$3)
+ and ($5='' or lower(o.city)=lower($5)) and ($6=0 or l.price<=$6) and ($7=0 or l.minimum<=$7)
+ and ($8='' or l.id in (select x.id from catalog_details x where x.stock=$8)) and ($9=0 or l.org in (select x.id from directory x where (select average from supplier_score(x.id))>=$9))
+ order by ${sorting} limit 13 offset $4) l join catalog_details d on d.id=l.id cross join lateral supplier_score(l.org) s order by ${sorting}`,
     String(query.q || "").slice(0, 100),
     String(query.category || ""),
     digits(query.store),

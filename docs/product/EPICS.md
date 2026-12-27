@@ -19,3 +19,4 @@
 - E-Q · Super Admin — moderate suppliers to protect marketplace trust. J6 · US-017 · Must.
 - E-R · Trust and security — detect forbidden access to protect private records. J7 · US-018 · Must.
 - E-S · Integrations — retry delivery safely to avoid duplicate exports. J5 · US-019 · Should.
+- E-T · Engagement — guide customers to first value and show staff who needs help. US-028 US-029 US-030 · Should.
