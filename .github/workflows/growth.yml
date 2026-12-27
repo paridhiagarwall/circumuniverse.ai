@@ -65,6 +65,10 @@ jobs:
           echo "::add-mask::$DEMO_PASSWORD"
           echo "::add-mask::$GROWTH_MFA_SECRET"
           cleanup() {
+            if [[ -n ${worker_pid:-} ]]; then
+              kill "$worker_pid" || true
+              wait "$worker_pid" || true
+            fi
             if [[ -n ${server_pid:-} ]]; then
               kill "$server_pid" || true
               wait "$server_pid" || true
@@ -82,11 +86,14 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -f backend/growth/migrate.sql
           node backend/growth/seed.js
           psql -X -v ON_ERROR_STOP=1 -f backend/growth/isolation.sql
+          PGUSER=growth_delivery node backend/growth/outbox-worker.js --watch &
+          worker_pid=$!
           PGUSER=growth_runtime node backend/growth/server.js &
           server_pid=$!
           curl -fsS --retry 15 --retry-connrefused --retry-delay 1 --max-time 5 "$GROWTH_URL/health"
           kill -0 "$server_pid"
           node --test backend/growth/readiness.js
+          sleep 61
           node --test backend/growth/flow.js
           export GROWTH_SCREEN_DIR="$PGHOST/screens/"
           mkdir "$GROWTH_SCREEN_DIR"
@@ -130,7 +137,7 @@ jobs:
         run: |
           set -euo pipefail
           # Compose validates these even for a build. No database is started here.
-          export PGPASSWORD=unused GROWTH_RUNTIME_PASSWORD=unused GROWTH_MFA_SECRET=unused
+          export PGPASSWORD=unused GROWTH_RUNTIME_PASSWORD=unused GROWTH_DELIVERY_PASSWORD=unused GROWTH_MFA_SECRET=unused
           dc() { docker compose -f growth/compose.yaml "$@"; }
           dc config --quiet
           dc build --no-cache app
@@ -142,6 +149,9 @@ jobs:
             test "$(id -un)" = node
             test -s growth/dist/index.html
             test -s backend/growth/server.js
+            ! command -v npm
+            ! command -v yarn
+            test ! -d /usr/local/lib/node_modules/npm
             test -z "$(find /app -name ".env*" -print -quit)"
           '
           for settings in production:growth development:invalid; do
@@ -160,7 +170,9 @@ jobs:
           DEMO_PASSWORD=$(openssl rand -hex 24)
           GROWTH_MFA_SECRET=$(openssl rand -hex 32)
           GROWTH_RUNTIME_PASSWORD=$(openssl rand -hex 32)
-          export PGPASSWORD DEMO_PASSWORD GROWTH_RUNTIME_PASSWORD GROWTH_MFA_SECRET
+          GROWTH_DELIVERY_PASSWORD=$(openssl rand -hex 32)
+          echo "::add-mask::$GROWTH_DELIVERY_PASSWORD"
+          export PGPASSWORD DEMO_PASSWORD GROWTH_RUNTIME_PASSWORD GROWTH_MFA_SECRET GROWTH_DELIVERY_PASSWORD
           echo "::add-mask::$GROWTH_RUNTIME_PASSWORD"
           echo "::add-mask::$GROWTH_MFA_SECRET"
           echo "::add-mask::$PGPASSWORD"
@@ -168,14 +180,15 @@ jobs:
           dc() { docker compose -f growth/compose.yaml "$@"; }
           trap 'dc down --volumes --remove-orphans' EXIT
           dc up -d --wait --wait-timeout 90 db
-          dc exec -T -e GROWTH_RUNTIME_PASSWORD="$GROWTH_RUNTIME_PASSWORD" db psql -X -v ON_ERROR_STOP=1 -f backend/growth/provision.sql
+          dc exec -T -e GROWTH_RUNTIME_PASSWORD="$GROWTH_RUNTIME_PASSWORD" -e GROWTH_DELIVERY_PASSWORD="$GROWTH_DELIVERY_PASSWORD" db psql -X -v ON_ERROR_STOP=1 -f backend/growth/provision.sql
           dc run --rm --no-deps -T -e PGUSER=growth -e PGPASSWORD="$PGPASSWORD" -e DEMO_PASSWORD="$DEMO_PASSWORD" app node backend/growth/seed.js
           dc exec -T db psql -X -v ON_ERROR_STOP=1 -f backend/growth/isolation.sql
-          dc up -d --no-build --wait --wait-timeout 90 app
+          dc up -d --no-build --wait --wait-timeout 90 app delivery
           [[ $(docker inspect -f '{{.Image}}' "$(dc ps -q app)") == "$BUILT_IMAGE_ID" ]]
           curl -fsS http://127.0.0.1:4317/health
           dc exec -T -e DEMO_PASSWORD="$DEMO_PASSWORD" app node --test backend/growth/flow.js
-          dc exec -T app node --test --experimental-test-coverage --test-coverage-lines=90 --test-coverage-branches=80 --test-coverage-include=backend/growth/billing.js --test-coverage-include=backend/growth/identity.js --test-coverage-include=backend/growth/totp.js backend/growth/identity-check.js backend/growth/billing-check.js
+          # Certificate fixture generation runs in the native job, where OpenSSL CLI is installed.
+          dc exec -T app node --test --experimental-test-coverage --test-coverage-lines=90 --test-coverage-branches=80 --test-coverage-include=backend/growth/billing.js --test-coverage-include=backend/growth/identity.js --test-coverage-include=backend/growth/totp.js backend/growth/identity-check.js backend/growth/billing-check.js backend/growth/razorpay-check.js backend/growth/feed-check.js backend/growth/outbox-check.js
           export GROWTH_SCREEN_DIR="$RUNNER_TEMP/screens/"
           mkdir -p "$GROWTH_SCREEN_DIR"
           node growth/accessibility.mjs
@@ -190,9 +203,20 @@ jobs:
         with:
           scan-type: image
           image-ref: ${{ steps.build.outputs.image }}
+          format: json
+          output: trivy-image.json
           scanners: vuln,secret
           severity: HIGH,CRITICAL
           exit-code: '1'
+
+      - name: Retain container vulnerability evidence
+        if: ${{ always() && steps.build.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: container-vulnerability-report
+          path: trivy-image.json
+          if-no-files-found: error
+          retention-days: 7
 
   scan:
     runs-on: ubuntu-latest

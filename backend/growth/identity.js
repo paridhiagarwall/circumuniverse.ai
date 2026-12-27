@@ -1,8 +1,9 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
-import { lstat, realpath, writeFile } from "node:fs/promises";
+import { lstat, realpath } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { isAbsolute, join, sep } from "node:path";
 import bcrypt from "bcryptjs";
+import { enqueue } from "./outbox.js";
 
 import { accountKey, currentStep, code } from "./totp.js";
 export { otp } from "./totp.js";
@@ -70,7 +71,7 @@ export async function recovery({
   rows,
   check,
   str,
-  afterCommit = (fn) => fn(),
+  send = enqueue,
 }) {
   if (action === "recover") {
     const email = str("email", 180).toLowerCase();
@@ -81,6 +82,13 @@ export async function recovery({
       email,
     );
     if (!member) return;
+    if (
+      await one(
+        "select member from password_resets where member=$1 and expires>clock_timestamp()+interval '14 minutes'",
+        member.id,
+      )
+    )
+      return;
     const token = randomBytes(32).toString("hex");
     await rows(
       `insert into password_resets(member,digest,expires)
@@ -89,13 +97,7 @@ export async function recovery({
       member.id,
       digest(token),
     );
-    await afterCommit(() =>
-      writeFile(
-        join(dir, randomBytes(16).toString("hex") + ".json"),
-        JSON.stringify({ email, token }),
-        { flag: "wx", mode: 0o600 },
-      ),
-    );
+    await send(rows, { email, token }, { email });
     return;
   }
 

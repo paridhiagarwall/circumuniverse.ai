@@ -37,6 +37,16 @@ function client() {
     return body;
   };
 }
+async function waitMessage(email, except) {
+  for (let i = 0; i < 100; i++) {
+    const message = (await mailbox()).find(
+      (m) => !m.purpose && m.email === email && m.token !== except,
+    );
+    if (message) return message;
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  throw Error("Recovery message not delivered");
+}
 const password = randomUUID(),
   email = randomUUID() + "@example.test";
 const creds = { email, password };
@@ -62,11 +72,18 @@ test("recovery invalidation, account privacy and expiry", async () => {
   await third("recover", { email: "absent@example.test" });
   assert.ok(!(await mailbox()).some((m) => m.email === "absent@example.test"));
   await third("recover", { email });
-  const old = (await mailbox()).find((m) => !m.purpose && m.email === email);
+  const old = await waitMessage(email);
   await third("recover", { email });
-  const next = (await mailbox()).find(
-    (m) => !m.purpose && m.email === email && m.token !== old.token,
+  assert.equal(
+    (await mailbox()).filter((m) => !m.purpose && m.email === email).length,
+    1,
   );
+  await pool.query(
+    "update password_resets set expires=now()+interval '13 minutes' where member=(select id from members where email=$1)",
+    [email],
+  );
+  await third("recover", { email });
+  const next = await waitMessage(email, old.token);
   const replacement = randomUUID();
   await third("reset", { token: old.token, password: replacement }, 400);
   await third("reset", { token: next.token, password: replacement });
@@ -117,5 +134,46 @@ test("privileged login fails closed without a code", async () => {
     { email: "admin@example.test", password: process.env.DEMO_PASSWORD },
     401,
   );
+});
+test("database-backed cursors keep private feeds bounded and scoped", async () => {
+  const reader = client(),
+    stranger = client();
+  const password = process.env.DEMO_PASSWORD;
+  await reader("login", { email: "buyer@example.test", password });
+  await stranger("login", { email: "procurement@example.test", password });
+  const { me } = await reader("state");
+  const marker = randomUUID();
+  const inserted = await pool.query(
+    "insert into requests(buyer,title,qty) select $1,$2||n::text,1 from generate_series(1,60)n returning id",
+    [me.org, marker],
+  );
+  const expected = new Set(inserted.rows.map((r) => r.id));
+  let page = await reader("state"),
+    seen = new Set(),
+    cursor;
+  for (let i = 0; i < 20; i++) {
+    assert.ok(page.requests.length <= 25);
+    for (const row of page.requests) {
+      assert.equal(row.buyer, me.org);
+      assert.ok(!seen.has(row.id), "Cursor returned a duplicate");
+      seen.add(row.id);
+    }
+    const meta = page.feeds.requests;
+    if (!meta.more) break;
+    assert.ok(meta.next);
+    cursor = meta.next;
+    page = await reader("state?requestsCursor=" + encodeURIComponent(cursor));
+  }
+  assert.ok([...expected].every((id) => seen.has(id)));
+  const other = await stranger(
+    "state?requestsCursor=" + encodeURIComponent(cursor),
+  );
+  assert.ok(other.requests.every((row) => row.buyer === other.me.org));
+  assert.ok(!other.requests.some((row) => expected.has(row.id)));
+  const invalid = await reader(
+    "state?requestsCursor=" +
+      Buffer.from("[9007199254740991]").toString("base64url"),
+  );
+  assert.ok(invalid.requests.length <= 25);
 });
 test.after(() => pool.end());

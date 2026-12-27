@@ -10,6 +10,7 @@ insert into quotes(request,supplier,total,terms,expires) values (:rid,:b,125,'Co
 insert into payments(org,plan,amount,revision,outcome) values (:b,'Pro',1499,-10,'paid');
 insert into sessions(digest,member) select 'scope-a',id from members where email='owner@example.test';
 insert into sessions(digest,member) select 'scope-b',id from members where email='vendor@example.test';
+select set_config('growth.foreign_member',(select id::text from members where email='vendor@example.test'),true);
 set local role growth_runtime;
 set local growth.digest='scope-a';
 select set_config('growth.org', :'a',true),set_config('growth.role','owner',true);
@@ -27,6 +28,30 @@ do $$begin
 end$$;
 select set_config('growth.org', :'b',true),set_config('growth.role','admin',true);
 do $$begin if actor_role()<>'owner' or exists(select from payments) then raise exception 'context hint accepted'; end if; end$$;
+do $$begin
+ begin
+  perform * from outbox;
+  raise exception 'runtime read outbox';
+ exception when insufficient_privilege then null;
+ end;
+ begin
+  insert into outbox(id,member,nonce,ciphertext,tag) values(gen_random_uuid(),
+   current_setting('growth.foreign_member')::int,
+   decode(repeat('00',12),'hex'),decode('00','hex'),decode(repeat('00',16),'hex'));
+  raise exception 'foreign outbox insert';
+ exception when insufficient_privilege or check_violation then null;
+ end;
+ insert into outbox(id,member,nonce,ciphertext,tag) values(gen_random_uuid(),
+  session_user_id(),decode(repeat('00',12),'hex'),decode('00','hex'),decode(repeat('00',16),'hex'));
+end$$;
+reset role;
+set local role growth_delivery;
+do $$begin
+ if has_table_privilege(current_user,'growth.members','SELECT') or has_table_privilege(current_user,'growth.sessions','SELECT') then raise exception 'delivery private grants'; end if;
+ if not exists(select from growth.outbox) then raise exception 'delivery invisible'; end if;
+end$$;
+reset role;
+set local role growth_runtime;
 set local growth.digest='scope-b';
 do $$begin
  if not exists(select from quotes) or not exists(select from payments) then raise exception 'own data invisible'; end if;

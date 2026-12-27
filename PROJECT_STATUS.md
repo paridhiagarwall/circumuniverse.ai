@@ -22,3 +22,9 @@ Read [decisions](DECISION_LOG.md), [gates](BLOCKERS.md) and [tasks](TASKS.md). N
 ## Hosted validation and integration
 
 PR #378 adds native and container CI, local TLS support and offline Razorpay fixtures. The initial native jobs passed. Both Trivy jobs failed to resolve the old action tag. The replacement uses the published v0.36.0 commit. Check GitHub for current run status. Synthetic charge, failure and mismatch tests passed locally. No provider credentials used. Production remains on hold. Vercel Git deployment is disabled for main and rebuild/growth. Preserve the Render skip directive on merge.
+
+## Container and delivery hardening
+
+PR #381 replaces the failing Debian image with digest-pinned Node 24/Alpine 3.25, updates OS packages and removes npm/Yarn. Hosted native, container/browser and image-scan jobs passed for 142202b. The earlier scan had 12 OS and 23 Node-package high/critical entries. No exclusions or relaxed thresholds were added. The later revision adds cursor-bounded private feeds, an encrypted transactional outbox, a restricted delivery process and a one-minute recovery cooldown. Local API recovery, trading flow, mailbox delivery and direct policies passed after adapting audit assertions to pagination. Final hosted revision and merge evidence will be recorded in docs/qa/CONTAINER_HARDENING.md. Deployment remains disabled.
+
+Final hardening evidence is in docs/qa/CONTAINER_HARDENING.md. PR #381 contains the container, private feed and worker changes. The final hosted job links remain on that PR. Preserve the Vercel disabled branches and the Render skip directive when merging. Outstanding external and trust-boundary gates remain in BLOCKERS.md.

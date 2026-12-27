@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1.19
-FROM node:24-bookworm-slim AS ui
+FROM node:24-alpine3.25@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS ui
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --ignore-scripts
@@ -7,13 +7,14 @@ COPY postcss.config.* ./
 COPY --exclude=.env* --exclude=node_modules --exclude=dist growth/ growth/
 RUN npx vite build growth && test -s growth/dist/index.html
 
-FROM node:24-bookworm-slim
+FROM node:24-alpine3.25@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f
 WORKDIR /app
 COPY backend/growth/package*.json backend/growth/
-RUN cd backend/growth && npm ci --omit=dev --ignore-scripts
+RUN apk upgrade --no-cache     && cd backend/growth && npm ci --omit=dev --ignore-scripts     && rm -rf /usr/local/lib/node_modules /opt/yarn-* /root/.npm     && rm -f /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/yarn /usr/local/bin/yarnpkg /usr/local/bin/corepack
 COPY backend/growth/*.js backend/growth/
 COPY --from=ui /app/growth/dist growth/dist
 ENV NODE_ENV=development HOST=0.0.0.0
+RUN mkdir -p /tmp/growth-mailbox && chown node:node /tmp/growth-mailbox && chmod 700 /tmp/growth-mailbox
 USER node
 ENV GROWTH_MAILBOX=/tmp/growth-mailbox
 EXPOSE 4317

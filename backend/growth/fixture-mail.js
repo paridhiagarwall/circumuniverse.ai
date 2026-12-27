@@ -24,11 +24,14 @@ export async function fixtureToken(email, purpose = "confirm") {
     );
   }
   const dir = process.env.GROWTH_MAILBOX;
-  for (const file of await readdir(dir)) {
-    if (!file.endsWith(".json")) continue;
-    const message = JSON.parse(await readFile(join(dir, file), "utf8"));
-    if (message.email === email.toLowerCase() && message.purpose === purpose)
-      return message.token;
+  for (let attempt = 0; attempt < 100; attempt++) {
+    for (const file of await readdir(dir)) {
+      if (!file.endsWith(".json")) continue;
+      const message = JSON.parse(await readFile(join(dir, file), "utf8"));
+      if (message.email === email.toLowerCase() && message.purpose === purpose)
+        return message.token;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 100));
   }
   throw Error("Missing synthetic message");
 }

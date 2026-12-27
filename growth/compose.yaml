@@ -34,6 +34,8 @@ services:
       PGUSER: growth_runtime
       PGPASSWORD: ${GROWTH_RUNTIME_PASSWORD:?required}
       GROWTH_MFA_SECRET: ${GROWTH_MFA_SECRET:?required}
+    volumes:
+      - mail:/tmp/growth-mailbox
     ports:
       - "127.0.0.1:4317:4317"
     logging:
@@ -41,5 +43,30 @@ services:
       options:
         max-size: "10m"
         max-file: "3"
+  delivery:
+    image: ${COMPOSE_PROJECT_NAME:-paridhi-growth}-app:latest
+    build:
+      context: ..
+      dockerfile: growth/Dockerfile
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: ${NODE_ENV:-development}
+      PGHOST: db
+      PGDATABASE: growth
+      PGUSER: growth_delivery
+      PGPASSWORD: ${GROWTH_DELIVERY_PASSWORD:?required}
+      GROWTH_MFA_SECRET: ${GROWTH_MFA_SECRET:?required}
+    command: ["node", "backend/growth/outbox-worker.js", "--watch"]
+    healthcheck:
+      test: ["CMD", "node", "-e", "const fs=require('node:fs');process.exit(Date.now()-fs.statSync('/tmp/growth-mailbox/.delivery-health').mtimeMs<10000?0:1)"]
+      interval: 3s
+      timeout: 2s
+      retries: 10
+      start_period: 10s
+    volumes:
+      - mail:/tmp/growth-mailbox
 volumes:
+  mail:
   data:
