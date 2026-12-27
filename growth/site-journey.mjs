@@ -106,6 +106,15 @@ async function run(name) {
     await small.waitForTimeout(1500);
     await expect(small.locator(".stage-still")).toBeVisible();
     await expect(small.locator(".stage.ready")).toHaveCount(0);
+    // The 3D code loads on a phone only after the visitor starts to scroll.
+    const reader = await phone.newPage();
+    const loaded = [];
+    reader.on("request", (request) => /\/scene-/.test(request.url()) && loaded.push(request.url()));
+    await reader.goto(small.url());
+    await reader.waitForTimeout(1200);
+    expect(loaded).toEqual([]);
+    await reader.evaluate(() => scrollBy(0, 400));
+    await expect.poll(() => loaded.length).toBe(1);
     await phone.close();
     expect(problems).toEqual([]);
     console.log(name, "website checks passed,", links.size, "links");
