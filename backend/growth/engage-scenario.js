@@ -23,6 +23,7 @@ test("customer engagement", async (t) => {
   await setting("quiet_to", 0);
   const boss = await actor("platform", "admin"), editor = await actor("platform", "engagement"), success = await actor("platform", "success"), support = await actor("platform", "support"),
     analyst = await actor("platform", "analyst"), auditor = await actor("platform", "auditor"), ads = await actor("platform", "ads");
+  const start = await analyst.api("analytics", {});
   const publish = async (graph, name = "Test " + randomUUID().slice(0, 8)) => {
     const saved = await editor.api("journey_save", { name, graph });
     assert.deepEqual(saved.problems, []);
@@ -388,8 +389,8 @@ test("customer engagement", async (t) => {
     const a = await analyst.api("analytics", { days: 30 });
     assert.ok(a.funnel.registered >= a.funnel.verified && a.funnel.verified >= a.funnel.activated && a.funnel.activated > 0);
     assert.ok(a.active.day > 0 && a.active.month >= a.active.week && a.active.week >= a.active.day);
-    assert.deepEqual([a.rfq.requests, a.rfq.quoted, a.rfq.ordered, a.orders.value], [1, 1, 1, 500]);
-    assert.deepEqual([a.mrr.value, a.churned], [0, 1]);
+    const gained = (read) => read(a) - read(start);
+    assert.deepEqual([(x) => x.rfq.requests, (x) => x.rfq.quoted, (x) => x.rfq.ordered, (x) => x.orders.value, (x) => x.mrr.value, (x) => x.churned].map(gained), [1, 1, 1, 500, 0, 1]);
     assert.ok(a.cohorts.every((c) => c.kept.every((n) => n <= c.size)));
     await analyst.api("analytics", { days: 8 }, 400);
   });
