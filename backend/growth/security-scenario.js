@@ -469,6 +469,16 @@ test("security boundaries", async (t) => {
     } finally {
       await server.stop();
     }
+    // Recovery is the way in for an owner with a new browser while a stranger keeps guessing. This part needs its own request limit.
+    const { url: base, stop } = await secondServer(), body = { email, password };
+    t.after(stop);
+    for (let i = 0; i < 10; i++) await send("/v1/login", { base, body: { email, password: "wrong horse battery" } });
+    assert.equal((await send("/v1/login", { base, body })).status, 429);
+    assert.equal((await send("/v1/recover", { base, body: { email } })).status, 200);
+    const reset = await send("/v1/reset", { base, body: { token: await resetToken(email), password } });
+    assert.equal(reset.status, 200, reset.text);
+    const cookie = reset.headers["set-cookie"].find((c) => c.startsWith("cu-device=")).split(";")[0];
+    assert.equal((await send("/v1/login", { base, body, headers: { cookie } })).status, 200);
   });
   await t.test("SEC-02 prepaid months are part of an upgrade price", async () => {
     const shop = await actor("supplier");
