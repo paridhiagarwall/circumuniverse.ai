@@ -21,7 +21,7 @@ A feature module has one owner and these files:
 - `tenant_id()`, `actor_role()`, `session_user_id()` and `staff_can('permission')` come from the session. Never trust an organization, role or member sent by the caller.
 - A `security definer` function sets `search_path=pg_catalog,growth,pg_temp`, checks its caller, and revokes execute from public.
 - `growth_worker` runs scheduled functions only.
-- Numbers: 026 catalog, 027 administration, 028 engagement, 029 subscriptions. Nobody edits an earlier migration.
+- Numbers: 026 catalog, 027 administration, 028 engagement, 029 subscriptions, 030 procurement, 031 inbox, 032 advertising, 033 private files. Nobody edits an earlier migration.
 
 ## Interface rules
 

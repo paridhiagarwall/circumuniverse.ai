@@ -24,6 +24,10 @@ import { console_ } from "./console.js";
 import { engage } from "./engage.js";
 import { subscriptions } from "./subscriptions.js";
 import { planCatalog } from "./plans.js";
+import { procurement } from "./procurement.js";
+import { inbox } from "./inbox.js";
+import { advertising } from "./advertising.js";
+import { files } from "./files.js";
 import { checkoutConfig, prepareCheckout } from "./provider-api.js";
 import { paymentsPool, assertPaymentsRole } from "./payments-db.js";
 import { verifyWebhook } from "./razorpay-webhook.js";
@@ -36,7 +40,7 @@ const limit = (name, options) =>
   rateLimit({ windowMs: 60000, message: { error: "Slow down" }, ...options, ...(hosted ? { store: new SharedLimit(pool, name) } : {}) });
 const checkout = checkoutConfig();
 // Feature modules. Each command checks its own permission before it reads or writes.
-const features = { ...crm, ...catalogCommands, ...console_, ...engage, ...subscriptions };
+const features = { ...crm, ...catalogCommands, ...console_, ...engage, ...subscriptions, ...procurement, ...inbox, ...advertising, ...files };
 const app = express();
 const {
   rows: [guard],

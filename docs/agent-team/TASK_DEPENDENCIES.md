@@ -9,19 +9,19 @@ This is the only task list for Phase 3. `TASKS.md` links here. Status words foll
 |CU-CRM-001|CRM engine|Orchestrator|QA|feat/crm-pipeline|None|Integrated|
 |CU-ARC-001|Staff permissions, module contract, page registry|Orchestrator|Security|refactor/feature-modules|CU-CRM-001|Integrated|
 |CU-BIL-001|Trial, annual terms, proration, seats|Orchestrator|QA and Security|feat/subscription-engine|CU-ARC-001|Integrated|
-|CU-MKT-001|Catalog detail, import, comparison, filters|Marketplace|QA|feat/product-catalog|CU-ARC-001|In Progress|
+|CU-MKT-001|Catalog detail, import, comparison, filters|Marketplace|QA|feat/product-catalog|CU-ARC-001|Integrated|
 |CU-ADM-001|Staff, accounts, approvals, support, flags|Super Admin|Security|feat/admin-console|CU-ARC-001|In Progress|
 |CU-ENG-001|Events, segments, journeys, analytics|Engagement|QA|feat/engagement-engine|CU-ARC-001|In Progress|
 |CU-UI-001|Workspace shell and CRM pages|Interface|QA|feat/workspace-shell|CU-CRM-001|In Progress|
 |CU-JRN-001|Personas, journeys, blueprints, gaps|Journeys|Orchestrator|docs/user-journeys|None|In Progress|
 |CU-BIL-002|Membership page and website prices|Orchestrator|QA|feat/membership-page|CU-BIL-001, CU-UI-001|Waiting for Dependency|
-|CU-PRC-001|RFQ edit and cancel, rejection, order status, matching|Marketplace|QA|feat/procurement|CU-MKT-001|Waiting for Dependency|
+|CU-PRC-001|RFQ edit and cancel, rejection, order status, matching|Marketplace|QA|feat/procurement|CU-MKT-001|In Progress|
 |CU-COM-001|Inbox, unread state, attachments, preferences|Communications|Security|feat/inbox|CU-UI-001|Waiting for Dependency|
 |CU-ADS-001|Advertising center|Advertising|QA|feat/advertising-center|CU-ADM-001|Waiting for Dependency|
 |CU-STO-001|Storage adapter and private files|Database|Security|feat/file-storage|CU-MKT-001|Waiting for Dependency|
-|CU-WEB-001|Mobile start-up of the home page|Interface|QA|perf/mobile-home|None|Ready|
-|CU-DOC-001|Architecture, deployment and strategy documents|Documentation|Orchestrator|docs/architecture-phase-3|CU-ENG-001|Ready|
-|CU-DOC-002|Draft policies and pilot kit|Documentation|Owner and counsel|docs/pilot-kit|None|Ready|
+|CU-WEB-001|Mobile start-up of the home page|Interface|QA|perf/mobile-home|None|Integrated|
+|CU-DOC-001|Architecture, deployment and strategy documents|Documentation|Orchestrator|docs/architecture-phase-3|CU-ENG-001|In Progress|
+|CU-DOC-002|Draft policies and pilot kit|Documentation|Owner and counsel|docs/pilot-kit|None|Integrated|
 |CU-QA-001|Independent test of the 16 journeys|QA|Orchestrator|test/journeys|All features|Waiting for Dependency|
 |CU-SEC-001|Independent security review|Security|Orchestrator|None, read-only|All features|Waiting for Dependency|
 |CU-HST-001|Hosted preview and smoke tests|DevOps|Security|release/preview|Owner approval|Blocked|
