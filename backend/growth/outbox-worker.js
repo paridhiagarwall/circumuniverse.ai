@@ -1,4 +1,6 @@
 import pg from "pg";
+import { writeFile } from "node:fs/promises";
+import { join } from "node:path";
 import { setTimeout } from "node:timers/promises";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -13,12 +15,14 @@ export async function runWorker({
   reportError = console.error,
   deliver = deliverPending,
   pause = setTimeout,
+  heartbeat = async () => {},
 }) {
   try {
     do {
       if (signal?.aborted) break;
       try {
         const { delivered, failed } = await deliver(pool);
+        await heartbeat();
         report(JSON.stringify({ delivered, failed }));
       } catch {
         reportError("Local outbox delivery failed");
@@ -60,6 +64,12 @@ async function main() {
         pool,
         watch: process.argv.includes("--watch"),
         signal: controller.signal,
+        heartbeat: () =>
+          writeFile(
+            join(process.env.GROWTH_MAILBOX, ".delivery-health"),
+            String(Date.now()),
+            { mode: 0o600 },
+          ),
       }))
     )
       process.exitCode = 1;

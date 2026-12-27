@@ -135,4 +135,45 @@ test("privileged login fails closed without a code", async () => {
     401,
   );
 });
+test("database-backed cursors keep private feeds bounded and scoped", async () => {
+  const reader = client(),
+    stranger = client();
+  const password = process.env.DEMO_PASSWORD;
+  await reader("login", { email: "buyer@example.test", password });
+  await stranger("login", { email: "procurement@example.test", password });
+  const { me } = await reader("state");
+  const marker = randomUUID();
+  const inserted = await pool.query(
+    "insert into requests(buyer,title,qty) select $1,$2||n::text,1 from generate_series(1,60)n returning id",
+    [me.org, marker],
+  );
+  const expected = new Set(inserted.rows.map((r) => r.id));
+  let page = await reader("state"),
+    seen = new Set(),
+    cursor;
+  for (let i = 0; i < 20; i++) {
+    assert.ok(page.requests.length <= 25);
+    for (const row of page.requests) {
+      assert.equal(row.buyer, me.org);
+      assert.ok(!seen.has(row.id), "Cursor returned a duplicate");
+      seen.add(row.id);
+    }
+    const meta = page.feeds.requests;
+    if (!meta.more) break;
+    assert.ok(meta.next);
+    cursor = meta.next;
+    page = await reader("state?requestsCursor=" + encodeURIComponent(cursor));
+  }
+  assert.ok([...expected].every((id) => seen.has(id)));
+  const other = await stranger(
+    "state?requestsCursor=" + encodeURIComponent(cursor),
+  );
+  assert.ok(other.requests.every((row) => row.buyer === other.me.org));
+  assert.ok(!other.requests.some((row) => expected.has(row.id)));
+  const invalid = await reader(
+    "state?requestsCursor=" +
+      Buffer.from("[9007199254740991]").toString("base64url"),
+  );
+  assert.ok(invalid.requests.length <= 25);
+});
 test.after(() => pool.end());

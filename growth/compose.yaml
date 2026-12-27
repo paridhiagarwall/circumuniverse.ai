@@ -60,7 +60,11 @@ services:
       GROWTH_MFA_SECRET: ${GROWTH_MFA_SECRET:?required}
     command: ["node", "backend/growth/outbox-worker.js", "--watch"]
     healthcheck:
-      disable: true
+      test: ["CMD", "node", "-e", "const fs=require('node:fs');process.exit(Date.now()-fs.statSync('/tmp/growth-mailbox/.delivery-health').mtimeMs<10000?0:1)"]
+      interval: 3s
+      timeout: 2s
+      retries: 10
+      start_period: 10s
     volumes:
       - mail:/tmp/growth-mailbox
 volumes:
