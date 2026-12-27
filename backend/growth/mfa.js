@@ -9,7 +9,8 @@ import {
 import bcrypt from "bcryptjs";
 import { code, currentStep } from "./totp.js";
 
-const platform = (me) => ["admin", "ads"].includes(me.role);
+// Every role except the customer roles is a platform role, so a new staff role needs MFA by default.
+const platform = (me) => !["owner", "sales", "buyer"].includes(me.role);
 const digest = (value) => createHash("sha256").update(value).digest("hex");
 function key() {
   const master = process.env.GROWTH_MFA_SECRET;
@@ -70,6 +71,39 @@ function matchingStep(secret, otp) {
 const valid = (check, ok) =>
   check(ok, 401, "Invalid or expired authentication factor");
 
+// First sign-in of an invited staff member. join_sales marks the account and sets a time limit.
+// The key comes from the server secret and the random marker, so a refused attempt stores nothing.
+// Any other platform account without a factor stays locked.
+async function enrollStaff(me, factor, body, check, one) {
+  valid(check, factor?.enroll === true && factor.pending_expires > Date.now());
+  const secret = createHmac("sha256", key())
+    .update(`growth:mfa:enroll:v1:${me.id}:`)
+    .update(factor.pending)
+    .digest()
+    .subarray(0, 20);
+  const step = matchingStep(secret, body.otp);
+  check(
+    step !== undefined,
+    401,
+    `Set up your authenticator app. Add this key to the app, then sign in again with the 6-digit code: ${base32(secret)}`,
+  );
+  valid(
+    check,
+    await one(
+      `update mfa_factors set secret=$2,step=$3,pending=null,pending_expires=null,enroll=false
+      where member=$1 and secret is null and enroll and pending_expires>clock_timestamp() returning member`,
+      me.id,
+      seal(secret, me.id),
+      step,
+    ),
+  );
+  await one(
+    "insert into events(actor,org,action,target) values($1,$2,'mfa_enable',$1)",
+    me.id,
+    me.org,
+  );
+}
+
 // All callbacks must use one growth_auth transaction; never fall back to runtime.
 export async function verifyFactor(me, body, check, one) {
   const factor = await one(
@@ -77,7 +111,7 @@ export async function verifyFactor(me, body, check, one) {
     me.id,
   );
   if (!factor?.secret) {
-    valid(check, !platform(me));
+    if (platform(me)) await enrollStaff(me, factor, body, check, one);
     return;
   }
   if (
