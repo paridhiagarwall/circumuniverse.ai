@@ -83,11 +83,12 @@ function cardboard(top) {
   return texture;
 }
 
-export function createScene(canvas, { still = false, onFail } = {}) {
+export function createScene(canvas, { still = false, light = false, onFail } = {}) {
   // Without a real graphics processor this throws, and the still picture stays.
-  const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: "high-performance", failIfMajorPerformanceCaveat: true });
+  const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: !light, powerPreference: "high-performance", failIfMajorPerformanceCaveat: true });
   renderer.debug.checkShaderErrors = false;
-  renderer.shadowMap.enabled = true;
+  // Phones start without shadows. That removes one shader and one drawing pass.
+  renderer.shadowMap.enabled = !light;
   const scene = new Scene();
   const camera = new PerspectiveCamera(34, 1, 0.1, 60);
   const group = new Group();
@@ -96,7 +97,7 @@ export function createScene(canvas, { still = false, onFail } = {}) {
   const ambient = new AmbientLight(0xffffff, 0.25);
   const sun = new DirectionalLight(0xfff1d6, 3);
   sun.position.set(-4, 7, 6);
-  sun.castShadow = true;
+  sun.castShadow = !light;
   sun.shadow.mapSize.set(1024, 1024);
   Object.assign(sun.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6, near: 1, far: 20 });
   sun.shadow.bias = -0.0008;
@@ -150,7 +151,7 @@ export function createScene(canvas, { still = false, onFail } = {}) {
   const position = new Vector3(), quaternion = new Quaternion(), scale = new Vector3(), matrix = new Matrix4();
   const origin = new Vector3(), ray = new Vector3(), toBox = new Vector3();
   let target = 0, stage = 0, spin = 0.6, intro = still ? 1 : 0, clock = 0, last = 0, frame = 0, active = true, tall = false;
-  let slow = 0, frames = 0, tier = 0, disposed = false, compiled = false;
+  let slow = 0, frames = 0, tier = light ? 1 : 0, disposed = false, compiled = false;
 
   function resize() {
     const { clientWidth: w, clientHeight: h } = canvas;
