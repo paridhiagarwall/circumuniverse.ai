@@ -1,0 +1,68 @@
+role,permission,commands
+admin,accounts.read,accounts_search account_detail
+admin,accounts.suspend,approval_request:suspend_business approval_request:restore_business suspend restore
+admin,ads.manage,approval_request:campaign_activation
+admin,analytics.read,
+admin,approvals.decide,approval_decide
+admin,audit.read,
+admin,billing.decide,approval_request:refund_decision refund_decide
+admin,billing.read,
+admin,businesses.verify,verify reject
+admin,customers.read,approval_request:sensitive_export
+admin,engage.publish,
+admin,engage.read,
+admin,engage.write,approval_request:publish_journey
+admin,flags.write,flags_list flag_save
+admin,jobs.read,system_health
+admin,listings.moderate,moderate
+admin,overview.read,overview
+admin,staff.manage,staff_list staff_invite staff_uninvite staff_change_role staff_disable approval_request:change_role
+admin,support.read,support_queue ticket_view
+admin,support.write,ticket_assign ticket_priority ticket_note ticket_answer ticket_close
+ads,ads.manage,approval_request:campaign_activation advance
+analyst,analytics.read,
+analyst,overview.read,overview
+auditor,accounts.read,accounts_search account_detail
+auditor,analytics.read,
+auditor,audit.read,
+auditor,billing.read,
+auditor,engage.read,
+auditor,jobs.read,system_health
+auditor,overview.read,overview
+auditor,support.read,support_queue ticket_view
+engagement,analytics.read,
+engagement,customers.read,approval_request:sensitive_export
+engagement,engage.read,
+engagement,engage.write,approval_request:publish_journey
+engagement,overview.read,overview
+finance,analytics.read,
+finance,approvals.decide,approval_decide
+finance,billing.decide,approval_request:refund_decision refund_decide
+finance,billing.read,
+finance,overview.read,overview
+marketplace,accounts.read,accounts_search account_detail
+marketplace,listings.moderate,moderate
+marketplace,overview.read,overview
+marketplace,support.read,support_queue ticket_view
+security,accounts.read,accounts_search account_detail
+security,accounts.suspend,approval_request:suspend_business approval_request:restore_business
+security,approvals.decide,approval_decide
+security,audit.read,
+security,flags.write,flags_list flag_save
+security,jobs.read,system_health
+security,overview.read,overview
+success,accounts.read,accounts_search account_detail
+success,analytics.read,
+success,customers.read,approval_request:sensitive_export
+success,engage.read,
+success,overview.read,overview
+success,support.read,support_queue ticket_view
+success,support.write,ticket_assign ticket_priority ticket_note ticket_answer ticket_close
+support,accounts.read,accounts_search account_detail
+support,customers.read,approval_request:sensitive_export
+support,overview.read,overview
+support,support.read,support_queue ticket_view
+support,support.write,ticket_assign ticket_priority ticket_note ticket_answer ticket_close
+verifier,accounts.read,accounts_search account_detail
+verifier,businesses.verify,verify reject
+verifier,overview.read,overview
