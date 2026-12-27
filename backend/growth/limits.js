@@ -3,6 +3,8 @@ import { createHash } from "node:crypto";
 export class SharedLimit {
   localKeys = false;
   constructor(pool, name) {
+    // The library reads this to see that two limits on one request are separate.
+    this.prefix = name;
     Object.assign(this, { pool, name });
   }
   init({ windowMs }) {
