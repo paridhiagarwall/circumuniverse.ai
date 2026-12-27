@@ -855,6 +855,7 @@ kbd {
 }
 .notices button {
   display: grid;
+  justify-content: stretch;
   justify-items: start;
   gap: 0;
   width: 100%;
