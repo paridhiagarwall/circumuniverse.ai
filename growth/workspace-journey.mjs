@@ -1,9 +1,10 @@
 // Acceptance tests for the gaps in docs/journeys/GAPS.md, and for membership, notices and first steps.
-import { chromium, expect } from "@playwright/test";
+import { expect } from "@playwright/test";
+import { launch } from "./browser.mjs";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { actor, admin, one } from "../backend/growth/client-fixture.js";
 const url = process.env.GROWTH_URL;
-const browser = await chromium.launch();
+const browser = await launch();
 const errors = [];
 // A signed-in browser for a synthetic member. Sign-in itself is covered below and in the other journeys.
 async function open(member, hash = "#/dashboard") {

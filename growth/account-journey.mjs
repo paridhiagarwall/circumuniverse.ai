@@ -1,12 +1,13 @@
 // Browser check of suspension, hidden products, authenticator reset, export and closure. Run through growth/stack.sh.
-import { chromium, expect } from "@playwright/test";
+import { expect } from "@playwright/test";
+import { launch } from "./browser.mjs";
 import { createHash, randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { actor, admin as database, one, randomUUID } from "../backend/growth/client-fixture.js";
 const axe = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
-const url = process.env.GROWTH_URL, errors = [], browser = await chromium.launch();
+const url = process.env.GROWTH_URL, errors = [], browser = await launch();
 const says = (p, text) => expect(p.getByText(text, { exact: false }).first()).toBeVisible();
 const button = (scope, name) => scope.getByRole("button", { name, exact: true });
 const box = (p, text) => p.locator("section, article").filter({ hasText: text }).last();

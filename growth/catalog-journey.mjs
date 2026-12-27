@@ -1,12 +1,13 @@
 // Browser check of the Products and Compare pages. Run through growth/stack.sh.
-import { chromium, expect } from "@playwright/test";
+import { expect } from "@playwright/test";
+import { launch } from "./browser.mjs";
 import { readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 const axe = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
 const url = process.env.GROWTH_URL || "http://127.0.0.1:4317", pass = process.env.DEMO_PASSWORD;
 if (!pass) throw Error("DEMO_PASSWORD required");
-const browser = await chromium.launch(), errors = [];
+const browser = await launch(), errors = [];
 const click = (p, name) => p.getByRole("button", { name, exact: true }).last().click();
 const says = (p, text) => expect(p.getByText(text, { exact: false }).first()).toBeVisible();
 async function session(name) {
