@@ -15,6 +15,12 @@ import {
 } from "lucide-react";
 import "./style.css";
 import { fromHash, pagesFor, toHash } from "./route.js";
+import { registry } from "./workspace/registry.js";
+import { pages as crmPages } from "./workspace/crm.jsx";
+import { pages as catalogPages } from "./workspace/catalog.jsx";
+import { pages as consolePages } from "./workspace/console.jsx";
+import { pages as engagePages } from "./workspace/engage.jsx";
+const featurePages = { ...crmPages, ...catalogPages, ...consolePages, ...engagePages };
 const money = (n) => "₹" + n.toLocaleString("en-IN");
 const cats = ["Physical", "Digital", "SaaS", "Service"];
 const icons = {
@@ -1710,6 +1716,10 @@ function App() {
               {e.action} #{e.target}
             </p>
           ))}
+        {me && registry.some((p) => p.name === page) && (() => {
+          const Feature = featurePages[page];
+          return Feature ? <Feature key={page} me={me} api={api} run={act} busy={busy} move={move} plans={plans} data={data} /> : <p>This page is being built.</p>;
+        })()}
         {(feedNames[page] || []).map(feedNavigation)}
         <footer>Local sandbox · Synthetic data · INR</footer>
       </main>

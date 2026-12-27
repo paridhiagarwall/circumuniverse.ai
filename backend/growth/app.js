@@ -19,6 +19,10 @@ import { billing, reconcileBilling } from "./billing.js";
 import { lifecycleReview } from "./provider-lifecycle.js";
 import { decodeImage } from "./images.js";
 import { crm } from "./crm.js";
+import { catalog as catalogCommands } from "./catalog.js";
+import { console_ } from "./console.js";
+import { engage } from "./engage.js";
+import { subscriptions } from "./subscriptions.js";
 import { checkoutConfig, prepareCheckout } from "./provider-api.js";
 import { paymentsPool, assertPaymentsRole } from "./payments-db.js";
 import { verifyWebhook } from "./razorpay-webhook.js";
@@ -31,7 +35,7 @@ const limit = (name, options) =>
   rateLimit({ windowMs: 60000, message: { error: "Slow down" }, ...options, ...(hosted ? { store: new SharedLimit(pool, name) } : {}) });
 const checkout = checkoutConfig();
 // Feature modules. Each command checks its own permission before it reads or writes.
-const features = { ...crm };
+const features = { ...crm, ...catalogCommands, ...console_, ...engage, ...subscriptions };
 const app = express();
 const {
   rows: [guard],
@@ -203,7 +207,7 @@ app.all("/v1/:action", async (req, res) => {
     await context(session);
     if (session)
       me = await one(
-        `select m.id,m.email,m.role,o.id org,o.name,o.city,o.kind,o.status,o.bio,o.store_version,${effective} plan,o.revision,o.ends,o.grace_until from members m join organizations o on m.org=o.id where m.id=$1 and m.id=session_user_id() ${read ? "" : authentication ? "for update of m" : marketplaceRowLock}`,
+        `select m.id,m.email,m.role,o.id org,o.name,o.city,o.kind,o.status,o.bio,o.store_version,${effective} plan,o.revision,o.ends,o.grace_until,staff_permissions() permissions from members m join organizations o on m.org=o.id where m.id=$1 and m.id=session_user_id() ${read ? "" : authentication ? "for update of m" : marketplaceRowLock}`,
         session.id,
       );
     function str(key, max = 300) {
@@ -341,7 +345,7 @@ app.all("/v1/:action", async (req, res) => {
       }
       check(me, 401, "Sign in first");
       if (Object.hasOwn(features, action))
-        return features[action]({ me, org, body, one, rows, event, check, allow, conflict, str, num, id });
+        return features[action]({ me, org, can: (permission) => me.permissions.includes(permission), body, one, rows, event, check, allow, conflict, str, num, id });
       switch (action) {
         case "logout":
           await rows("select end_session()");

@@ -1,0 +1,1 @@
+-- Catalog detail. Reserved for feat/product-catalog.
