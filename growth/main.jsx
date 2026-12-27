@@ -1,6 +1,7 @@
 import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { ArrowUpRight, LogOut, Orbit } from "lucide-react";
+import "@fontsource-variable/anybody/wdth.css";
+import "@fontsource-variable/hanken-grotesk/index.css";
 import "./style.css";
 import { fromHash, pagesFor, toHash } from "./route.js";
 import { registry } from "./workspace/registry.js";
@@ -8,8 +9,10 @@ import { noFilter as empty } from "./workspace/common.js";
 import { Discover } from "./workspace/market.jsx";
 import { Auth, JoinTeam, Recover, ResetPassword } from "./workspace/sign-in.jsx";
 import { PageBoundary, Unbuilt } from "./workspace/shell/PageBoundary.jsx";
+import { PublicHeader } from "./workspace/shell/PublicHeader.jsx";
 import { Field } from "./workspace/ui.jsx";
 
+const Shell = lazy(() => import("./workspace/shell/Shell.jsx"));
 // Pages outside the public marketplace load on first use.
 const page = (load, pick) => lazy(async () => ({ default: pick(await load()) || Unbuilt }));
 const home = () => import("./workspace/home.jsx"),
@@ -205,7 +208,6 @@ function App() {
   );
   if (!data) return <main>{network ? retry : "Opening marketplace…"}</main>;
   const { me, plans } = data;
-  const tabs = me ? pagesFor(me) : ["Discover"];
   const button = (label, action, body, message, confirmText) => (
     <button
       disabled={busy}
@@ -264,87 +266,66 @@ function App() {
       />
     );
   }
-  return (
-    <>
-      <header>
-        <div className="top">
-          <button className="brand" onClick={() => move("Discover")}>
-            <Orbit size={29} />
-            CircumUniverse
-          </button>
-          <a className="site-link" href="/">
-            About
-          </a>
-          <nav>
-            {tabs.map((t) => (
-              <button key={t} aria-current={t === page ? "page" : undefined} onClick={() => move(t)}>
-                {t}
-                {t === "Notifications" && data.unread ? " (" + data.unread + ")" : ""}
-              </button>
-            ))}
-          </nav>
-          {me ? (
-            <div className="account">
-              <span>
-                {me.name}
-                <small>{me.role}</small>
-              </span>
-              <button
-                aria-label="Sign out"
-                disabled={busy}
-                onClick={() => {
-                  ++securityEpoch.current;
-                  setSecurity(null);
-                  act("logout", {}, "Discover", "Signed out");
-                }}
-              >
-                <LogOut size={18} />
-              </button>
-            </div>
-          ) : (
-            <>
-              <button className="plain" onClick={() => move("Sign in")}>
-                Sign in
-              </button>
-              <button onClick={() => move("Register")}>
-                Join free <ArrowUpRight size={16} />
-              </button>
-            </>
+  const content = (
+    <main id="content" tabIndex={-1} data-page={page}>
+      {network && retry}
+      {error && <p role="alert">{error}</p>}
+      {msg && <p role="status">{msg}</p>}
+      {me?.kind === "buyer" && me.status === "pending" && <p>Business review pending. Buying opens after verification.</p>}
+      {me && data.review && !data.review.confirmed && (
+        <section>
+          <h2>Confirm your business email</h2>
+          <p>Use the confirmation token from the private sandbox mailbox.</p>
+          {form("confirm", "Confirm email", <Field label="Confirmation token" name="token" />, {}, null, "Email confirmed")}
+          {button("Send another token", "resend", {}, "Check the sandbox mailbox")}
+        </section>
+      )}
+      {me?.status === "rejected" && (
+        <section>
+          <h2>Registration needs an update</h2>
+          <p>{data.review?.reason}</p>
+          {form(
+            "resubmit",
+            "Submit for review",
+            <Field label="Updated business registry reference" name="evidence" maxLength={160} />,
           )}
-        </div>
-      </header>
-      <main>
-        {network && retry}
-        {error && <p role="alert">{error}</p>}
-        {msg && <p role="status">{msg}</p>}
-        {me?.kind === "buyer" && me.status === "pending" && <p>Business review pending. Buying opens after verification.</p>}
-        {me && data.review && !data.review.confirmed && (
-          <section>
-            <h2>Confirm your business email</h2>
-            <p>Use the confirmation token from the private sandbox mailbox.</p>
-            {form("confirm", "Confirm email", <Field label="Confirmation token" name="token" />, {}, null, "Email confirmed")}
-            {button("Send another token", "resend", {}, "Check the sandbox mailbox")}
-          </section>
-        )}
-        {me?.status === "rejected" && (
-          <section>
-            <h2>Registration needs an update</h2>
-            <p>{data.review?.reason}</p>
-            {form(
-              "resubmit",
-              "Submit for review",
-              <Field label="Updated business registry reference" name="evidence" maxLength={160} />,
-            )}
-          </section>
-        )}
-        {page !== "Discover" && <h1>{page}</h1>}
-        <PageBoundary key={page}>
-          <Suspense fallback={<p>Loading…</p>}>{view()}</Suspense>
-        </PageBoundary>
-        {(feedNames[page] || []).map(feedNavigation)}
-        <footer>Local sandbox · Synthetic data · INR</footer>
-      </main>
-    </>
+        </section>
+      )}
+      {page !== "Discover" && <h1>{page}</h1>}
+      <PageBoundary key={page}>
+        <Suspense fallback={<p>Loading…</p>}>{view()}</Suspense>
+      </PageBoundary>
+      {(feedNames[page] || []).map(feedNavigation)}
+      <footer>Local sandbox · Synthetic data · INR</footer>
+    </main>
+  );
+  if (!me)
+    return (
+      <>
+        <PublicHeader page={page} move={move} />
+        {content}
+      </>
+    );
+  return (
+    <Suspense fallback={<main>Opening workspace…</main>}>
+      <Shell
+        me={me}
+        data={data}
+        page={page}
+        store={page === "Discover" && filter.store ? data.listings[0]?.name || "Supplier" : ""}
+        api={api}
+        busy={busy}
+        move={move}
+        locked={Boolean(security?.recoveryCodes)}
+        signOut={() => {
+          ++securityEpoch.current;
+          setSecurity(null);
+          act("logout", {}, "Discover", "Signed out");
+        }}
+      >
+        {content}
+      </Shell>
+    </Suspense>
   );
 }
 createRoot(document.getElementById("root")).render(<App />);

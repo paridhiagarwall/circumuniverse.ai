@@ -91,6 +91,7 @@ try {
   ).toHaveCount(0);
   await login(a.page, a.email, recoveryCodes[0]);
   await expect(a.page.getByRole("status")).toContainText("Signed in");
+  await a.page.getByRole("button", { name: /account menu/ }).click();
   await click(a.page, "Sign out");
   await click(a.page, "Sign in");
   await login(a.page, a.email, recoveryCodes[0]);

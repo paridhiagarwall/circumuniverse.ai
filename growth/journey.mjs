@@ -221,6 +221,7 @@ try {
     const p = await session(role);
     await click(p, "Requests");
     await expect(p.getByRole("button", { name: "Review" })).toHaveCount(0);
+    await p.getByRole("button", { name: /account menu/ }).click();
     await click(p, "Sign out");
     await wait(p, "Signed out");
   }

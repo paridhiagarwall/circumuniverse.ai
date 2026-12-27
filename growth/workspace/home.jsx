@@ -1,4 +1,5 @@
 import { noFilter as empty, rolesOf } from "./common.js";
+import { noticeKinds } from "./shell/notices.js";
 import { day, money } from "./ui.jsx";
 export function Dashboard({ me, api, data, busy, move, fail }) {
   const { buyer } = rolesOf(me);
@@ -59,22 +60,13 @@ export function Notifications({ data, button, move }) {
       {data.notifications?.map((n) => (
         <article key={n.id} data-testid="notification">
           <h3>
-            {
-              {
-                inquiry: "New inquiry",
-                quote: "New quotation",
-                order: "Quotation accepted",
-                message: "New message",
-              }[n.kind]
-            }
+            {noticeKinds[n.kind]?.title}
             {n.read ? "" : " · Unread"}
           </h3>
           <p>
             {n.subject} · {day(n.created)}
           </p>
-          <button onClick={() => move({ inquiry: "Leads", quote: "Requests", order: "Orders", message: "Leads" }[n.kind])}>
-            Open
-          </button>
+          <button onClick={() => move(noticeKinds[n.kind].page)}>Open</button>
         </article>
       ))}
     </section>
