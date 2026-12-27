@@ -226,7 +226,7 @@ export function Advertising({ seen }) {
             ))}
           </ol>
           <p>Your plan does not include an advertising budget. During the pilot, spend is entered by hand and no real money moves.</p>
-          <a className="button big" href="/app/#/campaigns" onClick={() => seen("advertising_cta_clicked")}>
+          <a className="button big" href="/app/#/advertising" onClick={() => seen("advertising_cta_clicked")}>
             Request a campaign
           </a>
         </div>

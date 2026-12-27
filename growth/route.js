@@ -7,7 +7,6 @@ export function pagesFor(me) {
     seller = me.kind === "supplier",
     verified = me.status === "verified",
     buyer = me.kind === "buyer" && verified,
-    ads = me.role === "ads",
     admin = me.role === "admin";
   return [
     "Discover",
@@ -15,7 +14,6 @@ export function pagesFor(me) {
     ...(buyer || (seller && verified) ? ["Dashboard", "Notifications", "Requests", "Leads", "Orders"] : []),
     ...(seller ? ["Storefront"] : []),
     ...(owner && verified ? ["Membership", "Team"] : []),
-    ...((owner && verified) || ads ? ["Campaigns"] : []),
     ...(admin ? ["Review", "Audit"] : []),
     ...registry.filter((page) => page.show(me)).map((page) => page.name),
   ];
@@ -31,11 +29,13 @@ const allPages = [
   "Storefront",
   "Membership",
   "Team",
-  "Campaigns",
   "Review",
   "Audit",
   ...registry.map((page) => page.name),
 ];
+// Older links and saved guidance still use the first name.
+const renamed = { Campaigns: "Advertising" };
+export const currentName = (page) => renamed[page] || page;
 const slug = (page) => page.toLowerCase().replaceAll(" ", "-");
 const number = (value) => (/^[0-9]{1,9}$/.test(value) ? Number(value) : 0);
 const market = ["city", "maxPrice", "maxMinimum", "stock", "rating", "sort"];
@@ -63,7 +63,7 @@ export function toHash(page, filter) {
 export function fromHash(hash) {
   const [path, search] = hash.replace(/^#\/?/, "").split(/\?(.*)/s);
   const query = new URLSearchParams(search);
-  const page = allPages.find((name) => slug(name) === path) || "Discover";
+  const page = currentName([...allPages, ...Object.keys(renamed)].find((name) => slug(name) === path) || "Discover");
   return {
     page,
     filter: {

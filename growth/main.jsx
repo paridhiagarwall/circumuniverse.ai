@@ -6,6 +6,7 @@ import "./style.css";
 import { fromHash, pagesFor, toHash } from "./route.js";
 import { registry } from "./workspace/registry.js";
 import { noFilter as empty } from "./workspace/common.js";
+import { creates, settled } from "./workspace/creates.js";
 import { Discover } from "./workspace/market.jsx";
 import { Auth, JoinTeam, Recover, ResetPassword } from "./workspace/sign-in.jsx";
 import { PageBoundary, Unbuilt } from "./workspace/shell/PageBoundary.jsx";
@@ -27,7 +28,6 @@ const memberViews = {
   Requests: page(trade, (m) => m.Requests),
   Leads: page(trade, (m) => m.Leads),
   Orders: page(trade, (m) => m.Orders),
-  Campaigns: page(trade, (m) => m.Campaigns),
   Membership: page(
     () => import("./workspace/membership.jsx"),
     (m) => m.Membership,
@@ -58,25 +58,7 @@ function App() {
   const pending = useRef(new Map());
   const [network, setNetwork] = useState(false);
   async function api(action, body) {
-    const retryable =
-      body &&
-      [
-        "provider_checkout",
-        "provider_review_request",
-        "provider_review_decide",
-        "rfq",
-        "quote",
-        "lead",
-        "accept",
-        "advance",
-        "list",
-        "edit_listing",
-        "remove_listing",
-        "message",
-        "revise_quote",
-        "campaign",
-        "store",
-      ].includes(action);
+    const retryable = body && creates.has(action);
     const fingerprint = retryable && JSON.stringify([data?.me?.id, action, body]);
     if (retryable && !pending.current.has(fingerprint)) pending.current.set(fingerprint, crypto.randomUUID());
     const res = await fetch("/v1/" + action, {
@@ -89,15 +71,7 @@ function App() {
       body: JSON.stringify(body),
     });
     const result = await res.json();
-    if (
-      retryable &&
-      res.status < 500 &&
-      !(
-        ["provider_checkout", "provider_review_request", "provider_review_decide"].includes(action) &&
-        [408, 429].includes(res.status)
-      )
-    )
-      pending.current.delete(fingerprint);
+    if (retryable && settled(res.status)) pending.current.delete(fingerprint);
     if (res.status === 401 && data?.me && (!action.startsWith("mfa_") || action === "mfa_status")) {
       set(null);
       move("Sign in");
@@ -227,7 +201,6 @@ function App() {
     Leads: ["leads"],
     Orders: ["orders"],
     Membership: ["mine", "payments"],
-    Campaigns: ["mine", "campaigns"],
     Review: ["organizations"],
     Audit: ["events"],
   };

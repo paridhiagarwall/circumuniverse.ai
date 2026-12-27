@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { fromHash, pagesFor, toHash } from "./route.js";
+import { currentName, fromHash, pagesFor, toHash } from "./route.js";
+import { creates, settled } from "./workspace/creates.js";
 import { parseCsv, readContacts, toCsv } from "./workspace/crm/csv.js";
 
 test("routes round trip, reject unknown values and respect roles", () => {
@@ -14,6 +15,16 @@ test("routes round trip, reject unknown values and respect roles", () => {
   assert.ok(!pagesFor(null).includes("Leads"));
   assert.ok(!pagesFor({ role: "buyer", kind: "buyer", status: "verified" }).includes("Storefront"));
   assert.ok(pagesFor({ role: "admin", kind: "platform", status: "verified" }).includes("Audit"));
+});
+test("the first name of the advertising page still opens it", () => {
+  assert.equal(fromHash("#/campaigns").page, "Advertising");
+  assert.equal(currentName("Campaigns"), "Advertising");
+  assert.equal(currentName("Leads"), "Leads");
+});
+test("a key is kept until the server settles the command, and reads send none", () => {
+  for (const status of [401, 408, 429, 500, 503]) assert.equal(settled(status), false);
+  for (const status of [200, 400, 403, 409]) assert.equal(settled(status), true);
+  for (const read of ["state", "subscription", "subscription_preview", "crm_board", "ads_overview", "tickets_mine"]) assert.ok(!creates.has(read));
 });
 test("deal links keep only the deal", () => {
   assert.equal(toHash("Pipeline", { deal: 7, q: "x" }), "#/pipeline?deal=7");
