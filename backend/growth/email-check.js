@@ -22,6 +22,9 @@ test('stable IDs and purpose-limited plaintext; no arbitrary headers or recipien
     assert.equal(seen.at(-1).messageId, result.messageId);
     assert.ok(seen.at(-1).text.includes(input.message.token));
     assert.equal(seen.at(-1).bcc, undefined);
+    await sendCapturedMail(input, { env: { ...env, GROWTH_SITE_URL: 'https://growth.example.test' }, transport });
+    const link = seen.at(-1).text.match(/https:\S+/)[0];
+    assert.match(link, /^https:\/\/growth\.example\.test\/app\/#\/[a-z-]+$/);
     assert.equal(seen.at(-1).html, undefined);
   }
 });
