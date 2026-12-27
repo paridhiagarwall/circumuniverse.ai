@@ -25,7 +25,7 @@ At inspection, 79 tracked backend test files (Vitest/Supertest) and 22 Playwrigh
 
 ## Implementation sequence and completion
 
-1. Reconcile the owner's baseline with [security checks](SECURITY_BASELINE.md) and [debt priorities](TECHNICAL_DEBT.md). Use isolated fixtures for two sellers and one customer with multiple memberships.
+1. Reconcile the owner's baseline with [security checks](SECURITY_BASELINE.md) and [debt priorities](TECHNICAL_DEBT_REGISTER.md). Use isolated fixtures for two sellers and one customer with multiple memberships.
 2. Trace one existing catalogue → cart → order → invoice journey. Record price, GST, ownership and stock expectations before refactoring. Add regression cases first.
 3. Deliver changes by small vertical slice. Review migrations and recovery separately before any rollout.
 
