@@ -17,3 +17,5 @@
 12. Use a distinct growth_auth login and pool for pre-authentication/session/factor operations. Session-derived runtime identity cannot be replaced by actor hints. Auth database credentials remain trusted.
 13. Generate independent random account factors, require enrollment proof, persist one-use recovery hashes, and revoke sessions on factor changes. Platform roles cannot disable. Demo platform factors live in a separate private fixture volume unavailable to delivery.
 14. Revoke shared-key-era privileged sessions once during migration 010. Preserve ordinary sessions and replacement sessions on subsequent migration runs. Migration 005 now skips its historical write predicate when the later SELECT-only policy is present.
+
+15. Lock marketplace organization rows with FOR NO KEY UPDATE because no command changes their IDs. This preserves command serialization and permits auth audit FK key-share checks. A coordinated regression covers the reproduced member/organization deadlock.

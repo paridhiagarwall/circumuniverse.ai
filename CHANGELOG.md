@@ -21,3 +21,5 @@
 - Restricted marketplace database authority and added a separate authentication pool.
 - Added independent MFA factors, enrollment, replacement, one-use recovery codes and session revocation.
 - Added upgrade, database-boundary, UI and recovery regressions and operator guidance.
+
+- Fixed a reproduced lock-order deadlock between marketplace and authentication audit writes.

@@ -93,6 +93,7 @@ jobs:
           server_pid=$!
           curl -fsS --retry 15 --retry-connrefused --retry-delay 1 --max-time 5 "$GROWTH_URL/health"
           kill -0 "$server_pid"
+          node --test backend/growth/auth-concurrency.js
           node --test backend/growth/readiness.js
           sleep 61
           node --test backend/growth/flow.js

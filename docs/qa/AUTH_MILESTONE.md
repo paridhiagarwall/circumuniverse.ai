@@ -22,6 +22,7 @@ The browser keeps setup material and recovery codes in memory, clears them on na
 - Four readiness cases passed for password recovery, expiry, idempotency and private cursors.
 - Twenty focused checks passed including HTTPS, outbox, feeds, billing and MFA. The selected billing/identity/TOTP/MFA coverage gate measured 98.87% lines and 92.09% branches. This is not whole-application coverage.
 - Standard SHA-1 TOTP vectors from RFC 6238 and strict base32 roundtrip checks passed. Independent fixture secrets differ. They are written only to a separate private demo factor file, with no delivery-container mount.
+- A coordinated two-connection probe reproduced a 40P01 deadlock between organization and member locks during audit writes. Marketplace locking now uses FOR NO KEY UPDATE, preserving same-organization serialization while permitting FK key-share checks. The new auth-concurrency.js regression passed with both writes succeeding and fixtures rolled back.
 - The complete marketplace browser journey passed with independently provisioned demo platform factors.
 - The new MFA browser journey passed with two unique accounts: enrollment, retained recovery codes, revoked session, successful recovery-code login, rejection on reuse, optional disable, independent pending setup and navigation clearing.
 - Unit tests cover platform factor replacement, refusal to disable, replay, expired setup, changed password, account-bound ciphertext and old-factor/code revocation.

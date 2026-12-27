@@ -1,3 +1,4 @@
+import { marketplaceRowLock } from "./locks.js";
 import { authPool, assertAuthRole } from "./auth-db.js";
 import { verifyFactor, manageFactor } from "./mfa.js";
 import { createTransport } from "./transport.js";
@@ -136,7 +137,7 @@ app.all("/v1/:action", async (req, res) => {
     await context(session);
     if (session)
       me = await one(
-        `select m.id,m.email,m.role,o.id org,o.name,o.city,o.kind,o.status,o.bio,o.store_version,${effective} plan,o.revision,o.ends from members m join organizations o on m.org=o.id where m.id=$1 and m.id=session_user_id() ${read ? "" : authentication ? "for update of m" : "for update of o"}`,
+        `select m.id,m.email,m.role,o.id org,o.name,o.city,o.kind,o.status,o.bio,o.store_version,${effective} plan,o.revision,o.ends from members m join organizations o on m.org=o.id where m.id=$1 and m.id=session_user_id() ${read ? "" : authentication ? "for update of m" : marketplaceRowLock}`,
         session.id,
       );
     function str(key, max = 300) {
