@@ -22,7 +22,7 @@ Pages that other engineers are building now are not counted as defects. See [TO_
 
 |Status|Gaps|Proof|
 |---|---|---|
-|Fixed|G-01, G-22, G-23, G-41|`crm-scenario.js`, `accessibility.mjs`|
+|Fixed|G-01, G-22, G-23, G-41, G-44|`crm-scenario.js`, `accessibility.mjs`, `catalog-scenario.js`|
 |Fixed|G-02, G-12, G-26, G-34, G-35, G-40, G-42, G-43, G-45|`workspace-journey.mjs`|
 |Fixed|G-03, G-10, G-11, G-20, G-21, G-32, G-38|`procurement-scenario.js`, `inbox-scenario.js`, `procurement-journey.mjs`|
 |Fixed|G-04, G-08, G-13, G-17, G-19, G-28, G-29, G-33, G-39|`account-scenario.js`, `account-journey.mjs`|
@@ -36,7 +36,6 @@ Pages that other engineers are building now are not counted as defects. See [TO_
 |Partly fixed|G-30|The plan page shows the date, and cancelling keeps paid time. The older sandbox refund rule is unchanged|
 |Open|G-14|Needs provider test mode. Must close before live payments|
 |Open|G-24, G-25|One person belongs to one company with one type. Confirm the need in interviews first|
-|Open|G-44|The quick listing form can overwrite a colleague's edit. The Products page already refuses a stale edit|
 
 Known limits of the fixes: a sole owner or a sole administrator who loses the authenticator and all codes has no way back inside the product. A closed company cannot be opened again.
 
