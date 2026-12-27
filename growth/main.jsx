@@ -7,6 +7,7 @@ import { firstPage, fromHash, pagesFor, publicPages, signInPages, toHash } from 
 import { registry } from "./workspace/registry.js";
 import { forReader, noFilter as empty, problem, whyClosed } from "./workspace/common.js";
 import { creates, settled } from "./workspace/creates.js";
+import { measuredName } from "./workspace/measured.js";
 import { Discover } from "./workspace/market.jsx";
 import { Auth, JoinTeam, Recover, ResetPassword } from "./workspace/sign-in.jsx";
 import { PageBoundary, Unbuilt } from "./workspace/shell/PageBoundary.jsx";
@@ -110,10 +111,29 @@ function App() {
     wanted.current = { page: target, filter: f };
     tell(ended ? "Your session ended. Sign in to return to " + target + "." : "Sign in to open " + target + ".");
   }
+  // Use is counted for customers only. A lost count never disturbs the page.
+  function track(name, body) {
+    if (data?.me && data.me.kind !== "platform") api("track_use", { name, ...body }).catch(() => {});
+  }
   const onRoute = useRef();
+  const onUse = useRef();
   useEffect(() => {
     onRoute.current = show;
+    onUse.current = track;
   });
+  const person = data?.me?.id,
+    counted = measuredName(page),
+    search = page === "Discover" ? filter.q : "",
+    supplier = page === "Discover" ? data?.store?.id : 0;
+  useEffect(() => {
+    if (person && counted) onUse.current("page_viewed", { page: counted });
+  }, [person, counted]);
+  useEffect(() => {
+    if (person && search) onUse.current("marketplace_searched");
+  }, [person, search]);
+  useEffect(() => {
+    if (person && supplier) onUse.current("supplier_viewed", { id: supplier });
+  }, [person, supplier]);
   useEffect(() => {
     const open = () => {
       const route = fromHash(location.hash);
@@ -246,7 +266,7 @@ function App() {
     );
   }
   function view() {
-    const kit = { me, api, busy, move, data, page, filter, act, form, button, load, fail };
+    const kit = { me, api, busy, move, data, page, filter, act, form, button, load, fail, track };
     const comeBack = (target) => (wanted.current = target);
     if (page === "Discover") return <Discover {...kit} comeBack={comeBack} />;
     const Public = publicViews[page];
@@ -315,6 +335,7 @@ function App() {
         api={api}
         busy={busy}
         move={move}
+        track={track}
         locked={Boolean(security?.recoveryCodes)}
         signOut={() => {
           ++securityEpoch.current;

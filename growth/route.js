@@ -44,7 +44,13 @@ export const currentName = (page) => renamed[page] || page;
 const slug = (page) => page.toLowerCase().replaceAll(" ", "-");
 const number = (value) => (/^[0-9]{1,9}$/.test(value) ? Number(value) : 0);
 const market = ["city", "maxPrice", "maxMinimum", "stock", "rating", "sort"];
-const keys = { Register: ["plan"], Discover: ["q", "category", "store", "page", ...market], Pipeline: ["deal"], Contacts: ["q"] };
+const keys = {
+  Register: ["plan"],
+  Membership: ["plan"],
+  Discover: ["q", "category", "store", "page", ...market],
+  Pipeline: ["deal"],
+  Contacts: ["q"],
+};
 // Extra filters are present only when they hold an accepted value.
 const accept = {
   city: (value) => value.trim().slice(0, 60),
@@ -57,7 +63,8 @@ const accept = {
   plan: (value) => Object.hasOwn(plans, value) && plans[value][0] > 0 && value,
 };
 function extras(page, query) {
-  const names = page === "Discover" ? market : page === "Pipeline" ? ["deal"] : page === "Register" ? ["plan"] : [];
+  const names =
+    page === "Discover" ? market : page === "Pipeline" ? ["deal"] : ["Register", "Membership"].includes(page) ? ["plan"] : [];
   return Object.fromEntries(names.map((name) => [name, accept[name](query.get(name) || "")]).filter(([, value]) => value));
 }
 // Feed cursors stay out of the URL, so a reload starts at the first records.

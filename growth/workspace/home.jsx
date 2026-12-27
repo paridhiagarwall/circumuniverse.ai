@@ -1,7 +1,9 @@
 import { noFilter as empty, rolesOf } from "./common.js";
 import { pagesFor } from "../route.js";
 import { StageMark } from "./StageMark.jsx";
-import { noticeKinds } from "./shell/notices.js";
+import { readNotice } from "./shell/notices.js";
+import { ChosenPlan, Setup } from "./home/Setup.jsx";
+import { Guidance } from "./home/Guidance.jsx";
 import { Loaded, day, money, useCommand } from "./ui.jsx";
 // The first step that the records show as missing.
 function nextStep(me, data) {
@@ -135,7 +137,7 @@ function Sales({ api, move }) {
     </div>
   );
 }
-export function Dashboard({ me, api, data, busy, move, fail }) {
+export function Dashboard({ me, api, act, data, busy, move, fail }) {
   const { buyer } = rolesOf(me);
   async function download() {
     fail("");
@@ -165,15 +167,18 @@ export function Dashboard({ me, api, data, busy, move, fail }) {
           ))}
         </dl>
       </section>
-      {next && (
-        <section className="next">
-          <h2>{next.title}</h2>
-          <p>{next.text}</p>
-          <button className="primary" onClick={() => move(next.page)}>
-            {next.label}
-          </button>
-        </section>
-      )}
+      <ChosenPlan me={me} move={move} />
+      <Setup api={api} act={act} busy={busy} move={move}>
+        {next && (
+          <section className="next">
+            <h2>{next.title}</h2>
+            <p>{next.text}</p>
+            <button className="primary" onClick={() => move(next.page)}>
+              {next.label}
+            </button>
+          </section>
+        )}
+      </Setup>
       {pagesFor(me).includes("Pipeline") && <Sales api={api} move={move} />}
       {buyer && (
         <section>
@@ -195,26 +200,46 @@ export function Dashboard({ me, api, data, busy, move, fail }) {
     </>
   );
 }
-export function Notifications({ data, button, move }) {
+export function Notifications({ me, api, act, busy, data, button, move, track }) {
   return (
-    <section aria-label="Notifications">
-      <p>Shared by your organization.</p>
-      {!data.notifications?.length && <p>No notifications yet. New inquiries, quotations, orders and messages appear here.</p>}
-      {data.unread > 0 &&
-        data.notifications?.length > 0 &&
-        button("Mark all read", "read_notifications", { id: Math.max(...data.notifications.map((n) => n.id)) }, "Marked as read")}
-      {data.notifications?.map((n) => (
-        <article key={n.id} data-testid="notification">
-          <h2>
-            {noticeKinds[n.kind]?.title}
-            {n.read ? "" : " · Unread"}
-          </h2>
-          <p>
-            {n.subject} · {day(n.created)}
-          </p>
-          <button onClick={() => move(noticeKinds[n.kind].page)}>Open</button>
-        </article>
-      ))}
-    </section>
+    <>
+      <section aria-label="Notifications">
+        <p>Shared by your organization.</p>
+        {!data.notifications?.length && <p>No notifications yet. New inquiries, quotations, orders and messages appear here.</p>}
+        {data.unread > 0 &&
+          data.notifications?.length > 0 &&
+          button(
+            "Mark all read",
+            "read_notifications",
+            { id: Math.max(...data.notifications.map((n) => n.id)) },
+            "Marked as read",
+          )}
+        {data.notifications?.map((n) => {
+          const { title, page } = readNotice(n, me);
+          return (
+            <article key={n.id} data-testid="notification">
+              <h2>
+                {title}
+                {n.read ? "" : " · Unread"}
+              </h2>
+              <p>
+                {n.subject} · {day(n.created)}
+              </p>
+              {page && (
+                <button
+                  onClick={() => {
+                    track("notification_opened", { id: n.id });
+                    move(page);
+                  }}
+                >
+                  Open
+                </button>
+              )}
+            </article>
+          );
+        })}
+      </section>
+      <Guidance me={me} api={api} act={act} busy={busy} />
+    </>
   );
 }

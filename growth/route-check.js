@@ -1,6 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { currentName, firstPage, fromHash, pagesFor, toHash } from "./route.js";
+import { readFileSync } from "node:fs";
+import { measuredName, measuredPages } from "./workspace/measured.js";
+import { readNotice } from "./workspace/shell/notices.js";
 import { creates, settled } from "./workspace/creates.js";
 import { parseCsv, readContacts, toCsv } from "./workspace/crm/csv.js";
 
@@ -21,8 +24,23 @@ test("the first name of the advertising page still opens it", () => {
   assert.equal(currentName("Campaigns"), "Advertising");
   assert.equal(currentName("Leads"), "Leads");
 });
+test("counted pages match the database, and an unknown page is not sent", () => {
+  const sql = readFileSync(new URL("../backend/growth/028.sql", import.meta.url), "utf8");
+  const names = sql.match(/function workspace_pages\(\).*?array\[([^\]]*)\]/s)[1];
+  assert.deepEqual([...names.matchAll(/'([^']+)'/g)].map((m) => m[1]), measuredPages);
+  assert.equal(measuredName("Advertising"), "Campaigns");
+  assert.equal(measuredName("Sign in"), undefined);
+});
+test("a notice opens its own page first, and an unknown kind is safe", () => {
+  const seller = { role: "owner", kind: "supplier", status: "verified" };
+  assert.deepEqual(readNotice({ kind: "guidance", page: "Storefront" }, seller), { title: "Guidance", page: "Storefront" });
+  assert.deepEqual(readNotice({ kind: "guidance", page: "Campaigns" }, seller), { title: "Guidance", page: "Advertising" });
+  assert.deepEqual(readNotice({ kind: "message", page: "Compare" }, seller), { title: "New message", page: "Leads" });
+  assert.deepEqual(readNotice({ kind: "toString" }, seller), { title: "Update", page: "" });
+});
 test("a paid plan from the pricing page stays in the registration link", () => {
   assert.equal(fromHash("#/register?plan=Pro").filter.plan, "Pro");
+  assert.equal(toHash("Membership", { plan: "Scale" }), "#/membership?plan=Scale");
   for (const plan of ["Free", "Starter", "toString", ""]) assert.equal(fromHash("#/register?plan=" + plan).filter.plan, undefined);
 });
 test("people start on a page that their account has", () => {
