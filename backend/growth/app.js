@@ -2,6 +2,10 @@ import { marketplaceRowLock } from "./locks.js";
 import { authPool, assertAuthRole } from "./auth-db.js";
 import { verifyFactor, manageFactor } from "./mfa.js";
 import { createTransport } from "./transport.js";
+import { hostedTransport } from "./hosted.js";
+import { SharedLimit } from "./limits.js";
+import { authorized, jobPools, runJobs } from "./jobs.js";
+import { missingSettings, stage } from "./runtime.js";
 import { team, issueConfirmation } from "./team.js";
 import express from "express";
 import helmet from "helmet";
@@ -18,6 +22,12 @@ import { checkoutConfig, prepareCheckout } from "./provider-api.js";
 import { paymentsPool, assertPaymentsRole } from "./payments-db.js";
 import { verifyWebhook } from "./razorpay-webhook.js";
 import { enqueueEvent } from "./provider-integration.js";
+const missing = missingSettings();
+if (missing.length) throw Error("Check settings: " + missing.join(", "));
+const hosted = stage() === "preview";
+// Local counters stay in memory. Hosted counters must survive across function instances.
+const limit = (name, options) =>
+  rateLimit({ windowMs: 60000, message: { error: "Slow down" }, ...options, ...(hosted ? { store: new SharedLimit(pool, name) } : {}) });
 const checkout = checkoutConfig();
 const app = express();
 const {
@@ -40,7 +50,7 @@ const { rows: catalog } = await pool.query("select code,monthly,listings from pl
 if (catalog.length !== Object.keys(plans).length || catalog.some((p) => plans[p.code]?.[0] !== p.monthly || plans[p.code][1] !== p.listings))
   throw Error("plans.js differs from the plan_catalog table");
 if (checkout.available) await assertPaymentsRole();
-const transport = createTransport(app);
+const transport = hosted ? hostedTransport(app) : createTransport(app);
 app.use((req, res, next) => {
   const started = performance.now();
   res.on("finish", () =>
@@ -57,11 +67,11 @@ app.use((req, res, next) => {
 
 app.use(
   // Safari upgrades loopback requests too, so plain local HTTP would load no scripts or styles.
-  helmet({ contentSecurityPolicy: { directives: { upgradeInsecureRequests: process.env.GROWTH_TLS_CERT ? [] : null } } }),
+  helmet({ contentSecurityPolicy: { directives: { upgradeInsecureRequests: hosted || process.env.GROWTH_TLS_CERT ? [] : null } } }),
   express.static(new URL("../../growth/dist/", import.meta.url).pathname),
 );
 app.post("/webhooks/razorpay",
-  rateLimit({ limit: 120, windowMs: 60000, message: { error: "Slow down" } }),
+  limit("webhook", { limit: 120 }),
   express.raw({ type: "application/json", limit: "200kb" }),
   async (req, res) => {
     res.set("Cache-Control", "no-store");
@@ -81,8 +91,14 @@ app.get("/health", async (req, res) => {
   if (checkout.available) await paymentsPool.query("select 1 from billing_settings limit 1");
   res.json({ ok: true });
 });
+// A scheduler calls this with a private bearer secret. Without the secret the route does not exist.
+app.post("/jobs/run", limit("jobs", { limit: 30 }), async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  if (!authorized(req.headers.authorization, process.env.GROWTH_CRON_SECRET)) return res.status(404).json({ error: "Not found" });
+  res.json(await runJobs(jobPools()));
+});
 app.get("/images/:id",
-  rateLimit({ limit: 600, windowMs: 60000, message: { error: "Slow down" } }),
+  limit("image", { limit: 600 }),
   async (req, res) => {
     const id = /^[0-9]{1,9}$/.test(req.params.id) ? Number(req.params.id) : 0;
     const { rows: [image] } = await pool.query("select * from listing_image($1)", [id]);
@@ -93,7 +109,7 @@ app.get("/images/:id",
 app.use("/v1/listing_image", express.json({ limit: "420kb" }));
 app.use(
   "/v1",
-  rateLimit({ limit: 500, windowMs: 60000, message: { error: "Slow down" } }),
+  limit("api", { limit: 500 }),
   express.json({ limit: "12kb" }),
 );
 app.use(
@@ -109,11 +125,7 @@ app.use(
     "/v1/mfa_enable",
     "/v1/mfa_disable",
   ],
-  rateLimit({
-    limit: 40,
-    windowMs: 60000,
-    message: { error: "Try again in one minute" },
-  }),
+  limit("auth", { limit: 40, message: { error: "Try again in one minute" } }),
 );
 function check(ok, status = 400, message = "Check the supplied fields") {
   if (!ok) throw Object.assign(new Error(message), { status, safe: true });
@@ -849,4 +861,4 @@ app.use((err, req, res, _next) => {
     .json({ error: "Could not process request" });
 });
 const dummy = await bcrypt.hash(randomBytes(24).toString("hex"), 11);
-transport.listen(() => console.log("Growth sandbox on " + transport.port));
+export { app, transport };

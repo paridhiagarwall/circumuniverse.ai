@@ -1,4 +1,5 @@
 import { sendCapturedMail } from "./email.js";
+import { approved, stage } from "./runtime.js";
 import {
   createCipheriv,
   createDecipheriv,
@@ -41,6 +42,11 @@ const check = (ok) => {
 };
 // Keep the identity validator's rules without importing identity (which enqueues).
 async function mailbox(validate) {
+  // A hosted preview has no private disk. It sends only to the one configured test inbox.
+  if (approved() && stage() === "preview") {
+    validate(process.env.GROWTH_EMAIL_MODE === "smtp_test");
+    return null;
+  }
   const dir = process.env.GROWTH_MAILBOX;
   validate(
     dir &&
@@ -185,7 +191,7 @@ export async function deliverPending(pool) {
   const mode = process.env.GROWTH_EMAIL_MODE || "local";
   if (!["local", "smtp_capture", "smtp_test"].includes(mode)) throw Error("Invalid delivery mode");
   const encryptionKey = key();
-  await expireFiles(dir);
+  if (dir) await expireFiles(dir);
   const client = await pool.connect();
   const result = { delivered: 0, failed: 0 };
   try {
