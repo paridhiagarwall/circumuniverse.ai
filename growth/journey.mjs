@@ -76,6 +76,18 @@ async function publish(p, type, title) {
   await p.locator("details [name=price]").fill("47");
   await click(p, "Save changes");
   await wait(p, "Listing updated");
+  await p.locator("input[type=file]").first().setInputFiles({
+    name: "box.png",
+    mimeType: "image/png",
+    buffer: Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+      "base64",
+    ),
+  });
+  await wait(p, "Image saved");
+  await click(p, "Dashboard");
+  await p.getByRole("heading", { name: "Dashboard" }).waitFor();
+  await click(p, "Storefront");
   await p.reload();
   await p.getByRole("heading", { name: "Publish a listing" }).waitFor();
   await click(p, "Requests");

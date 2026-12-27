@@ -13,6 +13,7 @@ import { readState } from "./state.js";
 import { recovery } from "./identity.js";
 import { billing, reconcileBilling } from "./billing.js";
 import { lifecycleReview } from "./provider-lifecycle.js";
+import { decodeImage } from "./images.js";
 import { checkoutConfig, prepareCheckout } from "./provider-api.js";
 import { paymentsPool, assertPaymentsRole } from "./payments-db.js";
 import { verifyWebhook } from "./razorpay-webhook.js";
@@ -76,6 +77,16 @@ app.get("/health", async (req, res) => {
   if (checkout.available) await paymentsPool.query("select 1 from billing_settings limit 1");
   res.json({ ok: true });
 });
+app.get("/images/:id",
+  rateLimit({ limit: 600, windowMs: 60000, message: { error: "Slow down" } }),
+  async (req, res) => {
+    const id = /^[0-9]{1,9}$/.test(req.params.id) ? Number(req.params.id) : 0;
+    const { rows: [image] } = await pool.query("select * from listing_image($1)", [id]);
+    res.set("Cache-Control", "no-cache");
+    if (!image) return res.status(404).json({ error: "No image" });
+    res.type(image.mime).send(image.data);
+  });
+app.use("/v1/listing_image", express.json({ limit: "420kb" }));
 app.use(
   "/v1",
   rateLimit({ limit: 500, windowMs: 60000, message: { error: "Slow down" } }),
@@ -396,6 +407,22 @@ app.all("/v1/:action", async (req, res) => {
             id(),
           );
           return { ok: true };
+        case "listing_image": {
+          allow(seller);
+          const bytes = decodeImage(body.mime, body.data);
+          check(bytes, 400, "Use a PNG, JPEG or WebP image up to 300 KB");
+          conflict(
+            await one(
+              `insert into listing_images(listing,org,mime,data) select id,org,$3,$4 from listings where id=$1 and org=$2 and removed is null
+ on conflict(listing) do update set mime=excluded.mime,data=excluded.data,updated=now() returning listing`,
+              id(),
+              org,
+              body.mime,
+              bytes,
+            ),
+          );
+          return event("product_image_saved", id());
+        }
         case "edit_listing": {
           allow(seller);
           const category = str("category");

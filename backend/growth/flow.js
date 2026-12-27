@@ -190,6 +190,14 @@ test("authorization, lifecycle, concurrency and entitlement boundaries", async (
   assert.equal((await state(a)).unread, inbox.unread);
   await a("read_notifications", { id: inbox.notifications[0].id });
   assert.equal((await state(a)).unread, 0);
+  const png = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 0]).toString("base64");
+  await a("listing_image", { id: item.id, mime: "image/jpeg", data: png }, 400);
+  await other("listing_image", { id: item.id, mime: "image/png", data: png }, 409);
+  await b("listing_image", { id: item.id, mime: "image/png", data: png }, 403);
+  await a("listing_image", { id: item.id, mime: "image/png", data: png });
+  assert.ok((await state(a)).summary.Inquiries >= 1);
+  assert.ok((await state(b)).summary.Inquiries >= 1);
+  assert.equal((await state(admin)).summary, null);
   await other("qualify", lead, 403);
   const denied = (await state(admin)).events[0],
     outsider = (await state(other)).me;

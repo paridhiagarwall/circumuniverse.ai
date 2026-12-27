@@ -54,7 +54,7 @@ export async function readState(rows, user, query) {
   }
   const page = Math.min(10000, Math.max(0, parseInt(query.page) || 0));
   const listings = await rows(
-    `select l.*,o.name,o.bio,o.city,l.campaign is not null sponsored from catalog l join directory o on o.id=l.org
+    `select l.*,o.name,o.bio,o.city,l.campaign is not null sponsored,image_version(l.id) image from catalog l join directory o on o.id=l.org
  where l.visible and o.status='verified' and concat_ws(' ',title,details,category,name,city) ilike '%'||$1||'%' and ($2='' or category=$2) and ($3=0 or l.org=$3)
  order by sponsored desc,l.id desc limit 13 offset $4`,
     String(query.q || "").slice(0, 100),
@@ -76,8 +76,26 @@ export async function readState(rows, user, query) {
       org,
     )
   )[0];
+  const summarySql = supplier
+    ? `select (select count(*)::int from listings where org=$1 and removed is null) "Listings",
+ (select count(*)::int from leads x join listings l on l.id=x.listing where l.org=$1) "Inquiries",
+ (select count(*)::int from leads x join listings l on l.id=x.listing where l.org=$1 and x.qualified) "Qualified leads",
+ (select count(*)::int from quotes where supplier=$1) "Quotations sent",
+ (select count(*)::int from orders p join quotes q on q.id=p.quote where q.supplier=$1) "Orders won",
+ (select coalesce(sum(q.total),0)::bigint from orders p join quotes q on q.id=p.quote where q.supplier=$1) "Order value"`
+    : `select (select count(*)::int from leads where buyer=$1) "Inquiries",
+ (select count(*)::int from requests where buyer=$1) "Requests",
+ (select count(*)::int from requests where buyer=$1 and status='open' and expires>now()) "Open requests",
+ (select count(*)::int from quotes q join requests r on r.id=q.request where r.buyer=$1) "Quotations received",
+ (select count(*)::int from orders p join requests r on r.id=p.request where r.buyer=$1) "Orders placed",
+ (select coalesce(sum(q.total),0)::bigint from orders p join quotes q on q.id=p.quote join requests r on r.id=p.request where r.buyer=$1) "Order value"`;
+  const summary =
+    me.status === "verified" && (supplier || me.kind === "buyer")
+      ? (await rows(summarySql, org))[0]
+      : null;
   const state = {
     ...base,
+    summary,
     review,
     invitations:
       me.role === "owner"

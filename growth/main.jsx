@@ -325,6 +325,21 @@ function App() {
     } catch { return null; }
   }
   const tabs = me ? pagesFor(me) : ["Discover"];
+  function upload(id, input) {
+    const file = input.files[0];
+    input.value = "";
+    if (!file) return;
+    if (file.size > 300000) return fail("Use an image up to 300 KB");
+    const reader = new FileReader();
+    reader.onload = () =>
+      act(
+        "listing_image",
+        { id, mime: file.type, data: reader.result.split(",")[1] },
+        null,
+        "Image saved",
+      );
+    reader.readAsDataURL(file);
+  }
   const button = (label, action, body, message, confirmText) => (
     <button
       disabled={busy}
@@ -816,6 +831,13 @@ function App() {
                         {l.category}
                       </small>
                     </div>
+                    {l.image && (
+                      <img
+                        className="photo"
+                        src={"/images/" + l.id + "?v=" + l.image}
+                        alt={l.title}
+                      />
+                    )}
                     <h3>{l.title}</h3>
                     <p>{l.details}</p>
                     <strong>{money(l.price)}</strong>
@@ -970,9 +992,21 @@ function App() {
             )}
           </section>
         )}
+        {page === "Dashboard" && me && (
+          <section aria-label="Dashboard">
+            <p>All-time totals from your organization's records.</p>
+            <dl className="stats">
+              {Object.entries(data.summary || {}).map(([label, value]) => (
+                <div key={label}>
+                  <dt>{label}</dt>
+                  <dd>{label === "Order value" ? money(Number(value)) : value}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+        )}
         {page === "Notifications" && me && (
           <section aria-label="Notifications">
-            <h2>Notifications</h2>
             <p>Shared by your organization.</p>
             {!data.notifications?.length && <p>No notifications yet.</p>}
             {data.unread > 0 &&
@@ -1088,6 +1122,15 @@ function App() {
                         )}
                       </div>
                     </details>
+                    <label>
+                      Listing image (PNG, JPEG or WebP, up to 300 KB)
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp"
+                        disabled={busy}
+                        onChange={(e) => upload(l.id, e.target)}
+                      />
+                    </label>
                     {button(
                       "Delete listing",
                       "remove_listing",
