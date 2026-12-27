@@ -120,6 +120,7 @@ app.get("/images/:id",
   });
 app.use("/v1/listing_image", express.json({ limit: "420kb" }));
 app.use(["/v1/crm_import", "/v1/catalog_import"], express.json({ limit: "200kb" }));
+app.use(["/v1/journey_save", "/v1/journey_validate"], express.json({ limit: "100kb" }));
 app.use(
   "/v1",
   limit("api", { limit: 500 }),
@@ -242,6 +243,7 @@ app.all("/v1/:action", async (req, res) => {
       verified && me.kind === "supplier" && (owner || me.role === "sales");
     const buyer = verified && me.kind === "buyer";
     const org = me?.org;
+    const can = (permission) => me.permissions.includes(permission);
     async function execute() {
       if (read) return readState(rows, me, req.query);
       if (action.startsWith("mfa_")) {
@@ -350,7 +352,7 @@ app.all("/v1/:action", async (req, res) => {
       }
       check(me, 401, "Sign in first");
       if (Object.hasOwn(features, action))
-        return features[action]({ me, org, can: (permission) => me.permissions.includes(permission), body, one, rows, event, check, allow, conflict, str, num, id, checkout });
+        return features[action]({ me, org, can, body, one, rows, event, check, allow, conflict, str, num, id, checkout });
       switch (action) {
         case "logout":
           await rows("select end_session()");
@@ -373,7 +375,7 @@ app.all("/v1/:action", async (req, res) => {
           return event("business_verification_submitted", org);
         case "reject":
         case "verify": {
-          allow(me.role === "admin");
+          allow(can("businesses.verify"));
           const status = action === "verify" ? "verified" : "rejected";
           conflict(
             await one(
@@ -394,7 +396,7 @@ app.all("/v1/:action", async (req, res) => {
           return event("business_" + status, id());
         }
         case "moderate":
-          allow(me.role === "admin");
+          allow(can("listings.moderate"));
           conflict(
             await one(
               "update listings set visible=false where id=$1 and visible returning id",
@@ -498,7 +500,8 @@ app.all("/v1/:action", async (req, res) => {
           return { ok: true };
         case "suspend":
         case "restore": {
-          allow(me.role === "admin");
+          // One step for administrators only. Security staff use approval_request.
+          allow(me.role === "admin" && can("accounts.suspend"));
           const [from, to] = action === "suspend" ? ["verified", "suspended"] : ["suspended", "verified"];
           conflict(
             await one(
@@ -585,7 +588,8 @@ app.all("/v1/:action", async (req, res) => {
             orders: await rows("select p.id,p.request,p.quote,p.created from orders p join quotes q on q.id=p.quote join requests r on r.id=p.request where q.supplier=$1 or r.buyer=$1 order by p.id", org),
           };
         case "refund_decide":
-          allow(me.role === "admin");
+          // One step for administrators only. Finance uses approval_request.
+          allow(me.role === "admin" && can("billing.decide"));
           check(/^pay_[A-Za-z0-9]{1,100}$/.test(body.payment) && ["kept", "ended"].includes(body.decision));
           conflict((await one("select decide_refund($1,$2,$3) done", body.payment, body.decision, str("note"))).done);
           return event("refund_" + body.decision);
@@ -614,73 +618,6 @@ app.all("/v1/:action", async (req, res) => {
           check(checkout.mode === "fixture", 409, "Use provider settlement history");
           allow(owner);
           return reconcileBilling(rows, org);
-        case "campaign": {
-          allow(owner && verified);
-          const listing = num("listing");
-          allow(
-            await one(
-              "select id from catalog where org=$1 and id=$2",
-              org,
-              listing,
-            ),
-          );
-          const c = await one(
-            "insert into campaigns(org,listing,objective,audience,budget,days) values($1,$2,$3,$4,$5,$6) returning id",
-            org,
-            listing,
-            str("objective"),
-            str("audience"),
-            num("budget"),
-            num("days", 1, 90),
-          );
-          await event("campaign_requested", c.id);
-          return c;
-        }
-        case "advance": {
-          const c = await one(
-            "select * from campaigns where id=$1 for update",
-            id(),
-          );
-          const status = str("status");
-          allow(
-            c &&
-              (["approved", "cancelled"].includes(status)
-                ? owner && org === c.org
-                : me.role === "ads"),
-          );
-          conflict(
-            status === "cancelled"
-              ? ["requested", "proposed", "approved"].includes(c.status)
-              : {
-                  requested: "proposed",
-                  proposed: "approved",
-                  approved: "active",
-                  active: "completed",
-                }[c.status] === status,
-          );
-          if (status === "active")
-            conflict(
-              await one("select id from catalog where id=$1", c.listing),
-            );
-          await rows(
-            "update campaigns set status=$1,proposal=$2,started=case when $1='active' then now() else started end,spend=$3 where id=$4",
-            status,
-            status === "proposed" ? str("proposal") : c.proposal,
-            status === "completed" ? num("spend", 0, c.budget) : 0,
-            c.id,
-          );
-          if (status === "completed")
-            await rows(
-              "insert into campaign_ledger(campaign,amount,actor) values($1,$2,$3)",
-              c.id,
-              body.spend,
-              me.id,
-            );
-          return event(
-            "campaign_" + (status === "active" ? "activated" : status),
-            c.id,
-          );
-        }
         default:
           check(false, 404, "Unknown action");
       }
@@ -689,20 +626,18 @@ app.all("/v1/:action", async (req, res) => {
     const tracked =
       key &&
       me &&
-      [
+      (Object.hasOwn(features, action) || [
         "rfq",
         "lead",
-        "campaign",
         "accept",
         "quote",
-        "advance",
         "store",
         "list",
         "edit_listing",
         "remove_listing",
         "message",
         "revise_quote",
-      ].includes(action);
+      ].includes(action));
     let response;
     if (tracked) {
       check(

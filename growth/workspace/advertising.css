@@ -1,0 +1,73 @@
+/* Only this module uses these rules. Shared rules stay in growth/style.css. */
+.advertising .scroll {
+  overflow-x: auto;
+  max-width: 100%;
+  margin: 12px 0;
+  border: 1px solid #dde3e1;
+  border-radius: 10px;
+}
+.advertising table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 14px;
+  overflow-wrap: normal;
+}
+.advertising th,
+.advertising td {
+  padding: 10px 12px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid #dde3e1;
+}
+.advertising tbody tr:last-child > * {
+  border-bottom: 0;
+}
+.advertising thead th {
+  white-space: nowrap;
+}
+.advertising .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.advertising button.plain {
+  border: 1px solid #9daeb0;
+}
+.advertising .ad-list {
+  list-style: none;
+  margin: 12px 0;
+  padding: 0;
+}
+.advertising .ad-list li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: space-between;
+  align-items: flex-start;
+  border-top: 1px solid #dde3e1;
+  padding: 12px 0;
+}
+.advertising .ad-list small {
+  display: block;
+}
+:root[data-theme="dark"] .advertising p:not([role]),
+:root[data-theme="dark"] .advertising small {
+  color: #b4c4c8;
+}
+:root[data-theme="dark"] .advertising .scroll,
+:root[data-theme="dark"] .advertising .ad-list li,
+:root[data-theme="dark"] .advertising th,
+:root[data-theme="dark"] .advertising td {
+  border-color: #2c3d42;
+}
+.advertising dl > div {
+  display: grid;
+  grid-template-columns: minmax(110px, 180px) 1fr;
+  gap: 10px;
+  padding: 6px 0;
+}
+.advertising dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}

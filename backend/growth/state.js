@@ -5,6 +5,7 @@ export async function readState(rows, user, query) {
     org = me?.org,
     admin = me?.role === "admin",
     ads = me?.role === "ads",
+    can = (permission) => admin || Boolean(me?.permissions?.includes(permission)),
     supplier = me?.kind === "supplier" && me.status === "verified";
   const feeds = {};
   async function feed(name, sql, ...args) {
@@ -148,7 +149,7 @@ export async function readState(rows, user, query) {
     ),
     notifications: await feed(
       "notifications",
-      "select id,kind,subject,created,read from notifications where org=$1 order by id desc",
+      "select id,kind,subject,page,created,read from notifications where org=$1 order by id desc",
       org,
     ),
     unread: (
@@ -169,27 +170,29 @@ export async function readState(rows, user, query) {
       ads || admin,
     ),
     payments:
-      me.role === "owner" || admin
+      me.role === "owner" || can("billing.read")
         ? await feed(
             "payments",
             "select * from payments where org=$1 or $2 order by id desc",
             org,
-            admin,
+            can("billing.read"),
           )
         : [],
-    organizations: admin
+    // Row security returns the review columns only to staff who verify businesses.
+    organizations: can("accounts.read")
       ? await feed(
           "organizations",
           `select o.id,name,kind,status,city,${effective} plan,r.evidence,r.reason,r.version,r.confirmed from organizations o left join reviews r on r.org=o.id where kind!='platform' order by o.id desc`,
         )
       : [],
-    site: admin
+    // The event counts in the second part need audit access. Row security leaves them out otherwise.
+    site: can("analytics.read")
       ? await rows(`select name,sum(total)::int total from site_totals where day>current_date-30 group by name
           union all select case action when 'user_registered' then 'signup_completed' else action end,count(*)::int
           from events where action in ('user_registered','subscription_started') and created>now()-interval '30 days' group by action
           order by name`)
       : [],
-    events: admin
+    events: can("audit.read")
       ? await feed("events", "select * from events order by id desc")
       : [],
   };

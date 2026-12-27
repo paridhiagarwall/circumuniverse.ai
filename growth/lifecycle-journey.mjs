@@ -7,9 +7,9 @@ import { fixtureOtp } from '../backend/growth/fixture-mail.js';
 const origin = new URL(process.env.GROWTH_URL || 'http://127.0.0.1:4328');
 const password = process.env.DEMO_PASSWORD;
 if (!['127.0.0.1', 'localhost', '[::1]'].includes(origin.hostname) ||
-    origin.port !== '4328' || origin.username || origin.password ||
+    !origin.port || origin.port === '4317' || origin.username || origin.password ||
     !['http:', 'https:'].includes(origin.protocol))
-  throw Error('A loopback provider fixture server on port 4328 is required');
+  throw Error('A loopback provider fixture server is required');
 if (process.env.NODE_ENV !== 'test' || process.env.GROWTH_PAYMENT_MODE !== 'provider_fixture' || !password)
   throw Error('NODE_ENV=test, GROWTH_PAYMENT_MODE=provider_fixture and DEMO_PASSWORD required');
 

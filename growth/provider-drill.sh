@@ -5,10 +5,11 @@ cd "$(dirname "$0")/.."
 bin=$(pg_config --bindir)
 [[ $("$bin/postgres" -V) == "postgres (PostgreSQL) 17."* ]]
 unset PGSERVICE PGOPTIONS PGPASSWORD PGSSLMODE GROWTH_PROVIDER_NETWORK
-export NODE_ENV=test PGDATABASE=growth PGUSER=provider_bootstrap PGPORT=55439
+export NODE_ENV=test PGDATABASE=growth PGUSER=provider_bootstrap PGPORT=$((51111 + ${PROVIDER_PORT:-4328}))
 PGHOST=$(mktemp -d /tmp/growth-provider.XXXXXXXX)
 export PGHOST
-export HOST=127.0.0.1 PORT=4328 GROWTH_URL=http://127.0.0.1:4328 GROWTH_PAYMENT_MODE=provider_fixture RZP_ACCOUNT_ID=acc_fixture
+PORT=${PROVIDER_PORT:-4328}
+export HOST=127.0.0.1 PORT GROWTH_URL=http://127.0.0.1:$PORT GROWTH_PAYMENT_MODE=provider_fixture RZP_ACCOUNT_ID=acc_fixture
 export GROWTH_MAILBOX="$PGHOST/mail" GROWTH_DEMO_FACTORS="$PGHOST/factors/accounts.json"
 mkdir -m 700 "$GROWTH_MAILBOX" "$PGHOST/factors" "$PGHOST/payments"
 export GROWTH_PAYMENT_HEALTH_DIR="$PGHOST/payments"

@@ -1,0 +1,43 @@
+screen,route,roles,journeys,commands,empty_state,error_state,test
+Home,/,Everyone,ACQ-01,track,Not applicable,Prerendered page. No runtime data,growth/site-journey.mjs:52
+Solutions,/solutions/,Everyone,ACQ-04,track,Not applicable,Prerendered page. No runtime data,growth/site-journey.mjs:80
+Advertising,/advertising/,Everyone,ACQ-03,track,Not applicable,"Prerendered page. No runtime data. The calculator says ""No orders yet"" for zero values",growth/site-journey.mjs:84
+Pricing,/pricing/,Everyone,ACQ-02,track,Not applicable,Prerendered page. No runtime data,growth/site-journey.mjs:23
+Questions,/faq/,Everyone,none,track,Not applicable,Prerendered page. No runtime data,growth/site-journey.mjs:23
+About,/about/,Everyone,none,track,Not applicable,Prerendered page. No runtime data,growth/site-journey.mjs:23
+Privacy and terms,/legal/,Everyone,none,track,Not applicable,Prerendered page. No runtime data,growth/site-journey.mjs:23
+Discover,/app/#/discover,Everyone,ACQ-01; AUTH-02; AUTH-07; ONB-01; BUY-01; BUY-04; ADS-01; ADM-02; ADM-03; EXT-01,"state, lead, save_supplier, unsave_supplier, moderate","""No matching offerings. Try a different category or city.""",Message from the server at the top of the page. Network failure: Retry button,growth/accessibility.mjs:93
+Sign in,/app/#/sign-in,Signed out,AUTH-02; AUTH-03; AUTH-05,login,Not applicable,Message from the server at the top of the page. Connection lost: retry the same form,growth/accessibility.mjs:86
+Register,/app/#/register,Signed out,AUTH-01,register,Not applicable,Message from the server at the top of the page. Connection lost: retry the same form,growth/journey.mjs:52
+Recover,/app/#/recover,Signed out,AUTH-03,recover,Not applicable,Message from the server at the top of the page. Connection lost: retry the same form. Disabled member: 500 (G-17),backend/growth/readiness.js:60 (command only)
+Reset password,/app/#/reset-password,Signed out,AUTH-03,reset,Not applicable,Message from the server at the top of the page. Connection lost: retry the same form,backend/growth/readiness.js:89 (command only)
+Join team,/app/#/join-team,Signed out,AUTH-07; ADM-05,join,Not applicable,Message from the server at the top of the page. Connection lost: retry the same form,backend/growth/flow.js:346 (command only)
+Account security,/app/#/account-security,All signed-in members,AUTH-04; AUTH-05,"mfa_status, mfa_start, mfa_enable, mfa_disable","""Loading account security…""",Message from the server at the top of the page. Connection lost: retry the same form,growth/mfa-journey.mjs:47
+Dashboard,/app/#/dashboard,"Verified buyer, owner, sales",ONB-02; EXT-01,"state, export",Totals of zero. Saved suppliers are not shown when empty,Message from the server at the top of the page. Network failure: Retry button,growth/journey.mjs:88
+Notifications,/app/#/notifications,"Verified buyer, owner, sales",BUY-02; ENG-01; ENG-03,"state, read_notifications","""No notifications yet.""",Message from the server at the top of the page. Network failure: Retry button,growth/journey.mjs:176
+Requests,/app/#/requests,"Verified buyer, owner, sales",SUP-03; BUY-02; BUY-03; BUY-06; ADM-03,"state, rfq, quote, revise_quote, accept","""No requests yet.""",Message from the server at the top of the page. Connection lost: retry the same form,growth/journey.mjs:191
+Leads,/app/#/leads,"Verified buyer, owner, sales",SUP-02; BUY-01; ADM-03,"state, message, qualify. ""Save stage"" calls a missing command (G-02)",None. The page is blank,Message from the server at the top of the page. Connection lost: retry the same form,growth/journey.mjs:179
+Orders,/app/#/orders,"Verified buyer, owner, sales",SUP-03; BUY-02; BUY-05,"state, rate",None. The page is blank,Message from the server at the top of the page. Connection lost: retry the same form,growth/journey.mjs:211
+Storefront,/app/#/storefront,"Supplier owner and sales, any status",ONB-01; SUP-01; BIL-01; BIL-03; ADS-02; ADM-02; ADM-03; EXT-03,"store, list, edit_listing, remove_listing, listing_image","Pending: ""Your storefront opens after business approval."" Suspended: same text (G-04). Sales without a description: blank (G-34)",Message from the server at the top of the page. Connection lost: retry the same form,growth/journey.mjs:68
+Membership,/app/#/membership,Verified supplier owner,BIL-01; BIL-02; BIL-03; BIL-04; BIL-05; BIL-06; BIL-07; EXT-03,"billing, provider_checkout, provider_review_request","""No checkouts."" and ""No payments."" in provider mode. Simulator: nothing is shown","Message from the server at the top of the page. Connection lost: retry the same form. Mode off: ""Checkout preparation unavailable.""",growth/journey.mjs:117
+Team,/app/#/team,Verified supplier owner,SUP-06; BIL-06,"invite, revoke",Only the invitation form. No text for an empty list,Message from the server at the top of the page. Connection lost: retry the same form,backend/growth/flow.js:339 (command only)
+Campaigns,/app/#/campaigns,"Verified supplier owner, ads",ADS-01; ADS-02,"campaign, advance","Owner without a published listing: ""Publish a listing first."" No text for an empty list",Message from the server at the top of the page. Connection lost: retry the same form,growth/journey.mjs:126
+Review,/app/#/review,admin,ONB-01; BIL-04; ADM-01; ADM-03; ADM-05,"verify, reject, suspend, restore, provider_review_decide, refund_decide","""No billing review requests."" and ""No refunds are waiting."" No text for an empty business queue",Message from the server at the top of the page. Connection lost: retry the same form,growth/journey.mjs:103
+Audit,/app/#/audit,admin,ADM-04,state,"""No visits recorded yet."" for website totals",Message from the server at the top of the page. Network failure: Retry button,growth/journey.mjs:213
+Pipeline,/app/#/pipeline,"Verified supplier owner, sales",SUP-04; SUP-06,"crm_board, crm_deal, crm_save_deal, crm_move, crm_note (commands exist)","Planned. Today: ""This page is being built.""",Planned,none yet
+Contacts,/app/#/contacts,"Verified supplier owner, sales",SUP-05,"crm_contacts, crm_save_contact, crm_import, crm_export (commands exist)","Planned. Today: ""This page is being built.""",Planned,none yet
+Tasks,/app/#/tasks,"Verified supplier owner, sales",SUP-04,"crm_tasks, crm_save_task, crm_done_task (commands exist)","Planned. Today: ""This page is being built.""",Planned,none yet
+Products,/app/#/products,"Verified supplier owner, sales",SUP-07,"catalog_list, catalog_save, catalog_archive, catalog_restore, catalog_import, catalog_export","Planned. Today: ""This page is being built.""",Planned,none yet
+Compare,/app/#/compare,Verified buyer,BUY-04,"catalog_compare, save_product","Planned. Today: ""This page is being built.""",Planned,none yet
+Overview,/app/#/overview,overview.read,ADM-08,overview,"Planned. Today: ""This page is being built.""",Planned,none yet
+Accounts,/app/#/accounts,accounts.read,ENG-04; ADM-06,"accounts_search, account_detail","Planned. Today: ""This page is being built.""",Planned,none yet
+Support desk,/app/#/support-desk,support.read,ADM-06,"support_queue, ticket_answer","Planned. Today: ""This page is being built.""",Planned,none yet
+Approvals,/app/#/approvals,approvals.decide,ADM-07,"approval_request, approval_decide","Planned. Today: ""This page is being built.""",Planned,none yet
+Feature flags,/app/#/feature-flags,flags.write,ADM-07,"flags_list, flag_save","Planned. Today: ""This page is being built.""",Planned,none yet
+Staff,/app/#/staff,staff.manage,ADM-05,"staff_list, staff_invite, staff_change_role, staff_disable","Planned. Today: ""This page is being built.""",Planned,none yet
+System health,/app/#/system-health,jobs.read,ADM-08,system_health,"Planned. Today: ""This page is being built.""",Planned,none yet
+Customers,/app/#/customers,customers.read,ENG-04,"accounts_search, account_detail","Planned. Today: ""This page is being built.""",Planned,none yet
+Segments,/app/#/segments,engage.read,ENG-02,"segments_list, segment_save, segment_preview","Planned. Today: ""This page is being built.""",Planned,none yet
+Journeys,/app/#/journeys,engage.read,ENG-02,"journeys_list, journey_save, journey_test, journey_publish, journey_pause, journey_runs","Planned. Today: ""This page is being built.""",Planned,none yet
+Analytics,/app/#/analytics,analytics.read,ENG-04,overview,"Planned. Today: ""This page is being built.""",Planned,none yet
+Help,/app/#/help,"Verified buyer, owner, sales",ADM-06,"ticket_open, ticket_reply","Planned. Today: ""This page is being built.""",Planned,none yet

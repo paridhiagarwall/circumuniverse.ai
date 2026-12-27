@@ -25,3 +25,28 @@ export function Loaded({ state, empty, children }) {
 }
 export const money = (n) => "₹" + Number(n).toLocaleString("en-IN");
 export const day = (d) => new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+export function Field({ label, name, options, type = "text", ...props }) {
+  return (
+    <label>
+      {label}
+      {options ? (
+        <select name={name} {...props}>
+          {options.map((o) => (
+            <option key={o.value ?? o} value={o.value ?? o}>
+              {o.label ?? o}
+            </option>
+          ))}
+        </select>
+      ) : (
+        <input
+          name={name}
+          type={type}
+          required
+          maxLength={type === "text" ? 300 : undefined}
+          min={type === "number" ? 1 : undefined}
+          {...props}
+        />
+      )}
+    </label>
+  );
+}

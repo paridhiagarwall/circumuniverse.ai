@@ -1,4 +1,4 @@
-// Run separately against a fresh, isolated provider_fixture server on port 4328.
+// Run separately against a fresh, isolated provider_fixture server.
 // The server and its offline payment worker must share this test environment.
 import { chromium, expect } from '@playwright/test';
 import { createHmac, randomUUID } from 'node:crypto';
@@ -7,9 +7,9 @@ const origin = new URL(process.env.GROWTH_URL || 'http://127.0.0.1:4328');
 const password = process.env.DEMO_PASSWORD;
 const secret = process.env.RZP_WEBHOOK_SECRET;
 if (!['127.0.0.1', 'localhost', '[::1]'].includes(origin.hostname) ||
-    origin.port !== '4328' || origin.username || origin.password ||
+    !origin.port || origin.port === '4317' || origin.username || origin.password ||
     !['http:', 'https:'].includes(origin.protocol))
-  throw Error('A loopback fixture server on port 4328 is required');
+  throw Error('A loopback fixture server is required');
 if (process.env.NODE_ENV !== 'test' || process.env.GROWTH_PAYMENT_MODE !== 'provider_fixture' ||
     process.env.RZP_ACCOUNT_ID !== 'acc_fixture' || !secret || !password)
   throw Error('NODE_ENV=test, provider_fixture, acc_fixture, fixture webhook secret and DEMO_PASSWORD required');
