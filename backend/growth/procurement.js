@@ -249,8 +249,9 @@ export const procurement = {
     const order = await c.one("select p.*,order_side(p.id) side,p.cancel_by=$2 cancel_mine from orders p where p.id=$1", c.id(), c.org);
     c.check(order?.side, 404, "Order unavailable");
     const other = await c.one("select id,name,suspended from partners where id=(select case $2 when 'buyer' then q.supplier else r.buyer end from orders p join requests r on r.id=p.request join quotes q on q.id=p.quote where p.id=$1)", order.id, order.side);
+    const talk = await c.one("select t.id from threads t join requests r on r.id=$1 where t.lead=r.lead or (t.request=r.id and t.supplier=(select supplier from quotes where id=$2)) limit 1", order.request, order.quote);
     return {
-      order, other,
+      order, other, thread: talk?.id ?? null,
       rating: (await c.one("select stars,comment,created from supplier_ratings where order_id=$1", order.id)) ?? null,
       terms: await c.one("select *,needed::text from order_terms where order_id=$1", order.id),
       history: await c.rows("select * from order_log($1)", order.id),
