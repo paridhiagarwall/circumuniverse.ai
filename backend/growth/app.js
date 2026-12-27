@@ -205,7 +205,9 @@ app.all("/v1/:action", async (req, res) => {
     check(typeof body === "object" && !Array.isArray(body));
     if (["login", "confirm"].includes(action) && typeof body.email === "string" && !body.email.includes("\0")) {
       // Counted before the password check and outside the transaction, so parallel guesses and refused ones count too.
-      bucket = await signin.bucket(one, body.email.trim().toLowerCase().slice(0, 180), req.headers.cookie?.match(/(?:^|; *)cu-device=([0-9]+\.[a-f0-9]{64})(?:;|$)/)?.[1]);
+      // A valid token has its own count, so wrong sign-ins of a stranger do not block the owner. All other tries share the count of the address.
+      const secret = action === "confirm" ? hash(String(body.token).trim()) : "";
+      bucket = secret && (await one("select token_waits($1,$2) ok", body.email.trim().toLowerCase().slice(0, 180), secret)).ok ? signin.confirmation(secret) : await signin.bucket(one, body.email.trim().toLowerCase().slice(0, 180), req.headers.cookie?.match(/(?:^|; *)cu-device=([0-9]+\.[a-f0-9]{64})(?:;|$)/)?.[1]);
       check((await one("select hits from hit_limit($1,$2)", bucket, signin.seconds)).hits <= signin.tries, 429, "Too many failed sign-ins for this account. Try again in 5 minutes.");
     }
     await rows(
@@ -303,10 +305,11 @@ app.all("/v1/:action", async (req, res) => {
       if (action === "resend") {
         // Always the same answer. Only a business that waits for its confirmation gets a message.
         const email = str("email", 180).toLowerCase(), member = await one("select id,org,role from members where email=$1 and not disabled", email);
-        if (!member) return;
         await rows("select set_config('growth.email',$1,true)", email);
-        await context(member);
-        if ((await one("select unconfirmed from organizations where id=$1", member.org))?.unconfirmed) await issueConfirmation(rows, member, email);
+        if (member) await context(member);
+        if (member && (await one("select unconfirmed from organizations where id=$1", member.org))?.unconfirmed) await issueConfirmation(rows, member, email);
+        // Every address counts one message. Otherwise the limit tells a business that invites this address whether it has an account.
+        else await mailAllowed(rows, email, "confirm");
         return;
       }
       if (["login", "register", "confirm"].includes(action)) {
@@ -335,7 +338,7 @@ app.all("/v1/:action", async (req, res) => {
           );
           if (!me) {
             // This address has an account. The answer is the same as for a new one, and only the owner learns the difference.
-            if ((await one("select id from members where email=$1 and not disabled", email)) && (await mailAllowed(rows, email, "exists")))
+            if ((await mailAllowed(rows, email, "exists")) && (await one("select id from members where email=$1 and not disabled", email)))
               await enqueue(rows, { email, purpose: "exists" }, { email });
             return registered;
           }
@@ -350,7 +353,7 @@ app.all("/v1/:action", async (req, res) => {
           return registered;
         } else {
           me = await one(
-            "select id,org,hash,email,role from members where email=$1 and not disabled for update",
+            "select id,org,hash,email,role from members where email=$1 and not disabled",
             email,
           );
           check(
@@ -358,6 +361,8 @@ app.all("/v1/:action", async (req, res) => {
             401,
             badSignIn,
           );
+          // Locked only now. A lock before the slow check makes two guesses for a known address wait for each other, and the time tells it.
+          check(await one("select id from members where id=$1 and hash=$2 and not disabled for update", me.id, me.hash), 401, badSignIn);
         }
         await context(me);
         // The right password for a business that waits looks like a wrong one. Otherwise a stranger who registers an address could test it.
@@ -411,7 +416,8 @@ app.all("/v1/:action", async (req, res) => {
           const status = action === "verify" ? "verified" : "rejected";
           conflict(
             await one(
-              "update organizations set status=$1 where id=$2 and status='pending' returning id",
+              // A business that nobody confirmed is not in the queue. A decision about it would reach the real owner of the address.
+              "update organizations set status=$1 where id=$2 and status='pending' and not unconfirmed returning id",
               status,
               id(),
             ),

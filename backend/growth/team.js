@@ -5,7 +5,11 @@ import bcrypt from "bcryptjs";
 const hash = (token) => createHash("sha256").update(token).digest("hex");
 // Returns false when the address or the organization reached its limit. Then nothing changes.
 async function deliver(email, purpose, me, save, rows) {
-  if (!(await mailAllowed(rows, email, purpose, me.org))) return false;
+  if (!(await mailAllowed(rows, email, purpose, me.org))) {
+    // The newest message still proves the mailbox. Without this, a stranger could use up the messages and lock the owner out.
+    if (purpose === "confirm") await rows("update confirmations set expires=now()+interval '30 minutes' where org=$1", me.org);
+    return false;
+  }
   const token = randomBytes(32).toString("hex");
   await save(hash(token));
   // A waiting account has no session, so the message belongs to the address.

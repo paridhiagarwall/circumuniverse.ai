@@ -39,6 +39,7 @@ export const signin = {
   tries: 10,
   seconds: 300,
   device: (member) => `${member}.` + createHmac("sha256", Buffer.from(process.env.GROWTH_MFA_SECRET, "hex")).update("growth:device:v1:" + member).digest("hex"),
+  confirmation: (value) => keyOf("confirm", value),
   async bucket(one, email, cookie = "") {
     const member = await one("select id from members where email=$1", email), known = member ? signin.device(member.id) : "0." + "0".repeat(64);
     const same = cookie.length === known.length && timingSafeEqual(Buffer.from(cookie), Buffer.from(known));

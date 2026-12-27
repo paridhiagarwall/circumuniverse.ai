@@ -21,7 +21,7 @@ No way was found to read or change another tenant's private records through the 
 | SEC-11 | Medium | Two kinds of approval have no effect | Fixed, retest passed |
 | SEC-04 | Low | A campaign can be approved without naming its version | Fixed, retest passed |
 | SEC-06 | Low | The CRM confirms a guessed buyer address | Fixed, retest passed |
-| SEC-07 | Low | Registration tells which addresses exist | Partly open: registration fixed, two side ways remain (QA-30, QA-31) |
+| SEC-07 | Low | Registration tells which addresses exist | Fixed, independent retest of the last part pending |
 | SEC-08 | Low | The engagement role sees ticket subjects | Fixed, retest passed |
 | SEC-09 | Low | A failed renewal adds grace days to a trial | Fixed, retest passed |
 | SEC-10 | Low | A suspended supplier's quotation can be accepted | Fixed, retest passed |
@@ -111,7 +111,7 @@ Paths are relative to `backend/growth`.
 - **Where:** `app.js:305-315` and the duplicate answer at `app.js:780`.
 - **Reproduce:** Register a known address: 409. A new one: 200. `recover` gives the same answer for both, with a time difference near 1 ms.
 - **Fix:** Give one answer and send the difference by email.
-- **Status:** Partly open after the independent retest on `fd846ff`. Registration, sign-in, confirm, resend and recover give the same answer for each address. Two side ways still tell whether an account exists: the message limit, for a verified supplier (QA-30), and the time of two sign-ins at once (QA-31). See the [defect register](../qa/QA_DEFECT_REGISTER.md). The fixed part is in `039.sql` (`register_account` and `confirm_account`). The owner approved the change of the sign-up flow. A new account stays closed until its email is confirmed. Registration gives one answer and no cookie for a new and a known address. The token and the password together open the account. A business name is reserved only after confirmation, so the name tells nothing about a waiting account. The name of a confirmed business still returns 409, because that name is public.
+- **Status:** The two side ways below were fixed later (`040.sql`, `app.js`), and their independent retest is pending. State on `fd846ff`: partly open. Registration, sign-in, confirm, resend and recover give the same answer for each address. Two side ways still tell whether an account exists: the message limit, for a verified supplier (QA-30), and the time of two sign-ins at once (QA-31). See the [defect register](../qa/QA_DEFECT_REGISTER.md). The fixed part is in `039.sql` (`register_account` and `confirm_account`). The owner approved the change of the sign-up flow. A new account stays closed until its email is confirmed. Registration gives one answer and no cookie for a new and a known address. The token and the password together open the account. A business name is reserved only after confirmation, so the name tells nothing about a waiting account. The name of a confirmed business still returns 409, because that name is public.
 
 ### SEC-08 Engagement role sees ticket subjects (low)
 

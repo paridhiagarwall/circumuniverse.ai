@@ -133,14 +133,14 @@ test("one of four confirmations at the same moment opens the account, and a late
   assert.equal((await post("login", { email, password: own })).status, 200);
 });
 
-test("QA-28 a stranger's registration does not keep an invited colleague out", { todo: "QA-28" }, async () => {
+test("QA-28 a stranger's registration does not keep an invited colleague out", async () => {
   const owner = await boss(), email = mail();
   await register(email, foreign);
   assert.equal((await post("invite", { email }, owner.cookie)).status, 200);
   assert.equal((await post("join", { email, password: own, token: await fixtureToken(email, "invite") })).status, 200);
 });
 
-test("QA-29 a stranger cannot use up the confirmation messages of a new owner", { todo: "QA-29" }, async () => {
+test("QA-29 a stranger cannot use up the confirmation messages of a new owner", async () => {
   const email = mail(), waiting = "from confirmations c join members m on m.id=c.member where m.email=$1";
   // Three hours with two messages each. The hour count is removed in place of waiting.
   for (let hour = 0; hour < 3; hour++) {
@@ -153,7 +153,7 @@ test("QA-29 a stranger cannot use up the confirmation messages of a new owner", 
   assert.equal((await one("select count(*)::int n " + waiting + " and expires>now()", email)).n, 1, "The owner has a valid token");
 });
 
-test("QA-30 the message limit does not tell a business owner whether an address has an account", { todo: "QA-30" }, async () => {
+test("QA-30 the message limit does not tell a business owner whether an address has an account", async () => {
   const owner = await boss(), answers = [];
   for (const email of [(await actor("buyer")).email, mail()]) {
     await register(email, foreign);
@@ -163,7 +163,7 @@ test("QA-30 the message limit does not tell a business owner whether an address 
   assert.equal(answers[0], answers[1]);
 });
 
-test("QA-33 a decision about a stranger's registration does not reach the owner", { todo: "QA-33" }, async () => {
+test("QA-33 a decision about a stranger's registration does not reach the owner", async () => {
   const email = mail(), staff = await actor("platform", "admin", (await one("select org from members where email='admin@example.test'")).org);
   await register(email, foreign);
   const first = await fixtureToken(email), { org } = await one("select org from members where email=$1", email);
@@ -171,4 +171,25 @@ test("QA-33 a decision about a stranger's registration does not reach the owner"
   await register(email, own);
   assert.equal((await post("confirm", { email, password: own, token: await fixtureToken(email, "confirm", first) })).status, 200);
   assert.equal((await one("select status from organizations where id=$1", org)).status, "pending");
+});
+
+test("QA-28 a waiting registration leaves after seven days, and a confirmed business stays", async () => {
+  const [old, fresh, done] = [mail(), mail(), mail()];
+  for (const email of [old, fresh, done]) await register(email, own);
+  assert.equal((await post("confirm", { email: done, password: own, token: await fixtureToken(done) })).status, 200);
+  await one("update reviews set submitted=now()-interval '8 days' where org in (select org from members where email=any($1))", [old, done]);
+  assert.ok((await one("select run_maintenance() report")).report.waiting >= 1);
+  assert.deepEqual((await all("select email from members where email=any($1) order by email", [old, fresh, done])).map((m) => m.email), [fresh, done].sort());
+});
+
+test("QA-32 wrong sign-ins of a stranger do not block the owner's confirmation", async () => {
+  const email = mail();
+  await register(email, own);
+  const token = await fixtureToken(email);
+  // Ten wrong sign-ins. The count is set here, because the server also limits one address of the network.
+  await post("login", { email, password: foreign });
+  await one("update rate_limits set hits=10 where key=encode(sha256(convert_to('signin:'||$1,'UTF8')),'hex')", email);
+  assert.equal((await post("login", { email, password: own })).status, 429);
+  assert.equal((await post("confirm", { email, password: own, token: "0".repeat(64) })).status, 429, "A wrong token shares the count of the address");
+  assert.equal((await post("confirm", { email, password: own, token })).status, 200);
 });

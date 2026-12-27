@@ -24,7 +24,7 @@ Phase 3 with Prompts 3A and 3B, 28 December 2026. The 40 points follow §66 of t
 ## Platform
 
 9. **Supabase.** Not tested on Supabase. The local drill uses a similar connection. See the [report](../qa/SUPABASE_TEST_REPORT.md).
-10. **Migrations.** 39 files. A second run on a filled database passed. The restore and upgrade drills passed.
+10. **Migrations.** 40 files. A second run on a filled database passed. The restore and upgrade drills passed.
 11. **Isolation.** SQL policy checks and 120 mixed requests over two processes passed. See [isolation](../database/DATABASE_ISOLATION.md). Separation from the old application on a hosted project is not tested.
 12. **Storage.** Files are private and stored in the database, with an adapter for a bucket. No bucket was used.
 13. **Background jobs.** One protected job address. Overlapping runs do each job once. No scheduler calls it yet.
@@ -55,8 +55,8 @@ Synthetic data, taken from the running application.
 
 ## Tests
 
-28. **Security.** Two reviews by an AI agent found 23 problems. All are fixed. The orchestrator or the fixing agent wrote the last retests, so an independent retest of SEC-05 and SEC-07 is pending. No person and no penetration tester has reviewed the system. See the [audit](../security/SECURITY_AUDIT.md).
-29. **Function.** All 30 local suites and the build passed. An AI agent tested the 16 journeys and found 27 defects. It confirmed 20 fixes. Six later fixes have tests, but their independent retest is pending, because the owner stopped the agent. QA-15 is open and needs real Safari. See the [regression report](../qa/REGRESSION_REPORT.md) and the [defect register](../qa/QA_DEFECT_REGISTER.md).
+28. **Security.** Two reviews by an AI agent found 23 problems. All are fixed. The orchestrator or the fixing agent wrote the last retests, so a second agent repeated them. It confirmed SEC-05 and found two more side ways in SEC-07. Both are fixed, and their retest is pending. No person and no penetration tester has reviewed the system. See the [audit](../security/SECURITY_AUDIT.md).
+29. **Function.** All 30 local suites and the build passed. An AI agent tested the 16 journeys and found 33 defects in three rounds. It confirmed 25 fixes. Seven later fixes passed the checks of their author, and their independent retest is pending. QA-15 is open and needs real Safari. See the [regression report](../qa/REGRESSION_REPORT.md) and the [defect register](../qa/QA_DEFECT_REGISTER.md).
 30. **Performance.** Search over HTTP with 10 clients: 2.7 ms in the middle, 11.4 ms at the 95th percentile. Search with 10,000 more products: 67 ms in the database. Both are values from one computer. Home page values are in the [website report](../qa/FRONTEND_PERFORMANCE_REPORT.md).
 31. **Accessibility.** Automated and keyboard checks passed. No person who uses a screen reader has tested it.
 
@@ -80,4 +80,4 @@ Synthetic data, taken from the running application.
 
 ## How the work was done
 
-Agents that really ran are in the [registry](AGENT_REGISTRY.md), with [handoffs](HANDOFF_REGISTER.md) and [reviews](REVIEW_REGISTER.md). The owner stopped two agents. The main session finished the work of the documentation agent. It finished the last QA round as a self-review. GitHub Actions, issues and pull requests for Phase 3 wait for the approval to push.
+Agents that really ran are in the [registry](AGENT_REGISTRY.md), with [handoffs](HANDOFF_REGISTER.md) and [reviews](REVIEW_REGISTER.md). The owner stopped two agents. The main session finished the work of the documentation agent. A new QA agent did the last round. GitHub Actions, issues and pull requests for Phase 3 wait for the approval to push.

@@ -11,6 +11,15 @@ QA found 22 defects in the first review: 1 high, 10 medium and 11 low. The orche
 
 **Third review, on `fd846ff`:** an AI reviewer (Claude), which did not write the product code, tested the six later fixes and the new sign-up flow with its own calls. QA-20, QA-23, QA-25, QA-26 and QA-27 are closed. QA-24 is reopened for one case. The sign-up flow has 6 new defects, QA-28 to QA-33: 2 medium and 4 low. So 8 are open (QA-15, QA-24 and QA-28 to QA-33), and none is high.
 
+**After the third review:** the orchestrator fixed QA-24 and QA-28 to QA-33 on `fix/waiting-registrations`. Automated tests cover all but QA-31, which was measured by hand. The author wrote these fixes and checks, so an independent retest is pending. Only QA-15 stays open.
+
+- **QA-28:** an invitation wins over a registration that nobody confirmed. Such a registration also leaves after seven days (`040.sql`).
+- **QA-29:** when the message limit is reached, the newest token works again for 30 minutes.
+- **QA-30:** each request counts one message for each address, with or without an account.
+- **QA-31:** the password check runs before the row lock.
+- **QA-32:** a valid token has its own count. The page says what to do when somebody registered the address again.
+- **QA-33:** staff see and decide only businesses with a confirmed email.
+
 The sections of closed defects describe the state before the fix.
 
 | ID | Severity | Defect | Status |
@@ -39,15 +48,15 @@ The sections of closed defects describe the state before the fix.
 | QA-22 | Low | Wrong plural | Closed in `360ddf4` |
 | QA-23 | Medium | The Back button of the browser drops unsaved journey work without a question | Closed in `12fb74e`, retested on `fd846ff` |
 | QA-25 | Medium | A live product can take a title that looks the same as a hidden one | Closed in `12fb74e`, retested on `fd846ff` |
-| QA-24 | Low | Inbox does not say why the text is gone after another account signed in | Reopened: open when the other account has no Inbox |
+| QA-24 | Low | Inbox does not say why the text is gone after another account signed in | Fixed on `fix/waiting-registrations`, independent retest pending |
 | QA-26 | Low | A request for one piece says 1 units | Closed in `12fb74e`, retested on `fd846ff` |
 | QA-27 | Low | Open on a notice waits for the server without a sign | Closed in `12fb74e`, retested on `fd846ff` |
-| QA-28 | Medium | A stranger's registration keeps an invited colleague out | Open |
-| QA-29 | Medium | A stranger can use up the confirmation messages of a new owner | Open |
-| QA-30 | Low | The message limit tells a business owner whether an address has an account | Open |
-| QA-31 | Low | Two sign-ins at once tell by their time whether an address has an account | Open |
-| QA-32 | Low | A stranger can stop a confirmation while the attack runs | Open |
-| QA-33 | Low | Staff can reject a waiting registration, and the decision stays for the real owner | Open |
+| QA-28 | Medium | A stranger's registration keeps an invited colleague out | Fixed on `fix/waiting-registrations`, independent retest pending |
+| QA-29 | Medium | A stranger can use up the confirmation messages of a new owner | Fixed on `fix/waiting-registrations`, independent retest pending |
+| QA-30 | Low | The message limit tells a business owner whether an address has an account | Fixed on `fix/waiting-registrations`, independent retest pending |
+| QA-31 | Low | Two sign-ins at once tell by their time whether an address has an account | Fixed on `fix/waiting-registrations`, independent retest pending |
+| QA-32 | Low | A stranger can stop a confirmation while the attack runs | Fixed on `fix/waiting-registrations`, independent retest pending |
+| QA-33 | Low | Staff can reject a waiting registration, and the decision stays for the real owner | Fixed on `fix/waiting-registrations`, independent retest pending |
 
 A `todo` test shows the wanted behaviour and fails today. It does not fail the suite. After a fix, `qa-fixes-journey` prints `FIXED`: change `todo` to `step`.
 
