@@ -58,6 +58,11 @@ async function direct(member, sql, ...args) {
   }
 }
 const register = (email, extra = {}, headers, base) => send("/v1/register", { base, headers, body: { email, password, name: "Org " + randomUUID(), city: "Pune", kind: "buyer", evidence: "Synthetic", ...extra } });
+// Registers and confirms. The answer of the confirmation is the first sign-in.
+const opened = async (email, headers, base) => {
+  await register(email, {}, headers, base);
+  return send("/v1/confirm", { base, headers, body: { email, password, token: await fixtureToken(email) } });
+};
 // A reset message has no purpose, so fixtureToken cannot select it.
 async function resetToken(email) {
   for (let i = 0; i < 50; i++) {
@@ -183,7 +188,7 @@ test("security boundaries", async (t) => {
         assert.ok(!rows.length || Object.values(rows[0]).every((v) => !v), name + " " + JSON.stringify(rows));
       }
     }
-    for (const name of ["org_facts(1)", "segment_orgs(null,'{1}')", "crm_partner(1,1,'','rfq')", "limit_of(1,'seats')", "lock_staff(1,false)", "apply_refund('p','kept','x')", "record_event('x',1,1,1,'x')", "run_engagement(1)", "run_maintenance()", "end_campaigns()", "register_org('a','b','buyer','c','d')", "join_sales('a','b','c')", "provider_event(gen_random_uuid(),true)"])
+    for (const name of ["org_facts(1)", "segment_orgs(null,'{1}')", "crm_partner(1,1,'','rfq')", "limit_of(1,'seats')", "lock_staff(1,false)", "apply_refund('p','kept','x')", "record_event('x',1,1,1,'x')", "run_engagement(1)", "run_maintenance()", "end_campaigns()", "register_account('a','b','buyer','c','d')", "join_sales('a','b','c')", "provider_event(gen_random_uuid(),true)"])
       await assert.rejects(direct(staff.admin, "select " + name), { code: "42501" }, name);
   });
   await t.test("each database role reaches only its own tables", async () => {
@@ -230,7 +235,7 @@ test("security boundaries", async (t) => {
   });
   await t.test("sessions: rotation, fixation, reset, disabled members and sign-out", async () => {
     const email = mail(), chosen = "cu=" + "a".repeat(64);
-    const first = await register(email, {}, { cookie: chosen });
+    const first = await opened(email, { cookie: chosen });
     assert.equal(first.status, 200, first.text);
     assert.notEqual(cookieOf(first), chosen);
     assert.match(first.headers["set-cookie"][0], /HttpOnly; SameSite=Strict/);
@@ -453,7 +458,7 @@ test("security boundaries", async (t) => {
     const email = mail(), server = await secondServer();
     try {
       const login = (pass, headers) => send("/v1/login", { base: server.url, body: { email, password: pass }, headers });
-      await register(email);
+      await opened(email, undefined, server.url);
       const cookies = (await login(password)).headers["set-cookie"], device = cookies.find((c) => c.startsWith("cu-device=")).split(";")[0];
       assert.match(cookies[1], /HttpOnly; SameSite=Strict/);
       // Parallel guesses count one by one.
@@ -507,8 +512,9 @@ test("security boundaries", async (t) => {
     assert.equal((await shop.api("subscription_preview", { plan: "Scale", cycle: "annual" })).kind, "unavailable");
   });
   await t.test("SEC-03 one address cannot be flooded with messages", async () => {
-    const email = mail(), cookie = cookieOf(await register(email));
-    for (let i = 0; i < 5; i++) await send("/v1/resend", { body: {}, headers: { cookie } });
+    const email = mail();
+    await register(email);
+    for (let i = 0; i < 5; i++) assert.equal((await send("/v1/resend", { body: { email } })).status, 200, "The answer never shows a limit");
     const target = mail(), shop = await actor("supplier");
     for (let i = 0; i < 5; i++) {
       await shop.raw("invite", { email: target });
@@ -524,7 +530,6 @@ test("security boundaries", async (t) => {
       }
     // Another way to send a message to the same person shares the limit, and recovery stays open.
     assert.equal((await register(email)).status, 200);
-    assert.equal((await send("/v1/resend", { body: {}, headers: { cookie } })).status, 429);
     await send("/v1/recover", { body: { email } });
     assert.ok(await resetToken(email));
     assert.ok(count[email] <= 2 && count[target] <= 2, `${count[email]} confirmations and ${count[target]} invitations`);
@@ -576,18 +581,23 @@ test("security boundaries", async (t) => {
   await t.test("SEC-07 registration gives one answer, and only the owner learns that an account exists", async () => {
     const { url: base, stop } = await secondServer(), enter = (email, extra) => register(email, extra, undefined, base);
     t.after(stop);
-    const known = mail(), first = await enter(known), again = await enter(known.toUpperCase()), fresh = await enter(mail());
-    const shape = (r) => [r.status, r.text, Object.keys(r.headers).sort(), r.headers["set-cookie"].map((c) => c.replace(/=[a-f0-9]{64}/, "=").replace(/Expires=[^;]+/, ""))];
-    assert.deepEqual([again.status, again.json], [200, { ok: true, next: "check_email" }]);
+    const known = mail(), shape = (r) => [r.status, r.text, Object.keys(r.headers).sort(), r.headers["set-cookie"]];
+    assert.equal((await opened(known, undefined, base)).status, 200);
+    const newcomer = mail(), name = "Probe " + randomUUID(), again = await enter(known.toUpperCase(), { name }), fresh = await enter(newcomer, { name });
+    assert.deepEqual([again.status, again.json, again.headers["set-cookie"]], [200, { ok: true, next: "check_email" }, undefined]);
     assert.deepEqual(shape(again), shape(fresh));
-    assert.notEqual(cookieOf(again), cookieOf(first));
-    // The second try changed nothing, and its cookie opens nothing.
+    // Every next step of a stranger looks the same too: sign in, confirm, ask again, and use the business name or the address once more.
+    for (const [action, body] of [["login", { password: "another horse battery" }], ["confirm", { password: "another horse battery", token: "0".repeat(64) }], ["resend", {}], ["recover", {}]])
+      assert.deepEqual(shape(await send("/v1/" + action, { base, body: { email: known, ...body } })), shape(await send("/v1/" + action, { base, body: { email: newcomer, ...body } })), action);
+    assert.equal((await send("/v1/login", { base, body: { email: newcomer, password } })).status, 401, "The own password of a waiting account opens nothing");
+    const second = await enter(mail(), { name });
+    assert.deepEqual([second.status, second.text], [fresh.status, fresh.text], "A name that waits is not reserved");
+    // The try changed nothing for the owner.
     assert.equal((await send("/v1/login", { base, body: { email: known, password } })).status, 200);
-    assert.equal((await send("/v1/state", { base, method: "GET", headers: { cookie: cookieOf(again) } })).json.me, null);
     assert.equal((await one("select count(*)::int n from members where email=$1", known)).n, 1);
     // A field error and a used business name look the same for both addresses.
-    const { name } = await orgRow(seller.org);
-    for (const [extra, status] of [[{ evidence: "" }, 400], [{ name }, 409], [{ kind: "platform" }, 400]])
+    const taken = (await orgRow(seller.org)).name;
+    for (const [extra, status] of [[{ evidence: "" }, 400], [{ name: taken }, 409], [{ kind: "platform" }, 400]])
       for (const email of [known, mail()]) assert.equal((await enter(email, extra)).status, status, JSON.stringify(extra));
     let notice;
     for (let i = 0; i < 50 && !notice; i++) {
@@ -602,6 +612,28 @@ test("security boundaries", async (t) => {
     // Two people who register one address at the same moment get the same answer too.
     const both = mail(), race = await Promise.all([enter(both), enter(both)]);
     assert.deepEqual(race.map((r) => r.status), [200, 200]);
+  });
+  await t.test("SEC-07 the mailbox and the password together open a waiting account, and the last registration counts", async () => {
+    const { url: base, stop } = await secondServer();
+    t.after(stop);
+    const email = mail(), name = "Twice " + randomUUID(), other = mail(), confirm = (body) => send("/v1/confirm", { base, body: { email, password, ...body } });
+    // A stranger registers the address first. The owner registers it again, with the own password.
+    await register(email, { password: "stranger horse battery", kind: "supplier" }, undefined, base);
+    const old = await fixtureToken(email);
+    await register(email, { name }, undefined, base);
+    const token = await fixtureToken(email, "confirm", old);
+    assert.equal((await confirm({ token: old })).status, 401, "The first token is replaced");
+    assert.equal((await confirm({ token, password: "stranger horse battery" })).status, 401);
+    // Another business confirms the same name first.
+    await register(other, { name }, undefined, base);
+    assert.equal((await send("/v1/confirm", { base, body: { email: other, password, token: await fixtureToken(other) } })).status, 200);
+    assert.equal((await confirm({ token })).status, 409);
+    const done = await confirm({ token, name: name + " Pune" });
+    assert.equal(done.status, 200, done.text);
+    const { me } = (await send("/v1/state", { base, method: "GET", headers: { cookie: cookieOf(done) } })).json;
+    assert.deepEqual([me.email, me.name, me.status], [email, name + " Pune", "pending"]);
+    assert.equal((await confirm({ token })).status, 401);
+    assert.equal((await one("select count(*)::int n from members where email=$1", email)).n, 1);
   });
   await t.test("SEC-08 the engagement role does not read ticket subjects", async () => {
     await staff.engagement.api("support_queue", {}, 403);

@@ -16,7 +16,7 @@ function RequestList({ api, open }) {
       </div>
       <Loaded state={state} empty={(d) => !d.requests.length && <p>{view.status === "open" ? "No open requests. Choose New request, and verified suppliers can quote." : "Nothing here yet."}</p>}>
         {(d) => <ul className="items">{d.requests.map((r) => <li key={r.id}>
-          <div><strong>{r.title}</strong><small>{number(r.qty)} units{r.city ? " · " + r.city : ""} · {r.status === "open" ? "Closes" : "Closing date"} {day(r.expires)}</small>
+          <div><strong>{r.title}</strong><small>{number(r.qty)} {r.qty === 1 ? "unit" : "units"}{r.city ? " · " + r.city : ""} · {r.status === "open" ? "Closes" : "Closing date"} {day(r.expires)}</small>
             <small>{plural(r.quotes, "quotation")}{r.waiting > 0 && `, ${r.waiting} waiting for the supplier to confirm`}{r.order_status && " · Order " + orderStatus[r.order_status].toLowerCase()}</small></div>
           <button className="plain" aria-label={"Open " + r.title} onClick={() => open(r.id)}>Open</button>
         </li>)}</ul>}

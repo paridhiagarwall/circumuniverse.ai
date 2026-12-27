@@ -15,7 +15,7 @@ try {
     await fill(s, { name, city: "Nashik", evidence: "Synthetic 1", email, password });
     await button(s, "Register").click();
     await expect(status(s)).toHaveText("Check your email. If you already have an account, the message says so.");
-    await fill(s, { token: "0".repeat(64) });
+    await fill(s, { token: "0".repeat(64), password });
     await button(s, "Confirm email").click();
     await expect(alert(s)).toBeVisible();
     await fill(s, { token: await fixtureToken(email) });
@@ -117,7 +117,7 @@ try {
     await button(menu, "Leads").click();
     await expect(status(c)).toHaveText("Your session ended. Sign in to return to Leads.");
     await signIn(c, email);
-    await expect(alert(c)).toHaveText("Invalid credentials");
+    await expect(alert(c)).toContainText("Invalid credentials");
     await invite();
     const again = await fixtureToken(email, "invite", token);
     await c.goto(url + "/app/#/join-team");

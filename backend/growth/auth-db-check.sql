@@ -30,7 +30,7 @@ do $$declare q text; begin
    raise exception 'runtime has MFA factor access';
   end if;
  end if;
- if has_function_privilege(current_user,'register_org(text,text,text,text,text)','EXECUTE') or
+ if has_function_privilege(current_user,'register_account(text,text,text,text,text)','EXECUTE') or
     has_function_privilege(current_user,'join_sales(text,text,text)','EXECUTE') or
     pg_has_role(current_user,'growth_auth','MEMBER') then
   raise exception 'runtime has preauth authority';
@@ -50,7 +50,7 @@ do $$declare q text; begin
   'select * from mfa_steps',
   'insert into mfa_steps(member,step) values(1,1)',
   'update mfa_steps set step=1',
-  'select * from register_org(''Forbidden'',''Test'',''buyer'',''forbidden@example.test'',''hash'')',
+  'select * from register_account(''Forbidden'',''Test'',''buyer'',''forbidden@example.test'',''hash'')',
   'select join_sales(''forbidden'',''forbidden@example.test'',''hash'')',
   'set local role growth_auth'
  ] loop
@@ -114,7 +114,7 @@ do $$begin
  insert into events(actor,org,action) select actor_id(),org,'auth_recovery_check' from members where id=actor_id();
  insert into mfa_steps(member,step) values(actor_id(),1) on conflict(member) do update set step=mfa_steps.step+1;
 end$$;
-select id as new_member,org as new_org from register_org('Auth boundary fixture','Test','supplier','auth-boundary@example.test','synthetic-hash') \gset
+select id as new_member,org as new_org from register_account('Auth boundary fixture','Test','supplier','auth-boundary@example.test','synthetic-hash') \gset
 insert into sessions(digest,member) values('auth-boundary-new',:new_member);
 set local growth.digest='auth-boundary-new';
 do $$begin

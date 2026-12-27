@@ -28,8 +28,8 @@ try {
     await button(p.locator("main"), "Register").click();
     await expect(alert(p)).toContainText("Retry the same form");
     await button(p.locator("main"), "Register").click();
-    await expect(p.locator("main > [role]").first()).toBeVisible();
-    await expect(alert(p)).not.toHaveText("This record already exists.", { timeout: 1500 });
+    await expect(p.getByRole("heading", { level: 1, name: "Confirm email" })).toBeVisible();
+    await expect(alert(p)).toHaveCount(0);
   });
   await step("QA-03 refresh keeps an open request, and Back closes it", async () => {
     const { buyer, title } = await request(), p = await signedIn(buyer, "#/requests");
@@ -145,13 +145,15 @@ try {
     await nav(p, "Overview");
     expect(asked).toBe(3);
   });
-  await todo("QA-23 the Back button of the browser also asks before it drops unsaved work", async () => {
+  await step("QA-23 the Back button of the browser also asks before it drops unsaved work", async () => {
     const p = await editor();
     let asked = 0;
     p.on("dialog", (d) => { asked++; return d.dismiss(); });
     await p.goBack();
-    await expect(p.getByRole("heading", { level: 1, name: "Overview" })).toBeVisible();
-    expect(asked).toBe(1);
+    await expect.poll(() => asked).toBe(1);
+    // The person stays, with the text and the address of the page.
+    await expect(p.getByLabel("Name", { exact: true })).toHaveValue("Long work");
+    await expect(p).toHaveURL(/#\/journeys$/);
   });
   await step("QA-16 a request shows that its order was cancelled", async () => {
     const { buyer, title, order: placed } = await order();
@@ -174,7 +176,7 @@ try {
     await expect(p.locator(".threads .badge")).toBeVisible();
     return p;
   };
-  await todo("QA-20 the unread mark is inside its conversation, and Inbox fits the page", async () => {
+  await step("QA-20 the unread mark is inside its conversation, and Inbox fits the page", async () => {
     const p = await inbox();
     expect(await p.locator(".threads .badge").evaluate((e) => {
       const a = e.getBoundingClientRect(), b = e.closest("button").getBoundingClientRect();
@@ -182,7 +184,7 @@ try {
     })).toBe(true);
     expect(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   });
-  await todo("QA-24 Inbox says why a message was not sent after another account signed in", async () => {
+  await step("QA-24 Inbox says why a message was not sent after another account signed in", async () => {
     const p = await inbox(), other = await actor("buyer");
     await p.locator(".threads button").first().click();
     await p.getByLabel("Message", { exact: true }).fill("Not sent " + tag());

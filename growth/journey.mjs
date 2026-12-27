@@ -58,6 +58,7 @@ async function session(role, kind) {
       token: await fixtureToken(
         role.replaceAll(" ", "") + suffix + "@example.test",
       ),
+      password: pass,
     });
     await click(p, "Confirm email");
     await wait(p, "Email confirmed");

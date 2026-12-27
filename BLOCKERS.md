@@ -15,3 +15,7 @@ Keep production changes, payments, external messages and advertising disabled un
 Marketplace identity now derives from a valid, non-disabled session. The marketplace role cannot read password hashes, create sessions or modify passwords; a separate trusted growth_auth connection handles those operations. Independent factors are random per account, encrypted at rest, and recoverable only with one-use codes or a separately reviewed operator process. The authentication credential and full server process remain trusted and require production secret custody and an independent review. Demo plaintext factor fixtures must stay isolated.
 
 Refund events are not subscribed. The webhook accepts subscription events only, so a refund made after settlement is seen only if that payment is fetched again. Decide the refund policy and add `refund.*` handling before live payments. To release a review hold, an operator runs `provider-ops.js clear_review <intent>` with `GROWTH_OPERATOR` and `GROWTH_OPERATOR_REASON`.
+
+## Phase 3
+
+[Release readiness](RELEASE_READINESS.md) lists the open gates for a preview and for a launch. Partial and repeated refund events are now handled and tested with a fake provider. The refund policy still needs approval.

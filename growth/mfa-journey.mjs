@@ -1,4 +1,5 @@
 import { expect } from "@playwright/test";
+import { fixtureToken } from "../backend/growth/fixture-mail.js";
 import { launch } from "./browser.mjs";
 import { randomBytes } from "node:crypto";
 import { code, decodeSecret } from "../backend/growth/totp.js";
@@ -32,6 +33,10 @@ async function register(label) {
   });
   await click(page, "Register");
   await expect(page.getByRole("status")).toContainText("Check your email");
+  await page.locator("[name=token]").fill(await fixtureToken(email));
+  await page.locator("[name=password]").fill(password);
+  await click(page, "Confirm email");
+  await expect(page.getByRole("status")).toContainText("Email confirmed");
   await click(page, "Account security");
   await expect(
     page.getByText("MFA: Not enabled", { exact: false }),
