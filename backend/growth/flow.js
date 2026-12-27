@@ -1,4 +1,4 @@
-import { fixtureToken, fixtureOtp } from "./fixture-mail.js";
+import { fixtureToken, fixtureOtp, openAccount } from "./fixture-mail.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
@@ -69,8 +69,17 @@ test("authorization, lifecycle, concurrency and entitlement boundaries", async (
     other = await login("owner");
   const supplier = account("supplier");
   await a("register", supplier);
+  // Closed until the email is confirmed. The right password gets the answer of a wrong one.
+  assert.equal((await a("state")).me, null);
+  await a("login", { email: supplier.email, password: supplier.password }, 401);
+  const confirmation = await fixtureToken(supplier.email), opening = { email: supplier.email, password: supplier.password, token: confirmation };
+  await a("confirm", { ...opening, password: supplier.password + "x" }, 401);
+  await a("confirm", { ...opening, token: "0".repeat(64) }, 401);
+  await admin("verify", { id: (await admin("state")).organizations.find((o) => o.name === supplier.name).id, version: 1 }, 409);
+  await a("confirm", opening);
+  await x("confirm", opening, 401);
   await x("register", { ...supplier, email: "other" + supplier.email }, 409);
-  await b("register", account("buyer"));
+  await openAccount(b, account("buyer"));
   await x("register", account("supplier", "x"));
   const state = (c) => c("state");
   const org = (await state(a)).me.org;
@@ -78,12 +87,6 @@ test("authorization, lifecycle, concurrency and entitlement boundaries", async (
   await a("store", { bio: "Custom tooling" }, 403);
   await b("rfq", { title: id, qty: 3 }, 403);
   const buyerOrg = (await state(b)).me.org;
-  await admin("verify", { id: org, version: 1 }, 409);
-  const confirmation = await fixtureToken(supplier.email);
-  await b("confirm", { token: confirmation }, 409);
-  await a("confirm", { token: confirmation });
-  await a("confirm", { token: confirmation }, 409);
-  await b("confirm", { token: await fixtureToken(account("buyer").email) });
   await admin("reject", {
     id: buyerOrg,
     version: 1,

@@ -62,3 +62,11 @@ Added listing photos, a dashboard, inquiry messages, a private lead pipeline, su
 The public website is at `/` and the workspace is at `/app/`. It has seven prerendered pages, a 3D carton story, working demos, a calculator, light and dark themes, a motion control and anonymous daily totals for admins. Prices come from `backend/growth/plans.js`. See the [regression report](docs/qa/LANDING_PAGE_REGRESSION_REPORT.md), [performance](docs/qa/FRONTEND_PERFORMANCE_REPORT.md) and [requirements](docs/design/LANDING_PAGE_PRD.md).
 
 Open: mobile home performance varies between runs. No approved legal text, contact channel or public address exists, so indexing is off. Nothing was pushed or deployed.
+
+## Phase 3 · 28 December 2026
+
+All Phase 3 modules are merged into `rebuild/growth` on this computer: serverless runtime, subscriptions, CRM, catalog, procurement, inbox, private files, advertising center, admin console, account recovery, engagement engine, workspace and membership. Nothing was pushed, deployed or bought.
+
+An agent reviewed security and found 16 problems. Another tested the product and found 22. The state of each one is in the [security audit](docs/security/SECURITY_AUDIT.md) and the [defect register](docs/qa/QA_DEFECT_REGISTER.md). Test evidence is in the [regression report](docs/qa/REGRESSION_REPORT.md). Levels and gates are in [release readiness](RELEASE_READINESS.md).
+
+To resume, read the [task list](docs/agent-team/TASK_DEPENDENCIES.md). The next step needs the owner: approve the push, and choose a database for a preview.

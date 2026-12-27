@@ -16,8 +16,11 @@ const kinds = {
 };
 // A target such as "order:7" opens that one record.
 const records = { request: "Requests", order: "Orders", thread: "Inbox" };
-// Opening a notice reads it. A lost answer only leaves it unread.
-export const markRead = (api, notice) => (notice.read ? Promise.resolve() : api("read_notifications", { id: notice.id, one: true }).catch(() => {}));
+// Opening a notice reads it. A lost answer only leaves it unread, and a slow one does not hold the page back.
+export const markRead = (api, notice) =>
+  notice.read
+    ? Promise.resolve()
+    : Promise.race([api("read_notifications", { id: notice.id, one: true }).catch(() => {}), new Promise((done) => setTimeout(done, 300))]);
 // A new kind still reads well before it has a line above. `page` is empty when this person has no page for it.
 export function readNotice(notice, me) {
   const kind = Object.hasOwn(kinds, notice.kind) ? kinds[notice.kind] : { title: "Update" };

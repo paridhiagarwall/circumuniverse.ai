@@ -98,3 +98,12 @@ test("QA-12 mark all read on an older page also reads the newer notices", async 
   await seller.api("read_notifications", { id: older.newestNotice });
   assert.equal((await one("select count(*)::int n from notifications where org=$1 and read is null", seller.org)).n, 0);
 });
+
+test("QA-25 a live product cannot take a title that looks the same as a hidden one", async () => {
+  const seller = await actor("supplier"), staff = await actor("platform", "admin", (await one("select org from members where email='admin@example.test'")).org);
+  const hidden = await listing(seller.org, "Fake Bosch drill"), live = await listing(seller.org, "Clean item");
+  await staff.api("moderate", { id: hidden, reason: "Counterfeit" });
+  // U+200B has no width, so a buyer reads the hidden title.
+  await outcome(seller.api("edit_listing", { id: live, title: "Fake Bo\u200bsch drill", category: "Physical", details: "d", price: 5, minimum: 1 }));
+  assert.deepEqual(await all("select id from listings where org=$1 and visible and title<>'Clean item'", seller.org), []);
+});

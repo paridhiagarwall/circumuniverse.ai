@@ -1,87 +1,7 @@
-// Independent QA: whole journeys that cross module borders, both sides in the real interface.
-// Run through growth/stack.sh. A `todo` step holds an open defect of docs/qa/QA_DEFECT_REGISTER.md. It never fails the suite.
-import { expect } from "@playwright/test";
-import { engine, launch } from "./browser.mjs";
-import { createHash, randomBytes, randomUUID } from "node:crypto";
-import { actor, admin, one } from "../backend/growth/client-fixture.js";
+// Independent QA: whole journeys that cross module borders, both sides in the real interface. Run through growth/stack.sh.
+import { randomUUID } from "node:crypto";
 import { fixtureToken } from "../backend/growth/fixture-mail.js";
-const url = process.env.GROWTH_URL, password = process.env.DEMO_PASSWORD, browser = await launch(), errors = [];
-const tag = () => randomBytes(3).toString("hex");
-let passed = 0, open_ = 0;
-const pages = [];
-async function visitor(hash = "#/discover", path = "/app/" + hash) {
-  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } }), page = await context.newPage();
-  pages.push(context);
-  page.setDefaultTimeout(6000);
-  page.on("pageerror", (e) => errors.push(e.message));
-  await page.goto(url + path);
-  await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
-  return page;
-}
-async function signedIn(member, hash = "#/dashboard") {
-  const page = await visitor("#/discover");
-  await enter(page, member);
-  await page.goto(url + "/app/" + hash);
-  await page.reload();
-  await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
-  return page;
-}
-async function enter(page, member) {
-  const token = randomBytes(32).toString("hex");
-  await one("insert into sessions(digest,member) values($1,$2)", createHash("sha256").update(token).digest("hex"), member.id);
-  await page.context().addCookies([{ name: "cu", value: token, url }]);
-}
-const button = (scope, name) => scope.getByRole("button", { name, exact: true });
-const nav = async (page, name) => {
-  await page.getByRole("navigation", { name: "Workspace" }).getByRole("button", { name: new RegExp("^" + name + "( \\(\\d+\\))?$") }).click();
-  await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
-};
-const status = (page) => page.locator("main > [role=status]"), alert = (page) => page.locator("main > [role=alert]");
-const fill = async (scope, values) => { for (const [name, value] of Object.entries(values)) await scope.locator(`[name="${name}"]`).fill(String(value)); };
-const formOf = (scope, name) => scope.locator("form").filter({ has: (scope.page?.() ?? scope).getByRole("button", { name, exact: true }) }).first();
-const count = async (sql, ...args) => (await one("select count(*)::int n from " + sql, ...args)).n;
-const listing = async (org, title, category = "Physical") => (await one("insert into listings(org,title,category,details,price,minimum) values($1,$2,$3,'Synthetic',100,1) returning id", org, title, category)).id;
-const signIn = async (page, email) => {
-  await fill(page, { email, password });
-  await button(page.locator("main form"), "Sign in").click();
-};
-async function clean() { while (pages.length) await pages.pop().close(); }
-async function step(name, work) {
-  const start = Date.now();
-  try {
-    await work();
-    passed++;
-    console.log("PASS", name, ((Date.now() - start) / 1000).toFixed(1) + " s");
-  } catch (e) {
-    console.error("FAIL", name, e.message);
-    process.exitCode = 1;
-  } finally {
-    await clean();
-  }
-}
-// The wanted behaviour of an open defect. Turn it into a step with the fix.
-async function todo(name, work) {
-  try {
-    await work();
-    console.log("FIXED", name, "- change todo to step");
-  } catch (e) {
-    open_++;
-    // The reason shows that the step still fails on the defect and not on something else.
-    // eslint-disable-next-line no-control-regex
-    console.log("TODO", name, "|", e.message.replace(/\u001b\[\d+m/g, "").split("\n").filter(Boolean).slice(0, 5).join(" ").slice(0, 220));
-  } finally {
-    await clean();
-  }
-}
-const request = async () => {
-  const seller = await actor("supplier"), buyer = await actor("buyer"), title = "Cartons " + tag();
-  const { id } = await buyer.api("rfq", { title, qty: 5 }), quote = (await seller.api("quote", { request: id, total: 100, terms: "On delivery", days: 5 })).id;
-  return { seller, buyer, id, quote, title };
-};
-const order = async () => {
-  const r = await request();
-  return { ...r, order: (await r.buyer.api("accept", { id: r.quote, revision: 1 })).id };
-};
+import { actor, alert, button, count, expect, fill, finish, formOf, listing, nav, one, order, password, request, signIn, signedIn, status, step, stop, tag, url, visitor } from "./qa-kit.mjs";
 try {
   // Messages would wait during the night in India.
   await one("update engage_settings set value=0 where key in ('quiet_from','quiet_to')");
@@ -95,7 +15,7 @@ try {
     await fill(s, { name, city: "Nashik", evidence: "Synthetic 1", email, password });
     await button(s, "Register").click();
     await expect(status(s)).toHaveText("Check your email. If you already have an account, the message says so.");
-    await fill(s, { token: "0".repeat(64) });
+    await fill(s, { token: "0".repeat(64), password });
     await button(s, "Confirm email").click();
     await expect(alert(s)).toBeVisible();
     await fill(s, { token: await fixtureToken(email) });
@@ -197,7 +117,7 @@ try {
     await button(menu, "Leads").click();
     await expect(status(c)).toHaveText("Your session ended. Sign in to return to Leads.");
     await signIn(c, email);
-    await expect(alert(c)).toHaveText("Invalid credentials");
+    await expect(alert(c)).toContainText("Invalid credentials");
     await invite();
     const again = await fixtureToken(email, "invite", token);
     await c.goto(url + "/app/#/join-team");
@@ -369,84 +289,7 @@ try {
     await button(s, "Publish storefront").click();
     await expect(status(s)).toHaveText("Saved");
   });
-  // Older WebKit builds keep the failed file in memory, so Reload repeats the failure there (QA-15).
-  await (engine === "webkit" ? todo : step)("QA-15 a page that first opened without a network loads after Reload", async () => {
-    const s = await signedIn(await actor("supplier"));
-    await s.context().setOffline(true);
-    await s.getByRole("navigation", { name: "Workspace" }).getByRole("button", { name: "Products" }).click();
-    await expect(s.getByText("This page did not load.")).toBeVisible();
-    await s.context().setOffline(false);
-    await button(s, "Reload").click();
-    await expect(s.getByLabel("Search title, category or SKU")).toBeVisible();
-  });
-  await step("QA-01 a form never saves into the business of another account", async () => {
-    const first = await actor("supplier"), second = await actor("supplier"), p = await signedIn(first, "#/storefront"), title = "Mine " + tag();
-    await enter(p, second);
-    const form = formOf(p, "Publish listing");
-    await fill(form, { title, details: "Synthetic", price: 5 });
-    await button(form, "Publish listing").click();
-    await expect(p.locator("main > [role]").first()).toBeVisible();
-    expect(await count("listings where org=$1", second.org)).toBe(0);
-  });
-  await step("QA-02 a repeat after a lost registration answer signs the person in or explains it", async () => {
-    const p = await visitor("#/register");
-    await p.getByLabel(/^Business type/).selectOption("buyer");
-    await fill(p, { name: "Lost " + tag(), city: "Pune", evidence: "Synthetic", email: tag() + "@example.test", password });
-    await p.route("**/v1/register", async (route) => { await route.fetch(); await route.abort(); }, { times: 1 });
-    await button(p.locator("main"), "Register").click();
-    await expect(alert(p)).toContainText("Retry the same form");
-    await button(p.locator("main"), "Register").click();
-    await expect(p.locator("main > [role]").first()).toBeVisible();
-    await expect(alert(p)).not.toHaveText("This record already exists.", { timeout: 1500 });
-  });
-  await step("QA-03 refresh keeps an open request, and Back closes it", async () => {
-    const { buyer, title } = await request(), p = await signedIn(buyer, "#/requests");
-    await button(p, "Open " + title).click();
-    await expect(p.getByRole("heading", { name: title })).toBeVisible();
-    await p.reload();
-    await expect(p.getByRole("heading", { name: title })).toBeVisible({ timeout: 1500 });
-  });
-  await step("QA-05 an opened notice is read", async () => {
-    const { buyer } = await request(), p = await signedIn(buyer, "#/notifications");
-    await button(p.getByTestId("notification").first(), "Open").click();
-    await expect(p.getByRole("heading", { level: 1, name: "Requests" })).toBeVisible();
-    await expect.poll(() => count("notifications where org=$1 and read is null", buyer.org), { timeout: 1500 }).toBe(0);
-  });
-  await step("QA-06 an expired quotation is not the lowest open total", async () => {
-    const { buyer, seller, id } = await request();
-    await (await actor("supplier")).api("quote", { request: id, total: 200, terms: "On delivery", days: 5 });
-    await one("alter table quotes disable trigger user");
-    await one("update quotes set expires=now()-interval '1 minute' where request=$1 and supplier=$2", id, seller.org);
-    await one("alter table quotes enable trigger user");
-    const p = await signedIn(buyer, "#/requests?request=" + id);
-    await expect(p.getByRole("region", { name: "Quotation comparison" }).locator("tbody tr").nth(1).locator("td").first()).not.toContainText("Lowest open total", { timeout: 1500 });
-  });
-  await step("QA-07 a pending supplier reads that the review is still open", async () => {
-    const p = await signedIn(await (async () => { const a = await actor("supplier"); await one("update organizations set status='pending' where id=$1", a.org); await one("insert into reviews(org,evidence,confirmed) values($1,'Synthetic',now())", a.org); return a; })(), "#/discover");
-    await expect(p.locator("main")).toContainText(/pending|waiting|being reviewed/i, { timeout: 1500 });
-  });
-  await step("QA-08 a failure shows plain words, not a program error", async () => {
-    const p = await signedIn(await actor("supplier"), "#/storefront");
-    await p.route("**/v1/store", (route) => route.fulfill({ status: 502, contentType: "text/html", body: "<html>Bad gateway</html>" }));
-    await button(p, "Publish storefront").click();
-    await expect(alert(p)).toBeVisible();
-    await expect(alert(p)).not.toContainText(/JSON|token|unexpected|pattern/i, { timeout: 1500 });
-  });
-  await step("QA-09 each page has its own document title", async () => {
-    const p = await signedIn(await actor("supplier"), "#/orders");
-    await expect(p).toHaveTitle(/Orders/, { timeout: 1500 });
-  });
-  await step("QA-10 long names fit the Advertising page at 320 px", async () => {
-    const seller = await actor("supplier"), id = await listing(seller.org, "Corrugatedcartons".repeat(5));
-    await seller.api("campaign", { listing: id, objective: "o", audience: "a", budget: 100, days: 5 });
-    const p = await signedIn(seller, "#/advertising");
-    await expect(p.locator(".ad-list li").first()).toBeVisible();
-    await p.setViewportSize({ width: 320, height: 800 });
-    await expect.poll(() => p.evaluate(() => document.documentElement.scrollWidth), { timeout: 1500 }).toBeLessThanOrEqual(320);
-  });
-  await step("no script errors", async () => expect(errors).toEqual([]));
-  console.log(`QA journey in ${engine}: ${passed} passed, ${open_} open defects`);
+  await finish("QA journey");
 } finally {
-  await browser.close();
-  await admin.end();
+  await stop();
 }

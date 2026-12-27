@@ -8,7 +8,8 @@ async function deliver(email, purpose, me, save, rows) {
   if (!(await mailAllowed(rows, email, purpose, me.org))) return false;
   const token = randomBytes(32).toString("hex");
   await save(hash(token));
-  await enqueue(rows, { email, purpose, token }, { member: me.id });
+  // A waiting account has no session, so the message belongs to the address.
+  await enqueue(rows, { email, purpose, token }, purpose === "confirm" ? { email } : { member: me.id });
   return true;
 }
 export async function issueConfirmation(rows, me, email) {
@@ -59,20 +60,6 @@ export async function team({
       ).ok,
     );
     return;
-  }
-  if (action === "confirm" || action === "resend") {
-    allow(me.status !== "verified" && ["buyer", "owner"].includes(me.role));
-    if (action === "resend") {
-      conflict(
-        await one(
-          "select org from reviews where org=$1 and confirmed is null",
-          me.org,
-        ),
-      );
-      return check(await issueConfirmation(rows, me, me.email), 429, mailLimit);
-    }
-    conflict((await one("select confirm_contact($1) ok", hash(str("token", 64)))).ok);
-    return event("contact_confirmed", me.org);
   }
   allow(me.role === "owner" && me.status === "verified");
   if (action === "revoke") {

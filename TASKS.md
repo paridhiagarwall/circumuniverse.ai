@@ -29,3 +29,13 @@ Website
 - [ ] Add approved privacy policy, terms and a contact channel. Then set `GROWTH_SITE_URL` to allow indexing.
 - [ ] Review with people who use screen readers.
 - [ ] Run the container job with the new build files.
+
+Phase 3
+- [x] All modules in the [task list](docs/agent-team/TASK_DEPENDENCIES.md), security review and independent QA review.
+- [ ] Owner: approve the push, then run the GitHub workflow.
+- [ ] Owner: choose a database and approve a preview. Then repeat the checks in the [Supabase](docs/qa/SUPABASE_TEST_REPORT.md) and [Vercel](docs/qa/VERCEL_TEST_REPORT.md) reports.
+- [ ] Owner: supply Razorpay test keys and website approval. Then build plan changes and cancellation at the provider (G-14).
+- [ ] Owner: decide SEC-07, prices, trial length, refund policy and retention periods.
+- [ ] Check QA-15 on real Safari.
+- [ ] Interviews: ask about people in several companies (G-24) and companies that buy and sell (G-25).
+- [ ] Add a search index before 10,000 products.

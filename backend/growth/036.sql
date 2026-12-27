@@ -48,13 +48,16 @@ begin
  if tg_op='UPDATE' and plain_title(new.title)=plain_title(old.title) then return new; end if;
  if exists(select from listings where org=new.org and held and id<>new.id and plain_title(title)=plain_title(new.title)) then
   raise exception 'Marketplace staff hid a product with this title. Contact support.' using errcode='23514'; end if;
- if tg_op='INSERT' and exists(select from listings where org=new.org and held and not visible and (removed is null or removed>now()-interval '90 days')) then
+ -- Letters of other alphabets and signs without width can imitate a title, so a new name gets the same look as a new product.
+ if not new.held and exists(select from listings where org=new.org and id<>new.id and held and not visible and (removed is null or removed>now()-interval '90 days')) then
   new.visible:=false; new.held:=true; new.hold_reason:='Another product of your business is hidden, so staff check this one first.'; end if;
  return new;
 end$$;
 revoke all on function plain_title(text),guard_held_title() from public;
 drop trigger if exists guard_held_title on listings;
-create trigger guard_held_title before insert or update of title on listings for each row execute function guard_held_title();
+-- Triggers run by name. This one comes after guard_listing, which refuses a person who changes the reason of a hold.
+drop trigger if exists guard_listing_title on listings;
+create trigger guard_listing_title before insert or update of title on listings for each row execute function guard_held_title();
 
 -- SEC-07. No row means that the address has an account. The business name is public, so its conflict is not a secret, and it comes first.
 create or replace function register_org(company text,city_name text,kind_name text,mail text,pass_hash text)
