@@ -55,7 +55,7 @@ declare wanted text; subject int:=new.org; begin
   when 'business_verification_submitted' then 'verification_submitted' when 'product_published' then 'listing_published'
   when 'business_verified' then new.action when 'storefront_published' then new.action when 'inquiry_submitted' then new.action
   when 'lead_qualified' then new.action when 'quotation_submitted' then new.action when 'quotation_accepted' then new.action
-  when 'order_created' then new.action when 'payment_failed' then new.action when 'campaign_requested' then new.action
+  when 'order_created' then new.action when 'payment_failed' then new.action when 'subscription_cancelled' then new.action when 'campaign_requested' then new.action
   when 'campaign_approved' then new.action when 'campaign_completed' then new.action end;
  if wanted is null then return null; end if;
  -- Staff act for a customer here, so the event belongs to that customer.
@@ -63,7 +63,7 @@ declare wanted text; subject int:=new.org; begin
  elsif wanted like 'campaign_%' then select org into subject from campaigns where id=new.target;
  end if;
  perform record_event(wanted,subject,new.actor,new.target,
-  case when wanted='payment_failed' then wanted||':'||subject||':'||(select revision from organizations where id=subject) else 'event:'||new.id||':'||wanted end,new.created);
+  case when wanted in ('payment_failed','subscription_cancelled') then wanted||':'||subject||':'||(select revision from organizations where id=subject) else 'event:'||new.id||':'||wanted end,new.created);
  if wanted='inquiry_submitted' then
   perform record_event('inquiry_received',l.org,null,new.target,'event:'||new.id||':inquiry_received',new.created) from leads d join listings l on l.id=d.listing where d.id=new.target;
  end if;
@@ -72,11 +72,16 @@ end$$;
 drop trigger if exists feed_product_events on events;
 create trigger feed_product_events after insert on events for each row execute function feed_product_events();
 -- Plan changes come from the organization row, so the local simulator and the payment worker report the same events.
+-- The key holds the billing revision. An audit event about the same change therefore counts once.
+-- The subscription migration (029) adds the trial column later, so it is read by name. A trial is not a subscription.
+create or replace function on_trial(o organizations) returns boolean language sql stable set search_path=pg_catalog,growth,pg_temp as $$select coalesce((to_jsonb(o)->>'trial')::boolean,false)$$;
 create or replace function feed_plan_events() returns trigger language plpgsql security definer set search_path=pg_catalog,growth,pg_temp as $$
 declare before text:=plan_now(old.plan,old.ends,old.grace_until); after text:=plan_now(new.plan,new.ends,new.grace_until); wanted text; begin
+ if on_trial(old) then before:='Free'; end if;
+ if on_trial(new) then after:='Free'; end if;
  if old.grace_until is null and new.grace_until is not null then wanted:='payment_failed';
  elsif old.grace_until is not null and new.grace_until is null and after<>'Free' then wanted:='payment_recovered';
- elsif old.plan<>'Free' and new.plan='Free' then wanted:='subscription_cancelled';
+ elsif old.plan<>'Free' and not on_trial(old) and new.plan='Free' then wanted:='subscription_cancelled';
  elsif before='Free' and after<>'Free' then wanted:='subscription_started';
  elsif (select monthly from plan_catalog where code=after)>(select monthly from plan_catalog where code=before) then wanted:='subscription_upgraded';
  end if;
@@ -105,9 +110,6 @@ declare who int:=tenant_id(); info jsonb:='{}'; begin
   'client:'||session_user_id()||':'||event_name||':'||coalesce(info->>'page',info->>'ref','')||':'||floor(extract(epoch from now())/300)) on conflict(dedupe) do nothing;
 end$$;
 
--- The subscription module (029) replaces this function when trials exist. Until then no organization is in a trial.
-create or replace function trial_end(who int) returns timestamptz language sql stable set search_path=pg_catalog,growth,pg_temp as $$select null::timestamptz$$;
-
 create table if not exists engage_preferences(org int primary key references organizations, guidance boolean not null, member int references members, updated timestamptz not null default now());
 create table if not exists onboarding_skips(member int primary key references members on delete cascade, at timestamptz not null default now());
 -- Every step is read from records. Nobody can tick one by hand.
@@ -133,7 +135,9 @@ declare o organizations%rowtype; f jsonb; seen timestamptz; room int; shown int;
   (select max(e.at) from product_events e where e.org=who and e.actor is not null));
  idle:=floor(extract(epoch from now()-seen)/86400);
  select count(*) into shown from listings where org=who and visible and removed is null;
- select listings into room from plan_catalog where code=plan_now(o.plan,o.ends,o.grace_until);
+ -- Migration 029 adds limits that staff can raise. Before it, the plan alone sets the limit.
+ if to_regprocedure('growth.limit_of(int,text)') is not null then room:=limit_of(who,'listings');
+ else select listings into room from plan_catalog where code=plan_now(o.plan,o.ends,o.grace_until); end if;
  if o.kind='supplier' then
   select count(*),count(*) filter(where open),count(*) filter(where open and since<now()-setting('answer_hours')*interval '1 hour') into inquiries,waiting,late from (
    select d.consent_at since,not d.qualified and coalesce((select x.stage='new' from deals x where x.lead=d.id),true)
@@ -146,9 +150,9 @@ declare o organizations%rowtype; f jsonb; seen timestamptz; room int; shown int;
  end if;
  select count(*) into ads from campaigns where org=who;
  select round(100.0*count(*) filter(where done)/count(*)) into percent from onboarding_steps(who,case o.kind when 'supplier' then 'owner' else 'buyer' end);
- trial:=trial_end(who);
+ if on_trial(o) then trial:=o.ends; end if;
  -- A failed payment stays visible even while the paid period still runs.
- state:=case when trial>now() then 'trial' when o.grace_until>now() then 'grace' when o.plan='Free' then 'free' when o.ends>now() then 'active' else 'expired' end;
+ state:=case when trial>now() then 'trial' when o.grace_until>now() then 'grace' when o.plan='Free' or trial is not null then 'free' when o.ends>now() then 'active' else 'expired' end;
  if idle>=setting('dormant_days') then score:=score-40; why:=why||format('No activity for %s days',idle);
  elsif idle>=setting('inactive_days') then score:=score-20; why:=why||format('No activity for %s days',idle); end if;
  if late>0 then score:=score-least(30,late*10); why:=why||format('%s inquiries wait longer than %s hours for a reply',late,setting('answer_hours')); end if;
@@ -172,7 +176,7 @@ create or replace function rule_fields() returns jsonb language sql immutable se
  "kind":{"label":"Business type","type":"text","choices":["supplier","buyer"]},
  "status":{"label":"Verification status","type":"text","choices":["pending","verified","rejected","suspended"]},
  "city":{"label":"City","type":"text"},
- "plan":{"label":"Plan","type":"text","choices":["Free","Pro","Scale"]},
+ "plan":{"label":"Plan","type":"text","choices":["Free","Starter","Pro","Scale","Enterprise"]},
  "billing":{"label":"Billing state","type":"text","choices":["free","trial","active","grace","expired"]},
  "trial_days_left":{"label":"Trial days left","type":"number"},
  "days_since_signup":{"label":"Days since signup","type":"number"},
@@ -624,8 +628,11 @@ declare zone text:='Asia/Kolkata'; today date:=(now() at time zone 'Asia/Kolkata
   'rfq',(select jsonb_build_object('requests',count(*),'quoted',count(*) filter(where exists(select from quotes q where q.request=a.id)),'ordered',count(*) filter(where exists(select from orders p where p.request=a.id))) from asked a),
   'response',(select jsonb_build_object('inquiries',count(*),'answered',count(hours),'median_hours',round((percentile_cont(0.5) within group(order by hours))::numeric,1)) from answered),
   'orders',(select jsonb_build_object('count',count(*),'value',coalesce(sum(q.total),0)) from orders p join quotes q on q.id=p.quote where p.created>=since),
-  'mrr',(select jsonb_build_object('subscriptions',count(*),'value',coalesce(sum(p.monthly),0)) from customer c join plan_catalog p on p.code=plan_now(c.plan,c.ends,c.grace_until) where p.monthly>0),
-  'churned',(select count(*) from customer c where plan_now(c.plan,c.ends,c.grace_until)='Free' and (exists(select from product_events e where e.org=c.id and e.name='subscription_cancelled' and e.at>=since)
+  -- Annual terms count as one twelfth. A contract without a list price is counted but has no value here.
+  'mrr',(select jsonb_build_object('subscriptions',count(*),'value',coalesce(sum(price),0),'unpriced',count(*) filter(where price is null)) from (
+    select case when to_jsonb(c)->>'cycle'='annual' then round((to_jsonb(p)->>'annual')::numeric/12) else p.monthly end price
+    from organizations c join plan_catalog p on p.code=plan_now(c.plan,c.ends,c.grace_until) where c.kind<>'platform' and p.code<>'Free' and not on_trial(c)) x),
+  'churned',(select count(*) from organizations c where c.kind<>'platform' and not on_trial(c) and plan_now(c.plan,c.ends,c.grace_until)='Free' and (exists(select from product_events e where e.org=c.id and e.name='subscription_cancelled' and e.at>=since)
     or (c.plan<>'Free' and greatest(c.ends,c.grace_until) between since and now())))));
 end$$;
 
@@ -651,7 +658,7 @@ create or replace function graph_check(g jsonb) returns text[] language sql stab
  $$select case when staff_can('engage.read') then graph_problems(g) end$$;
 do $$declare f record; begin
  for f in select p.oid::regprocedure sign,p.proname from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='growth' and p.proname=any(array[
-  'setting','trusted_events','client_events','workspace_pages','record_event','feed_product_events','feed_plan_events','track_use','trial_end','onboarding_steps','org_facts','rule_fields','rule_problem','rule_match',
+  'setting','trusted_events','client_events','workspace_pages','record_event','feed_product_events','on_trial','feed_plan_events','track_use','onboarding_steps','org_facts','rule_fields','rule_problem','rule_match',
   'segment_orgs','segment_preview','save_segment','keep_version','graph_problems','change_journey','test_journey','enrol','advance_run','run_engagement','mask_email','customers_page','customer_view',
   'open_follow_ups','close_follow_up','my_onboarding','my_guidance','engagement_metrics','run_names','graph_check']) loop
   execute format('revoke all on function %s from public',f.sign);
@@ -686,7 +693,7 @@ insert into journeys(template,name,graph) values
  {"id":"tell","type":"message","title":"See what is new in the marketplace","body":"You have not used your workspace for two weeks. New requests and suppliers may fit your business.","page":"Discover","next":"wait"},
  {"id":"wait","type":"delay","hours":336,"next":"follow"},{"id":"follow","type":"task","title":"Check why this customer stopped using the workspace","next":"end"},{"id":"end","type":"exit"}]}'),
 ('plan_limit','Plan limit reached','{"trigger":{"type":"event","event":"listing_published","wait_days":30},"start":"full","nodes":[
- {"id":"full","type":"condition","rule":{"all":[{"field":"listing_room","op":"is","value":0},{"field":"plan","op":"is_not","value":"Scale"}]},"yes":"tell","no":"end"},
+ {"id":"full","type":"condition","rule":{"all":[{"field":"listing_room","op":"is","value":0},{"any":[{"field":"plan","op":"is","value":"Free"},{"field":"plan","op":"is","value":"Starter"},{"field":"plan","op":"is","value":"Pro"}]}]},"yes":"tell","no":"end"},
  {"id":"tell","type":"message","title":"You use all listings in your plan","body":"Compare plans in Membership if you want to publish more listings.","page":"Membership","next":"end"},{"id":"end","type":"exit"}]}'),
 ('cancellation','Cancellation','{"trigger":{"type":"event","event":"subscription_cancelled","wait_days":30},"start":"tell","nodes":[
  {"id":"tell","type":"message","title":"Your subscription was cancelled","body":"Your account stays open on the Free plan. Listings above the Free limit are hidden, not deleted.","page":"Membership","next":"follow"},
