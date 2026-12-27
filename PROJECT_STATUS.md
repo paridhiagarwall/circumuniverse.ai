@@ -32,3 +32,7 @@ Final hardening evidence is in docs/qa/CONTAINER_HARDENING.md. PR #381 contains 
 ## Independent authentication milestone
 
 PR #382 separates trusted authentication operations from the marketplace database role. Local direct grant tests, four readiness tests, 20 focused checks, the existing multi-role browser journey and a new MFA browser journey passed. Account enrollment, recovery-code reuse denial, factor replacement, optional disable and session revocation are covered. The private restore drill and first-application/reapply upgrade drill passed. See docs/qa/AUTH_MILESTONE.md and the PR for final hosted checks. Deployments remain disabled.
+
+## Controlled integration milestone
+
+Merged authentication checks passed on main at da59bad. Controlled email now supports explicit loopback SMTP capture and a TLS-only test transport restricted to a configured recipient. Encrypted jobs carry token expiry. Razorpay test API, raw webhook signatures and a restricted reconciliation worker are exercised with injected fixtures. Provider checkout is deliberately unavailable in the running app until the remaining activation gates are satisfied. No private credentials, external email, provider calls or deployment were used. See docs/qa/INTEGRATION_MILESTONE.md for evidence.

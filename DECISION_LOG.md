@@ -19,3 +19,6 @@
 14. Revoke shared-key-era privileged sessions once during migration 010. Preserve ordinary sessions and replacement sessions on subsequent migration runs. Migration 005 now skips its historical write predicate when the later SELECT-only policy is present.
 
 15. Lock marketplace organization rows with FOR NO KEY UPDATE because no command changes their IDs. This preserves command serialization and permits auth audit FK key-share checks. A coordinated regression covers the reproduced member/organization deadlock.
+
+16. Keep SMTP local by default. Explicit capture uses literal loopback only. External SMTP test mode forces a controlled recipient and verified TLS, and still requires send authorization. Expire encrypted messages with their tokens; stable SMTP Message-ID does not promise exactly-once acceptance.
+17. Prepare Razorpay contracts and reconciliation with injected offline fixtures. Reject provider activation at application startup until HTTP integration, credentials, simulator privilege separation and staging evidence are complete. Do not imply provider readiness from signature fixtures. The payment worker has no automatic executable adapter.

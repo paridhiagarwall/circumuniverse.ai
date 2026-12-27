@@ -11,6 +11,8 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { enqueue, deliverPending } from "./outbox.js";
+import { startCapture } from "./smtp-capture.mjs";
+import { createCipheriv, createDecipheriv, hkdfSync, randomBytes } from "node:crypto";
 
 test("private durable outbox: encryption, rollback boundary, retries, replay and expiry", async () => {
   const saved = { ...process.env };
@@ -18,6 +20,7 @@ test("private durable outbox: encryption, rollback boundary, retries, replay and
   await chmod(dir, 0o700);
   Object.assign(process.env, {
     NODE_ENV: "test",
+    GROWTH_EMAIL_MODE: "local",
     GROWTH_MAILBOX: dir,
     GROWTH_MFA_SECRET: "ab".repeat(32),
   });
@@ -89,10 +92,11 @@ test("private durable outbox: encryption, rollback boundary, retries, replay and
     assert.deepEqual(await deliverPending(pool), { delivered: 1, failed: 0 });
     const files = await readdir(dir);
     assert.deepEqual(files, [`outbox-${row.id}.json`]);
-    assert.deepEqual(
-      JSON.parse(await readFile(join(dir, files[0]), "utf8")),
-      message,
-    );
+    const delivered=JSON.parse(await readFile(join(dir,files[0]),"utf8"));
+    assert.ok(Date.parse(delivered.expiresAt)>Date.now());
+    assert.ok(Date.parse(delivered.expiresAt)<=Date.now()+30*60000);
+    delete delivered.expiresAt;
+    assert.deepEqual(delivered,message);
     assert.ok(
       queries.some(([sql]) =>
         sql.startsWith("delete from growth.outbox where id="),
@@ -215,4 +219,107 @@ test("watch shutdown interrupts an idle wait and closes pool", async () => {
     },
   });
   assert.equal(ended, true);
+});
+
+// Transaction-shaped fake: enqueue stores real ciphertext and delivery reads it.
+function mockDb() {
+  const db = { row: undefined, queries: [], failCommit: false };
+  db.capture = async (_sql, id, member, recovery_email, nonce, ciphertext, tag) => {
+    db.row = { id, member, recovery_email, nonce, ciphertext, tag,
+      expires: new Date(Date.now() + 86400000), attempts: 0 };
+  };
+  db.pool = { connect: async () => ({
+    query: async (sql, args) => {
+      db.queries.push([sql, args]);
+      if (sql.startsWith("select current_user")) return { rows: [{ role: "growth_delivery" }] };
+      if (sql.startsWith("select *")) return { rows: db.row ? [db.row] : [] };
+      if (sql === "commit" && db.failCommit) throw Error("simulated crash before commit");
+      return { rows: [] };
+    },
+    release() {},
+  }) };
+  return db;
+}
+
+// Construct a valid authenticated pre-upgrade fixture, without weakening crypto.
+function removeLegacyExpiry(row) {
+  const domain = "growth:private-local-outbox:v1";
+  const key = hkdfSync("sha256", Buffer.from(process.env.GROWTH_MFA_SECRET, "hex"),
+    Buffer.from(domain), Buffer.from("aes-256-gcm"), 32);
+  const aad = Buffer.from(JSON.stringify([domain, row.id, row.member ?? null, row.recovery_email ?? null]));
+  const decipher = createDecipheriv("aes-256-gcm", key, row.nonce);
+  decipher.setAAD(aad);
+  decipher.setAuthTag(row.tag);
+  const message = JSON.parse(Buffer.concat([decipher.update(row.ciphertext), decipher.final()]));
+  delete message.expiresAt;
+  row.nonce = randomBytes(12);
+  const cipher = createCipheriv("aes-256-gcm", key, row.nonce);
+  cipher.setAAD(aad);
+  row.ciphertext = Buffer.concat([cipher.update(JSON.stringify(message)), cipher.final()]);
+  row.tag = cipher.getAuthTag();
+}
+
+test("SMTP outbox: real enqueue and delivery, stable accepted ID, expiry and legacy denial", async () => {
+  const saved = { ...process.env };
+  const now = Date.now;
+  const dir = await mkdtemp(join(tmpdir(), "growth-outbox-smtp-"));
+  let capture;
+  try {
+    await chmod(dir, 0o700);
+    capture = await startCapture({ directory: join(dir, "capture") });
+    Object.assign(process.env, {
+      NODE_ENV: "test", GROWTH_MAILBOX: dir, GROWTH_MFA_SECRET: "ab".repeat(32),
+      GROWTH_EMAIL_MODE: "smtp_capture", SMTP_HOST: "127.0.0.1",
+      SMTP_PORT: String(capture.port), SMTP_USER: "", SMTP_PASS: "",
+      SMTP_FROM: "growth@example.test",
+    });
+    let connections = 0;
+    capture.server.on("connection", () => { connections++; });
+    const db = mockDb();
+    const message = { email: "synthetic@example.test", token: "ab".repeat(32), purpose: "confirm" };
+    await enqueue(db.capture, message, { member: 7 });
+    assert.ok(!db.row.ciphertext.includes(Buffer.from(message.token)));
+    // Acceptance followed by a transaction failure must retry with the same ID.
+    db.failCommit = true;
+    await assert.rejects(deliverPending(db.pool), /simulated crash/);
+    db.failCommit = false;
+    assert.deepEqual(await deliverPending(db.pool), { delivered: 1, failed: 0 });
+    const files = await readdir(capture.directory);
+    assert.equal(files.length, 2);
+    for (const file of files) {
+      const raw = await readFile(join(capture.directory, file), "utf8");
+      assert.ok(raw.includes(message.token));
+      assert.ok(raw.includes(`Message-ID: <growth-${db.row.id}@growth.local>\r\n`));
+      assert.ok(raw.includes(`To: ${message.email}\r\n`));
+    }
+    assert.ok(db.queries.some(([sql, args]) => sql === "delete from growth.outbox where id=$1" && args[0] === db.row.id));
+    assert.deepEqual(await readdir(dir), ["capture"]); // No local JSON publication.
+    const acceptedConnections = connections;
+
+    // Only payload TTL has expired: database retention remains valid.
+    Date.now = () => now() - 31 * 60000;
+    try { await enqueue(db.capture, message, { member: 7 }); }
+    finally { Date.now = now; }
+    db.row.expires = new Date(now() + 86400000);
+    db.queries.length = 0;
+    assert.deepEqual(await deliverPending(db.pool), { delivered: 0, failed: 0 });
+    assert.ok(db.queries.some(([sql, args]) => sql === "delete from growth.outbox where id=$1" && args[0] === db.row.id));
+    assert.ok(!db.queries.some(([sql]) => sql.includes("attempts=attempts+1")));
+    assert.equal(connections, acceptedConnections);
+    assert.deepEqual(await readdir(capture.directory), files);
+
+    await enqueue(db.capture, message, { member: 7 });
+    removeLegacyExpiry(db.row);
+    db.queries.length = 0;
+    assert.deepEqual(await deliverPending(db.pool), { delivered: 0, failed: 1 });
+    assert.ok(db.queries.some(([sql, args]) => sql.includes("attempts=attempts+1") && args[0] === db.row.id));
+    assert.ok(!db.queries.some(([sql]) => sql === "delete from growth.outbox where id=$1"));
+    assert.equal(connections, acceptedConnections);
+    assert.deepEqual(await readdir(capture.directory), files);
+  } finally {
+    Date.now = now;
+    process.env = saved;
+    try { await capture?.close(); }
+    finally { await rm(dir, { recursive: true, force: true }); }
+  }
 });
