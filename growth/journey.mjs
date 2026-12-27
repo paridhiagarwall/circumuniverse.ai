@@ -115,33 +115,41 @@ try {
   await publish(a, "Physical", title);
   await publish(s, "SaaS", app);
   await click(a, "Membership");
-  for (const [label, plan] of [
-    ["Pro · ₹1,499/mo · 20 listings", "Pro"],
-    ["Scale · ₹3,999/mo · 100 listings", "Scale"],
-    ["Cancel subscription", "Free"],
+  for (const [choice, confirm, plan] of [
+    ["Choose Growth", "Confirm ₹1,499", "Growth"],
+    ["Choose Professional", /^Confirm ₹/, "Professional"],
   ]) {
-    await click(a, label);
+    await click(a, choice);
+    await a.getByRole("dialog").getByRole("button", { name: confirm }).click();
     await wait(a, plan + " plan");
   }
-  await click(a, "Campaigns");
-  await fill(a, {
-    objective: "Launch",
-    audience: "Pune",
-    budget: 3000,
-    days: 7,
-  });
+  // A cancellation keeps the paid time, and one click takes it back.
+  await click(a, "Cancel subscription");
+  await a.getByRole("dialog", { name: "Return to Free" }).getByRole("button", { name: "Confirm" }).click();
+  await wait(a, "You cancelled.");
+  await click(a, "Keep my Professional plan");
+  await a.getByRole("dialog").getByRole("button", { name: "Confirm" }).click();
+  await expect(a.getByRole("button", { name: "Keep my Professional plan" })).toHaveCount(0);
+  const campaign = async (p) => {
+    await click(p, "Advertising");
+    await p.locator(".ad-list > li").filter({ hasText: title }).getByRole("button", { name: /^Open campaign/ }).click();
+    return p.locator("section[aria-labelledby=ad-title]");
+  };
+  await click(a, "Advertising");
+  await a.getByText("Request a campaign", { exact: true }).click();
+  await fill(a, { objective: "Launch", audience: "Pune", budget: 3000, days: 7 });
   await click(a, "Request campaign");
-  await wait(a, "requested");
-  await click(ads, "Campaigns");
-  await fill(row(ads, title), { proposal: "Featured placement for one week" });
-  await click(row(ads, title), "Send proposal");
-  await wait(row(ads, title), "proposed");
-  await click(a, "Campaigns");
-  await click(row(a, title), "Approve budget");
-  await wait(row(a, title), "approved");
-  await click(ads, "Campaigns");
-  await click(row(ads, title), "Activate sandbox");
-  await wait(row(ads, title), "active");
+  await wait(a, "Campaign requested");
+  let ad = await campaign(ads);
+  await fill(ad, { proposal: "Featured placement for one week" });
+  await click(ad, "Send proposal");
+  await wait(ad, "Waiting for the customer");
+  ad = await campaign(a);
+  await click(ad, "Approve proposal");
+  await wait(ad, "Approved, not started");
+  ad = await campaign(ads);
+  await click(ad, "Start campaign");
+  await wait(ad, "Running");
   await click(b, "Discover");
   let target;
   for (const [item, label, p] of [
@@ -183,10 +191,12 @@ try {
     await wait(p, "Message sent");
     await wait(row(p, item), "Qualified");
   }
-  await click(ads, "Campaigns");
-  await fill(row(ads, title), { spend: 1200 });
-  await click(row(ads, title), "Complete campaign");
-  await wait(row(ads, title), "1 qualified · ₹1,200");
+  ad = await campaign(ads);
+  await fill(ad, { spend: 1200 });
+  await click(ad, "Complete campaign");
+  await wait(ad, "marked 1 as qualified");
+  await wait(ad, "Final spend");
+  await expect(ad.getByText("₹1,200").first()).toBeVisible();
   await shot(ads, "campaign");
   await click(b, "Requests");
   const rfq = "500 cartons delivered to Pune " + suffix;
