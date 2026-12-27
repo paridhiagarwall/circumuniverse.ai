@@ -14,6 +14,47 @@ function groupsOf(tasks) {
     ["Done in the last 14 days", tasks.filter((t) => t.done)],
   ];
 }
+function TaskEditor({ api, task, team, reload }) {
+  const { busy, error, perform } = useAction();
+  const [open, show] = useState(false);
+  // An owner who left is not in the list, so the person chooses a colleague.
+  const owner = team.some((m) => m.id === task.owner) ? task.owner : "";
+  return (
+    <details open={open} onToggle={(e) => show(e.currentTarget.open)}>
+      <summary>
+        Change<span className="hidden"> {task.title}</span>
+      </summary>
+      {open && (
+        <form
+          className="fields"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            const body = formBody(e.currentTarget);
+            if (await perform(() => api("crm_save_task", { ...body, id: task.id }))) {
+              show(false);
+              reload();
+            }
+          }}
+        >
+          <Field name="title" label="Task" maxLength={200} defaultValue={task.title} />
+          <Field name="due" label="Due (optional)" type="date" required={false} defaultValue={task.due || ""} />
+          <OwnerField team={team} value={owner} required />
+          <button disabled={busy}>Save task</button>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={async () => {
+              if (await perform(() => api("crm_delete_task", { id: task.id }))) reload();
+            }}
+          >
+            Delete task
+          </button>
+          <Problem>{error}</Problem>
+        </form>
+      )}
+    </details>
+  );
+}
 export function Tasks({ me, api, move }) {
   const state = useCommand(api, "crm_tasks");
   const { busy, error, perform } = useAction();
@@ -100,6 +141,7 @@ export function Tasks({ me, api, move }) {
                             {task.deal_title}
                           </button>
                         )}
+                        <TaskEditor api={api} task={task} team={team} reload={state.reload} />
                       </li>
                     ))}
                   </ul>
