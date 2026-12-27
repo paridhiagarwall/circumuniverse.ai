@@ -40,6 +40,12 @@
   gap: 8px;
   align-items: center;
 }
+.catalog table .actions {
+  flex-wrap: nowrap;
+}
+.catalog table .actions button {
+  margin-left: 0;
+}
 .catalog .toolbar {
   margin-bottom: 16px;
 }
