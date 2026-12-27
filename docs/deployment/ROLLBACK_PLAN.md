@@ -8,7 +8,7 @@ docker tag "$previous" "growth-local:before-$(openssl rand -hex 8)" &&
 printf '%s\n' "$previous"
 ```
 
-Record the image ID privately. If health, login, tenant boundaries or order behavior regress, suspend writes on the affected instance. Identify the project with `dc ps` before using `dc stop app` on that instance only. Preserve sanitized logs and failed storage. Never displace another demo.
+Record the image ID privately. If health, login, tenant boundaries or order behavior regress, suspend writes on the affected instance. Identify the project with `dc ps` before using `dc stop app delivery` on that instance only. Preserve sanitized logs and failed storage. Never displace another demo.
 
 ## Select the recovery path
 
@@ -21,10 +21,12 @@ Record the image ID privately. If health, login, tenant boundaries or order beha
 (
   set -e
   docker tag "${previous:?}" "${COMPOSE_PROJECT_NAME:?}-app"
-  dc up -d --no-build --force-recreate --no-deps --wait app
+  dc up -d --no-build --force-recreate --no-deps --wait app delivery
   test "$(docker inspect --format '{{.Image}}' "$(dc ps -q app)")" = "$previous"
   curl -fsS http://127.0.0.1:4317/health
 )
 ```
 
 Before resuming use, verify [ordinary and privileged login](OPERATIONS_RUNBOOK.md), a known order and tenant denial. Request fresh recovery mail if the container was replaced. A restored snapshot may revive previously invalidated sessions or reset state. Keep it private and resolve stale access before reuse. If any check fails, keep writes paused and retain both copies. Record the decision, elapsed time, data gap and validation results. Production cutover remains blocked.
+
+The outbox migration is additive. Roll back the app and delivery image together only after checking schema and secret compatibility. Keep the mailbox volume. A worker from another revision must not interpret encrypted payloads without matching format and key derivation.

@@ -29,3 +29,11 @@ Recovery sends no email. Inspect the latest matching JSON privately in `$DEMO_DI
 Hold production. On one clean revision require recorded image identity, dependency and secret reviews, isolated bootstrap, RLS denials, API flows, identity and billing coverage, accessibility and browser journeys, plus a [verified recovery](BACKUP_AND_RESTORE.md). Use the [workflow](../../.github/workflows/growth.yml) on disposable fixtures only. Tests write data. Coverage thresholds for selected modules do not measure the whole app.
 
 Track remaining [release gates](../../BLOCKERS.md) and [backlog](../../TASKS.md) against fresh evidence. Require independent security and compliance review, verified business identity and consent, production authentication and recovery, provider settlement and financial controls, resilience tests, isolated secrets and storage, monitored backups, alerts and rehearsed rollback. Local simulations cannot establish commercial demand or authorize outreach, spending or deployment.
+
+## Queued account messages
+
+The migration creates growth_delivery with only outbox read, delete and retry-update privileges. The native launcher starts its worker; Compose starts the delivery service and shares its private mailbox volume with the app. For a local synthetic instance, inspect worker count logs and database-owner queries for rows with attempts=5 or overdue next_attempt. A stopped worker preserves encrypted jobs for up to a day. Restart the worker with the same secret, storage and restricted identity. Request a replacement token if the token itself expired. No external email is sent.
+
+Successful jobs are deleted after exclusive file publication. File names are stable per job so a crash after writing but before committing can be retried without duplicate files. Failures retry with exponential delays and stop after five attempts. Expired database rows and delivered files are cleaned by the active worker. Backups need the matching encryption secret. Rotating the shared local secret while jobs remain will prevent decryption, so drain or expire pending jobs first.
+
+Recent recovery requests preserve an already-issued reset token for one minute to reduce repeated invalidation. The HTTP response remains generic for known and unknown addresses.

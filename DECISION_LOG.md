@@ -9,3 +9,7 @@
 6. Derive tenant and role from a PostgreSQL session lookup. Bootstrap and seed run with a separate identity. Runtime enforces growth_runtime and development/test only.
 7. Confirm contact in a private local mailbox before manual business approval. Use one-time invitations for sales access. Require per-account rotating codes for platform roles.
 8. Isolate the five direct Growth dependencies. Signed receipts model settlement within the simulator only. Independent provider integration requires separate verification.
+
+9. Keep package managers in build stages and remove them from the final pinned Alpine app image. Retain full high/critical scanning without ignore rules.
+10. Cap private feeds at 25 rows with keyset cursors and explicitly label page totals. Keep catalog paging unchanged. Retain query-level organization predicates and RLS.
+11. Queue encrypted local account messages in the same transaction as their token digests. A separate restricted worker handles retries and expiry. This closes local crash gaps but external email delivery remains gated.

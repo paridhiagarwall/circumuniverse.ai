@@ -9,7 +9,9 @@ Next milestones
 - [x] Local database isolation, manual evidence, confirmation, consent, invitations, revocation, recovery and privileged codes.
 - [x] Session expiry, retry, concurrency, mobile keyboard smoke, coverage thresholds and restore rehearsal.
 - [x] Signed local billing simulator, replay and reconciliation, manual renewal and refund.
-- [ ] P0 Execute Docker and hosted CI, validate provider test credentials and resolve production gates in BLOCKERS.md.
+- [x] Replace vulnerable runtime image and verify it with hosted container/browser and full image checks.
+- [x] Bound private feeds and add encrypted, retryable local account-message delivery.
+- [ ] P0 Verify final hosted revision, validate provider test credentials and resolve production gates in BLOCKERS.md.
 - [ ] P1 Add quote revision and buyer decision reminders. Pilot once consent and legal review allow outreach.
 - [ ] P1 Add retained messaging, notifications, accessible localization, cursor pagination, partial refunds and validated ROI attribution.
 - [ ] P2 Evaluate AI, exports and country expansion only after observing paid renewals. See docs/product/PRODUCT_ROADMAP.md.

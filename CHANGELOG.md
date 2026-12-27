@@ -9,3 +9,9 @@
 - Added restricted database role, session-scoped row policies, sales invitations, contact confirmation, recovery and privileged sign-in.
 - Added replay protection, quote freight, RFQ expiry, campaign ledger, signed sandbox billing and restore tests.
 - Isolated service dependencies and updated container bootstrap and QA. See [readiness evidence](docs/qa/READINESS.md).
+
+## Container and reliability hardening
+
+- Replaced the vulnerable base image and removed runtime package managers.
+- Added bounded private feeds, durable encrypted account-message delivery and a recovery cooldown.
+- Retained hosted image-scan artifacts and updated deployment and restore instructions.
