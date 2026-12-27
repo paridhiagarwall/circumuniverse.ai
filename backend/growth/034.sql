@@ -154,12 +154,13 @@ create or replace function account_state() returns jsonb language sql stable sec
 revoke all on function account_owner(),billing_open(int),closure_request(text),closure_withdraw(),closure_decline(int,text),closures_list(),close_business(int),erase_members(int),account_state() from public;
 grant execute on function closure_request(text),closure_withdraw(),closure_decline(int,text),closures_list(),account_state() to growth_runtime;
 
--- 5. New approval kinds: a lost authenticator, a closure and the removal of personal data.
+-- 5. An approval kind needs an effect here or in staff_invite. Three older kinds had none. Their rows stay readable, and nobody can ask for them.
+-- New approval kinds: a lost authenticator, a closure and the removal of personal data.
 alter table approvals drop constraint if exists approvals_kind_check;
 alter table approvals add constraint approvals_kind_check check(kind in ('suspend_business','restore_business','change_role','invite_staff','refund_decision','campaign_activation','sensitive_export','publish_journey','reset_mfa','close_business','erase_members'));
 create or replace function approval_needs(k text) returns text language sql immutable set search_path=pg_catalog,pg_temp as
 $$select case k when 'suspend_business' then 'accounts.suspend' when 'restore_business' then 'accounts.suspend' when 'change_role' then 'staff.manage' when 'invite_staff' then 'staff.manage'
-  when 'refund_decision' then 'billing.decide' when 'campaign_activation' then 'ads.manage' when 'sensitive_export' then 'customers.read' when 'publish_journey' then 'engage.write'
+  when 'refund_decision' then 'billing.decide'
   when 'reset_mfa' then 'support.write' when 'close_business' then 'accounts.suspend' when 'erase_members' then 'accounts.suspend' end$$;
 create or replace function approval_request(k text,t int,d jsonb,why text) returns int language plpgsql security definer set search_path=pg_catalog,growth,pg_temp as $$
 declare made int; clean jsonb:='{}'; who members%rowtype; about tickets%rowtype; begin
@@ -184,10 +185,6 @@ declare made int; clean jsonb:='{}'; who members%rowtype; about tickets%rowtype;
   if d->>'decision' is null or d->>'decision' not in ('kept','ended') then raise exception 'Invalid decision' using errcode='22023'; end if;
   if not exists(select from provider_refunds where payment_id=d->>'payment' and state='open') then raise exception 'This refund is not open' using errcode='23514'; end if;
   t:=null; clean:=jsonb_build_object('payment',d->>'payment','decision',d->>'decision');
- elsif k='campaign_activation' then
-  if not exists(select from campaigns where id=t and status='approved') then raise exception 'This campaign is not ready to start' using errcode='23514'; end if;
- elsif k='publish_journey' then
-  if t is null then raise exception 'Choose a journey' using errcode='22023'; end if;
  elsif k='reset_mfa' then
   if t=session_user_id() then raise exception 'Another person must ask for this reset' using errcode='42501'; end if;
   select m.* into who from members m join organizations o on o.id=m.org where m.id=t and not m.disabled and (o.kind<>'platform' or (o.id=tenant_id() and staff_can('staff.manage')));
@@ -246,7 +243,7 @@ declare done text; begin
   done:='mfa_reset';
  elsif a.kind='close_business' then perform close_business(a.target); done:='business_closed';
  elsif a.kind='erase_members' then perform erase_members(a.target); done:='members_erased';
- else return; -- staff_invite or the owning module reads the approved record. See approval_granted.
+ else return; -- staff_invite reads the approved record.
  end if;
  insert into events(actor,org,action,target,detail) values(session_user_id(),tenant_id(),done,a.target,a.reason);
 end$$;
@@ -286,7 +283,7 @@ select row_number() over(),* from (values
  ('requests',array['requests'],false,'select r.* from requests r where buyer=$1 order by id'),
  ('request_history',array['request_revisions'],false,'select v.* from request_revisions v join requests r on r.id=v.request where r.buyer=$1 order by v.request,v.revision'),
  ('request_invitations',array['request_invites'],false,'select i.* from request_invites i join requests r on r.id=i.request where $1 in (r.buyer,i.supplier) order by i.request,i.supplier'),
- ('request_refusals',array['request_declines'],false,'select i.* from request_declines i join requests r on r.id=i.request where $1 in (r.buyer,i.supplier) order by i.request,i.supplier'),
+ ('request_refusals',array['request_declines'],false,'select i.* from request_declines i join requests r on r.id=i.request where $1=i.supplier or ($1=r.buyer and exists(select from request_invites v where v.request=i.request and v.supplier=i.supplier)) order by i.request,i.supplier'),
  ('quotations',array['quotes'],false,'select q.* from quotes q join requests r on r.id=q.request where $1 in (q.supplier,r.buyer) order by q.id'),
  ('quotation_history',array['quote_revisions'],false,'select v.* from quote_revisions v join quotes q on q.id=v.quote join requests r on r.id=q.request where $1 in (q.supplier,r.buyer) order by v.quote,v.revision'),
  ('orders',array['orders'],false,'select p.* from orders p join quotes q on q.id=p.quote join requests r on r.id=p.request where $1 in (q.supplier,r.buyer) order by p.id'),
