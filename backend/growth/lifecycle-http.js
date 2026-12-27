@@ -38,7 +38,15 @@ test('lifecycle reviews are owned, replay-safe, audited and financially inert',a
   await owner.api('provider_review_request',{kind:'refund',intent,payment,reason:'Review this payment'},200,randomUUID());
   assert.equal((await foreign.api('state')).checkout.requests.length,0);
   const pending=(await operator.api('state')).checkout.requests;
-  assert.ok(pending.some(r=>r.id===request.id));
+  const card=pending.find(r=>r.id===request.id),{name}=await one('select name from organizations where id=$1',owner.org);
+  assert.deepEqual([card.business,card.plan,card.payment.id,Number(card.payment.amountminor)],[name,'Pro',payment,149900]);
+  const paused=await actor(),pausedIntent=randomUUID();
+  await admin.query("insert into provider_intents(id,org,plan,client_key,provider_plan_id,state) values($1,$2,'Pro',$3,'plan_fixturePro','ready')",[pausedIntent,paused.org,randomUUID()]);
+  await operator.api('suspend',{id:paused.org,reason:'Fixture suspension'});
+  assert.deepEqual((await paused.api('state')).checkout.intents.map(i=>i.id),[pausedIntent]);
+  await paused.api('provider_checkout',{plan:'Pro'},403,randomUUID());
+  await paused.api('provider_review_request',{kind:'cancellation',intent:pausedIntent,reason:'We leave'},200,randomUUID());
+  assert.equal((await paused.api('state')).checkout.requests[0].state,'pending');
   await operator.api('provider_review_decide',{id:request.id,note:'Policy undecided; no action executed'});
   assert.equal((await operator.api('provider_review_decide',{id:request.id,note:'Policy undecided; no action executed'})).replayed,true);
   await operator.api('provider_review_decide',{id:request.id,note:'Another note'},409);

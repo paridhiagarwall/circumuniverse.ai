@@ -43,6 +43,16 @@ async function secondServer() {
   child.kill();
   throw Error("The second server did not start");
 }
+async function onSecondServer(work) {
+  const main = process.env.GROWTH_URL, second = await secondServer();
+  process.env.GROWTH_URL = second.url;
+  try {
+    await work();
+  } finally {
+    process.env.GROWTH_URL = main;
+    await second.stop();
+  }
+}
 // Runs SQL as the application role inside a member's session, then rolls back.
 async function direct(member, sql, ...args) {
   const digest = randomUUID(), db = await runtime.connect();
@@ -72,17 +82,15 @@ test("administration", async (t) => {
 
   await t.test("permission matrix: every command for every role", async () => {
     assert.deepEqual(Object.keys(access).sort(), Object.keys(console_).sort());
-    const main = process.env.GROWTH_URL, second = await secondServer();
     let used = 0;
-    process.env.GROWTH_URL = second.url;
-    try {
+    await onSecondServer(async () => {
       for (const [role, who] of Object.entries(everyone))
         for (const [command, need] of Object.entries(access)) {
           const customer = ["owner", "buyer"].includes(role);
-          const ok = need === "member" || (need === "staff" && !customer) || (need === "customer" && customer) || (!customer && holds(role, need));
+          const ok = need === "member" || (need === "staff" && !customer) || (["customer", "owner"].includes(need) && customer) || (!customer && holds(role, need));
           const res = await who.raw(command, {});
-          // An empty body passes the permission check first, then may fail on a missing field.
-          if (ok) assert.ok([200, 400].includes(res), `${role} may use ${command}, got ${res}`);
+          // An empty body passes the permission check first, then may fail on a missing field or a missing record.
+          if (ok) assert.ok([200, 400, 409].includes(res), `${role} may use ${command}, got ${res}`);
           else assert.equal(res, 403, `${role} must not use ${command}`);
           used++;
         }
@@ -90,22 +98,21 @@ test("administration", async (t) => {
       let status;
       while (used <= 500 && (status = await [owner, buyer, rival][used % 3].raw("flags_mine", {})) === 200) used++;
       assert.deepEqual([used, status, await staff.admin.raw("overview", {})], [500, 429, 429]);
-    } finally {
-      process.env.GROWTH_URL = main;
-      await second.stop();
-    }
+    });
     assert.equal(await staff.admin.raw("overview", {}), 200);
   });
   await t.test("permission matrix: approval kinds and older staff commands", async () => {
-    for (const [role, who] of Object.entries(everyone)) {
-      const customer = ["owner", "buyer"].includes(role);
-      for (const [kind, need] of Object.entries(approvalKinds))
-        assert.equal(await who.raw("approval_request", { kind }), !customer && holds(role, need) ? 400 : 403, `${role} ${kind}`);
-      const older = { verify: "businesses.verify", reject: "businesses.verify", moderate: "listings.moderate" };
-      for (const [command, need] of Object.entries(older))
-        assert.equal(await who.raw(command, {}), !customer && holds(role, need) ? 400 : 403, `${role} ${command}`);
-      for (const command of ["suspend", "restore", "refund_decide"]) assert.equal(await who.raw(command, {}), role === "admin" ? 400 : 403, `${role} ${command}`);
-    }
+    await onSecondServer(async () => {
+      for (const [role, who] of Object.entries(everyone)) {
+        const customer = ["owner", "buyer"].includes(role);
+        for (const [kind, need] of Object.entries(approvalKinds))
+          assert.equal(await who.raw("approval_request", { kind }), !customer && holds(role, need) ? 400 : 403, `${role} ${kind}`);
+        const older = { verify: "businesses.verify", reject: "businesses.verify", moderate: "listings.moderate" };
+        for (const [command, need] of Object.entries(older))
+          assert.equal(await who.raw(command, {}), !customer && holds(role, need) ? 400 : 403, `${role} ${command}`);
+        for (const command of ["suspend", "restore", "refund_decide"]) assert.equal(await who.raw(command, {}), role === "admin" ? 400 : 403, `${role} ${command}`);
+      }
+    });
   });
   await t.test("the published matrix matches role_permissions", async () => {
     const file = new URL("../../docs/security/ADMIN_PERMISSION_MATRIX.csv", import.meta.url);
@@ -134,7 +141,7 @@ test("administration", async (t) => {
     const { id } = await owner.api("list", { title: "Item " + randomUUID().slice(0, 8), category: "Physical", details: "Demo", price: 10, minimum: 1 });
     await denied(staff.marketplace, "update listings set title='Changed' where id=$1", id);
     await denied(staff.marketplace, "update listings set visible=true where id=$1", id);
-    await staff.marketplace.api("moderate", { id });
+    await staff.marketplace.api("moderate", { id, reason: "Test" });
     assert.equal((await one("select visible from listings where id=$1", id)).visible, false);
     await denied(staff.verifier, "update organizations set bio='Changed' where id=$1", owner.org);
     await denied(staff.verifier, "update organizations set status='suspended' where id=$1", owner.org);
@@ -179,7 +186,7 @@ test("administration", async (t) => {
     assert.equal(await statusOf(org), "verified");
     // The business changed after the request, so the approval cannot run and stays open for a rejection.
     const stale = await staff.security.api("approval_request", request);
-    await staff.admin.api("suspend", { id: org });
+    await staff.admin.api("suspend", { id: org, reason: "Test" });
     await staff.finance.api("approval_decide", { id: stale.id, approve: true }, 409);
     await staff.finance.api("approval_decide", { id: stale.id, approve: false, note: "Already done" });
     const late = await staff.security.api("approval_request", { ...request, kind: "restore_business" });

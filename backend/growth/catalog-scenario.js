@@ -143,7 +143,7 @@ test("product catalog", async (t) => {
     await small.api("catalog_archive", { id: c.id });
     await small.api("catalog_restore", { id: a.id });
     await buyer.api("catalog_product", { id: a.id });
-    await staff.api("moderate", { id: b.id });
+    await staff.api("moderate", { id: b.id, reason: "Fixture moderation" });
     assert.deepEqual((await list(small, { status: "held" })).map((p) => p.id), [b.id]);
     assert.match((await small.api("catalog_restore", { id: b.id }, 409)).error, /staff hid/);
     assert.deepEqual((await list(small, { status: "archived" })).map((p) => p.id), [c.id]);
