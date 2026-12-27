@@ -103,10 +103,9 @@ export function Storefront({ me, data, busy, act, fail, form, button }) {
     </>
   );
 }
-// The key opens another record when a notice points to one while this page is already open.
 export function Requests({ me, api, act, busy, move, data, filter }) {
   const View = rolesOf(me).buyer ? Procurement : SupplierRequests;
-  return <View key={filter.request || "all"} api={api} run={act} busy={busy} move={move} data={data} first={filter.request || null} />;
+  return <View api={api} run={act} busy={busy} move={move} data={data} first={filter.request || null} />;
 }
 export function Leads({ me, data, form, button, move }) {
   const { leads } = data;
@@ -114,7 +113,7 @@ export function Leads({ me, data, form, button, move }) {
   return (
     <>
       <p>
-        {leads.length} inquiries on this page · {leads.filter((l) => l.qualified).length} qualified on this page
+        {leads.length} {leads.length === 1 ? "inquiry" : "inquiries"} on this page · {leads.filter((l) => l.qualified).length} qualified on this page
       </p>
       {!leads.length && (
         <section className="empty">
@@ -181,5 +180,5 @@ export function Leads({ me, data, form, button, move }) {
   );
 }
 export function Orders({ api, act, busy, move, filter }) {
-  return <OrderList key={filter.order || "all"} api={api} run={act} busy={busy} move={move} first={filter.order || null} />;
+  return <OrderList api={api} run={act} busy={busy} move={move} first={filter.order || null} />;
 }

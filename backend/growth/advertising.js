@@ -122,7 +122,9 @@ export const advertising = {
     staff(c);
     const campaign = await load(c, c.num("campaign")), day = c.str("day", 10);
     c.conflict(["active", "ended", "completed"].includes(campaign.status));
-    c.check(/^\d{4}-\d\d-\d\d$/.test(day) && !Number.isNaN(Date.parse(day)) && Date.parse(day) <= Date.now(), 400, "Check the date");
+    c.check(/^\d{4}-\d\d-\d\d$/.test(day) && !Number.isNaN(Date.parse(day)), 400, "Check the date");
+    const inside = await c.one("select $2::date between (started at time zone 'Asia/Kolkata')::date and (now() at time zone 'Asia/Kolkata')::date ok from campaigns where id=$1", campaign.id, day);
+    c.check(inside?.ok, 400, "Choose a date between the start of the campaign and today");
     const impressions = c.num("impressions", 0), clicks = c.num("clicks", 0, impressions);
     await c.rows(
       `insert into ad_results(campaign,day,impressions,clicks,source,actor) values($1,$2,$3,$4,$5,$6)

@@ -2,7 +2,7 @@ import { DownloadData } from "./account-help.jsx";
 import { noFilter as empty, rolesOf } from "./common.js";
 import { pagesFor } from "../route.js";
 import { StageMark } from "./StageMark.jsx";
-import { readNotice } from "./shell/notices.js";
+import { markRead, readNotice } from "./shell/notices.js";
 import { ChosenPlan, Setup } from "./home/Setup.jsx";
 import { Guidance } from "./home/Guidance.jsx";
 import { Loaded, day, money, useCommand } from "./ui.jsx";
@@ -196,7 +196,7 @@ export function Notifications({ me, api, act, busy, data, button, move, track })
           button(
             "Mark all read",
             "read_notifications",
-            { id: Math.max(...data.notifications.map((n) => n.id)) },
+            { id: data.newestNotice },
             "Marked as read",
           )}
         {data.notifications?.map((n) => {
@@ -215,7 +215,7 @@ export function Notifications({ me, api, act, busy, data, button, move, track })
                 <button
                   onClick={() => {
                     track("notification_opened", { id: n.id });
-                    move(page, filter);
+                    markRead(api, n).then(() => move(page, filter));
                   }}
                 >
                   Open

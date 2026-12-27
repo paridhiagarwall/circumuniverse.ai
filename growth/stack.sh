@@ -6,6 +6,8 @@ set -euo pipefail
 umask 077
 cd "$(dirname "$0")/.."
 port=$1; shift
+# Browsers and fetch refuse these ports.
+case $port in 5060 | 5061 | 6000 | 6566 | 666[5-9] | 6697) echo "Port $port is blocked in browsers" >&2; exit 1 ;; esac
 # A foreign server on this port would answer the tests in place of ours.
 if (exec 3<>"/dev/tcp/127.0.0.1/$port") 2> /dev/null; then echo "Port $port is in use" >&2; exit 1; fi
 unset PGSERVICE PGOPTIONS PGPASSWORD PGSSLMODE GROWTH_MAIL_CONTAINER DATABASE_URL

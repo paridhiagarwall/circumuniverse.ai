@@ -52,6 +52,21 @@ export const forReader = (message, me) =>
   me && me.role !== "owner"
     ? message.replace("Upgrade in Membership.", "Ask the owner of your business for a larger plan.")
     : message;
+// Unsaved work on the page. The person decides before it is lost.
+let unsaved = false;
+const warn = (e) => e.preventDefault();
+export const draft = {
+  set(value) {
+    unsaved = value;
+    (value ? addEventListener : removeEventListener)("beforeunload", warn);
+  },
+  leave() {
+    if (unsaved && !window.confirm("Leave without saving? Your changes will be lost.")) return false;
+    draft.set(false);
+    return true;
+  },
+};
+export const readProblem = (e) => (e instanceof TypeError ? "Could not connect. Check your connection and try again." : e.message);
 // The text for a command that failed. The page has read the record again before this shows.
 export function problem(e) {
   if (e instanceof TypeError) return "Connection interrupted. Retry the same form to check your submission.";

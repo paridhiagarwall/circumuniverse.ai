@@ -1,4 +1,5 @@
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
+import { draft } from "../common.js";
 import { Loaded, useCommand } from "../ui.jsx";
 import { addStep, newGraph, stepNames } from "./graph.js";
 import { JourneyHistory } from "./JourneyHistory.jsx";
@@ -36,12 +37,15 @@ function Editor({ api, me, list, journey, found, onChanged, onOpen }) {
   const [name, setName] = useState(journey?.name ?? ""), [graph, setGraph] = useState(journey?.graph ?? newGraph());
   const [problems, setProblems] = useState(found), [dirty, setDirty] = useState(!journey), [canvas, setCanvas] = useState(false);
   const readOnly = !can("engage.write") || saved?.status === "archived";
-  const edit = (next) => { setGraph(next); setDirty(true); };
+  const touch = () => { setDirty(true); draft.set(true); };
+  const edit = (next) => { setGraph(next); touch(); };
+  useEffect(() => () => draft.set(false), []);
   async function save() {
     const answer = await action.go(() => api("journey_save", { name, graph, ...(saved ? { id: saved.id, revision: saved.revision } : {}) }), "Draft saved");
     if (!answer) return;
     setProblems(answer.problems);
     setDirty(false);
+    draft.set(false);
     setSaved({ ...(saved ?? { status: "draft", version: null }), id: answer.id, revision: answer.revision });
     onChanged();
   }
@@ -64,13 +68,13 @@ function Editor({ api, me, list, journey, found, onChanged, onOpen }) {
           {saved && saved.status !== "archived" && can("engage.publish") && <Confirm label="Publish" question="Publish this draft for real customers?" disabled={blocked || problems.length > 0} onConfirm={() => change("journey_publish", "published", "Journey published")} />}
           {saved?.status === "published" && can("engage.write") && <button className="quiet" disabled={action.busy} onClick={() => change("journey_pause", "paused", "Journey paused")}>Pause</button>}
           {saved?.status === "paused" && can("engage.publish") && <button className="quiet" disabled={action.busy} onClick={() => change("journey_resume", "published", "Journey resumed")}>Resume</button>}
-          {saved && can("engage.write") && <button className="quiet" disabled={action.busy} onClick={async () => { const copy = await action.go(() => api("journey_clone", { id: saved.id })); if (copy) { onChanged(); onOpen(copy.id); } }}>Copy journey</button>}
+          {saved && can("engage.write") && <button className="quiet" disabled={action.busy} onClick={async () => { if (!draft.leave()) return; const copy = await action.go(() => api("journey_clone", { id: saved.id })); if (copy) { onChanged(); onOpen(copy.id); } }}>Copy journey</button>}
           {saved && saved.status !== "archived" && can(saved.version ? "engage.publish" : "engage.write") && <Confirm label="Archive" question="Archive it and end all active runs?" disabled={action.busy} onConfirm={() => change("journey_archive", "archived", "Journey archived")} />}
         </div>
       </section>
       <section aria-label="Settings">
         <fieldset disabled={readOnly} className="plainset">
-          <label>Name<input required maxLength={80} value={name} onChange={(e) => { setName(e.target.value); setDirty(true); }} /></label>
+          <label>Name<input required maxLength={80} value={name} onChange={(e) => { setName(e.target.value); touch(); }} /></label>
           <h3>Start</h3>
           <TriggerForm graph={graph} onChange={edit} options={list} segments={list.segments} />
           <OptionalRule rule={graph.trigger?.rule} onChange={(rule) => edit({ ...graph, trigger: { ...graph.trigger, rule } })} options={list} label="Start filter" hint="Start only for customers that match a rule" />

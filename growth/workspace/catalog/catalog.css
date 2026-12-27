@@ -83,7 +83,8 @@
   border-top: 1px solid #dde3e1;
   padding: 12px 0;
 }
-.catalog .items small {
+.catalog .items small,
+.catalog table small {
   display: block;
 }
 :root[data-theme="dark"] .catalog p:not([role]),

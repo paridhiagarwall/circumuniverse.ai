@@ -79,3 +79,7 @@
 .advertising > label {
   display: block;
 }
+.advertising .ad-list li > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
