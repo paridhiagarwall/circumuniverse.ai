@@ -186,11 +186,11 @@ export async function readState(rows, user, query) {
   const shown = state.leads.map((l) => l.id);
   if (shown.length) {
     const messages = await rows("select id,lead,sender,body,created from messages where lead=any($1) order by id desc limit 200", shown);
-    const tracking = supplier ? await rows("select lead,stage,note from lead_tracking where lead=any($1)", shown) : [];
+    const deals = supplier ? await rows("select id,lead,stage from deals where lead=any($1)", shown) : [];
     state.leads = state.leads.map((l) => ({
       ...l,
       messages: messages.filter((m) => m.lead === l.id).reverse(),
-      tracking: tracking.find((t) => t.lead === l.id) || null,
+      deal: deals.find((t) => t.lead === l.id) || null,
     }));
   }
   return { ...state, feeds };
