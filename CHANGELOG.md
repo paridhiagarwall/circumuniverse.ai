@@ -43,4 +43,4 @@
 - Added events, segments, a visual journey builder, analytics and customer health.
 - Added a new workspace with grouped navigation, quick find and phone layouts.
 - Kept new accounts closed until their email is confirmed.
-- Fixed all 23 security findings and 26 of 27 defects from the QA review.
+- Fixed all 23 security findings and 32 of 33 defects from the QA review.

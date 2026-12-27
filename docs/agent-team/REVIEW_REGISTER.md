@@ -11,3 +11,5 @@ A review counts as independent when a different agent did it. No person has revi
 |CU-SEC-002|Self-review by the security agent, regression by the orchestrator|Orchestrator|Passed. An independent retest is part of CU-QA-001|
 |The merged product at 8e33c3c and 360ddf4|Independent functional test|QA agent|27 defects. 20 fixes confirmed|
 |Confirmation before access and six later fixes, 1f581ba|Self-review with full regression|Orchestrator|Passed. Independent review pending|
+|Sign-up flow and six fixes, fd846ff|Independent functional and security test|Second QA agent|Five of six fixes confirmed. Six new defects, none high|
+|Fixes for QA-24 and QA-28 to QA-33|Self-review with regression|Orchestrator|Passed. Independent review pending|

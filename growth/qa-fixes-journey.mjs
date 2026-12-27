@@ -194,7 +194,7 @@ try {
     await expect(p.getByText("Conversation unavailable")).toBeVisible();
     await expect(p.locator("main")).toContainText("Another account", { timeout: 1500 });
   });
-  await todo("QA-24 Inbox also says it when the other account has no Inbox", async () => {
+  await step("QA-24 Inbox also says it when the other account has no Inbox", async () => {
     const p = await inbox(), other = await actor("buyer");
     await one("update organizations set status='pending' where id=$1", other.org);
     await p.locator(".threads button").first().click();

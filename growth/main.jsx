@@ -102,7 +102,8 @@ function App() {
         set(d);
         setNetwork("");
         // Another tab signed in with a different account. Text in open forms is gone, so the page says why.
-        if (data?.me && d.me && data.me.id !== d.me.id) fail("Another account is signed in in this browser now. The page shows that account.");
+        const other = data?.me && d.me && data.me.id !== d.me.id ? "Another account is signed in in this browser now. The page shows that account." : "";
+        if (other) fail(other);
         if (pagesFor(d.me).includes(requestedPage)) return;
         if (!d.me) return onEnd.current(requestedPage, f, Boolean(data?.me));
         ++securityEpoch.current;
@@ -110,7 +111,7 @@ function App() {
         history.replaceState(null, "", toHash(instead, empty));
         go(instead);
         filterBy(empty);
-        fail("");
+        fail(other);
         // Everyone has a first page, so nobody needs a reason for it. Sign-in pages mean "already signed in".
         if (requestedPage !== "Dashboard" && !publicPages.includes(requestedPage)) tell(whyClosed(d.me, requestedPage));
       }

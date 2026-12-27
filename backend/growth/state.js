@@ -207,7 +207,7 @@ export async function readState(rows, user, query) {
     // Row security returns the review columns only to staff who verify businesses.
     // Waiting businesses come first, the oldest on top. The feed after them holds all other businesses.
     organizations: can("accounts.read")
-      ? [...(query.organizationsCursor ? [] : await rows(`${reviewQueue} where o.kind!='platform' and o.status='pending' order by r.submitted nulls last,o.id limit 100`)), ...(await feed(
+      ? [...(query.organizationsCursor ? [] : await rows(`${reviewQueue} where o.kind!='platform' and o.status='pending' and not o.unconfirmed order by r.submitted nulls last,o.id limit 100`)), ...(await feed(
           "organizations",
           `${reviewQueue} where o.kind!='platform' and o.status!='pending' order by o.id desc`,
         ))]

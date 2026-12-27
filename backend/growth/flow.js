@@ -75,7 +75,8 @@ test("authorization, lifecycle, concurrency and entitlement boundaries", async (
   const confirmation = await fixtureToken(supplier.email), opening = { email: supplier.email, password: supplier.password, token: confirmation };
   await a("confirm", { ...opening, password: supplier.password + "x" }, 401);
   await a("confirm", { ...opening, token: "0".repeat(64) }, 401);
-  await admin("verify", { id: (await admin("state")).organizations.find((o) => o.name === supplier.name).id, version: 1 }, 409);
+  // Staff see a business only after its email is confirmed.
+  assert.ok(!(await admin("state")).organizations.some((o) => o.name === supplier.name));
   await a("confirm", opening);
   await x("confirm", opening, 401);
   await x("register", { ...supplier, email: "other" + supplier.email }, 409);

@@ -112,8 +112,12 @@ export function ConfirmEmail({ form, move }) {
         <Field type="email" name="email" label="Your business email" autoComplete="username" defaultValue={newAccount.email} />,
         {},
         null,
-        "If this address waits for confirmation, a new message is on its way. One address gets at most two messages an hour.",
+        "If this address waits for confirmation, a new message is on its way. One address gets at most two messages an hour. If none arrives, the token in your newest message works again for 30 minutes.",
       )}
+      <p>Token or password refused? Somebody may have registered your address after you. Register again with your own password, then use the newest message.</p>
+      <button className="plain" onClick={() => move("Register")}>
+        Register again
+      </button>
       <button className="plain" onClick={() => move("Sign in")}>
         Sign in
       </button>
