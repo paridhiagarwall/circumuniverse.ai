@@ -23,6 +23,11 @@ import { catalog as catalogCommands } from "./catalog.js";
 import { console_ } from "./console.js";
 import { engage } from "./engage.js";
 import { subscriptions } from "./subscriptions.js";
+import { planCatalog } from "./plans.js";
+import { procurement } from "./procurement.js";
+import { inbox } from "./inbox.js";
+import { advertising } from "./advertising.js";
+import { files } from "./files.js";
 import { checkoutConfig, prepareCheckout } from "./provider-api.js";
 import { paymentsPool, assertPaymentsRole } from "./payments-db.js";
 import { verifyWebhook } from "./razorpay-webhook.js";
@@ -35,7 +40,7 @@ const limit = (name, options) =>
   rateLimit({ windowMs: 60000, message: { error: "Slow down" }, ...options, ...(hosted ? { store: new SharedLimit(pool, name) } : {}) });
 const checkout = checkoutConfig();
 // Feature modules. Each command checks its own permission before it reads or writes.
-const features = { ...crm, ...catalogCommands, ...console_, ...engage, ...subscriptions };
+const features = { ...crm, ...catalogCommands, ...console_, ...engage, ...subscriptions, ...procurement, ...inbox, ...advertising, ...files };
 const app = express();
 const {
   rows: [guard],
@@ -53,8 +58,8 @@ if (!/^[a-f0-9]{64}$/i.test(process.env.GROWTH_MFA_SECRET ?? ""))
 await assertAuthRole();
 const { rows: [billingSettings] } = await pool.query("select mode from billing_settings where singleton");
 if (billingSettings?.mode !== checkout.mode) throw Error("Payment mode differs from the provisioned database");
-const { rows: catalog } = await pool.query("select code,monthly,listings from plan_catalog");
-if (catalog.length !== Object.keys(plans).length || catalog.some((p) => plans[p.code]?.[0] !== p.monthly || plans[p.code][1] !== p.listings))
+const { rows: catalog } = await pool.query("select code,monthly,annual,listings,seats,offered from plan_catalog");
+if (catalog.length !== Object.keys(planCatalog).length || catalog.some(({ code, ...p }) => Object.entries(p).some(([key, value]) => planCatalog[code]?.[key] !== value)))
   throw Error("plans.js differs from the plan_catalog table");
 if (checkout.available) await assertPaymentsRole();
 const transport = hosted ? hostedTransport(app) : createTransport(app);
@@ -114,7 +119,7 @@ app.get("/images/:id",
     res.type(image.mime).send(image.data);
   });
 app.use("/v1/listing_image", express.json({ limit: "420kb" }));
-app.use("/v1/crm_import", express.json({ limit: "200kb" }));
+app.use(["/v1/crm_import", "/v1/catalog_import"], express.json({ limit: "200kb" }));
 app.use(
   "/v1",
   limit("api", { limit: 500 }),
@@ -207,7 +212,7 @@ app.all("/v1/:action", async (req, res) => {
     await context(session);
     if (session)
       me = await one(
-        `select m.id,m.email,m.role,o.id org,o.name,o.city,o.kind,o.status,o.bio,o.store_version,${effective} plan,o.revision,o.ends,o.grace_until,staff_permissions() permissions from members m join organizations o on m.org=o.id where m.id=$1 and m.id=session_user_id() ${read ? "" : authentication ? "for update of m" : marketplaceRowLock}`,
+        `select m.id,m.email,m.role,o.id org,o.name,o.city,o.kind,o.status,o.bio,o.store_version,${effective} plan,o.revision,o.ends,o.grace_until,o.cycle,o.trial,o.next_plan,o.next_cycle,staff_permissions() permissions from members m join organizations o on m.org=o.id where m.id=$1 and m.id=session_user_id() ${read ? "" : authentication ? "for update of m" : marketplaceRowLock}`,
         session.id,
       );
     function str(key, max = 300) {
@@ -345,7 +350,7 @@ app.all("/v1/:action", async (req, res) => {
       }
       check(me, 401, "Sign in first");
       if (Object.hasOwn(features, action))
-        return features[action]({ me, org, can: (permission) => me.permissions.includes(permission), body, one, rows, event, check, allow, conflict, str, num, id });
+        return features[action]({ me, org, can: (permission) => me.permissions.includes(permission), body, one, rows, event, check, allow, conflict, str, num, id, checkout });
       switch (action) {
         case "logout":
           await rows("select end_session()");
@@ -418,7 +423,7 @@ app.all("/v1/:action", async (req, res) => {
                 "select count(*)::int n from listings where org=$1 and visible",
                 org,
               )
-            ).n < plans[me.plan][1],
+            ).n < (await one("select listings from my_limits()")).listings,
             409,
             "Listing limit reached. Upgrade in Membership.",
           );
@@ -832,6 +837,8 @@ app.all("/v1/:action", async (req, res) => {
         throw auditError;
       }
     }
+    if (e.code === "23514" && e.constraint === "seats")
+      return res.status(409).json({ error: "All seats in this plan are used. Upgrade in Membership." });
     if (e.code === "23505")
       return res.status(409).json({ error: "This record already exists." });
     if (e.safe) return res.status(e.status).json({ error: e.message });

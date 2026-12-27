@@ -27,11 +27,15 @@ export function Stage({ still, theme }) {
   wanted.current.theme = theme;
   useEffect(() => {
     let gone = false;
+    // Phones keep the still picture until the visitor scrolls or touches. The 3D story follows scrolling,
+    // so it costs nothing before that. Weak devices and data saving keep the picture.
+    const phone = matchMedia("(max-width: 760px), (pointer: coarse)").matches;
+    if (phone && (navigator.connection?.saveData || navigator.deviceMemory <= 2 || navigator.hardwareConcurrency <= 2)) return;
     const start = async () => {
       try {
         const { createScene } = await import("./scene.js");
         if (gone) return;
-        const made = createScene(canvas.current, { still: wanted.current.still, onFail: (lost) => setReady(!lost) });
+        const made = createScene(canvas.current, { still: wanted.current.still, light: phone, onFail: (lost) => setReady(!lost) });
         scene.current = made;
         made.setTheme(wanted.current.theme === "dark");
         made.setActive(wanted.current.active);
@@ -42,9 +46,19 @@ export function Stage({ still, theme }) {
         /* The still picture remains. */
       }
     };
-    const idle = window.requestIdleCallback ? requestIdleCallback(start, { timeout: 700 }) : setTimeout(start, 200);
+    let idle;
+    const signals = ["scroll", "pointerdown", "touchstart", "keydown"];
+    const forget = () => signals.forEach((name) => removeEventListener(name, wait));
+    function wait() {
+      forget();
+      idle = window.requestIdleCallback ? requestIdleCallback(start, { timeout: 700 }) : setTimeout(start, 200);
+    }
+    // A restored scroll position means that the story is already in use.
+    if (phone && scrollY < 8) signals.forEach((name) => addEventListener(name, wait, { passive: true }));
+    else wait();
     return () => {
       gone = true;
+      forget();
       window.cancelIdleCallback ? cancelIdleCallback(idle) : clearTimeout(idle);
       scene.current?.dispose();
       scene.current = undefined;

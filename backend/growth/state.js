@@ -53,14 +53,24 @@ export async function readState(rows, user, query) {
     return items;
   }
   const page = Math.min(10000, Math.max(0, parseInt(query.page) || 0));
+  // Unknown filter values fall back to "no filter".
+  const digits = (value) => (/^[0-9]{1,9}$/.test(value) ? Number(value) : 0);
+  const order = { price: "l.price,l.id desc", newest: "l.id desc" };
   const listings = await rows(
-    `select l.*,o.name,o.bio,o.city,l.campaign is not null sponsored,image_version(l.id) image,s.average rating,s.total ratings from catalog l cross join lateral supplier_score(l.org) s join directory o on o.id=l.org
+    `select l.id,l.org,l.title,l.category,l.details,l.price,l.minimum,l.visible,l.campaign,l.sku,l.lead_days,l.stock,l.billing_unit,l.demo,
+ o.name,o.bio,o.city,l.campaign is not null sponsored,image_version(l.id) image,s.average rating,s.total ratings from catalog_details l cross join lateral supplier_score(l.org) s join directory o on o.id=l.org
  where l.visible and o.status='verified' and concat_ws(' ',title,details,category,name,city) ilike '%'||$1||'%' and ($2='' or category=$2) and ($3=0 or l.org=$3)
- order by sponsored desc,l.id desc limit 13 offset $4`,
+ and ($5='' or lower(o.city)=lower($5)) and ($6=0 or l.price<=$6) and ($7=0 or l.minimum<=$7) and ($8='' or l.stock=$8) and ($9=0 or s.average>=$9)
+ order by ${Object.hasOwn(order, String(query.sort)) ? order[query.sort] : "sponsored desc,l.id desc"} limit 13 offset $4`,
     String(query.q || "").slice(0, 100),
     String(query.category || ""),
-    /^[0-9]{1,9}$/.test(query.store) ? Number(query.store) : 0,
+    digits(query.store),
     page * 12,
+    String(query.city || "").replaceAll("\0", "").trim().slice(0, 60),
+    digits(query.maxPrice),
+    digits(query.maxMinimum),
+    ["in_stock", "made_to_order", "out_of_stock"].includes(query.stock) ? query.stock : "",
+    /^[1-5]$/.test(query.rating) ? Number(query.rating) : 0,
   );
   const base = {
     me,

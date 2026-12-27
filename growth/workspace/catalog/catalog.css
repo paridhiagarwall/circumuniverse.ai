@@ -1,0 +1,99 @@
+/* Only this module uses these rules. Shared rules stay in growth/style.css. */
+.catalog .scroll {
+  overflow-x: auto;
+  max-width: 100%;
+  margin: 12px 0;
+  border: 1px solid #dde3e1;
+  border-radius: 10px;
+}
+.catalog table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 14px;
+  overflow-wrap: normal;
+}
+.catalog th,
+.catalog td {
+  padding: 10px 12px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid #dde3e1;
+}
+.catalog tbody tr:last-child > * {
+  border-bottom: 0;
+}
+.catalog thead th {
+  white-space: nowrap;
+}
+.catalog .wide {
+  min-width: 190px;
+  max-width: 340px;
+  overflow-wrap: anywhere;
+}
+.catalog td ul {
+  margin: 0;
+  padding-left: 16px;
+}
+.catalog .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.catalog .toolbar {
+  margin-bottom: 16px;
+}
+.catalog button.plain {
+  border: 1px solid #9daeb0;
+}
+.catalog fieldset {
+  border: 1px solid #dde3e1;
+  border-radius: 10px;
+  margin: 16px 0;
+  padding: 12px 14px;
+  min-width: 0;
+}
+.catalog legend {
+  font-weight: 600;
+  padding: 0 6px;
+}
+.catalog .pick {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  flex: 1 1 200px;
+}
+.catalog .pick input {
+  width: 20px;
+  height: 20px;
+  margin: 2px 0 0;
+  flex-shrink: 0;
+}
+.catalog .items {
+  list-style: none;
+  margin: 12px 0;
+  padding: 0;
+}
+.catalog .items li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: space-between;
+  align-items: flex-start;
+  border-top: 1px solid #dde3e1;
+  padding: 12px 0;
+}
+.catalog .items small {
+  display: block;
+}
+:root[data-theme="dark"] .catalog p:not([role]),
+:root[data-theme="dark"] .catalog small {
+  color: #b4c4c8;
+}
+:root[data-theme="dark"] .catalog .scroll,
+:root[data-theme="dark"] .catalog fieldset,
+:root[data-theme="dark"] .catalog .items li,
+:root[data-theme="dark"] .catalog th,
+:root[data-theme="dark"] .catalog td {
+  border-color: #2c3d42;
+}
