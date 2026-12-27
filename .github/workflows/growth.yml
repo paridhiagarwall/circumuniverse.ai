@@ -48,66 +48,7 @@ jobs:
             --test-coverage-include=backend/growth/identity.js \
             --test-coverage-include=backend/growth/totp.js --test-coverage-include=backend/growth/mfa.js \
             backend/growth/*-check.js growth/route-check.js growth/site/site-check.js
-      - name: Exercise policies, recovery, API and browser flows on a private socket
-        shell: bash
-        run: |
-          set -euo pipefail
-          umask 077
-          unset PGSERVICE PGOPTIONS PGPASSWORD PGSSLMODE GROWTH_MAIL_CONTAINER
-          PGHOST=$(mktemp -d /tmp/growth-ci.XXXXXXXX)
-          export PGHOST PGPORT=55436 PGDATABASE=growth PGUSER=bootstrap
-          export NODE_ENV=test HOST=127.0.0.1 PORT=4327
-          export GROWTH_URL="http://$HOST:$PORT" GROWTH_MAILBOX="$PGHOST/mail" GROWTH_DEMO_FACTORS="$PGHOST/factors/accounts.json"
-          mkdir -m 700 "$GROWTH_MAILBOX" "$PGHOST/factors"
-          DEMO_PASSWORD=$(openssl rand -hex 24)
-          GROWTH_MFA_SECRET=$(openssl rand -hex 32)
-          export DEMO_PASSWORD GROWTH_MFA_SECRET
-          echo "::add-mask::$DEMO_PASSWORD"
-          echo "::add-mask::$GROWTH_MFA_SECRET"
-          cleanup() {
-            if [[ -n ${worker_pid:-} ]]; then
-              kill "$worker_pid" || true
-              wait "$worker_pid" || true
-            fi
-            if [[ -n ${server_pid:-} ]]; then
-              kill "$server_pid" || true
-              wait "$server_pid" || true
-            fi
-            if [[ -f "$PGHOST/data/postmaster.pid" ]]; then
-              pg_ctl -D "$PGHOST/data" -m fast -w stop
-            fi
-            rm -rf -- "${PGHOST:?}"
-          }
-          trap cleanup EXIT
-          initdb -D "$PGHOST/data" -U "$PGUSER" --auth-local=trust --auth-host=reject --locale=C -E UTF8
-          pg_ctl -D "$PGHOST/data" -l "$PGHOST/server.log" -o "-h '' -k $PGHOST -p $PGPORT" -w start
-          [[ $(psql -XAt -d postgres -c 'SHOW data_directory') == "$PGHOST/data" ]]
-          createdb growth
-          psql -X -v ON_ERROR_STOP=1 -f backend/growth/migrate.sql
-          node backend/growth/seed.js
-          psql -X -v ON_ERROR_STOP=1 -f backend/growth/isolation.sql
-          psql -X -v ON_ERROR_STOP=1 -f backend/growth/auth-db-check.sql
-          PGUSER=growth_delivery node backend/growth/outbox-worker.js --watch &
-          worker_pid=$!
-          PGUSER=growth_runtime node backend/growth/server.js &
-          server_pid=$!
-          curl -fsS --retry 15 --retry-connrefused --retry-delay 1 --max-time 5 "$GROWTH_URL/health"
-          kill -0 "$server_pid"
-          node --test backend/growth/auth-concurrency.js
-          node --test backend/growth/readiness.js
-          sleep 61
-          node --test backend/growth/flow.js
-          export GROWTH_SCREEN_DIR="$PGHOST/screens/"
-          mkdir "$GROWTH_SCREEN_DIR"
-          node growth/accessibility.mjs
-          node growth/site-journey.mjs
-          # Reset the shared login rate limit and the privileged TOTP window.
-          sleep 61
-          node growth/journey.mjs
-          sleep 61
-          node growth/mfa-journey.mjs
-      - name: Verify failed restore rollback and clean restore in a second cluster
-        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+      - name: Run every suite, each on its own private database
         shell: bash
         run: |
           # Ubuntu's system pg_config can point to a different major version.
@@ -115,10 +56,7 @@ jobs:
             [[ $1 == --bindir ]] && dirname "$(command -v postgres)"
           }
           export -f pg_config
-          bash growth/restore-drill.sh
-          bash growth/auth-upgrade-drill.sh
-          bash growth/provider-drill.sh
-          bash growth/hosted-drill.sh
+          JOBS=3 bash growth/verify.sh
 
   test:
     name: Container and browser
