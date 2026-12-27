@@ -4,6 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { actor, admin, all, one } from "./client-fixture.js";
+import { fixtureToken } from "./fixture-mail.js";
 const url = process.env.GROWTH_URL;
 test.after(() => admin.end());
 const outcome = (call) => call.then(() => 200, (error) => { if (![403, 404, 409].includes(error.actual)) throw error; return error.actual; });
@@ -106,4 +107,68 @@ test("QA-25 a live product cannot take a title that looks the same as a hidden o
   // U+200B has no width, so a buyer reads the hidden title.
   await outcome(seller.api("edit_listing", { id: live, title: "Fake Bo\u200bsch drill", category: "Physical", details: "d", price: 5, minimum: 1 }));
   assert.deepEqual(await all("select id from listings where org=$1 and visible and title<>'Clean item'", seller.org), []);
+});
+
+// The sign-up flow: what a stranger who knows only an address can do.
+const own = "correct horse battery", foreign = "stranger horse battery";
+const mail = () => "qa" + randomUUID().slice(0, 12) + "@example.test";
+const post = async (action, body, cookie = "") => {
+  const res = await fetch(url + "/v1/" + action, { method: "POST", headers: { cookie, "X-Workspace": "growth", "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  return { status: res.status, body: await res.json() };
+};
+const register = (email, password) => post("register", { kind: "buyer", name: "Firm " + randomUUID(), city: "Pune", evidence: "Synthetic", email, password });
+const boss = async () => {
+  const seller = await actor("supplier");
+  await one("update organizations set plan='Pro',cycle='monthly',period_start=now(),anchor=now(),ends=now()+interval '20 days' where id=$1", seller.org);
+  return seller;
+};
+
+test("one of four confirmations at the same moment opens the account, and a late registration changes nothing", async () => {
+  const email = mail();
+  await register(email, own);
+  const token = await fixtureToken(email), results = await Promise.all([1, 2, 3, 4].map(() => post("confirm", { email, password: own, token })));
+  assert.deepEqual(results.map((r) => r.status).sort(), [200, 401, 401, 401]);
+  await register(email, foreign);
+  assert.equal((await post("login", { email, password: foreign })).status, 401);
+  assert.equal((await post("login", { email, password: own })).status, 200);
+});
+
+test("QA-28 a stranger's registration does not keep an invited colleague out", { todo: "QA-28" }, async () => {
+  const owner = await boss(), email = mail();
+  await register(email, foreign);
+  assert.equal((await post("invite", { email }, owner.cookie)).status, 200);
+  assert.equal((await post("join", { email, password: own, token: await fixtureToken(email, "invite") })).status, 200);
+});
+
+test("QA-29 a stranger cannot use up the confirmation messages of a new owner", { todo: "QA-29" }, async () => {
+  const email = mail(), waiting = "from confirmations c join members m on m.id=c.member where m.email=$1";
+  // Three hours with two messages each. The hour count is removed in place of waiting.
+  for (let hour = 0; hour < 3; hour++) {
+    await register(email, foreign);
+    await register(email, foreign);
+    await one("delete from rate_limits where key=encode(sha256(convert_to('mail:3600:'||$1,'UTF8')),'hex')", email);
+  }
+  await one("update confirmations set expires=now()-interval '1 minute' where member=(select id from members where email=$1)", email);
+  await register(email, own);
+  assert.equal((await one("select count(*)::int n " + waiting + " and expires>now()", email)).n, 1, "The owner has a valid token");
+});
+
+test("QA-30 the message limit does not tell a business owner whether an address has an account", { todo: "QA-30" }, async () => {
+  const owner = await boss(), answers = [];
+  for (const email of [(await actor("buyer")).email, mail()]) {
+    await register(email, foreign);
+    await post("resend", { email });
+    answers.push((await post("invite", { email }, owner.cookie)).status);
+  }
+  assert.equal(answers[0], answers[1]);
+});
+
+test("QA-33 a decision about a stranger's registration does not reach the owner", { todo: "QA-33" }, async () => {
+  const email = mail(), staff = await actor("platform", "admin", (await one("select org from members where email='admin@example.test'")).org);
+  await register(email, foreign);
+  const first = await fixtureToken(email), { org } = await one("select org from members where email=$1", email);
+  await post("reject", { id: org, version: 1, reason: "Junk data" }, staff.cookie);
+  await register(email, own);
+  assert.equal((await post("confirm", { email, password: own, token: await fixtureToken(email, "confirm", first) })).status, 200);
+  assert.equal((await one("select status from organizations where id=$1", org)).status, "pending");
 });

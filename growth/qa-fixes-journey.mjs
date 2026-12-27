@@ -194,6 +194,16 @@ try {
     await expect(p.getByText("Conversation unavailable")).toBeVisible();
     await expect(p.locator("main")).toContainText("Another account", { timeout: 1500 });
   });
+  await todo("QA-24 Inbox also says it when the other account has no Inbox", async () => {
+    const p = await inbox(), other = await actor("buyer");
+    await one("update organizations set status='pending' where id=$1", other.org);
+    await p.locator(".threads button").first().click();
+    await p.getByLabel("Message", { exact: true }).fill("Not sent " + tag());
+    await enter(p, other);
+    await button(p, "Send").click({ timeout: 1500 }).catch(() => {});
+    await expect(p).toHaveURL(/#\/discover/);
+    await expect(p.locator("main")).toContainText("Another account", { timeout: 1500 });
+  });
   await step("QA-18 a duplicate says what is wrong", async () => {
     const seller = await actor("supplier"), email = tag() + "@example.test", p = await signedIn(seller, "#/team");
     await one("update organizations set plan='Pro',cycle='monthly',period_start=now(),anchor=now(),ends=now()+interval '20 days' where id=$1", seller.org);
