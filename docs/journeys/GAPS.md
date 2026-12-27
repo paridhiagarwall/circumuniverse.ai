@@ -32,7 +32,7 @@ Pages that other engineers are building now are not counted as defects. See [TO_
 ### G-02 "Save stage" on the Leads page calls a command that no longer exists
 
 - **Where:** `growth/main.jsx:1359-1376`, `backend/growth/state.js:189-193`, `backend/growth/024.sql:118`
-- **What happens:** The form posts `track_lead`. The server returns 404 "Unknown action". The page also reads `l.tracking`, but the state now returns `l.deal`, so every lead shows "Pipeline: new". A supplier cannot record a stage or a private note. The pricing page promises both (`growth/site/Pages.jsx:47`).
+- **What happens:** The form posts `track_lead`. The server returns 404 "Unknown action". The page also reads `l.tracking`, but the state now returns `l.deal`, so every lead shows "Pipeline: new". A supplier cannot record a stage or a private note. The pricing page promises both, and the Solutions page tells distributors to move each lead "from new to won or lost" (`growth/site/Pages.jsx:47`, `growth/site/content.js:28`).
 - **Checked:** Reproduced in a browser. The existing browser journey passes because it never presses "Save stage".
 - **Acceptance test:** On Leads, choose "contacted" and save. Reload. The lead shows "contacted" and `deal_activity` has one stage row.
 
