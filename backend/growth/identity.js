@@ -53,9 +53,10 @@ export async function recovery({
     check(/^\S+@\S+\.\S+$/.test(email));
     await mailbox(check);
     const member = await one(
-      "select id from members where email=$1 for update",
+      "select id from members where email=$1 and not disabled for update",
       email,
     );
+    // A disabled member gets the same answer as an unknown address.
     if (!member) return;
     if (
       await one(
