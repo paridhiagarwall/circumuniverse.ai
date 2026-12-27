@@ -147,7 +147,8 @@ export async function billing({
     return result(prior.id, data.outcome, true);
   }
 
-  const renewal = plan === me.plan && plan !== "Free";
+  // A trial has nothing to renew. The same plan starts as a new purchase.
+  const renewal = plan === me.plan && plan !== "Free" && !me.trial;
   conflict(plan !== "Free" || me.plan !== "Free");
   let source = null,
     amount = plans[plan][0];
