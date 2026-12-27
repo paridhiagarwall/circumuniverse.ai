@@ -11,7 +11,6 @@ export const registry = [
   { name: "Contacts", group: "Sales", module: "crm", show: seller },
   { name: "Tasks", group: "Sales", module: "crm", show: seller },
   { name: "Products", group: "Catalog", module: "catalog", show: seller },
-  { name: "Procurement", group: "Buying", module: "procurement", show: buyer },
   { name: "Compare", group: "Buying", module: "catalog", show: buyer },
   { name: "Inbox", group: "Workspace", module: "inbox", show: (me) => seller(me) || buyer(me) },
   { name: "Preferences", group: "Account", module: "inbox", show: (me) => seller(me) || buyer(me) },

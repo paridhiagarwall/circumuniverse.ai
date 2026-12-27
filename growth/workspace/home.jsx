@@ -200,7 +200,7 @@ export function Notifications({ me, api, act, busy, data, button, move, track })
             "Marked as read",
           )}
         {data.notifications?.map((n) => {
-          const { title, page } = readNotice(n, me);
+          const { title, page, filter } = readNotice(n, me);
           return (
             <article key={n.id} data-testid="notification">
               <h2>
@@ -210,11 +210,12 @@ export function Notifications({ me, api, act, busy, data, button, move, track })
               <p>
                 {n.subject} · {day(n.created)}
               </p>
+              {n.body && <p>{n.body}</p>}
               {page && (
                 <button
                   onClick={() => {
                     track("notification_opened", { id: n.id });
-                    move(page);
+                    move(page, filter);
                   }}
                 >
                   Open

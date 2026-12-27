@@ -32,7 +32,7 @@ create or replace function trusted_events() returns text[] language sql immutabl
 create or replace function client_events() returns text[] language sql immutable set search_path=pg_catalog,pg_temp as $$select array[
  'page_viewed','marketplace_searched','supplier_viewed','product_viewed','notification_opened','feedback_submitted']$$;
 create or replace function workspace_pages() returns text[] language sql immutable set search_path=pg_catalog,pg_temp as $$select array[
- 'Discover','Dashboard','Notifications','Requests','Leads','Orders','Storefront','Membership','Team','Campaigns','Pipeline','Contacts','Tasks','Products','Compare','Help','Account security']$$;
+ 'Discover','Dashboard','Notifications','Requests','Leads','Orders','Storefront','Membership','Team','Campaigns','Pipeline','Contacts','Tasks','Products','Compare','Inbox','Preferences','Help','Account security']$$;
 create table if not exists product_events(
  id bigserial primary key, name text not null, version int not null default 1, actor int references members, org int not null references organizations,
  at timestamptz not null default now(), source text not null check(source in ('server','client')),

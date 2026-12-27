@@ -37,13 +37,16 @@ async function fits(p, name) {
     }
   await p.evaluate(() => { document.documentElement.dataset.theme = "light"; });
 }
-const command = (p, name, body) => p.evaluate(async ([n, b]) => {
-  const res = await fetch("/v1/" + n, { method: "POST", headers: { "content-type": "application/json", "x-workspace": "growth" }, body: JSON.stringify(b) });
-  return { status: res.status, ...(await res.json()) };
-}, [name, body]);
 try {
   const b = await session("buyer"), s = await session("packaging");
-  await click(b, "Procurement");
+  // A product that the buyer opens is listed under Recently viewed.
+  await click(b, "Discover");
+  const card = b.locator(".offer").first(), product = await card.getByRole("heading").textContent();
+  await card.locator("summary", { hasText: "Details" }).click();
+  await expect(card.locator("details").first()).toContainText(/more details|SKU|Lead time|or more/);
+  await click(b, "Requests");
+  await click(b, "Recently viewed");
+  await expect(b.getByRole("button", { name: "Request a quotation for " + product })).toBeVisible();
   await click(b, "New request");
   await expect(heading(b, "New request")).toBeFocused();
   await b.getByLabel("What do you need?").fill("Corrugated cartons for export");
@@ -67,11 +70,23 @@ try {
   await fits(b, "procurement-request");
 
   // The supplier asks first. The question opens a conversation, and the quotation form is reachable from the request.
-  const requests = await command(s, "rfq_open", { matching: true });
-  expect(requests.status, JSON.stringify(requests)).toBe(200);
-  const request = requests.requests.find((r) => r.title === "Corrugated cartons for export").id;
-  expect((await command(s, "thread_start", { request, body: "Do you accept 5 ply kraft?" })).status).toBe(200);
-  expect((await command(s, "quote", { request, total: 25200, freight: 1200, lead_days: 7, minimum: 500, terms: "50% advance, rest on delivery", days: 14 })).status).toBe(200);
+  await click(s, "Requests");
+  await says(s, "You are invited");
+  await fits(s, "supplier-requests");
+  await click(s, "Open Corrugated cartons for export");
+  await click(s, "Ask the buyer");
+  await s.getByLabel("Your message").fill("Do you accept 5 ply kraft?");
+  await click(s, "Send message");
+  await says(s, "Message sent");
+  await s.getByLabel("Total with freight").fill("25200");
+  await s.getByLabel("Freight in the total").fill("1200");
+  await s.getByLabel("Lead time in days").fill("7");
+  await s.getByLabel("Minimum order").fill("500");
+  await s.getByLabel("Payment and delivery terms").fill("50% advance, rest on delivery");
+  await click(s, "Send quotation");
+  await says(s, "Quotation sent");
+  await click(s, "Back");
+  await expect(s.getByRole("button", { name: "Open your quotation for Corrugated cartons for export" })).toBeVisible();
 
   await click(b, "Inbox");
   await b.locator(".threads button").first().click();
@@ -103,7 +118,7 @@ try {
   await expect(heading(s, "Corrugated cartons for export")).toBeFocused();
   await fits(s, "supplier-request");
 
-  await click(b, "Procurement");
+  await click(b, "Requests");
   await click(b, "Open Corrugated cartons for export");
   await click(b, "Edit request");
   await b.getByLabel("Quantity", { exact: true }).fill("700");
@@ -139,6 +154,9 @@ try {
   await click(b, "Save rating");
   await says(b, "5 of 5: On time.");
   await fits(b, "procurement-order");
+  await click(s, "Orders");
+  await click(s, "Track order 1");
+  await says(s, "5 of 5: On time.");
   await click(b, "Open conversation");
   await expect(heading(b, "Corrugated cartons for export")).toBeFocused();
 

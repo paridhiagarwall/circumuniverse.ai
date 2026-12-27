@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { noFilter } from "../common.js";
 import { Loaded, day, money, useCommand } from "../ui.jsx";
 import { QuoteForm } from "./QuoteForm.jsx";
 import { orderStatus, quoteStatus, reasonText, requestStatus } from "./labels.js";
@@ -43,9 +44,8 @@ export function SupplierRequest({ id, api, run, busy, close, openOrder, changed 
   );
 }
 // The supplier's list of requests that still wait for a quotation.
-export function OpenRequests({ api, run, busy, openOrder }) {
-  const [view, show] = useState({ matching: true, page: 0 }), [id, open] = useState(null), state = useCommand(api, "rfq_open", view);
-  if (id) return <SupplierRequest id={id} api={api} run={run} busy={busy} openOrder={openOrder} close={() => { open(null); state.reload(); }} />;
+function OpenRequests({ api, open }) {
+  const [view, show] = useState({ matching: true, page: 0 }), state = useCommand(api, "rfq_open", view);
   return (
     <section className="trade" aria-labelledby="open-requests">
       <h2 id="open-requests">Requests to quote</h2>
@@ -63,4 +63,27 @@ export function OpenRequests({ api, run, busy, openOrder }) {
       <Pager page={view.page} more={state.data?.more} busy={state.loading} go={(page) => show({ ...view, page })} />
     </section>
   );
+}
+// Every quotation of this supplier, the newest first.
+function OwnQuotations({ api, open }) {
+  const [page, go] = useState(0), state = useCommand(api, "quote_list", { page });
+  return (
+    <section aria-labelledby="own-quotations">
+      <h2 id="own-quotations">Your quotations</h2>
+      <Loaded state={state} empty={(d) => !d.quotes.length && <p>No quotations yet. Open a request above and send your price.</p>}>
+        {(d) => <ul className="items">{d.quotes.map((q) => <li key={q.id}>
+          <div><strong>{q.title}</strong><small>{q.name} · {money(q.total)} · Version {q.revision} · Valid until {day(q.expires)}</small>
+            <small><span className="tag">{quoteStatus[q.status]}</span>{q.waiting && " Confirm it, because the buyer changed the request."}</small></div>
+          <button className="plain" aria-label={"Open your quotation for " + q.title} onClick={() => open(q.request)}>Open</button>
+        </li>)}</ul>}
+      </Loaded>
+      <Pager page={page} more={state.data?.more} busy={state.loading} go={go} />
+    </section>
+  );
+}
+// The Requests page of a supplier.
+export function SupplierRequests({ api, run, busy, move, first }) {
+  const [id, open] = useState(first), kit = { api, run, busy, openOrder: (order) => move("Orders", { ...noFilter, order }) };
+  if (id) return <SupplierRequest {...kit} id={id} close={() => open(null)} />;
+  return <div className="trade"><OpenRequests api={api} open={open} /><OwnQuotations api={api} open={open} /></div>;
 }

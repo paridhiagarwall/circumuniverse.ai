@@ -81,7 +81,11 @@ try {
   expect(replay.ok()).toBe(true);
   expect((await state(owner)).checkout.intents.map(row => row.id)).toEqual([intent.id]);
   await refreshUntil(owner, data => data.checkout.intents.some(row => row.id === intent.id && row.state === 'ready'));
-  await expect(owner.getByTestId('checkout-intent')).toContainText('Checkout ready');
+  // The worker can finish between the page load and the check above, so the page is refreshed again.
+  await expect(async () => {
+    await click(owner, 'Refresh membership');
+    await expect(owner.getByTestId('checkout-intent')).toContainText('Checkout ready', { timeout: 1000 });
+  }).toPass({ timeout: 15000 });
   await expect(owner.getByRole('button', { name: 'Choose Professional' })).toBeDisabled();
   await expect(owner.locator('a[href^="https://rzp.io"]')).toHaveCount(0);
   const ready = (await state(owner)).checkout.intents.find(row => row.id === intent.id);

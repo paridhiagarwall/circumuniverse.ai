@@ -61,9 +61,9 @@ function Notices({ me, data, move, track }) {
       }
     >
       {(close) => {
-        const open = (page) => {
+        const open = (page, filter) => {
           close();
-          move(page);
+          move(page, filter);
         };
         return (
           <>
@@ -71,14 +71,14 @@ function Notices({ me, data, move, track }) {
             {!data.notifications?.length && <p>New inquiries, quotations, orders and messages appear here.</p>}
             <ul className="notices">
               {data.notifications?.slice(0, 6).map((n) => {
-                const { title, page } = readNotice(n, me);
+                const { title, page, filter } = readNotice(n, me);
                 return (
                   <li key={n.id} data-unread={!n.read || undefined}>
                     <button
                       type="button"
                       onClick={() => {
                         track("notification_opened", { id: n.id });
-                        open(page || "Notifications");
+                        open(page || "Notifications", filter);
                       }}
                     >
                       <strong>
@@ -86,6 +86,7 @@ function Notices({ me, data, move, track }) {
                         {!n.read && <span className="hidden"> (unread)</span>}
                       </strong>
                       <span>{n.subject}</span>
+                      {n.body && <span>{n.body}</span>}
                       <small>{day(n.created)}</small>
                     </button>
                   </li>

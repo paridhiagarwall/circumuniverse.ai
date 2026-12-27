@@ -15,6 +15,8 @@ export const measuredPages = [
   "Tasks",
   "Products",
   "Compare",
+  "Inbox",
+  "Preferences",
   "Help",
   "Account security",
 ];

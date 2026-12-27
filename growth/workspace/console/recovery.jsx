@@ -1,4 +1,5 @@
 import { Loaded, money, useCommand } from "../ui.jsx";
+import { ReviewDocuments } from "../evidence.jsx";
 import { Form, Input } from "./parts.jsx";
 import { identity, time, waited, words } from "./text.js";
 const labels = (names) => names.map((value) => ({ value, label: identity[value] }));
@@ -77,7 +78,7 @@ export function HeldListings({ api, run, busy }) {
   );
 }
 // For the Review page. The server sends waiting businesses first, the oldest on top.
-export function BusinessReviews({ data, run, busy }) {
+export function BusinessReviews({ api, data, run, busy }) {
   const waiting = data.organizations.filter((o) => o.status === "pending").length;
   return (
     <>
@@ -87,6 +88,7 @@ export function BusinessReviews({ data, run, busy }) {
           <h2>{o.name}</h2>
           <p>{o.city} · {o.kind} · {o.plan} · {o.status}</p>
           {o.evidence && <p>Registry reference · {o.evidence}</p>}
+          {o.status === "pending" && <ReviewDocuments api={api} org={o.id} name={o.name} />}
           {o.status === "pending" && (
             <>
               {o.submitted && <p>Waiting {waited(o.submitted)}, since {time(o.submitted)}</p>}

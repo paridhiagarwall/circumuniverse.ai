@@ -24,7 +24,7 @@ export function parseCsv(text) {
   return rows;
 }
 // A spreadsheet runs cells that begin with these characters as formulas. A leading apostrophe makes them text.
-const risky = /^[=+\-@\t\r]/;
+const risky = /^\s*[=+\-@]|^[\t\r]/;
 export function toCsv(header, rows) {
   const safe = (value) => {
     const text = String(value ?? "");
