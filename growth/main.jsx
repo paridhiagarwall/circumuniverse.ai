@@ -117,6 +117,7 @@ function App() {
         "list",
         "edit_listing",
         "remove_listing",
+        "message",
         "campaign",
         "store",
       ].includes(action);
@@ -1024,6 +1025,7 @@ function App() {
                     inquiry: "New inquiry",
                     quote: "New quotation",
                     order: "Quotation accepted",
+                    message: "New message",
                   }[n.kind]}
                   {n.read ? "" : " · Unread"}
                 </h3>
@@ -1032,7 +1034,7 @@ function App() {
                 </p>
                 <button
                   onClick={() =>
-                    move({ inquiry: "Leads", quote: "Requests", order: "Orders" }[n.kind])
+                    move({ inquiry: "Leads", quote: "Requests", order: "Orders", message: "Leads" }[n.kind])
                   }
                 >
                   Open
@@ -1271,6 +1273,36 @@ function App() {
                 <h2>{l.title}</h2>
                 <p>{l.note}</p>
                 <p>{l.email}</p>
+                {l.messages?.length > 0 && (
+                  <ul className="thread" aria-label="Messages">
+                    {l.messages.map((m) => (
+                      <li key={m.id}>
+                        <strong>{m.sender === me.org ? "You" : l.name}</strong> · {date(m.created)}
+                        <p>{m.body}</p>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {(seller || buyer) &&
+                  form("message", "Send message", <Field name="body" label="Reply" maxLength={1000} />, { id: l.id }, null, "Message sent")}
+                {seller && (
+                  <details>
+                    <summary>Pipeline: {l.tracking?.stage || "new"}</summary>
+                    <div key={(l.tracking?.stage || "") + (l.tracking?.note || "")}>
+                      {form(
+                        "track_lead",
+                        "Save stage",
+                        <>
+                          <Field name="stage" label="Stage" options={["new", "contacted", "quoted", "negotiation", "won", "lost"]} defaultValue={l.tracking?.stage || "new"} />
+                          <Field name="note" label="Private note" maxLength={1000} required={false} defaultValue={l.tracking?.note || ""} />
+                        </>,
+                        { id: l.id },
+                        null,
+                        "Lead updated",
+                      )}
+                    </div>
+                  </details>
+                )}
                 {l.qualified
                   ? "Qualified"
                   : seller &&

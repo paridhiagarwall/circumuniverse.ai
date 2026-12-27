@@ -178,6 +178,9 @@ try {
     await wait(p, "Marked as read");
     await click(p, "Leads");
     await click(row(p, item), "Qualify lead");
+    await row(p, item).locator("[name=body]").fill("Thanks, we will reply today");
+    await click(row(p, item), "Send message");
+    await wait(p, "Message sent");
     await wait(row(p, item), "Qualified");
   }
   await click(ads, "Campaigns");

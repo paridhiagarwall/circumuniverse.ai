@@ -423,6 +423,31 @@ app.all("/v1/:action", async (req, res) => {
           );
           return event("product_image_saved", id());
         }
+        case "message": {
+          allow(seller || buyer);
+          conflict(await one("select 1 where lead_counterparty($1) is not null", id()));
+          await rows("insert into messages(lead,sender,body) values($1,$2,$3)", id(), org, str("body", 1000));
+          return event("message_sent", id());
+        }
+        case "track_lead": {
+          allow(seller);
+          const stage = str("stage");
+          check(["new", "contacted", "quoted", "negotiation", "won", "lost"].includes(stage));
+          const note = body.note ?? "";
+          check(typeof note === "string" && note.length <= 1000 && !note.includes("\0"), 400, "Check note");
+          conflict(
+            await one("select 1 from leads d join listings l on l.id=d.listing where d.id=$1 and l.org=$2", id(), org),
+          );
+          await rows(
+            `insert into lead_tracking(lead,org,stage,note) values($1,$2,$3,$4)
+ on conflict(lead) do update set stage=excluded.stage,note=excluded.note,updated=now()`,
+            id(),
+            org,
+            stage,
+            note.trim(),
+          );
+          return event("lead_updated", id());
+        }
         case "edit_listing": {
           allow(seller);
           const category = str("category");
@@ -649,6 +674,7 @@ app.all("/v1/:action", async (req, res) => {
         "list",
         "edit_listing",
         "remove_listing",
+        "message",
       ].includes(action);
     let response;
     if (tracked) {
