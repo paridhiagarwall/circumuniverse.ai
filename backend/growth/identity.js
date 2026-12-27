@@ -4,11 +4,13 @@ import { tmpdir } from "node:os";
 import { isAbsolute, sep } from "node:path";
 import bcrypt from "bcryptjs";
 import { enqueue } from "./outbox.js";
+import { approved, stage } from "./runtime.js";
 
 export { otp } from "./totp.js";
 export async function mailbox(check) {
   const dir = process.env.GROWTH_MAILBOX;
   const unavailable = () => check(false, 503, "Recovery unavailable");
+  if (approved() && stage() === "preview") return process.env.GROWTH_EMAIL_MODE === "smtp_test" ? null : unavailable();
   if (
     !dir ||
     !isAbsolute(dir) ||

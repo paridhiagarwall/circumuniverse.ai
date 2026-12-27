@@ -1,5 +1,5 @@
 {
-  "git": { "deploymentEnabled": { "rebuild/growth": false, "main": false } },
+  "git": { "deploymentEnabled": false },
   "rewrites": [
     {
       "source": "/api/:path*",

@@ -78,6 +78,17 @@ services:
       start_period: 10s
     volumes:
       - mail:/tmp/growth-mailbox
+  jobs:
+    image: ${COMPOSE_PROJECT_NAME:-paridhi-growth}-app:latest
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: ${NODE_ENV:-development}
+      PGHOST: db
+      PGDATABASE: growth
+      GROWTH_WORKER_PASSWORD: ${GROWTH_WORKER_PASSWORD:?required}
+    command: ["node", "backend/growth/jobs.js", "--watch"]
   payments:
     profiles: [provider]
     image: ${COMPOSE_PROJECT_NAME:-paridhi-growth}-app:latest

@@ -1,3 +1,4 @@
+import { approved } from './runtime.js';
 // Explicit opt-in only. No transport is constructed until all inputs are validated.
 const fail = () => { throw Error('Controlled email configuration or delivery invalid'); };
 const single = value => typeof value === 'string' && value.length > 0 && !/[\x00-\x1f\x7f]/.test(value);
@@ -6,7 +7,7 @@ function address(value) {
   return value;
 }
 export async function sendCapturedMail({ id, message } = {}, { env = process.env, transport } = {}) {
-  if (!['development', 'test'].includes(env.NODE_ENV)) fail();
+  if (!approved(env)) fail();
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id ?? '')) fail();
   if (!message || Array.isArray(message)) fail();
   address(message.email);
