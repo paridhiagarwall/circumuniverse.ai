@@ -237,6 +237,7 @@ app.all("/v1/:action", async (req, res) => {
       verified && me.kind === "supplier" && (owner || me.role === "sales");
     const buyer = verified && me.kind === "buyer";
     const org = me?.org;
+    const can = (permission) => me.permissions.includes(permission);
     async function execute() {
       if (read) return readState(rows, me, req.query);
       if (action.startsWith("mfa_")) {
@@ -345,7 +346,7 @@ app.all("/v1/:action", async (req, res) => {
       }
       check(me, 401, "Sign in first");
       if (Object.hasOwn(features, action))
-        return features[action]({ me, org, can: (permission) => me.permissions.includes(permission), body, one, rows, event, check, allow, conflict, str, num, id });
+        return features[action]({ me, org, can, body, one, rows, event, check, allow, conflict, str, num, id });
       switch (action) {
         case "logout":
           await rows("select end_session()");
@@ -368,7 +369,7 @@ app.all("/v1/:action", async (req, res) => {
           return event("business_verification_submitted", org);
         case "reject":
         case "verify": {
-          allow(me.role === "admin");
+          allow(can("businesses.verify"));
           const status = action === "verify" ? "verified" : "rejected";
           conflict(
             await one(
@@ -389,7 +390,7 @@ app.all("/v1/:action", async (req, res) => {
           return event("business_" + status, id());
         }
         case "moderate":
-          allow(me.role === "admin");
+          allow(can("listings.moderate"));
           conflict(
             await one(
               "update listings set visible=false where id=$1 and visible returning id",
@@ -493,7 +494,8 @@ app.all("/v1/:action", async (req, res) => {
           return { ok: true };
         case "suspend":
         case "restore": {
-          allow(me.role === "admin");
+          // One step for administrators only. Security staff use approval_request.
+          allow(me.role === "admin" && can("accounts.suspend"));
           const [from, to] = action === "suspend" ? ["verified", "suspended"] : ["suspended", "verified"];
           conflict(
             await one(
@@ -660,7 +662,7 @@ app.all("/v1/:action", async (req, res) => {
           return order;
         }
         case "refund_decide":
-          allow(me.role === "admin");
+          allow(can("billing.decide"));
           check(/^pay_[A-Za-z0-9]{1,100}$/.test(body.payment) && ["kept", "ended"].includes(body.decision));
           conflict((await one("select decide_refund($1,$2,$3) done", body.payment, body.decision, str("note"))).done);
           return event("refund_" + body.decision);
