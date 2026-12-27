@@ -20,7 +20,7 @@ Sources: [DPDP Rules summary](https://www.scconline.com/blog/post/2025/12/26/dig
 
 We use this data to run the marketplace, verify businesses, prevent misuse and answer support requests. A supplier sees your email only after you agree to share it in an inquiry. We do not sell personal data.
 
-We use one sign-in cookie. The public website counts visits as daily totals without a cookie or an identifier.
+We use one sign-in cookie. A second cookie, kept for 180 days, remembers that a browser signed in before and protects the account against password guessing. The public website counts visits as daily totals without a cookie or an identifier.
 
 You can download your business data in the workspace. To correct or erase data, write to [contact]. We keep records that law or an open dispute requires.
 

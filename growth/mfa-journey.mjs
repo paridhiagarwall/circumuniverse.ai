@@ -30,7 +30,7 @@ async function register(label) {
     password,
   });
   await click(page, "Register");
-  await expect(page.getByRole("status")).toContainText("Registered");
+  await expect(page.getByRole("status")).toContainText("Check your email");
   await click(page, "Account security");
   await expect(
     page.getByText("MFA: Not enabled", { exact: false }),

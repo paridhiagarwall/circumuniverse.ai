@@ -1,4 +1,5 @@
 // Requests, quotations and orders. SQL decides which step is allowed. These commands check the input and the caller.
+import { within } from "./limits.js";
 const categories = ["Physical", "Digital", "SaaS", "Service"];
 const PAGE = 20, MAX = 2147483647;
 const seller = ({ me, allow }) => allow(me.kind === "supplier" && me.status === "verified" && ["owner", "sales"].includes(me.role));
@@ -62,6 +63,8 @@ async function step(c, name, event, reason = null) {
 export const procurement = {
   async rfq(c) {
     buyer(c);
+    // One request can notify 500 suppliers.
+    c.check(await within(c.rows, "rfq", c.org, 100, 86400), 429, "You can publish 100 requests in one day. Try again tomorrow.");
     const r = await guarded(async () => c.one(
       "insert into requests(buyer,title,qty,category,city,needed,specs,notes,expires) values($1,$2,$3,$4,$5,$6,$7,$8,now()+$9*interval '1 day') returning id",
       c.org, ...readRequest(c), c.body.days === undefined ? 30 : c.num("days", 1, 90)), c);

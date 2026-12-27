@@ -78,6 +78,8 @@ create or replace view catalog as
 -- A lower plan never removes people. It only stops new ones.
 create or replace function guard_seats() returns trigger language plpgsql security definer set search_path=pg_catalog,growth,pg_temp as $$
 declare used int; allowed int; begin
+ -- A colleague who comes back needs a seat too.
+ if tg_op='UPDATE' then if new.disabled or not old.disabled then return new; end if; end if;
  perform 1 from organizations where id=new.org and kind<>'platform' for update;
  if not found then return new; end if;
  allowed:=limit_of(new.org,'seats');
@@ -89,12 +91,12 @@ declare used int; allowed int; begin
 end$$;
 revoke all on function guard_seats() from public;
 drop trigger if exists guard_seats on invitations; create trigger guard_seats before insert on invitations for each row execute function guard_seats();
-drop trigger if exists guard_seats on members; create trigger guard_seats before insert on members for each row execute function guard_seats();
+drop trigger if exists guard_seats on members; create trigger guard_seats before insert or update of disabled on members for each row execute function guard_seats();
 
 -- One calculation serves the preview and the change. Amounts are whole rupees.
 create or replace function subscription_quote(wanted text,wanted_cycle text)
  returns table(kind text,due int,credit int,starts timestamptz,ends timestamptz) language plpgsql stable security definer set search_path=pg_catalog,growth,pg_temp as $$
-declare o organizations%rowtype; old_price int; new_price int; share numeric; begin
+declare o organizations%rowtype; old_price int; new_price int; share numeric:=0; period_from timestamptz; period_to timestamptz; k int:=0; begin
  if actor_role() is distinct from 'owner' then raise exception 'Subscription unavailable' using errcode='42501'; end if;
  select * into o from organizations where id=tenant_id() and organizations.kind='supplier' and status='verified';
  select case wanted_cycle when 'annual' then annual when 'monthly' then monthly end into new_price from plan_catalog where code=wanted and offered;
@@ -107,14 +109,20 @@ declare o organizations%rowtype; old_price int; new_price int; share numeric; be
  if o.ends<=now() then kind:='late'; return next; return; end if;
  if wanted=o.plan and wanted_cycle=o.cycle then kind:=case when o.next_plan is null then 'same' else 'keep' end; starts:=now(); ends:=o.ends; return next; return; end if;
  select case o.cycle when 'annual' then annual else monthly end into old_price from plan_catalog where code=o.plan;
- share:=extract(epoch from o.ends-now())/extract(epoch from o.ends-coalesce(o.period_start,o.ends-cycle_step(o.cycle)));
- share:=least(1,greatest(0,share));
+ -- Each whole period that is paid in advance counts as one. The running period counts by the time that is left.
+ period_from:=coalesce(o.period_start,o.ends-cycle_step(o.cycle)); period_to:=o.ends;
+ while period_from>now() and k<600 loop
+  k:=k+1; share:=share+1; period_to:=period_from; period_from:=coalesce(o.period_start,o.ends-cycle_step(o.cycle))-k*cycle_step(o.cycle);
+ end loop;
+ share:=share+least(1,greatest(0,extract(epoch from period_to-now())/extract(epoch from period_to-period_from)));
  if old_price is null then kind:='unavailable'; return next; return; end if;
  -- Never move someone down before the paid time ends.
  if wanted='Free' or (select p.listings from plan_catalog p where p.code=wanted)<(select p.listings from plan_catalog p where p.code=o.plan)
   or (wanted=o.plan and wanted_cycle='monthly') then kind:='scheduled'; starts:=o.ends; ends:=case when wanted<>'Free' then o.ends+cycle_step(wanted_cycle) end; return next; return; end if;
  if o.cycle='annual' and wanted_cycle='monthly' then kind:='unavailable'; return next; return; end if;
  credit:=round(old_price*share);
+ -- A credit above the new price would be lost, so this change waits.
+ if wanted_cycle<>o.cycle and credit>new_price then kind:='unavailable'; credit:=0; return next; return; end if;
  if wanted_cycle=o.cycle then kind:='upgrade'; due:=greatest(0,round(new_price*share)-credit); starts:=now(); ends:=o.ends;
  else kind:='upgrade'; due:=greatest(0,new_price-credit); starts:=now(); ends:=now()+cycle_step(wanted_cycle); end if;
  return next;
@@ -208,6 +216,8 @@ begin
  then raise exception 'Fixture entitlement unavailable' using errcode='42501'; end if;
  if $1<0 or $1 is null or $2 is null or $4 is null or not exists(select from plan_catalog where code=wanted and offered) then
   raise exception 'Invalid fixture transition'; end if;
+ -- A trial has no renewal, so it gets no grace days.
+ if $4 and exists(select from organizations where id=tenant_id() and trial) then return null; end if;
  if $2 then
   update organizations set revision=revision+1,grace_until=case when $4 then ends+(select grace_days from billing_settings where singleton)*interval '1 day' else grace_until end
    where id=tenant_id() and revision=$1 returning id into changed;

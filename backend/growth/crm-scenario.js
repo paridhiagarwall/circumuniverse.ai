@@ -75,6 +75,9 @@ test("supplier CRM", async (t) => {
   await t.test("a deal won by mistake can move back, and an imported contact joins its buyer", async () => {
     const [seller, customer] = [await actor("supplier"), await actor("buyer")];
     await seller.api("crm_save_contact", { name: "Known", email: customer.email });
+    // The saved address belongs to the buyer only after the buyer shares it in an inquiry.
+    const item = await seller.api("list", { title: "Bags", category: "Physical", details: "x", price: 1, minimum: 1 });
+    await customer.api("lead", { listing: item.id, note: "x", consent: true });
     const rfq = await customer.api("rfq", { title: "Bags " + randomUUID(), qty: 10 });
     await seller.api("quote", { request: rfq.id, total: 90, terms: "x", days: 7 });
     assert.equal((await one("select count(*)::int n from contacts where org=$1 and partner=$2", seller.org, customer.org)).n, 1);

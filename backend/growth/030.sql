@@ -7,7 +7,10 @@ alter table notifications drop constraint if exists notifications_kind_check;
 alter table notifications add constraint notifications_kind_check check(kind in
  ('inquiry','quote','order','message','guidance','request','verification','team','billing','campaign','security'));
 create or replace function tell_org(who int,what text,about text,sentence text,link text) returns void language sql security definer set search_path=pg_catalog,growth,pg_temp as
- $$insert into notifications(org,kind,subject,body,target) values(who,what,left(about,300),left(sentence,500),link)$$;
+ $$insert into notifications(org,kind,subject,body,target) select who,what,left(about,300),left(sentence,500),link
+  -- The same unread sentence about one record adds nothing the second time, so nobody can fill a list with it.
+  where link !~ '^[a-z]+:[0-9]+$' is not false or not exists(select from (select n.body,n.subject,n.read from notifications n where n.org=who and n.kind=what and n.target is not distinct from link order by n.id desc limit 1) last
+   where last.read is null and last.body=left(sentence,500) and last.subject=left(about,300))$$;
 revoke all on function tell_org(int,text,text,text,text) from public;
 
 -- Requests carry a specification. An edit after the first quotation keeps the earlier text.
@@ -112,7 +115,7 @@ do $$declare t text; begin
 end$$;
 create policy procurement_read on request_revisions for select to growth_runtime using(owns_request(request) or (participated(request) and actor_role() in ('owner','sales')));
 create policy procurement_read on request_invites for select to growth_runtime using(owns_request(request) or (supplier=tenant_id() and actor_role() in ('owner','sales')));
-create policy procurement_read on request_declines for select to growth_runtime using(owns_request(request) or (supplier=tenant_id() and actor_role() in ('owner','sales')));
+create policy procurement_read on request_declines for select to growth_runtime using((owns_request(request) and exists(select from request_invites i where i.request=request_declines.request and i.supplier=request_declines.supplier)) or (supplier=tenant_id() and actor_role() in ('owner','sales')));
 create policy procurement_read on order_terms for select to growth_runtime using(order_side(order_id) is not null);
 create policy procurement_read on order_history for select to growth_runtime using(order_side(order_id) is not null);
 create policy procurement_read on viewed_products to growth_runtime using(org=tenant_id() and actor_role()='buyer')
@@ -312,7 +315,8 @@ declare d leads%rowtype; item listings%rowtype; made int; begin
  select x.* into d from leads x where x.id=l for update;
  select * into item from listings where id=d.listing and org=tenant_id();
  if item.id is null or coalesce(actor_role(),'') not in ('owner','sales') then return null; end if;
- if exists(select from requests r join quotes q on q.request=r.id where r.lead=l and r.status='open' and r.expires>now() and q.status='active') then
+ -- A second private request would go around the rule of one revision after a rejection.
+ if exists(select from requests r where r.lead=l and r.status='open' and r.expires>now()) then
   raise exception 'Your quotation for this inquiry is still open. Revise it instead.' using errcode='23514'; end if;
  insert into requests(buyer,title,qty,category,notes,expires,lead,private_to) values(d.buyer,coalesce(topic,item.title),amount,item.category,d.note,now()+days*interval '1 day',l,item.org) returning id into made;
  return made;

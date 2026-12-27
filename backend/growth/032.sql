@@ -33,6 +33,9 @@ create or replace function guard_campaign() returns trigger language plpgsql sec
 declare staff boolean:=staff_can('ads.manage') or actor_role()='ads'; mine boolean; begin
  -- Jobs and other triggers move campaigns too. The rules below apply to people.
  if session_user_id() is null or pg_trigger_depth()>1 then return new; end if;
+ if tg_op='INSERT' then
+  if new.status<>'requested' or new.started is not null or new.fee<>0 or new.spend<>0 then raise exception 'A campaign starts as a request' using errcode='23514'; end if;
+  return new; end if;
  mine:=coalesce(old.org=tenant_id() and actor_role()='owner',false);
  if new.status<>old.status then
   if not (case new.status
@@ -48,11 +51,16 @@ declare staff boolean:=staff_can('ads.manage') or actor_role()='ads'; mine boole
   new.version:=old.version+1;
  end if;
  -- The approved offer is fixed. The owner agreed to these exact terms.
- if old.status in ('approved','active','ended','completed') and (new.proposal,new.fee,new.budget,new.channel) is distinct from (old.proposal,old.fee,old.budget,old.channel) then
-  raise exception 'Approved terms cannot change' using errcode='23514'; end if;
+ if (new.proposal,new.fee,new.budget,new.channel) is distinct from (old.proposal,old.fee,old.budget,old.channel) then
+  if old.status in ('approved','active','ended','completed') or new.status='approved' or mine then raise exception 'Approved terms cannot change' using errcode='23514'; end if;
+  new.version:=old.version+1;
+ end if;
+ -- Spend comes from the money records, and the start date from the start itself.
+ if new.spend is distinct from old.spend or (new.started is distinct from old.started and new.status<>'active') then
+  raise exception 'Spend and start date cannot change here' using errcode='42501'; end if;
  return new;
 end$$;
-drop trigger if exists guard_campaign on campaigns; create trigger guard_campaign before update on campaigns for each row execute function guard_campaign();
+drop trigger if exists guard_campaign on campaigns; create trigger guard_campaign before insert or update on campaigns for each row execute function guard_campaign();
 create or replace function log_campaign() returns trigger language plpgsql security definer set search_path=pg_catalog,growth,pg_temp as $$
 begin
  if tg_op='INSERT' or new.status<>old.status then

@@ -1,6 +1,7 @@
 // Administration, support desk and feature flag commands. SQL in 027.sql enforces the same rules again.
 import { createHash, randomBytes } from "node:crypto";
 import { accountAccess, accountCommands } from "./account.js";
+import { mailAllowed, mailLimit } from "./limits.js";
 import { enqueue } from "./outbox.js";
 // The permission of every command. "customer" is a member of a supplier or buyer organization, "owner" is its owner or buyer,
 // "member" is any signed-in user, "staff" is any member of the platform organization.
@@ -39,9 +40,6 @@ export const approvalKinds = {
   change_role: "staff.manage",
   invite_staff: "staff.manage",
   refund_decision: "billing.decide",
-  campaign_activation: "ads.manage",
-  sensitive_export: "customers.read",
-  publish_journey: "engage.write",
   reset_mfa: "support.write",
   close_business: "accounts.suspend",
   erase_members: "accounts.suspend",
@@ -115,6 +113,7 @@ const commands = {
     const email = c.str("email", 180).toLowerCase(), token = randomBytes(32).toString("hex");
     c.check(/^\S+@\S+\.\S+$/.test(email), 400, "Check email");
     const invitation = await c.one("select staff_invite($1,$2,$3) id", email, c.str("role", 40), createHash("sha256").update(token).digest("hex"));
+    c.check(await mailAllowed(c.rows, email, "invite", c.org), 429, mailLimit);
     await enqueue(c.rows, { email, purpose: "invite", token }, { member: c.me.id });
     return invitation;
   },

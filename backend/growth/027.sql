@@ -129,9 +129,9 @@ begin
  insert into events(actor,org,action,target) values(who,invitation.org,'invite_accepted',invitation.id);
  return true;
 end$$;
--- Roles that can approve requests or manage staff. Such an invitation needs a second person when two or more people can approve.
+-- Roles that take part in a two-person check or manage staff. Such an invitation needs a second person when two or more people can approve.
 create or replace function sensitive_role(r text) returns boolean language sql stable security definer set search_path=pg_catalog,growth,pg_temp as
- $$select exists(select from role_permissions where role=r and permission in ('approvals.decide','staff.manage'))$$;
+ $$select exists(select from role_permissions where role=r and permission in ('approvals.decide','staff.manage','ads.manage'))$$;
 create or replace function enough_deciders() returns boolean language sql stable security definer set search_path=pg_catalog,growth,pg_temp as
  $$select count(*)>=2 from members m join role_permissions p on p.role=m.role and p.permission='approvals.decide' where m.org=tenant_id()
   -- A decider who was removed this week still counts, so nobody can remove the others and then invite alone.

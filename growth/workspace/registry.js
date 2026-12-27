@@ -5,7 +5,7 @@ const buyer = (me) => me?.kind === "buyer" && me.status === "verified";
 const can = (permission) => (me) => Boolean(me?.permissions?.includes(permission));
 const customer = (me) => ["supplier", "buyer"].includes(me?.kind);
 // Staff who can decide a request, or send one. See approvalKinds in backend/growth/console.js.
-const approver = (me) => ["approvals.decide", "accounts.suspend", "staff.manage", "billing.decide", "ads.manage", "customers.read", "engage.write"].some((permission) => can(permission)(me));
+const approver = (me) => ["approvals.decide", "accounts.suspend", "staff.manage", "billing.decide", "support.write"].some((permission) => can(permission)(me));
 export const registry = [
   { name: "Pipeline", group: "Sales", module: "crm", show: seller },
   { name: "Contacts", group: "Sales", module: "crm", show: seller },

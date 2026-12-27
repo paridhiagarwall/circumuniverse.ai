@@ -182,7 +182,7 @@ function App() {
     fail("");
     tell("");
     try {
-      await api(action, body);
+      const answer = await api(action, body);
       if (action === "logout") {
         pending.current.clear();
         set(null);
@@ -192,7 +192,7 @@ function App() {
       if (back) move(back.page, back.filter);
       else if (next) move(next);
       else await load(filter);
-      tell(message || "Saved");
+      tell((typeof message === "function" ? message(answer) : message) || "Saved");
       return true;
     } catch (e) {
       if (e.ended) return false;

@@ -1,6 +1,5 @@
-// Independent security review, task CU-SEC-001. The findings are in docs/security/SECURITY_AUDIT.md.
-// Plain tests hold today and must keep passing. A test marked "todo" states the wanted behaviour of an open finding.
-// Remove the mark when the finding is fixed.
+// Security review. The findings are in docs/security/SECURITY_AUDIT.md. Tests with a number retest one finding.
+// Mark a test for a new open finding with "todo", and remove the mark when the finding is fixed.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
@@ -57,7 +56,7 @@ async function direct(member, sql, ...args) {
     db.release();
   }
 }
-const register = (email, extra = {}, headers) => send("/v1/register", { headers, body: { email, password, name: "Org " + randomUUID(), city: "Pune", kind: "buyer", evidence: "Synthetic", ...extra } });
+const register = (email, extra = {}, headers, base) => send("/v1/register", { base, headers, body: { email, password, name: "Org " + randomUUID(), city: "Pune", kind: "buyer", evidence: "Synthetic", ...extra } });
 // A reset message has no purpose, so fixtureToken cannot select it.
 async function resetToken(email) {
   for (let i = 0; i < 50; i++) {
@@ -101,6 +100,7 @@ test("security boundaries", async (t) => {
     await staff.ads.api("advance", { id, status: "proposed", proposal: "First offer", fee, version: 1 });
     return id;
   };
+  await one("update organizations set plan='Pro',ends=now()+interval '30 days' where id=$1", seller.org);
   // One complete trade, so that private rows exist in most tables.
   const listing = (await list(seller)).id, spare = (await list(seller)).id;
   await seller.api("catalog_save", { id: listing, version: 0, sku: "SEC-1" });
@@ -110,6 +110,7 @@ test("security boundaries", async (t) => {
   const quote = (await seller.api("quote", { request, total: 500, terms: "Private terms", days: 5 })).id;
   await seller.api("revise_quote", { request, total: 450, terms: "Private terms", days: 5 });
   const order = (await buyer.api("accept", { id: quote, revision: 2 })).id;
+  for (const [who, step] of [[seller, "confirm"], [seller, "dispatch"], [buyer, "deliver"]]) await who.api("order_" + step, { id: order });
   await buyer.api("rate", { id: order, stars: 5 });
   await buyer.api("save_supplier", { id: seller.org });
   await buyer.api("save_product", { id: listing });
@@ -141,7 +142,8 @@ test("security boundaries", async (t) => {
         else assert.equal(seen, who ? own[table] ?? (table === "requests" && who === rival ? open : 0) : 0, `${table} for ${who?.email ?? "signed out"}`);
       }
       const owned = await one("select column_name from information_schema.columns where table_schema='growth' and table_name=$1 and column_name='org'", table);
-      if (owned) for (const who of [seller, buyer]) assert.equal((await direct(who, `select count(*)::int n from ${table} where org<>$1`, who.org)).rows[0].n, 0, table);
+      // Both sides of an order read its history.
+      if (owned && table !== "order_history") for (const who of [seller, buyer]) assert.equal((await direct(who, `select count(*)::int n from ${table} where org<>$1`, who.org)).rows[0].n, 0, table);
     }
     assert.ok(filled >= 25, "Too few tables hold rows: " + filled);
   });
@@ -170,7 +172,7 @@ test("security boundaries", async (t) => {
     };
     const empty = {
       contact_email: [lead], lead_counterparty: [lead], owns_request: [request], participated: [request], is_supplier: [seller.org], ticket_people: [ticket], support_team: [], run_names: [[seller.org]],
-      open_refunds: [], approvals_list: [], graph_check: ["{}"], staff_can: ["overview.read"], revoke_sales: [invitation], approval_granted: ["campaign_activation", campaign],
+      open_refunds: [], approvals_list: [], graph_check: ["{}"], staff_can: ["overview.read"], revoke_sales: [invitation],
     };
     const call = (name, args) => `select * from ${name}(${args.map((_, i) => "$" + (i + 1)).join(",")})`;
     for (const who of [null, stranger]) {
@@ -303,7 +305,7 @@ test("security boundaries", async (t) => {
     await buyer.api("accept", { id: q2 }, 409);
     await buyer.api("accept", { id: q2, revision: 1 }, 409);
     await one("update quotes set expires=now() where id=$1", q1);
-    await buyer.api("accept", { id: q1 }, 403);
+    await buyer.api("accept", { id: q1 }, 409);
     await one("update quotes set expires=now()+interval '1 day' where id=$1", q1);
     const won = await Promise.all([buyer.raw("accept", { id: q1 }), buyer.raw("accept", { id: q2, revision: 2 }), buyer.raw("accept", { id: q1 })]);
     assert.equal(won.filter((x) => x.status === 200).length, 1);
@@ -427,7 +429,7 @@ test("security boundaries", async (t) => {
     const server = await secondServer();
     try {
       const tries = [];
-      for (let n = 0; n < 41; n++) tries.push((await send("/v1/login", { base: server.url, body: { email: "nobody@example.test", password } })).status);
+      for (let n = 0; n < 41; n++) tries.push((await send("/v1/login", { base: server.url, body: { email: `nobody${n % 10}@example.test`, password } })).status);
       assert.deepEqual([tries.filter((s) => s === 401).length, tries[40]], [40, 429]);
       for (const path of ["/v1/LOGIN", "/v1/login/", "/V1/login", "/v1/mfa_disable"]) assert.equal((await send(path, { base: server.url, body: {}, headers: { "x-forwarded-for": "203.0.113.9" } })).status, 429, path);
     } finally {
@@ -435,8 +437,8 @@ test("security boundaries", async (t) => {
     }
   });
 
-  // Open findings. The number is the finding in the audit.
-  await t.test("SEC-01 an encoded path uses the same sign-in limit", { todo: "SEC-01" }, async () => {
+  // The number is the finding in the audit.
+  await t.test("SEC-01 an encoded path uses the same sign-in limit", async () => {
     const server = await secondServer();
     try {
       const statuses = [];
@@ -446,7 +448,39 @@ test("security boundaries", async (t) => {
       await server.stop();
     }
   });
-  await t.test("SEC-02 prepaid months are part of an upgrade price", { todo: "SEC-02" }, async () => {
+  await t.test("SEC-01 one account has its own limit, and the owner's browser is not locked out by a stranger", async () => {
+    const email = mail(), server = await secondServer();
+    try {
+      const login = (pass, headers) => send("/v1/login", { base: server.url, body: { email, password: pass }, headers });
+      await register(email);
+      const cookies = (await login(password)).headers["set-cookie"], device = cookies.find((c) => c.startsWith("cu-device=")).split(";")[0];
+      assert.match(cookies[1], /HttpOnly; SameSite=Strict/);
+      // Parallel guesses count one by one.
+      const guesses = await Promise.all(Array.from({ length: 14 }, () => login("wrong horse battery")));
+      assert.deepEqual([guesses.filter((r) => r.status === 401).length, guesses.filter((r) => r.status === 429).length], [10, 4]);
+      assert.equal((await login(password)).status, 429, "The right password does not help a stranger");
+      assert.equal((await login(password, { cookie: "cu-device=1." + "a".repeat(64) })).status, 429, "A made-up device cookie does not help");
+      assert.equal((await login(password, { cookie: device })).status, 200, "The owner's own browser still works");
+      // An unknown address gets the same answers.
+      const unknown = await Promise.all(Array.from({ length: 11 }, () => send("/v1/login", { base: server.url, body: { email: "nobody" + email, password } })));
+      assert.equal(unknown.filter((r) => r.status === 429).length, 1);
+      await one("update rate_limits set slot=slot-interval '5 minutes'");
+      assert.equal((await login(password)).status, 200, "The limit ends by itself");
+    } finally {
+      await server.stop();
+    }
+    // Recovery is the way in for an owner with a new browser while a stranger keeps guessing. This part needs its own request limit.
+    const { url: base, stop } = await secondServer(), body = { email, password };
+    t.after(stop);
+    for (let i = 0; i < 10; i++) await send("/v1/login", { base, body: { email, password: "wrong horse battery" } });
+    assert.equal((await send("/v1/login", { base, body })).status, 429);
+    assert.equal((await send("/v1/recover", { base, body: { email } })).status, 200);
+    const reset = await send("/v1/reset", { base, body: { token: await resetToken(email), password } });
+    assert.equal(reset.status, 200, reset.text);
+    const cookie = reset.headers["set-cookie"].find((c) => c.startsWith("cu-device=")).split(";")[0];
+    assert.equal((await send("/v1/login", { base, body, headers: { cookie } })).status, 200);
+  });
+  await t.test("SEC-02 prepaid months are part of an upgrade price", async () => {
     const shop = await actor("supplier");
     let paid = 0;
     const pay = async (action, body) => {
@@ -459,9 +493,19 @@ test("security boundaries", async (t) => {
     await pay("subscription_change", { plan: "Scale", due });
     const { plan, ends } = await orgRow(shop.org), months = Math.floor((ends - Date.now()) / 86400000 / 30);
     assert.equal(plan, "Scale");
+    assert.equal(paid, 12 * planCatalog.Scale.monthly);
     assert.ok(paid >= months * planCatalog.Scale.monthly, `${months} months of Scale for ${paid} instead of ${months * planCatalog.Scale.monthly}`);
   });
-  await t.test("SEC-03 one address cannot be flooded with messages", { todo: "SEC-03" }, async () => {
+  await t.test("SEC-02 a change of the billing cycle does not lose prepaid money", async () => {
+    const shop = await actor("supplier"), revision = async () => (await orgRow(shop.org)).revision;
+    await shop.api("subscription_change", { plan: "Scale", due: planCatalog.Scale.monthly, revision: await revision() });
+    await shop.api("subscription_renew", { outcome: "paid", revision: await revision() });
+    const quote = await shop.api("subscription_preview", { plan: "Scale", cycle: "annual" });
+    assert.equal(quote.due, planCatalog.Scale.annual - 2 * planCatalog.Scale.monthly);
+    for (let i = 0; i < 12; i++) await shop.api("subscription_renew", { outcome: "paid", revision: await revision() });
+    assert.equal((await shop.api("subscription_preview", { plan: "Scale", cycle: "annual" })).kind, "unavailable");
+  });
+  await t.test("SEC-03 one address cannot be flooded with messages", async () => {
     const email = mail(), cookie = cookieOf(await register(email));
     for (let i = 0; i < 5; i++) await send("/v1/resend", { body: {}, headers: { cookie } });
     const target = mail(), shop = await actor("supplier");
@@ -477,55 +521,118 @@ test("security boundaries", async (t) => {
         const { email: to } = JSON.parse(await readFile(process.env.GROWTH_MAILBOX + "/" + file, "utf8"));
         count[to] = (count[to] ?? 0) + 1;
       }
+    // Another way to send a message to the same person shares the limit, and recovery stays open.
+    assert.equal((await register(email)).status, 200);
+    assert.equal((await send("/v1/resend", { body: {}, headers: { cookie } })).status, 429);
+    await send("/v1/recover", { body: { email } });
+    assert.ok(await resetToken(email));
     assert.ok(count[email] <= 2 && count[target] <= 2, `${count[email]} confirmations and ${count[target]} invitations`);
   });
-  await t.test("SEC-04 the customer must name the campaign version it approves", { todo: "SEC-04" }, async () => {
+  await t.test("SEC-04 the customer must name the campaign version it approves", async () => {
     const id = await propose(rival, (await list(rival)).id, 10);
     await rival.api("advance", { id, status: "requested", reason: "Too high", version: 2 });
     await staff.ads.api("advance", { id, status: "proposed", proposal: "Second offer", fee: 999999, version: 3 });
     assert.equal((await rival.raw("advance", { id, status: "approved" })).status, 409);
   });
-  await t.test("SEC-05 a hidden product cannot come back under the same title", { todo: "SEC-05" }, async () => {
+  await t.test("SEC-05 a hidden product cannot come back under the same title", async () => {
     const shop = await actor("supplier"), { id } = await list(shop, "Forbidden product");
-    await staff.marketplace.api("moderate", { id });
+    await staff.marketplace.api("moderate", { id, reason: "Not allowed" });
     await shop.api("catalog_restore", { id }, 409);
     await shop.api("remove_listing", { id });
     assert.ok((await shop.raw("list", { title: "Forbidden product", category: "Physical", details: "x", price: 1, minimum: 1 })).status >= 400);
   });
-  await t.test("SEC-06 a quotation does not confirm a guessed address of the buyer", { todo: "SEC-06" }, async () => {
+  await t.test("SEC-05 a new product of that supplier waits for staff, and other suppliers are not affected", async () => {
+    const shop = await actor("supplier"), { id } = await list(shop), other = await list(shop), title = "Hidden " + randomUUID().slice(0, 8);
+    await staff.marketplace.api("moderate", { id, reason: "Not allowed" });
+    await one("update listings set title=$2 where id=$1", id, title);
+    const change = { id: other.id, category: "Physical", details: "x", price: 1, minimum: 1 };
+    await shop.api("edit_listing", { ...change, title: title.toUpperCase() + "!" }, 409);
+    await shop.api("remove_listing", { id });
+    const waiting = await list(shop, "Something else");
+    assert.equal(waiting.held, true);
+    const visible = async (which) => (await one("select count(*)::int n from catalog where id=$1", which)).n;
+    assert.equal(await visible(waiting.id), 0);
+    await shop.api("catalog_restore", { id: waiting.id }, 409);
+    const row = await shop.api("catalog_import", { rows: [{ title, category: "Physical", details: "x", price: 1, minimum: 1 }] });
+    assert.equal(row.added, 0);
+    assert.ok((await staff.marketplace.api("held_listings", {})).listings.some((p) => p.id === waiting.id));
+    await staff.marketplace.api("listing_show", { id: waiting.id });
+    assert.equal(await visible(waiting.id), 1);
+    assert.equal((await list(rival, title)).held, false);
+  });
+  await t.test("SEC-06 a quotation does not confirm a guessed address of the buyer", async () => {
     const shop = await actor("supplier"), target = await actor("buyer");
     const guess = await shop.api("crm_save_contact", { name: "Guess", email: target.email });
     const r = await target.api("rfq", { title: "Oracle", qty: 1 });
     await shop.api("quote", { request: r.id, total: 1, terms: "x", days: 1 });
     const found = (await shop.api("crm_contacts", {})).contacts.find((c) => c.id === guess.id);
     assert.deepEqual([found.partner, found.deals], [null, 0], "The buyer never shared this address");
+    // After consent, the saved contact belongs to the buyer.
+    const other = await actor("supplier"), known = await other.api("crm_save_contact", { name: "Known", email: target.email });
+    await target.api("lead", { listing: (await list(other)).id, note: "x", consent: true });
+    assert.equal((await other.api("crm_contacts", {})).contacts.find((c) => c.id === known.id).partner, target.org);
   });
-  await t.test("SEC-07 registration does not tell which addresses exist", { todo: "SEC-07" }, async () => {
-    assert.equal((await register(buyer.email)).status, (await register(mail())).status);
+  await t.test("SEC-07 registration gives one answer, and only the owner learns that an account exists", async () => {
+    const { url: base, stop } = await secondServer(), enter = (email, extra) => register(email, extra, undefined, base);
+    t.after(stop);
+    const known = mail(), first = await enter(known), again = await enter(known.toUpperCase()), fresh = await enter(mail());
+    const shape = (r) => [r.status, r.text, Object.keys(r.headers).sort(), r.headers["set-cookie"].map((c) => c.replace(/=[a-f0-9]{64}/, "=").replace(/Expires=[^;]+/, ""))];
+    assert.deepEqual([again.status, again.json], [200, { ok: true, next: "check_email" }]);
+    assert.deepEqual(shape(again), shape(fresh));
+    assert.notEqual(cookieOf(again), cookieOf(first));
+    // The second try changed nothing, and its cookie opens nothing.
+    assert.equal((await send("/v1/login", { base, body: { email: known, password } })).status, 200);
+    assert.equal((await send("/v1/state", { base, method: "GET", headers: { cookie: cookieOf(again) } })).json.me, null);
+    assert.equal((await one("select count(*)::int n from members where email=$1", known)).n, 1);
+    // A field error and a used business name look the same for both addresses.
+    const { name } = await orgRow(seller.org);
+    for (const [extra, status] of [[{ evidence: "" }, 400], [{ name }, 409], [{ kind: "platform" }, 400]])
+      for (const email of [known, mail()]) assert.equal((await enter(email, extra)).status, status, JSON.stringify(extra));
+    let notice;
+    for (let i = 0; i < 50 && !notice; i++) {
+      for (const file of (await readdir(process.env.GROWTH_MAILBOX)).filter((f) => f.endsWith(".json"))) {
+        const message = JSON.parse(await readFile(process.env.GROWTH_MAILBOX + "/" + file, "utf8"));
+        if (message.email === known && message.purpose === "exists") notice = message;
+      }
+      await new Promise((done) => setTimeout(done, 100));
+    }
+    assert.equal(notice?.token, undefined);
+    assert.ok(notice, "The owner gets a message");
+    // Two people who register one address at the same moment get the same answer too.
+    const both = mail(), race = await Promise.all([enter(both), enter(both)]);
+    assert.deepEqual(race.map((r) => r.status), [200, 200]);
   });
-  await t.test("SEC-08 the engagement role does not read ticket subjects", { todo: "SEC-08" }, async () => {
+  await t.test("SEC-08 the engagement role does not read ticket subjects", async () => {
     await staff.engagement.api("support_queue", {}, 403);
     assert.doesNotMatch(JSON.stringify(await staff.engagement.api("customer_detail", { id: seller.org })), /Private ticket/);
+    assert.match(JSON.stringify(await staff.support.api("customer_detail", { id: seller.org })), /Private ticket/);
   });
-  await t.test("SEC-09 a failed renewal does not lengthen a trial", { todo: "SEC-09" }, async () => {
+  await t.test("SEC-09 a failed renewal does not lengthen a trial", async () => {
     const shop = await actor("supplier");
     await shop.api("trial_start", {});
     await shop.raw("billing", { plan: "Pro", revision: 0, simulateFailure: true });
     assert.equal((await orgRow(shop.org)).grace_until, null);
+    assert.equal((await direct(shop, "select apply_fixture_entitlement(1,true,'Pro',true) id")).rows[0].id, null);
+    // The same plan then starts as a purchase, without the days that were left of the trial.
+    const { revision, ends } = await orgRow(shop.org);
+    await shop.api("billing", { plan: "Pro", revision });
+    const paid = await orgRow(shop.org);
+    assert.equal(paid.trial, false);
+    assert.ok(paid.ends - Date.now() < 32 * 86400000 && paid.ends > ends);
   });
-  await t.test("SEC-10 a quotation of a suspended supplier cannot be accepted", { todo: "SEC-10" }, async () => {
+  await t.test("SEC-10 a quotation of a suspended supplier cannot be accepted", async () => {
     const shop = await actor("supplier"), r = await buyer.api("rfq", { title: "Suspended", qty: 1 });
     const { id } = await shop.api("quote", { request: r.id, total: 1, terms: "x", days: 5 });
-    await staff.admin.api("suspend", { id: shop.org });
-    assert.ok((await buyer.raw("accept", { id })).status >= 400);
+    await staff.admin.api("suspend", { id: shop.org, reason: "Test" });
+    await buyer.api("accept", { id }, 409);
+    await shop.api("quote_confirm", { request: r.id, request_revision: 1 }, 403);
+    assert.equal((await one("select count(*)::int n from orders where request=$1", r.id)).n, 0);
   });
-  await t.test("SEC-11 an approved request has an effect", { todo: "SEC-11" }, async () => {
-    const { id } = await staff.engagement.api("journey_clone", { id: (await one("select min(id) id from journeys")).id });
-    const asked = await staff.engagement.api("approval_request", { kind: "publish_journey", target: id, reason: "Ready" });
-    await staff.security.api("approval_decide", { id: asked.id, approve: true });
-    await staff.engagement.api("journey_publish", { id, revision: 1 });
+  await t.test("SEC-11 nobody can ask for an approval that has no effect", async () => {
+    for (const kind of ["campaign_activation", "publish_journey", "sensitive_export"]) await staff.admin.api("approval_request", { kind, target: 1, reason: "x" }, 400);
+    assert.ok(!(await staff.admin.api("approvals_list", {})).kinds.includes("publish_journey"));
   });
-  await t.test("SEC-12 the database refuses rows that skip the campaign and verification steps", { todo: "SEC-12" }, async () => {
+  await t.test("SEC-12 the database refuses rows that skip the campaign and verification steps", async () => {
     const refused = (who, sql, ...args) => direct(who, sql, ...args).then((r) => r.rowCount === 0, () => true);
     const offer = await propose(seller, listing), waiting = await actor("buyer");
     await one("update organizations set status='pending' where id=$1", waiting.org);
@@ -533,22 +640,45 @@ test("security boundaries", async (t) => {
     const results = {
       "insert an active campaign": await refused(seller, "insert into campaigns(org,listing,objective,audience,budget,days,status,started) values($1,$2,'x','x',1,90,'active',now())", seller.org, spare),
       "approve with a changed fee": await refused(seller, "update campaigns set status='approved',fee=0 where id=$1", offer),
+      "change the fee before the approval": await refused(seller, "update campaigns set fee=0 where id=$1", offer),
+      "change the spend": await refused(staff.ads, "update campaigns set spend=1 where id=$1", offer),
+      "insert a visible product that skips a hold": await refused(seller, "insert into listings(org,title,category,details,price,minimum,held) values($1,'x','Physical','x',1,1,false)", seller.org),
+      "insert a request that belongs to a foreign inquiry": await refused(stranger, "insert into requests(buyer,title,qty,lead) values($1,'x',1,$2)", stranger.org, lead),
+      "insert an old order": await refused(buyer, "insert into orders(request,quote,status) values($1,$2,'delivered')", openRequest, openQuote),
+      "insert a qualified inquiry": await refused(buyer, "insert into leads(buyer,listing,note,contact,consent_at,qualified) values($1,$2,'x',$3,now(),true)", buyer.org, spare, buyer.id),
       "confirm the own review": await refused(waiting, "update reviews set confirmed=now() where org=$1", waiting.org),
     };
     assert.deepEqual(Object.entries(results).filter(([, ok]) => !ok).map(([name]) => name), []);
   });
-  await t.test("SEC-13 a failing cast in a view shows no foreign row", { todo: "SEC-13" }, async () => {
-    const error = await direct(stranger, "select 1 from listing_labels where title::int=1").catch((e) => e);
-    assert.doesNotMatch(error.message ?? "", /invalid input syntax/);
+  await t.test("SEC-13 a failing cast in a view shows no foreign row", async () => {
+    assert.equal((await one("select count(*)::int n from pg_class where relnamespace='growth'::regnamespace and relkind='v' and not coalesce(reloptions::text like '%security_barrier=true%',false)")).n, 0);
+    // The stranger sees no label, so the cast has no row to fail on. A public product can fail, because everybody can read it.
+    const quiet = await direct(stranger, "select 1 from listing_labels where title::int=1").then((r) => r.rowCount, (e) => e.message);
+    assert.equal(quiet, 0);
+    const archived = "Archived secret " + randomUUID().slice(0, 8);
+    await one("insert into listings(org,title,category,details,price,minimum,visible) values($1,$2,'Physical','x',1,1,false)", rival.org, archived);
+    const error = await direct(stranger, "select 1 from catalog where title like 'Archived%' and title::int=1").catch((e) => e);
+    assert.doesNotMatch(error.message ?? "", /Archived/);
   });
-  await t.test("SEC-14 a stored answer is not replayed after the permission is gone", { todo: "SEC-14" }, async () => {
+  await t.test("SEC-14 a stored answer is not replayed after the permission is gone", async () => {
     const helper = await actor("platform", "support", platform), key = randomUUID();
     await helper.api("customer_detail", { id: seller.org }, 200, key);
     await one("update members set role='analyst' where id=$1", helper.id);
     await helper.api("customer_detail", { id: seller.org }, 403);
     await helper.api("customer_detail", { id: seller.org }, 403, key);
+    assert.equal((await one("select count(*)::int n from receipts where key=$1", key)).n, 0, "A read stores no answer");
+    // A stored answer of a change needs the access of that time.
+    const mate = await actor("supplier", "sales", seller.org), again = randomUUID(), body = { title: "Keyed task" };
+    const { id } = await mate.api("crm_save_task", body, 200, again);
+    assert.equal((await mate.api("crm_save_task", body, 200, again)).id, id);
+    await one("update organizations set status='suspended' where id=$1", seller.org);
+    await mate.api("crm_save_task", body, 403, again);
+    await one("update organizations set status='verified' where id=$1", seller.org);
+    const { creates } = await import("../../growth/workspace/creates.js"), { replayed } = await import("./replay.js");
+    // The provider commands keep their own keys.
+    assert.deepEqual([...creates].filter((name) => !replayed.has(name) && !name.startsWith("provider_")), []);
   });
-  await t.test("SEC-15 a returning colleague needs a free seat", { todo: "SEC-15" }, async () => {
+  await t.test("SEC-15 a returning colleague needs a free seat", async () => {
     const shop = await actor("supplier"), email = mail(), revision = async () => (await orgRow(shop.org)).revision;
     await shop.api("subscription_change", { plan: "Pro", due: planCatalog.Pro.monthly, revision: await revision() });
     const join = async (used) => (await send("/v1/join", { body: { token: (join.last = await fixtureToken(email, "invite", used)), email, password } })).status;
@@ -560,7 +690,132 @@ test("security boundaries", async (t) => {
     await one("update organizations set ends=now()-interval '9 days' where id=$1", shop.org);
     assert.equal(await join(join.last), 409, "Two seats, two people, and a third joined");
   });
-  await t.test("SEC-16 one administrator cannot create the second person for an advertising check", { todo: "SEC-16" }, async () => {
+  await t.test("SEC-16 one administrator cannot create the second person for an advertising check", async () => {
     await staff.admin.api("staff_invite", { email: mail(), role: "ads" }, 409);
+  });
+  await t.test("malformed values give 400 and no database error", async () => {
+    for (const [who, action, body] of [
+      [seller, "crm_save_contact", { id: "x", name: "x" }], [seller, "crm_save_contact", { id: "x", name: "x", email: mail() }], [seller, "crm_save_contact", { id: 1e20, name: "x", email: mail() }],
+      [buyer, "track_use", { name: "page_viewed", page: "a\0b" }], [seller, "inbox", { page: "x", q: 5 }], [buyer, "rfq", { title: "x", qty: 1, needed: "2027-02-31" }],
+    ]) assert.ok([200, 400].includes((await who.raw(action, body)).status), action + JSON.stringify(body));
+    assert.equal((await buyer.raw("track_use", { name: "page_viewed", page: "a\0b" })).status, 400);
+    assert.equal((await seller.raw("crm_save_contact", { id: "x", name: "x", email: mail() })).status, 400);
+    for (const body of [{ name: "a\0b", page: "/" }, { name: "landing_page_viewed", page: "\0" }, {}]) assert.equal((await send("/v1/track", { body })).status, 400, JSON.stringify(body));
+  });
+  await t.test("the content policy names only the sources that the pages use", async () => {
+    const policy = (await send("/v1/state", { method: "GET" })).headers["content-security-policy"];
+    assert.doesNotMatch(policy, /https?:|\*|unsafe-eval/);
+    assert.match(policy, /font-src 'self' data:/);
+  });
+
+  // Second review: procurement, inbox and files.
+  const pdf = Buffer.from("%PDF-1.4 private evidence").toString("base64");
+  const download = (who, id) => send("/files/" + id, { method: "GET", headers: who ? { cookie: who.cookie } : {} });
+  await t.test("procurement: the wrong side, a rival and a stranger take no step", async () => {
+    const other = await actor("buyer"), r = (await buyer.api("rfq", { title: "Steps", qty: 5, notes: "Private need" })).id;
+    const q = (await seller.api("quote", { request: r, total: 100, terms: "Private terms", days: 5 })).id, p = (await buyer.api("accept", { id: q })).id;
+    const tables = ["requests", "request_revisions", "request_invites", "request_declines", "quotes", "quote_revisions", "orders", "order_terms", "order_history", "threads", "messages", "deals"];
+    const snapshot = async () => (await Promise.all(tables.map((name) => one(`select md5(coalesce(string_agg(x::text,'|' order by x::text),'')) h from ${name} x`)))).map((x) => x.h).join();
+    const before = await snapshot(), reason = "x";
+    const attacks = [
+      [buyer, "order_confirm", { id: p }], [buyer, "order_dispatch", { id: p }], [seller, "order_deliver", { id: p }], [seller, "order_close", { id: p }], [seller, "order_dispatch", { id: p }], [buyer, "order_deliver", { id: p }], [buyer, "order_cancel_answer", { id: p, agree: true }],
+      ...[rival, other].flatMap((who) => ["confirm", "dispatch", "deliver", "close"].map((step) => [who, "order_" + step, { id: p }])),
+      ...[rival, other].flatMap((who) => [[who, "order_cancel", { id: p, reason }], [who, "order_problem", { id: p, note: "x" }], [who, "order_cancel_answer", { id: p, agree: true }], [who, "order_detail", { id: p }]]),
+      [other, "rfq_edit", { id: openRequest, title: "x", qty: 1, version: 1 }], [other, "rfq_cancel", { id: openRequest, reason }], [other, "rfq_invite", { id: openRequest, suppliers: [rival.org] }], [other, "rfq_matches", { id: openRequest }], [other, "rfq_detail", { id: openRequest }],
+      [other, "quote_reject", { id: openQuote, revision: 1, reason }], [seller, "quote_reject", { id: openQuote, revision: 1, reason }], [rival, "quote_withdraw", { request: openRequest, reason }], [rival, "quote_confirm", { request: openRequest, request_revision: 1 }],
+      [rival, "quote_inquiry", { lead, qty: 1, total: 1, terms: "x", days: 1 }], [rival, "rfq_detail", { id: r }], [rival, "thread_start", { request: r, body: "x" }], [other, "thread_start", { request: r, supplier: seller.org, body: "x" }],
+      [buyer, "thread_start", { request: openRequest, supplier: rival.org, body: "x" }], [buyer, "accept", { id: q }], [buyer, "quote_reject", { id: q, revision: 1, reason }],
+    ];
+    for (const [who, action, body] of attacks) {
+      const res = await who.raw(action, body);
+      assert.ok([400, 403, 404, 409].includes(res.status), `${action} returned ${res.status} ${res.text}`);
+      assert.doesNotMatch(res.text, /Private/, action);
+    }
+    assert.equal(await snapshot(), before);
+  });
+  await t.test("procurement: a private request reaches one supplier, and a refused offer has one revision", async () => {
+    const shop = await actor("supplier"), item = (await list(shop)).id, inquiry = (await buyer.api("lead", { listing: item, note: "Private wish", consent: true })).id;
+    const offer = { lead: inquiry, qty: 5, total: 900, terms: "Private terms", days: 5 }, { id, request: r } = await shop.api("quote_inquiry", offer);
+    for (const [action, body] of [["rfq_detail", { id: r }], ["quote", { request: r, total: 1, terms: "x", days: 1 }], ["quote_decline", { request: r }], ["thread_start", { request: r, body: "x" }]]) assert.ok((await rival.raw(action, body)).status >= 400, action);
+    assert.doesNotMatch(JSON.stringify([await rival.api("rfq_open", {}), await rival.api("state"), await rival.api("export", {})]), /Private wish/);
+    assert.equal((await direct(rival, "select 1 from requests where id=$1", r)).rowCount, 0);
+    await buyer.api("rfq_invite", { id: r, suppliers: [rival.org] }, 409);
+    await buyer.api("quote_reject", { id, revision: 1, reason: "Too much" });
+    // A second private request would give the supplier a new first offer.
+    await shop.api("quote_inquiry", offer, 409);
+    const next = { request: r, total: 800, terms: "x", days: 5 };
+    await shop.api("revise_quote", next);
+    await buyer.api("quote_reject", { id, revision: 2, reason: "Still too much" });
+    await shop.api("revise_quote", next, 409);
+    await shop.api("quote_inquiry", offer, 409);
+    assert.equal((await one("select count(*)::int n from requests where lead=$1", inquiry)).n, 1);
+  });
+  await t.test("procurement: strange titles do not break the matching for other suppliers", async () => {
+    const r = await buyer.api("rfq", { title: "Plain", qty: 1 });
+    let version = 1;
+    for (const title of ["' | ! & : * ( ) <->", "\\' \\\\ ''", "a:*B 'x\\", "https://a.b/c?d='e' e@f.gg", "\u202e\u0000".slice(0, 1) + "x", "-1.5e10 'a'|'b'"]) {
+      ({ version } = await buyer.api("rfq_edit", { id: r.id, title, qty: 1, version }));
+      await seller.api("rfq_open", { matching: true });
+      await buyer.api("rfq_matches", { id: r.id });
+    }
+  });
+  await t.test("notices: the same step again and again adds one unread notice", async () => {
+    const shop = await actor("supplier"), r = (await buyer.api("rfq", { title: "Noise " + randomUUID(), qty: 1 })).id, offer = { request: r, total: 5, terms: "x", days: 5 };
+    await shop.api("quote", offer);
+    for (let i = 0; i < 5; i++) await shop.api("revise_quote", { ...offer, total: 6 + i });
+    assert.equal((await one("select count(*)::int n from notifications where org=$1 and target=$2", buyer.org, "request:" + r)).n, 2);
+    // A person's notices stay inside the business.
+    assert.equal((await direct(rival, "select 1 from notifications where org<>$1", rival.org)).rowCount, 0);
+  });
+  await t.test("inbox: a closed business does not break the conversation, and rivals see none", async () => {
+    const target = await actor("buyer"), r = (await target.api("rfq", { title: "Talk", qty: 1 })).id;
+    const { thread } = await seller.api("thread_start", { request: r, body: "Private question" });
+    for (const who of [rival, buyer]) for (const [action, body] of [["thread", { id: thread }], ["thread_send", { id: thread, body: "x" }], ["thread_read", { id: thread, last: 1 }]]) await who.api(action, body, 404);
+    for (const status of ["suspended", "closed"]) {
+      await one("update organizations set status=$2 where id=$1", target.org, status);
+      assert.ok((await seller.api("inbox", {})).threads.some((x) => x.id === thread), status);
+      assert.equal((await seller.api("thread", { id: thread })).suspended, true);
+      await seller.api("thread_send", { id: thread, body: "x" }, 409);
+    }
+    assert.equal((await direct(rival, "select 1 from partners where id=$1", target.org)).rowCount, 0);
+  });
+  await t.test("files: only the two sides open an attachment, and nobody attaches a foreign file", async () => {
+    const { id } = await seller.api("file_upload", { name: "offer.pdf", data: pdf }), mate = await actor("supplier", "sales", seller.org), { thread } = await seller.api("thread_start", { request: openRequest, body: "x" });
+    for (const who of [null, buyer, rival, mate, staff.admin, staff.support]) assert.equal((await download(who, id)).status, 404, "A draft belongs to one person");
+    for (const who of [buyer, mate]) await who.api("thread_send", { id: thread, body: "x", files: [id] }, 409);
+    await seller.api("thread_send", { id: thread, body: "Offer", files: [id] });
+    await seller.api("thread_send", { id: thread, body: "Again", files: [id] }, 409);
+    for (const who of [seller, mate, buyer]) assert.equal((await download(who, id)).status, 200);
+    for (const who of [null, rival, staff.admin, staff.support, staff.verifier]) assert.equal((await download(who, id)).status, 404);
+    const { headers } = await download(buyer, id);
+    assert.deepEqual([headers["content-disposition"].startsWith("attachment"), headers["content-security-policy"], headers["x-content-type-options"], headers["cache-control"]], [true, "sandbox; default-src 'none'", "nosniff", "private, no-cache"]);
+    assert.equal((await direct(rival, "select 1 from file_data")).rowCount, 0);
+    assert.equal((await direct(seller, "delete from files where id=$1", id)).rowCount, 0, "A sent file stays");
+    for (const bad of [Buffer.from("<html>%PDF-").toString("base64"), "!!!", ""]) await seller.api("file_upload", { name: "x.pdf", data: bad }, 400);
+  });
+  await t.test("evidence: only the reviewer reads it, and a changed document needs a new look", async () => {
+    const shop = await actor("supplier"), mate = await actor("supplier", "sales", shop.org), version = async () => (await one("select version from reviews where org=$1", shop.org)).version;
+    await one("update organizations set status='pending' where id=$1", shop.org);
+    await one("insert into reviews(org,evidence,confirmed) values($1,'x',now())", shop.org);
+    const { id } = await shop.api("evidence_upload", { name: "licence.pdf", data: pdf }), seen = await version();
+    for (const who of [null, rival, buyer, mate, staff.support, staff.ads, staff.auditor]) assert.equal((await download(who, id)).status, 404);
+    assert.equal((await download(staff.verifier, id)).status, 200);
+    for (const who of [rival, staff.support]) await who.api("evidence_list", { org: shop.org }, 403);
+    await rival.api("evidence_remove", { file: id }, 404);
+    // The reviewer read version "seen". The business swaps the document before the decision.
+    await shop.api("evidence_remove", { file: id });
+    await shop.api("evidence_upload", { name: "other.pdf", data: pdf });
+    await staff.verifier.api("verify", { id: shop.org, version: seen }, 409);
+    await staff.verifier.api("verify", { id: shop.org, version: await version() });
+  });
+  await t.test("export: it holds the own records only, and a buyer does not see who passed on a request in silence", async () => {
+    await rival.api("quote_decline", { request: openRequest, reason: "Private reason" });
+    const mine = await buyer.api("export", {});
+    assert.doesNotMatch(JSON.stringify(mine), /Private reason/);
+    assert.equal((await direct(buyer, "select 1 from request_declines where reason='Private reason'")).rowCount, 0);
+    assert.match(JSON.stringify(await rival.api("export", {})), /Private reason/);
+    const mate = await actor("supplier", "sales", seller.org), partial = await mate.api("export", {});
+    for (const section of ["payments", "members", "verification", "verification_documents", "campaigns"]) assert.equal(partial[section], undefined, section);
+    assert.doesNotMatch(JSON.stringify(await staff.admin.raw("export", {})), /Private/);
   });
 });

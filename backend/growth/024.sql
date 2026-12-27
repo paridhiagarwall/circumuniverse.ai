@@ -79,7 +79,9 @@ drop trigger if exists guard_task on tasks; create trigger guard_task before ins
 create or replace function crm_partner(supplier int,buyer int,mail text,origin text) returns int language plpgsql security definer set search_path=pg_catalog,growth,pg_temp as $$
 declare who int; begin
  select id into who from contacts where org=supplier and (partner=buyer or lower(email)=lower(mail)
-  or (partner is null and lower(email) in (select lower(m.email) from members m where m.org=buyer and not m.disabled))) order by partner nulls last,id limit 1;
+  -- Only an address that this buyer shared with this supplier can match. A guess stays unanswered.
+  or (partner is null and lower(email) in (select lower(m.email) from leads d join listings l on l.id=d.listing join members m on m.id=d.contact
+   where d.buyer=crm_partner.buyer and l.org=supplier and d.consent_at is not null))) order by partner nulls last,id limit 1;
  if who is null then
   insert into contacts(org,name,company,email,source,partner) select supplier,name,name,mail,origin,id from organizations where id=buyer returning id into who;
  else

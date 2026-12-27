@@ -51,7 +51,7 @@ async function session(role, kind) {
         : undefined,
     });
   await click(p, kind ? "Register" : "Sign in");
-  await wait(p, kind ? "Registered" : "Signed in");
+  await wait(p, kind ? "Check your email" : "Signed in");
   if (kind) {
     await fill(p, {
       token: await fixtureToken(

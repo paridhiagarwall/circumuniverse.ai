@@ -53,12 +53,15 @@ export function Storefront({ me, data, busy, act, fail, form, button }) {
                   <Field name="price" label="Unit price (₹)" type="number" />
                   <Field name="minimum" label="Minimum units" type="number" defaultValue={1} />
                 </>,
+                {},
+                null,
+                (saved) => (saved.held ? "Saved. Staff check this product before buyers see it." : "Listing published"),
               )}
             </section>
           )}
           {mine.map((l) => (
             <section key={l.id}>
-              {l.title} · {money(l.price)} · {l.published ? "Published" : "Hidden"}
+              {l.title} · {money(l.price)} · {l.published ? "Published" : l.state === "held" ? "Held by staff" : "Hidden"}
               <details>
                 <summary>Edit listing</summary>
                 {form(

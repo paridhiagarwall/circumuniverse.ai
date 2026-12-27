@@ -27,13 +27,18 @@ revoke all on rate_limits from public;
 create or replace function hit_limit(k text,seconds int) returns table(hits int,reset timestamptz)
  language plpgsql security definer set search_path=pg_catalog,growth,pg_temp as $$
 declare s timestamptz; begin
- if seconds not between 1 and 3600 then raise exception 'Invalid window' using errcode='22023'; end if;
+ if seconds not between 1 and 86400 then raise exception 'Invalid window' using errcode='22023'; end if;
  s:=to_timestamp(floor(extract(epoch from clock_timestamp())/seconds)*seconds);
  return query insert into rate_limits as r(key,slot) values(k,s) on conflict(key,slot) do update set hits=r.hits+1
   returning r.hits,s+seconds*interval '1 second';
 end$$;
 revoke all on function hit_limit(text,int) from public;
-grant execute on function hit_limit(text,int) to growth_runtime;
+-- A correct password clears the failures of that account.
+create or replace function clear_limit(k text) returns void language sql security definer set search_path=pg_catalog,growth,pg_temp as
+ $$delete from rate_limits where key=k$$;
+revoke all on function clear_limit(text) from public;
+grant execute on function hit_limit(text,int) to growth_runtime,growth_auth;
+grant execute on function clear_limit(text) to growth_auth;
 -- One line per scheduled run. Failures keep an error code, never a message.
 create table if not exists job_runs(
  id bigserial primary key, name text not null check(name in ('mail','maintenance','engagement')),
@@ -52,7 +57,7 @@ create or replace function finish_job(run bigint,success boolean,info jsonb) ret
 create or replace function run_maintenance() returns jsonb language plpgsql security definer set search_path=pg_catalog,growth,pg_temp as $$
 declare limits int; ended int; old_receipts int; old_runs int; begin
  if not pg_try_advisory_xact_lock(741743,23) then return '{"skipped":true}'; end if;
- delete from rate_limits where ctid=any(array(select ctid from rate_limits where slot<now()-interval '2 hours' limit 5000)); get diagnostics limits=row_count;
+ delete from rate_limits where ctid=any(array(select ctid from rate_limits where slot<now()-interval '25 hours' limit 5000)); get diagnostics limits=row_count;
  delete from sessions where ctid=any(array(select ctid from sessions where expires<now() limit 5000)); get diagnostics ended=row_count;
  delete from receipts where ctid=any(array(select ctid from receipts where created<now()-interval '30 days' limit 5000)); get diagnostics old_receipts=row_count;
  delete from job_runs where ctid=any(array(select ctid from job_runs where started<now()-interval '30 days' limit 5000)); get diagnostics old_runs=row_count;
