@@ -263,6 +263,7 @@ function App() {
     ads = me?.role === "ads",
     verified = me?.status === "verified";
   const checkout = data.checkout;
+  const providerMode = ["provider_fixture", "razorpay_test"].includes(checkout?.mode);
   const intents = [...(checkout?.intents || [])]
     .sort((a, b) => Date.parse(b.created) - Date.parse(a.created))
     .slice(0, 25);
