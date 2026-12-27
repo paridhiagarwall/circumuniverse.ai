@@ -240,6 +240,111 @@ test("procurement", async (t) => {
     await buyer.api("accept", { id: q3.id }, 409);
   });
 
+  await t.test("both sides see the terms and each other, and rating waits for the delivery", async () => {
+    const { id } = await buyer.api("rfq", base), q = await a.api("quote", offer(id, 640, { freight: 40 }));
+    const placed = await buyer.api("accept", { id: q.id }), names = {};
+    for (const [who, other] of [[buyer, a], [a, buyer]]) {
+      const row = (await who.api("state")).orders.find((o) => o.id === placed.id), d = await who.api("order_detail", { id: placed.id });
+      names[who.org] = (await one("select name from organizations where id=$1", other.org)).name;
+      assert.deepEqual([row.name, row.quantity, row.freight, row.terms, d.other.name], [names[who.org], 100, 40, "Net 30", names[who.org]]);
+    }
+    const rate = { id: placed.id, stars: 4, comment: "Good packing" };
+    assert.match((await buyer.api("rate", rate, 409)).error, /Confirm the delivery first/);
+    await a.api("order_confirm", { id: placed.id });
+    await a.api("order_dispatch", { id: placed.id });
+    await buyer.api("order_deliver", { id: placed.id });
+    await stranger.api("rate", rate, 409);
+    await a.api("rate", rate, 403);
+    await buyer.api("rate", rate);
+    await buyer.api("rate", rate, 409);
+    assert.equal((await sales.api("order_detail", { id: placed.id })).rating.comment, "Good packing");
+    await stranger.api("order_detail", { id: placed.id }, 404);
+  });
+
+  await t.test("a new request and a decision reach every supplier once, without a competitor price", async () => {
+    const { id } = await buyer.api("rfq", base), about = async (org) => (await notes(org)).filter((n) => n.target === "request:" + id);
+    assert.deepEqual([(await about(a.org)).length, (await about(b.org)).length, (await about(c.org)).length], [1, 1, 0]);
+    const q = await a.api("quote", offer(id, 777123));
+    await b.api("quote", offer(id, 888456));
+    await c.api("quote", offer(id, 999789));
+    await buyer.api("accept", { id: q.id });
+    for (const loser of [b, c]) {
+      const [last] = await about(loser.org);
+      assert.equal(last.body, "The buyer accepted another quotation.");
+      assert.ok(!JSON.stringify([await loser.api("state"), await loser.api("rfq_detail", { id }), await notes(loser.org)]).includes("777123"));
+    }
+    assert.equal((await notes(a.org))[0].kind, "order");
+  });
+
+  await t.test("a supplier can withdraw and return", async () => {
+    const { id } = await buyer.api("rfq", base), q = await a.api("quote", offer(id, 500));
+    await b.api("quote_withdraw", { request: id }, 409);
+    await buyer.api("quote_withdraw", { request: id }, 403);
+    await a.api("quote_withdraw", { request: id, reason: "Wrong price" });
+    await a.api("quote_withdraw", { request: id }, 409);
+    assert.deepEqual(await deal(a.org, q.id), { stage: "lost", lost_reason: "You withdrew the quotation: Wrong price" });
+    assert.match((await notes(buyer.org))[0].body, /withdrew its quotation/);
+    await buyer.api("accept", { id: q.id }, 409);
+    await a.api("revise_quote", offer(id, 520));
+    assert.equal((await deal(a.org, q.id)).stage, "negotiation");
+    await buyer.api("accept", { id: q.id, revision: 2 });
+  });
+
+  await t.test("an inquiry becomes a private quotation, an order and one won deal", async () => {
+    const lead = await buyer.api("lead", { listing: item.id, consent: true, note: "Need 40 flanges" });
+    assert.deepEqual(await buyer.api("lead", { listing: item.id, consent: true, note: "Also gaskets" }), { id: lead.id, continued: true });
+    assert.deepEqual((await all("select body from messages where lead=$1", lead.id)).map((m) => m.body), ["Also gaskets"]);
+    const body = { lead: lead.id, qty: 40, total: 4100, terms: "Net 15", days: 10 };
+    await b.api("quote_inquiry", body, 404);
+    await buyer.api("quote_inquiry", body, 403);
+    await a.api("quote_inquiry", { ...body, qty: 0 }, 400);
+    const { id, request: made } = await sales.api("quote_inquiry", body);
+    await a.api("quote_inquiry", body, 409);
+    for (const who of [b, c, stranger]) {
+      await who.api("rfq_detail", { id: made }, 404);
+      assert.ok(!(await who.api("state")).requests.some((r) => r.id === made));
+    }
+    assert.equal((await asRuntime(b, "select 1 from requests where id=$1", made)).length, 0);
+    await b.api("quote", offer(made, 1), 409);
+    await b.api("quote_decline", { request: made }, 409);
+    await buyer.api("rfq_invite", { id: made, suppliers: [b.org] }, 409);
+    assert.deepEqual((await buyer.api("rfq_matches", { id: made })).matches, []);
+    assert.ok(!(await b.api("rfq_open", {})).requests.some((r) => r.id === made));
+    assert.equal((await buyer.api("rfq_detail", { id: made })).quotes[0].total, 4100);
+    await buyer.api("accept", { id });
+    const deals = await all("select stage,value,quote from deals where org=$1 and (lead=$2 or quote=$3)", a.org, lead.id, id);
+    assert.deepEqual(deals, [{ stage: "won", value: 4100, quote: id }]);
+    assert.equal((await one("select count(*)::int n from orders where request=$1", made)).n, 1);
+  });
+
+  await t.test("a suspended supplier cannot win, and its records stay readable", async () => {
+    const { id } = await buyer.api("rfq", base), q = await a.api("quote", offer(id, 500));
+    await one("update organizations set status='suspended' where id=$1", a.org);
+    try {
+      assert.match((await buyer.api("accept", { id: q.id }, 409)).error, /not available/);
+      const state = await buyer.api("state"), d = await buyer.api("rfq_detail", { id });
+      assert.equal(d.request.status, "open");
+      assert.deepEqual([d.quotes[0].suspended, state.quotes.find((x) => x.id === q.id).suspended, state.orders[0].suspended, state.leads[0].suspended], [true, true, true, true]);
+      assert.equal((await buyer.api("order_detail", { id: state.orders[0].id })).other.suspended, true);
+      assert.equal((await asRuntime(stranger, "select 1 from partners where id=$1", a.org)).length, 0);
+      await a.api("order_list", {}, 403);
+    } finally {
+      await one("update organizations set status='verified' where id=$1", a.org);
+    }
+  });
+
+  await t.test("an expired quotation answers 409 and leaves no denial", async () => {
+    const { id } = await buyer.api("rfq", base), q = await a.api("quote", offer(id, 500));
+    await one("update quotes set expires=now()-interval '1 minute' where id=$1", q.id);
+    const denials = () => one("select count(*)::int n from events where action='denied' and actor=$1", buyer.id);
+    const before = await denials();
+    assert.match((await buyer.api("accept", { id: q.id }, 409)).error, /expired/);
+    assert.deepEqual(await denials(), before);
+    assert.equal((await buyer.api("rfq_detail", { id })).request.status, "open");
+    await a.api("revise_quote", offer(id, 510));
+    await buyer.api("accept", { id: q.id, revision: 2 });
+  });
+
   await t.test("an expired request closes without a job", async () => {
     const { id } = await buyer.api("rfq", base), q = await a.api("quote", offer(id, 500));
     await one("update requests set expires=now()-interval '1 minute' where id=$1", id);
