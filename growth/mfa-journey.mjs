@@ -1,11 +1,12 @@
-import { chromium, expect } from "@playwright/test";
+import { expect } from "@playwright/test";
+import { launch } from "./browser.mjs";
 import { randomBytes } from "node:crypto";
 import { code, decodeSecret } from "../backend/growth/totp.js";
 
 const url = process.env.GROWTH_URL || "http://127.0.0.1:4317";
 const password = process.env.DEMO_PASSWORD;
 if (!password) throw Error("DEMO_PASSWORD required");
-const browser = await chromium.launch();
+const browser = await launch();
 const errors = [];
 const suffix = randomBytes(10).toString("hex");
 const click = (p, name) =>

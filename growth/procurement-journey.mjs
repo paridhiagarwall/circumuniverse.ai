@@ -1,12 +1,13 @@
 // Browser check of Procurement, Inbox and Preferences for both sides. Run through growth/stack.sh.
-import { chromium, expect } from "@playwright/test";
+import { expect } from "@playwright/test";
+import { launch } from "./browser.mjs";
 import { readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 const axe = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
 const url = process.env.GROWTH_URL, pass = process.env.DEMO_PASSWORD;
 if (!url || !pass) throw Error("Run this through growth/stack.sh");
-const browser = await chromium.launch(), errors = [];
+const browser = await launch(), errors = [];
 const click = (p, name) => p.getByRole("button", { name, exact: true }).last().click();
 const says = (p, text) => expect(p.getByText(text, { exact: false }).first()).toBeVisible();
 const heading = (p, name) => p.getByRole("heading", { name, exact: true });

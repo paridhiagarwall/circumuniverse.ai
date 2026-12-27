@@ -1,9 +1,10 @@
 import { readFileSync } from "node:fs";
 import { fixtureToken, fixtureOtp } from "../backend/growth/fixture-mail.js";
-import { chromium, expect } from "@playwright/test";
+import { expect } from "@playwright/test";
+import { launch } from "./browser.mjs";
 import { randomBytes } from "node:crypto";
 import { tmpdir } from "node:os";
-const browser = await chromium.launch();
+const browser = await launch();
 const suffix = randomBytes(3).toString("hex"),
   pass = process.env.DEMO_PASSWORD;
 const url = process.env.GROWTH_URL || "http://127.0.0.1:4317";
