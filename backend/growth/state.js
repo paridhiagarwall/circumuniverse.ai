@@ -114,14 +114,14 @@ export async function readState(rows, user, query) {
  (select count(*)::int from leads x join listings l on l.id=x.listing where l.org=$1) "Inquiries",
  (select count(*)::int from leads x join listings l on l.id=x.listing where l.org=$1 and x.qualified) "Qualified leads",
  (select count(*)::int from quotes where supplier=$1) "Quotations sent",
- (select count(*)::int from orders p join quotes q on q.id=p.quote where q.supplier=$1) "Orders won",
- (select coalesce(sum(q.total),0)::bigint from orders p join quotes q on q.id=p.quote where q.supplier=$1) "Order value"`
+ (select count(*)::int from orders p join quotes q on q.id=p.quote where q.supplier=$1 and p.status<>'cancelled') "Orders won",
+ (select coalesce(sum(q.total),0)::bigint from orders p join quotes q on q.id=p.quote where q.supplier=$1 and p.status<>'cancelled') "Order value"`
     : `select (select count(*)::int from leads where buyer=$1) "Inquiries",
  (select count(*)::int from requests where buyer=$1) "Requests",
  (select count(*)::int from requests where buyer=$1 and status='open' and expires>now()) "Open requests",
  (select count(*)::int from quotes q join requests r on r.id=q.request where r.buyer=$1) "Quotations received",
- (select count(*)::int from orders p join requests r on r.id=p.request where r.buyer=$1) "Orders placed",
- (select coalesce(sum(q.total),0)::bigint from orders p join quotes q on q.id=p.quote join requests r on r.id=p.request where r.buyer=$1) "Order value"`;
+ (select count(*)::int from orders p join requests r on r.id=p.request where r.buyer=$1 and p.status<>'cancelled') "Orders placed",
+ (select coalesce(sum(q.total),0)::bigint from orders p join quotes q on q.id=p.quote join requests r on r.id=p.request where r.buyer=$1 and p.status<>'cancelled') "Order value"`;
   const summary =
     me.status === "verified" && (supplier || me.kind === "buyer")
       ? (await rows(summarySql, org))[0]
@@ -154,7 +154,7 @@ export async function readState(rows, user, query) {
       : [],
     leads: await feed(
       "leads",
-      `select d.*,l.title,l.category,o.name,o.suspended,contact_email(d.id) email from leads d join listing_labels l on d.listing=l.id join partners o on o.id=case when d.buyer=$1 then l.org else d.buyer end where d.buyer=$1 or l.org=$1 order by d.id desc`,
+      `select d.*,l.title,l.category,o.name,o.suspended,contact_email(d.id) email,(select t.id from threads t where t.lead=d.id) thread from leads d join listing_labels l on d.listing=l.id join partners o on o.id=case when d.buyer=$1 then l.org else d.buyer end where d.buyer=$1 or l.org=$1 order by d.id desc`,
       org,
     ),
     requests: await feed(
@@ -173,7 +173,7 @@ export async function readState(rows, user, query) {
     ),
     notifications: await feed(
       "notifications",
-      "select id,kind,subject,page,created,read from notifications where org=$1 order by id desc",
+      "select id,kind,subject,body,page,target,created,read from notifications where org=$1 order by id desc",
       org,
     ),
     unread: (

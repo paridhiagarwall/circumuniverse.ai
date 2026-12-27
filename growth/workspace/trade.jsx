@@ -1,5 +1,8 @@
 import { toHash } from "../route.js";
 import { categories as cats, noFilter, rolesOf } from "./common.js";
+import { OrderList } from "./procurement/OrderList.jsx";
+import { Procurement } from "./procurement/Procurement.jsx";
+import { SupplierRequests } from "./procurement/SupplierRequest.jsx";
 import { StageMark } from "./StageMark.jsx";
 import { Field, day, money } from "./ui.jsx";
 export function Storefront({ me, data, busy, act, fail, form, button }) {
@@ -96,112 +99,10 @@ export function Storefront({ me, data, busy, act, fail, form, button }) {
     </>
   );
 }
-export function Requests({ me, data, busy, page, filter, move, form, button }) {
-  const { requests, quotes } = data;
-  const { buyer, seller } = rolesOf(me);
-  return (
-    <>
-      {buyer && (
-        <section>
-          <h2>Request for quotation</h2>
-          {form(
-            "rfq",
-            "Post request",
-            <>
-              <Field label="Specifications, delivery city and deadline" name="title" />
-              <Field type="number" label="Quantity" name="qty" />
-              <Field type="number" label="Open for days" name="days" defaultValue={30} max={90} />
-            </>,
-            {},
-            null,
-            "Shared with verified suppliers",
-          )}
-        </section>
-      )}
-      {requests.map((r) => {
-        const offers = quotes.filter((q) => q.request === r.id);
-        return (
-          <section key={r.id}>
-            <small>
-              {r.name} · {r.status}
-            </small>
-            <h2>{r.title}</h2>
-            <p>
-              {r.qty} units · Closes {day(r.expires)}
-            </p>
-            <p>Quotes shown are from the current quotes page, ordered by total.</p>
-            <button
-              disabled={busy}
-              onClick={() =>
-                move(page, {
-                  ...filter,
-                  quotesRequest: r.id,
-                  quotesCursor: "",
-                })
-              }
-            >
-              Show quotes for this request
-            </button>
-            {offers.map((q) => (
-              <article key={q.id}>
-                <hr />
-                <strong>
-                  {q.name} · {money(q.total)} total
-                </strong>
-                <p>
-                  {q.terms} · Freight included {money(q.freight)} · Valid until {day(q.expires)}
-                  {q.revision > 1 ? " · Revision " + q.revision : ""}
-                </p>
-                {seller && r.status === "open" && (
-                  <details>
-                    <summary>Revise quote</summary>
-                    {form(
-                      "revise_quote",
-                      "Send revision",
-                      <>
-                        <Field name="total" label="Delivered total (₹)" type="number" defaultValue={q.total} />
-                        <Field name="freight" label="Freight included (₹)" type="number" min={0} defaultValue={q.freight} />
-                        <Field name="terms" label="Lead time and terms" defaultValue={q.terms} />
-                        <Field name="days" label="Valid for days" type="number" max={90} defaultValue={7} />
-                      </>,
-                      { request: r.id },
-                      null,
-                      "Quote revised",
-                    )}
-                  </details>
-                )}
-                {buyer &&
-                  r.status === "open" &&
-                  Date.parse(q.expires) > Date.now() &&
-                  button(
-                    "Accept quote",
-                    "accept",
-                    { id: q.id, revision: q.revision },
-                    "Purchase order created",
-                    "Confirm order for " + money(q.total) + "?",
-                  )}
-              </article>
-            ))}
-            {seller &&
-              !r.has_quote &&
-              r.status === "open" &&
-              form(
-                "quote",
-                "Submit quote",
-                <>
-                  <Field name="total" label="Delivered total (₹)" type="number" />
-                  <Field type="number" name="freight" label="Freight included (₹)" defaultValue={0} min={0} />
-                  <Field name="terms" label="Lead time and terms" />
-                  <Field name="days" label="Validity in days" type="number" defaultValue={14} max={90} />
-                </>,
-                { request: r.id },
-              )}
-          </section>
-        );
-      })}
-      {!requests.length && <p>No requests yet.</p>}
-    </>
-  );
+// The key opens another record when a notice points to one while this page is already open.
+export function Requests({ me, api, act, busy, move, data, filter }) {
+  const View = rolesOf(me).buyer ? Procurement : SupplierRequests;
+  return <View key={filter.request || "all"} api={api} run={act} busy={busy} move={move} data={data} first={filter.request || null} />;
 }
 export function Leads({ me, data, form, button, move }) {
   const { leads } = data;
@@ -251,6 +152,9 @@ export function Leads({ me, data, form, button, move }) {
               null,
               "Message sent",
             )}
+          {l.thread && (
+            <button onClick={() => move("Inbox", { ...noFilter, thread: l.thread })}>{seller ? "Open conversation or send a quotation" : "Open conversation"}</button>
+          )}
           {seller && l.deal && (
             <p className="deal-line">
               <StageMark stage={l.deal.stage} />
@@ -272,44 +176,6 @@ export function Leads({ me, data, form, button, move }) {
     </>
   );
 }
-export function Orders({ me, data, form, move }) {
-  const { orders } = data;
-  const { buyer } = rolesOf(me);
-  return (
-    <>
-      <p>
-        {orders.length} purchase orders on this page · {money(orders.reduce((s, o) => s + o.total, 0))} ordered on this page
-      </p>
-      {!orders.length && (
-        <section className="empty">
-          <h2>No purchase orders yet</h2>
-          <p>
-            {buyer
-              ? "Accept a quotation to create a purchase order."
-              : "An order appears here when a buyer accepts your quotation."}
-          </p>
-          <button onClick={() => move("Requests")}>{buyer ? "Compare quotations" : "See open requests"}</button>
-        </section>
-      )}
-      {orders.map((o) => (
-        <section key={o.id}>
-          PO #{o.id} · {o.title} · {money(o.total)} · {day(o.created)}
-          {o.stars && <p>Rating: {o.stars} of 5</p>}
-          {buyer &&
-            !o.stars &&
-            form(
-              "rate",
-              "Rate supplier",
-              <>
-                <Field name="stars" label="Stars (1 to 5)" type="number" max={5} />
-                <Field name="comment" label="Comment (optional)" maxLength={500} required={false} />
-              </>,
-              { id: o.id },
-              null,
-              "Rating saved",
-            )}
-        </section>
-      ))}
-    </>
-  );
+export function Orders({ api, act, busy, move, filter }) {
+  return <OrderList key={filter.order || "all"} api={api} run={act} busy={busy} move={move} first={filter.order || null} />;
 }

@@ -135,6 +135,13 @@ export const procurement = {
        order by invited desc,m.score desc nulls last,r.id desc limit ${PAGE + 1} offset $3`, c.org, only, page * PAGE);
     return { requests: found.slice(0, PAGE), more: found.length > PAGE };
   },
+  async quote_list(c) {
+    seller(c);
+    const found = await c.rows(
+      `select q.id,q.request,r.title,d.name,q.total,q.revision,q.expires,q.status,r.status='open' and r.expires>now() and q.status='active' and q.request_revision<r.revision waiting
+       from quotes q join requests r on r.id=q.request join partners d on d.id=r.buyer where q.supplier=$1 order by q.id desc limit ${PAGE + 1} offset $2`, c.org, pageOf(c.body.page) * PAGE);
+    return { quotes: found.slice(0, PAGE), more: found.length > PAGE };
+  },
   async quote(c) {
     seller(c);
     const request = await lockRequest(c), [total, terms, days, ...rest] = readOffer(c);

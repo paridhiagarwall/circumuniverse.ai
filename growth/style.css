@@ -1283,3 +1283,18 @@ footer {
     transition: none !important;
   }
 }
+
+.product-facts {
+  margin: 8px 0 0;
+}
+.product-facts > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 0;
+}
+.product-facts dd {
+  margin: 0;
+  text-align: right;
+  overflow-wrap: anywhere;
+}

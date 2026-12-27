@@ -111,7 +111,56 @@ function useSavedProducts(api, buyer) {
   }, [buyer, reload]);
   return [ids, reload];
 }
-export function Discover({ me, api, act, busy, data, filter, page, move, form, button, comeBack }) {
+// The full record loads when the person opens it. Buyers find it again under Recently viewed.
+function ProductDetails({ id, title, api, buyer, track }) {
+  const [product, show] = useState(null),
+    [error, fail] = useState(""),
+    [loading, wait] = useState(false);
+  async function open(e) {
+    if (!e.currentTarget.open || product || loading) return;
+    wait(true);
+    fail("");
+    try {
+      show((await api("catalog_product", { id })).product);
+      track("product_viewed", { id });
+      if (buyer) api("viewed_product", { id }).catch(() => {});
+    } catch (problem) {
+      fail(problem.message);
+    } finally {
+      wait(false);
+    }
+  }
+  const count = (n) => n.toLocaleString("en-IN");
+  const facts = product && [
+    ["SKU", product.sku],
+    ["Lead time", product.lead_days === null ? null : product.lead_days + (product.lead_days === 1 ? " day" : " days")],
+    ["Demo", product.demo ? "Offered" : null],
+    ...product.attributes.map((a) => [a.name, a.value]),
+    ...product.tiers.map((t) => [count(t.minimum) + " or more", money(t.price) + " each"]),
+    ...product.variants.map((v) => [v.label + " (" + v.sku + ")", v.price ? money(v.price) : "Same price"]),
+  ].filter(([, value]) => value);
+  return (
+    <details onToggle={open}>
+      <summary aria-label={"Details of " + title}>Details</summary>
+      {error && <p role="alert">{error}</p>}
+      {loading && <p>Loading…</p>}
+      {facts &&
+        (facts.length ? (
+          <dl className="product-facts">
+            {facts.map(([name, value], i) => (
+              <div key={i}>
+                <dt>{name}</dt>
+                <dd>{value}</dd>
+              </div>
+            ))}
+          </dl>
+        ) : (
+          <p>The supplier gives no more details. Ask in your inquiry.</p>
+        ))}
+    </details>
+  );
+}
+export function Discover({ me, api, act, busy, data, filter, page, move, form, button, comeBack, track }) {
   const { listings, store } = data;
   const { buyer, admin } = rolesOf(me);
   const [savedIds, reloadSaved] = useSavedProducts(api, buyer);
@@ -208,6 +257,7 @@ export function Discover({ me, api, act, busy, data, filter, page, move, form, b
                 Minimum {l.minimum}
                 {l.stock ? ", " + stockNames[l.stock].toLowerCase() : ""}
               </small>
+              <ProductDetails id={l.id} title={l.title} api={api} buyer={buyer} track={track} />
               <hr />
               <button className="link" onClick={() => move("Discover", { ...empty, store: l.org })}>
                 {l.name}
@@ -243,7 +293,9 @@ export function Discover({ me, api, act, busy, data, filter, page, move, form, b
               )}
               {buyer &&
                 (l.asked ? (
-                  <p>Inquiry sent</p>
+                  <p>
+                    Inquiry sent. <button className="link" onClick={() => move("Inbox")}>Open your inbox</button>
+                  </p>
                 ) : (
                   <details>
                     <summary>{l.category === "SaaS" ? "Request demo" : "Send inquiry"}</summary>

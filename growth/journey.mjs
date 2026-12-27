@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { fixtureToken, fixtureOtp } from "../backend/growth/fixture-mail.js";
 import { chromium, expect } from "@playwright/test";
 import { randomBytes } from "node:crypto";
@@ -100,7 +101,15 @@ try {
     a = await session("Western Kraft", "supplier"),
     b = await session("Pune Tools", "buyer"),
     s = await session("Box Cloud", "supplier");
+  await a.getByLabel(/^Add a document/).setInputFiles({ name: "registration.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.7\nsynthetic registration") });
+  await wait(a, "Document added");
   await click(admin, "Review");
+  await row(admin, "Western Kraft " + suffix).getByText("Documents of Western Kraft").click();
+  const [paper] = await Promise.all([
+    admin.waitForEvent("download"),
+    row(admin, "Western Kraft " + suffix).getByRole("link", { name: /registration.pdf/ }).click(),
+  ]);
+  expect(readFileSync(await paper.path(), "utf8")).toContain("synthetic registration");
   for (const name of ["Western Kraft", "Pune Tools", "Box Cloud"]) {
     const card = row(admin, name + " " + suffix);
     await click(card, "Verify business");
@@ -200,24 +209,29 @@ try {
   await shot(ads, "campaign");
   await click(b, "Requests");
   const rfq = "500 cartons delivered to Pune " + suffix;
-  await fill(b, { title: rfq, qty: 500 });
-  await click(b, "Post request");
-  await wait(b, rfq);
+  await click(b, "New request");
+  await b.getByLabel("What do you need?").fill(rfq);
+  await b.getByLabel("Quantity", { exact: true }).fill("500");
+  await click(b, "Send request");
+  await wait(b, "Request shared with verified suppliers");
   for (const [p, total] of [
     [a, 23000],
     [s, 24500],
   ]) {
     await click(p, "Requests");
-    const r = row(p, rfq);
-    await fill(r, { total, terms: "Delivery within 10 days" });
-    await click(r, "Submit quote");
-    await wait(r, "Valid until");
+    await click(p, "All open requests");
+    await click(p, "Open " + rfq);
+    await p.getByLabel("Total with freight").fill(String(total));
+    await p.getByLabel("Payment and delivery terms").fill("Delivery within 10 days");
+    await click(p, "Send quotation");
+    await wait(p, "Quotation sent");
   }
   await click(b, "Requests");
-  await expect(row(b, rfq).getByText("Accept quote")).toHaveCount(2);
+  await click(b, "Open " + rfq);
+  await expect(b.getByRole("button", { name: /^Accept quotation from / })).toHaveCount(2);
   await shot(b, "comparison");
-  await row(b, rfq).getByText("Accept quote").first().click();
-  await wait(b, "Purchase order created");
+  await b.getByRole("button", { name: "Accept quotation from Western Kraft " + suffix }).click();
+  await wait(b, "Order placed");
   await click(b, "Orders");
   await wait(b, rfq);
   await click(admin, "Audit");

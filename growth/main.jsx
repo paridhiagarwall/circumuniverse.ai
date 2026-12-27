@@ -23,6 +23,10 @@ const home = () => import("./workspace/home.jsx"),
   account = () => import("./workspace/account.jsx"),
   platform = () => import("./workspace/platform.jsx");
 const publicViews = { "Sign in": Auth, Register: Auth, Recover, "Reset password": ResetPassword, "Join team": JoinTeam };
+const VerificationDocuments = page(
+  () => import("./workspace/evidence.jsx"),
+  (m) => m.VerificationDocuments,
+);
 const memberViews = {
   Dashboard: page(home, (m) => m.Dashboard),
   Notifications: page(home, (m) => m.Notifications),
@@ -42,7 +46,7 @@ const memberViews = {
 // A registry entry names its file, so a new module needs no change here.
 const modules = import.meta.glob([
   "./workspace/*.jsx",
-  "!./workspace/{ui,account-help,market,sign-in,StageMark,billing-reviews,home,trade,account,membership,platform}.jsx",
+  "!./workspace/{ui,account-help,evidence,market,sign-in,StageMark,billing-reviews,home,trade,evidence,account,membership,platform}.jsx",
 ]);
 const featureViews = Object.fromEntries(
   registry.map(({ name, module }) => [name, page(modules[`./workspace/${module}.jsx`], (m) => m.pages[name])]),
@@ -245,9 +249,7 @@ function App() {
     Team: ["invitations"],
     Notifications: ["notifications"],
     Storefront: ["mine"],
-    Requests: ["requests", "quotes"],
     Leads: ["leads"],
-    Orders: ["orders"],
     Membership: ["mine", "payments"],
     Review: ["organizations"],
     Audit: ["events"],
@@ -315,6 +317,11 @@ function App() {
             <Field label="Updated business registry reference" name="evidence" maxLength={160} />,
           )}
         </section>
+      )}
+      {["pending", "rejected"].includes(me?.status) && ["owner", "buyer"].includes(me.role) && (
+        <Suspense fallback={<p>Loading…</p>}>
+          <VerificationDocuments api={api} run={act} busy={busy} />
+        </Suspense>
       )}
       {page !== "Discover" && <h1>{page}</h1>}
       <PageBoundary key={page}>

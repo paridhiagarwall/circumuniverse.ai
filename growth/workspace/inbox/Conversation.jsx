@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { noFilter } from "../common.js";
 import { OrderTracker } from "../procurement/OrderTracker.jsx";
 import { QuoteForm } from "../procurement/QuoteForm.jsx";
 import { SupplierRequest } from "../procurement/SupplierRequest.jsx";
@@ -64,7 +65,7 @@ export function Conversation({ id, api, run, busy, move, close, changed }) {
               <QuoteForm inquiry={t.lead} title={t.title} run={run} busy={busy} done={back} />
               <button className="plain" onClick={() => open(null)}>Close the form</button>
             </> : <Linked thread={t} open={open} />}
-            {t.side === "buyer" && t.quotations.some((q) => q.status === "active") && <button className="plain" onClick={() => move("Procurement")}>Compare quotations in Procurement</button>}
+            {t.side === "buyer" && t.quotations.some((q) => q.status === "active") && <button className="plain" onClick={() => move("Requests", { ...noFilter, request: t.request || t.quotations[0].request })}>Compare quotations</button>}
             {more && <button className="plain" onClick={() => earlier(messages[0].id)}>Show earlier messages</button>}
             {error && <p role="alert">{error}</p>}
             {state.error && <p role="alert">Could not refresh: {state.error}</p>}

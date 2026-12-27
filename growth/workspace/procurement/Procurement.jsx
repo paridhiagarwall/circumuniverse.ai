@@ -1,6 +1,6 @@
 import { useState } from "react";
+import { noFilter } from "../common.js";
 import { Loaded, day, money, useCommand } from "../ui.jsx";
-import { OrderList } from "./OrderList.jsx";
 import { RequestDetail } from "./RequestDetail.jsx";
 import { RequestForm } from "./RequestForm.jsx";
 import { number, plural, requestStatus } from "./labels.js";
@@ -39,20 +39,19 @@ function Viewed({ api, ask }) {
     </section>
   );
 }
-const tabs = { requests: "Requests", orders: "Orders", viewed: "Recently viewed" };
-export function Procurement({ api, run, busy, move, data }) {
-  const [at, go] = useState({ tab: "requests" }), kit = { api, run, busy };
+const tabs = { requests: "Requests", viewed: "Recently viewed" };
+export function Procurement({ api, run, busy, move, data, first }) {
+  const [at, go] = useState({ tab: "requests", request: first }), kit = { api, run, busy };
   let view;
   if (at.form) view = <RequestForm key={at.key} {...kit} {...at.form} saved={data.saved} close={() => go({ tab: at.tab })} done={() => go({ tab: "requests" })} />;
-  else if (at.request) view = <RequestDetail {...kit} id={at.request} close={() => go({ tab: "requests" })} openOrder={(order) => go({ tab: "orders", order })} copy={(start) => go({ tab: "requests", form: { start }, key: "copy" + start.id })} />;
-  else if (at.tab === "orders") view = <OrderList key={at.order ?? "all"} {...kit} move={move} first={at.order} />;
+  else if (at.request) view = <RequestDetail {...kit} id={at.request} close={() => go({ tab: "requests" })} openOrder={(order) => move("Orders", { ...noFilter, order })} copy={(start) => go({ tab: "requests", form: { start }, key: "copy" + start.id })} />;
   else if (at.tab === "viewed") view = <Viewed api={api} ask={(product) => go({ tab: "viewed", form: { product }, key: "product" + product.id })} />;
   else view = <RequestList api={api} open={(request) => go({ tab: "requests", request })} />;
   return (
     <div className="trade">
       <div className="actions">
         <button className="primary" onClick={() => go({ tab: "requests", form: {}, key: "new" })}>New request</button>
-        <div className="actions" role="group" aria-label="Procurement section">
+        <div className="actions" role="group" aria-label="Requests section">
           {Object.entries(tabs).map(([key, label]) => <button key={key} className="plain" aria-pressed={at.tab === key} onClick={() => go({ tab: key, key: Date.now() })}>{label}</button>)}
         </div>
       </div>

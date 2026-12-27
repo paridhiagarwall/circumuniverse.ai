@@ -2,7 +2,7 @@ import { BusinessReviews } from "./console/recovery.jsx";
 import { ReviewHistory } from "./billing-reviews.jsx";
 import { providerMode } from "./common.js";
 import { Field, day, money } from "./ui.jsx";
-export function Review({ data, busy, load, filter, form, act }) {
+export function Review({ api, data, busy, load, filter, form, act }) {
   const { checkout } = data;
   return (
     <>
@@ -45,7 +45,7 @@ export function Review({ data, busy, load, filter, form, act }) {
           </section>
         </>
       )}
-      <BusinessReviews data={data} run={act} busy={busy} />
+      <BusinessReviews api={api} data={data} run={act} busy={busy} />
     </>
   );
 }

@@ -4,6 +4,7 @@ import { currentName, firstPage, fromHash, pagesFor, toHash } from "./route.js";
 import { readFileSync } from "node:fs";
 import { measuredName, measuredPages } from "./workspace/measured.js";
 import { readNotice } from "./workspace/shell/notices.js";
+import { noFilter } from "./workspace/common.js";
 import { creates, settled } from "./workspace/creates.js";
 import { parseCsv, readContacts, toCsv } from "./workspace/crm/csv.js";
 
@@ -33,10 +34,13 @@ test("counted pages match the database, and an unknown page is not sent", () => 
 });
 test("a notice opens its own page first, and an unknown kind is safe", () => {
   const seller = { role: "owner", kind: "supplier", status: "verified" };
-  assert.deepEqual(readNotice({ kind: "guidance", page: "Storefront" }, seller), { title: "Guidance", page: "Storefront" });
-  assert.deepEqual(readNotice({ kind: "guidance", page: "Campaigns" }, seller), { title: "Guidance", page: "Advertising" });
-  assert.deepEqual(readNotice({ kind: "message", page: "Compare" }, seller), { title: "New message", page: "Leads" });
-  assert.deepEqual(readNotice({ kind: "toString" }, seller), { title: "Update", page: "" });
+  assert.deepEqual(readNotice({ kind: "guidance", page: "Storefront" }, seller), { title: "Guidance", page: "Storefront", filter: noFilter });
+  assert.deepEqual(readNotice({ kind: "guidance", page: "Campaigns" }, seller), { title: "Guidance", page: "Advertising", filter: noFilter });
+  assert.deepEqual(readNotice({ kind: "message", page: "Compare" }, seller), { title: "New message", page: "Inbox", filter: noFilter });
+  assert.deepEqual(readNotice({ kind: "order", target: "order:7" }, seller), { title: "Order", page: "Orders", filter: { ...noFilter, order: 7 } });
+  assert.equal(readNotice({ kind: "order", target: "__proto__:7" }, seller).page, "Orders");
+  for (const kind of ["request", "billing", "team", "campaign", "security", "verification"]) assert.notEqual(readNotice({ kind }, seller).title, "Update");
+  assert.deepEqual(readNotice({ kind: "toString" }, seller), { title: "Update", page: "", filter: noFilter });
 });
 test("a paid plan from the pricing page stays in the registration link", () => {
   assert.equal(fromHash("#/register?plan=Pro").filter.plan, "Pro");
@@ -58,6 +62,8 @@ test("deal links keep only the deal", () => {
   assert.equal(fromHash("#/pipeline?deal=7").filter.deal, 7);
   assert.equal(fromHash("#/pipeline?deal=x").filter.deal, undefined);
   assert.equal(fromHash("#/discover?deal=7").filter.deal, undefined);
+  for (const [page, key] of [["Inbox", "thread"], ["Requests", "request"], ["Orders", "order"]]) assert.equal(fromHash(toHash(page, { [key]: 5 })).filter[key], 5);
+  assert.equal(fromHash("#/procurement").page, "Requests");
 });
 test("contact files survive quotes, and exported cells never run as formulas", () => {
   assert.deepEqual(parseCsv('\uFEFFName,Company\r\n"Rao, ""Asha""","Line 1\nLine 2"\n\n'), [["Name", "Company"], ['Rao, "Asha"', "Line 1\nLine 2"]]);

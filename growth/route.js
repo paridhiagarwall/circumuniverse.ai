@@ -39,7 +39,7 @@ const allPages = [
   ...registry.map((page) => page.name),
 ];
 // Older links and saved guidance still use the first name.
-const renamed = { Campaigns: "Advertising" };
+const renamed = { Campaigns: "Advertising", Procurement: "Requests" };
 export const currentName = (page) => renamed[page] || page;
 const slug = (page) => page.toLowerCase().replaceAll(" ", "-");
 const number = (value) => (/^[0-9]{1,9}$/.test(value) ? Number(value) : 0);
@@ -50,6 +50,9 @@ const keys = {
   Discover: ["q", "category", "store", "page", ...market],
   Pipeline: ["deal"],
   Contacts: ["q"],
+  Inbox: ["thread"],
+  Requests: ["request"],
+  Orders: ["order"],
 };
 // Extra filters are present only when they hold an accepted value.
 const accept = {
@@ -60,11 +63,14 @@ const accept = {
   rating: (value) => /^[1-5]$/.test(value) && Number(value),
   sort: (value) => ["price", "newest"].includes(value) && value,
   deal: number,
+  thread: number,
+  request: number,
+  order: number,
   plan: (value) => Object.hasOwn(plans, value) && plans[value][0] > 0 && value,
 };
 function extras(page, query) {
   const names =
-    page === "Discover" ? market : page === "Pipeline" ? ["deal"] : ["Register", "Membership"].includes(page) ? ["plan"] : [];
+    page === "Discover" ? market : page === "Contacts" ? [] : keys[page] || [];
   return Object.fromEntries(names.map((name) => [name, accept[name](query.get(name) || "")]).filter(([, value]) => value));
 }
 // Feed cursors stay out of the URL, so a reload starts at the first records.
