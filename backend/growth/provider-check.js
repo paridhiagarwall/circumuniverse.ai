@@ -153,7 +153,7 @@ test('webhook verifies seven events and omits raw data', () => {
     if (suffix !== 'charged') delete data.payload.payment;
     const { raw, headers } = signed(data);
     const result = verifyWebhook(raw, headers, env);
-    assert.deepEqual(Object.keys(result), ['id','bodyHash','event','subscriptionId','paymentId','createdAt']);
+    assert.deepEqual(Object.keys(result), ['id','bodyHash','event','subscriptionId','paymentId','createdAt','intent']);
     assert.equal(result.paymentId, suffix === 'charged' ? payment.id : null);
     assert.match(result.bodyHash, /^[a-f0-9]{64}$/);
   }
@@ -163,8 +163,26 @@ test('webhook rejects tampering, wrong account, unsupported events, IDs and nume
   assert.throws(() => verifyWebhook(Buffer.concat([sample.raw, Buffer.from(' ')]), sample.headers, env));
   assert.throws(() => verifyWebhook(Buffer.alloc(200 * 1024 + 1), sample.headers, env));
   assert.throws(() => verifyWebhook(sample.raw, { ...sample.headers, 'x-razorpay-signature': 'bad' }, env));
-  const changes = [d => d.account_id = 'acc_other', d => d.event = 'payment.captured', d => d.created_at = '123', d => d.payload.subscription.entity = { ...subscription, id: '../x' }, d => d.payload.payment.entity = { ...payment, amount: '149900' }, d => delete d.payload.payment];
+  const changes = [d => d.account_id = 'acc_other', d => d.created_at = '123', d => d.payload.subscription.entity = { ...subscription, id: '../x' }, d => d.payload.payment.entity = { ...payment, amount: '149900' }, d => delete d.payload.payment];
   for (const change of changes) { const d = eventBody(); change(d); const s = signed(d); assert.throws(() => verifyWebhook(s.raw, s.headers, env), { code: 'webhook' }); }
+});
+test('genuine events of another product on the shared account are acknowledged, never parsed', () => {
+  for (const event of ['payment.captured','payment.failed','order.paid','invoice.paid','settlement.processed']) {
+    const { raw, headers } = signed({ entity: 'event', account_id: env.RZP_ACCOUNT_ID, event, created_at: 123, payload: { payment: { entity: { id: 'pay_other', email: 'discard@example.test' } } } });
+    const result = verifyWebhook(raw, headers, env);
+    assert.equal(result.ignored, true);
+    assert.deepEqual(Object.keys(result), ['id','bodyHash','event','ignored']);
+    assert.throws(() => verifyWebhook(raw, { ...headers, 'x-razorpay-signature': '0'.repeat(64) }, env), { code: 'webhook' });
+  }
+});
+test('refund events carry only the payment reference', () => {
+  const body = { entity: 'event', account_id: env.RZP_ACCOUNT_ID, event: 'refund.processed', created_at: 123, payload: { refund: { entity: { id: 'rfnd_a', payment_id: 'pay_a', amount: 100 } } } };
+  const { raw, headers } = signed(body);
+  const { bodyHash, ...result } = verifyWebhook(raw, headers, env);
+  assert.deepEqual(result, { id: 'fixture_event', event: 'refund.processed', subscriptionId: null, paymentId: 'pay_a', createdAt: 123 });
+  body.payload.refund.entity.payment_id = 'sub_a';
+  const bad = signed(body);
+  assert.throws(() => verifyWebhook(bad.raw, bad.headers, env), { code: 'webhook' });
 });
 test('deadline includes stalled response and marks POST uncertain', async () => {
   await assert.rejects(createTestSubscription({ intent: 'intent_fixture', plan: 'Pro' }, { env, fetcher: async (_, req) => req.method === 'GET' ? response(plan('Pro')) : new Promise(() => {}) }), { code: 'timeout', uncertain: true });

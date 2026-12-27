@@ -7,6 +7,12 @@ const statuses = new Set(['created','authenticated','active','pending','halted',
 const seconds = value => Number.isSafeInteger(value) && value > 0;
 const valid = condition => { if (!condition) throw providerError(422, 'verification_failed'); };
 
+async function recordRefund(db, intent, payment, refunded) {
+  const { rowCount } = await db.query(`insert into provider_refunds(payment_id,intent,paidminor,refundedminor) values($1,$2,$3,$4)
+    on conflict(payment_id) do update set refundedminor=excluded.refundedminor,state='open',reviewer=null,note=null,decided=null
+    where provider_refunds.intent=excluded.intent and excluded.refundedminor>provider_refunds.refundedminor`, [payment.id,intent,payment.amount,refunded]);
+  if (rowCount) await db.query('update provider_intents set review_required=true where id=$1', [intent]);
+}
 // One bounded pass. Creation has no retry path once its claim has committed.
 export async function processPaymentJobs(pool, { client, env = process.env, progress = async () => {} } = {}) {
   const { plans } = paymentConfig(env);
@@ -82,7 +88,13 @@ export async function processPaymentJobs(pool, { client, env = process.env, prog
         const subscription = await client.fetchTestSubscription(event.subscription_id, options);
         valid(subscription?.id === intent.provider_id && subscription.plan_id === intent.provider_plan_id &&
           plans[intent.plan]?.id === intent.provider_plan_id && subscription.notes?.intent === intent.id && statuses.has(subscription.status));
-        if (event.event === 'subscription.charged') {
+        if (event.event.startsWith('refund.')) {
+          const payment = await fetchPayment.call(client, event.payment_id, options);
+          valid(payment?.id === event.payment_id && payment.currency === 'INR' && Number.isSafeInteger(payment.amount));
+          const refunded = payment.status === 'refunded' ? payment.amount : payment.amount_refunded ?? 0;
+          if (refunded > 0) await recordRefund(db, intent.id, payment, refunded);
+          else state = 'ignored';
+        } else if (event.event === 'subscription.charged') {
           valid(!!event.payment_id);
           const payment = await fetchPayment.call(client, event.payment_id, options);
           valid(payment?.id === event.payment_id && typeof payment.invoice_id === 'string' && /^inv_[A-Za-z0-9_-]+$/.test(payment.invoice_id));
@@ -92,8 +104,8 @@ export async function processPaymentJobs(pool, { client, env = process.env, prog
           const now = Date.now() / 1000;
           valid(invoice?.id === payment.invoice_id && invoice.subscription_id === intent.provider_id && invoice.payment_id === payment.id &&
             invoice.status === 'paid' && invoice.amount_paid === plans[intent.plan].amount && invoice.currency === 'INR');
-          if (payment.status === 'refunded' || (payment.amount_refunded ?? 0) > 0) throw providerError(422, 'refund_review_required');
-          valid(!intent.review_required);
+          if (payment.status === 'refunded' || (payment.amount_refunded ?? 0) > 0) throw Object.assign(providerError(422, 'refund_review_required'), { payment });
+          // An older refund stays under review, but it does not stop a later, unrefunded payment.
           valid(payment.status === 'captured' && payment.captured === true && payment.currency === 'INR' &&
             payment.amount === plans[intent.plan].amount && Number.isSafeInteger(payment.amount));
           valid(seconds(start) && seconds(end) && seconds(payment.created_at) && start < end &&
@@ -113,16 +125,20 @@ export async function processPaymentJobs(pool, { client, env = process.env, prog
           const { rows: [bound] } = await db.query('select intent from provider_settlements where payment_id=$1', [payment.id]);
           valid(bound?.intent === intent.id);
           settled = !!rowCount;
-          if (settled) await db.query(`update organizations set plan=$2,ends=to_timestamp($3),revision=revision+1
+          if (settled) await db.query(`update organizations set plan=$2,ends=to_timestamp($3),grace_until=null,revision=revision+1
             where id=$1 and (plan='Free' or ends is null or ends<to_timestamp($3)) and to_timestamp($3)>now()`, [intent.org,intent.plan,end]);
         } else state = 'ignored';
         // Current fetched status is authoritative; historical webhook names cannot revoke earned time.
         await db.query(`update provider_intents set provider_status=$2,
           state=case when $2 in ('cancelled','completed','expired') then 'closed' else state end
           where id=$1`, [intent.id,subscription.status]);
+        // Grace runs from the unpaid period end, never from the time of the failure notice.
+        await db.query(`update organizations set grace_until=case when $2='pending' then ends+(select grace_days from billing_settings where singleton)*interval '1 day' end
+          where id=$1 and plan=$3`, [intent.org,subscription.status,intent.plan]);
       } catch (error) {
         await db.query('rollback to savepoint verification');
-        if (error?.code === 'refund_review_required' && intent) await db.query('update provider_intents set review_required=true where id=$1', [intent.id]);
+        if (error?.code === 'refund_review_required' && intent)
+          await recordRefund(db, intent.id, error.payment, error.payment.status === 'refunded' ? error.payment.amount : error.payment.amount_refunded);
         state = ['verification_failed','refund_review_required','23505'].includes(error?.code) || event.attempts >= 4 ? 'failed' : 'queued';
         settled = false;
       }

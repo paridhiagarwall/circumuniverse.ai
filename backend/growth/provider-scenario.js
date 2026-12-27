@@ -57,7 +57,16 @@ test('private provider creation, replay, settlement, retries and tenant restrict
     assert.deepEqual(await enqueueEvent(payments, event), { ok: true, replayed: true });
     assert.equal((await enqueueEvent(payments, { ...event, id: external('event') })).replayed, true);
     await assert.rejects(enqueueEvent(payments, { ...event, bodyHash: 'a'.repeat(64) }), { status: 409 });
-    await assert.rejects(enqueueEvent(payments, { ...f.event(), subscriptionId: external('sub') }), { status: 404 });
+    // Unrelated products share the merchant account. Their objects are acknowledged and change nothing.
+    const untouched = await one('select (select count(*)::int from provider_events) events,(select count(*)::int from provider_settlements) paid,(select sum(revision)::int from organizations) revisions');
+    for (const foreign of [{ subscriptionId: external('sub') }, { subscriptionId: external('sub'), intent: uuid() },
+      { event: 'refund.processed', subscriptionId: null, paymentId: external('pay') }, { ignored: true }])
+      assert.deepEqual(await enqueueEvent(payments, { ...f.event(), ...foreign }), { ok: true, ignored: true });
+    assert.deepEqual(await one('select (select count(*)::int from provider_events) events,(select count(*)::int from provider_settlements) paid,(select sum(revision)::int from organizations) revisions'), untouched);
+    // Our own subscription, announced before its identifier is stored, is retried instead of dropped.
+    const early = await fixture();
+    await assert.rejects(enqueueEvent(payments, { ...early.event(), intent: early.id }), { status: 404 });
+    await admin.query("update provider_intents set state='failed' where id=$1", [early.id]);
     assert.equal((await run(f)).settled, 1);
     assert.equal((await one('select plan from organizations where id=$1', [f.org])).plan, 'Pro');
     const earned = await one('select ends,revision from organizations where id=$1', [f.org]);
@@ -153,6 +162,57 @@ test('private provider creation, replay, settlement, retries and tenant restrict
       assert.equal((await one('select review_required from provider_intents where id=$1',[refund.id])).review_required,true);
       assert.equal((await one('select plan from organizations where id=$1',[refund.org])).plan,'Free');
       assert.equal((await one('select count(*)::int n from provider_settlements where intent=$1',[refund.id])).n,0);
+    });
+    await t.test('a partial refund is recorded once and does not block the next renewal', async () => {
+      const f = await fixture(); await run(f);
+      await enqueueEvent(payments, f.event());
+      assert.equal((await run(f)).settled, 1);
+      const refund = { ...f.event(), event: 'refund.processed', subscriptionId: null };
+      f.records.payment.amount_refunded = 50000;
+      await enqueueEvent(payments, refund);
+      await enqueueEvent(payments, { ...refund, id: external('event') });
+      assert.equal((await run(f)).processed, 1);
+      const row = () => one('select refundedminor::int,state from provider_refunds where payment_id=$1', [refund.paymentId]);
+      assert.deepEqual(await row(), { refundedminor: 50000, state: 'open' });
+      const held = await one('select plan,ends from organizations where id=$1', [f.org]);
+      assert.equal(held.plan, 'Pro');
+      // Next month is paid in full.
+      const start = Math.floor(Date.now()/1000) - 60, next = structuredClone(f.records);
+      Object.assign(next.payment, { id: external('pay'), invoice_id: external('inv'), amount_refunded: 0 });
+      Object.assign(next.invoice, { id: next.payment.invoice_id, payment_id: next.payment.id, billing_start: start, billing_end: start + 44*86400 });
+      Object.assign(f.records, next);
+      await enqueueEvent(payments, { ...f.event(), paymentId: next.payment.id });
+      assert.equal((await run(f)).settled, 1);
+      assert.ok((await one('select ends from organizations where id=$1', [f.org])).ends > held.ends);
+      // Ending the refunded month must not remove the later paid month.
+      const reviewer = await one("with o as (insert into organizations(name,city,kind,status) values($1,'Pune','platform','verified') returning id) insert into members(email,hash,org,role) select $2,'disabled',id,'admin' from o returning id", ['Ops ' + uuid(), uuid() + '@example.test']);
+      const digest = randomBytes(32).toString('hex');
+      await admin.query('insert into sessions(digest,member) values($1,$2)', [digest, reviewer.id]);
+      const decide = async (who, decision) => { const db = await runtime.connect(); try {
+        await db.query('begin'); await db.query("select set_config('growth.digest',$1,true)", [who]);
+        const { rows } = await db.query('select decide_refund($1,$2,$3) done', [refund.paymentId, decision, 'Synthetic review']); await db.query('commit'); return rows[0].done;
+      } catch (error) { await db.query('rollback'); throw error; } finally { db.release(); } };
+      await assert.rejects(decide(f.digest, 'kept'), { code: '42501' });
+      assert.equal(await decide(digest, 'ended'), true);
+      assert.equal(await decide(digest, 'ended'), false);
+      assert.equal((await one('select plan from organizations where id=$1', [f.org])).plan, 'Pro');
+      assert.equal((await one('select review_required from provider_intents where id=$1', [f.id])).review_required, false);
+    });
+    await t.test('grace runs from the unpaid period end and repeated failures never extend it', async () => {
+      const f = await fixture(); await run(f);
+      await enqueueEvent(payments, f.event()); await run(f);
+      const { ends } = await one('select ends from organizations where id=$1', [f.org]);
+      f.records.subscription.status = 'pending';
+      const grace = [];
+      for (let n = 0; n < 3; n++) {
+        await enqueueEvent(payments, { ...f.event(), event: 'subscription.pending', paymentId: null }); await run(f);
+        grace.push((await one('select grace_until from organizations where id=$1', [f.org])).grace_until.getTime());
+      }
+      assert.deepEqual(grace, Array(3).fill(ends.getTime() + 3*86400000));
+      f.records.subscription.status = 'halted';
+      await enqueueEvent(payments, { ...f.event(), event: 'subscription.halted', paymentId: null }); await run(f);
+      const stopped = await one('select ends,grace_until from organizations where id=$1', [f.org]);
+      assert.deepEqual(stopped, { ends, grace_until: null });
     });
     await t.test('uncertain creation never repeats POST and stale recovery preserves successful binding', async () => {
       const ambiguous = await fixture();
