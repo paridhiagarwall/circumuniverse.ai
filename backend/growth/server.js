@@ -1,3 +1,6 @@
+import { marketplaceRowLock } from "./locks.js";
+import { authPool, assertAuthRole } from "./auth-db.js";
+import { verifyFactor, manageFactor } from "./mfa.js";
 import { createTransport } from "./transport.js";
 import { team, issueConfirmation } from "./team.js";
 import express from "express";
@@ -7,7 +10,7 @@ import bcrypt from "bcryptjs";
 import { createHash, randomBytes } from "node:crypto";
 import { pool, plans, effective } from "./db.js";
 import { readState } from "./state.js";
-import { verifyMfa, recovery } from "./identity.js";
+import { recovery } from "./identity.js";
 import { billing, reconcileBilling } from "./billing.js";
 const app = express();
 const {
@@ -23,6 +26,7 @@ if (
   throw Error("Restricted growth_runtime required");
 if (!/^[a-f0-9]{64}$/i.test(process.env.GROWTH_MFA_SECRET ?? ""))
   throw Error("Configure GROWTH_MFA_SECRET");
+await assertAuthRole();
 const transport = createTransport(app);
 app.use((req, res, next) => {
   const started = performance.now();
@@ -44,6 +48,7 @@ app.use(
 );
 app.get("/health", async (req, res) => {
   await pool.query("select 1 from organizations limit 1");
+  await authPool.query("select 1 from members limit 0");
   res.json({ ok: true });
 });
 app.use(
@@ -60,6 +65,9 @@ app.use(
     "/v1/join",
     "/v1/resend",
     "/v1/confirm",
+    "/v1/mfa_start",
+    "/v1/mfa_enable",
+    "/v1/mfa_disable",
   ],
   rateLimit({
     limit: 40,
@@ -73,10 +81,21 @@ function check(ok, status = 400, message = "Check the supplied fields") {
 const hash = (value) => createHash("sha256").update(value).digest("hex");
 app.all("/v1/:action", async (req, res) => {
   res.set("Cache-Control", "no-store");
-  const client = await pool.connect();
+  const { action } = req.params;
+  const authentication = [
+    "register",
+    "login",
+    "recover",
+    "reset",
+    "join",
+    "mfa_start",
+    "mfa_enable",
+    "mfa_disable",
+    "mfa_status",
+  ].includes(action);
+  const client = await (authentication ? authPool : pool).connect();
   const rows = async (sql, ...args) => (await client.query(sql, args)).rows;
   const one = async (...args) => (await rows(...args))[0];
-  const { action } = req.params;
   let me, token;
   const digest = hash(
     req.headers.cookie?.match(/(?:^|; *)cu=([a-f0-9]{64})(?:;|$)/)?.[1] || "",
@@ -118,7 +137,7 @@ app.all("/v1/:action", async (req, res) => {
     await context(session);
     if (session)
       me = await one(
-        `select m.id,m.email,m.role,o.id org,o.name,o.city,o.kind,o.status,o.bio,o.store_version,${effective} plan,o.revision,o.ends from members m join organizations o on m.org=o.id where m.id=$1 and m.id=session_user_id() ${read ? "" : "for update of o"}`,
+        `select m.id,m.email,m.role,o.id org,o.name,o.city,o.kind,o.status,o.bio,o.store_version,${effective} plan,o.revision,o.ends from members m join organizations o on m.org=o.id where m.id=$1 and m.id=session_user_id() ${read ? "" : authentication ? "for update of m" : marketplaceRowLock}`,
         session.id,
       );
     function str(key, max = 300) {
@@ -150,6 +169,10 @@ app.all("/v1/:action", async (req, res) => {
     const org = me?.org;
     async function execute() {
       if (read) return readState(rows, me, req.query);
+      if (action.startsWith("mfa_")) {
+        check(me, 401, "Sign in first");
+        return manageFactor({ action, body, me, one, rows, check, str });
+      }
       check(body.currency === undefined || body.currency === "INR");
       if (
         action === "join" ||
@@ -225,7 +248,7 @@ app.all("/v1/:action", async (req, res) => {
           );
         }
         await context(me);
-        if (action === "login") await verifyMfa(me, body, check, one);
+        if (action === "login") await verifyFactor(me, body, check, one);
         token = randomBytes(32).toString("hex");
         await rows(
           "delete from sessions where digest=$1 or expires<=now()",
@@ -253,7 +276,7 @@ app.all("/v1/:action", async (req, res) => {
       check(me, 401, "Sign in first");
       switch (action) {
         case "logout":
-          await rows("delete from sessions where digest=$1", digest);
+          await rows("select end_session()");
           return;
         case "resubmit":
           allow(
@@ -561,7 +584,8 @@ app.all("/v1/:action", async (req, res) => {
     } else response = await execute();
     await rows("commit");
     if (token) res.cookie("cu", token, transport.cookie);
-    if (action === "logout") res.clearCookie("cu", transport.clearCookie);
+    if (["logout", "mfa_enable", "mfa_disable"].includes(action))
+      res.clearCookie("cu", transport.clearCookie);
     res.json(response || { ok: true });
   } catch (e) {
     await rows("rollback");

@@ -2,7 +2,7 @@
   "info": {
     "name": "CircumUniverse Growth | local sandbox",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "Select requests individually on disposable data. Use the cookie jar. Set password privately in a local environment. See README for roles and IDs."
+    "description": "Select requests individually on disposable data. Use the cookie jar. Set password privately in a local environment. See README for roles and IDs. MFA uses independent per-account enrollment, not a shared derived seed. Keep OTPs, enrollment secrets, URIs and recovery codes in private local storage; no scripts capture responses. Factor management requires a session and enable/disable revoke all member sessions."
   },
   "variable": [
     {
@@ -101,7 +101,7 @@
       "request": {
         "method": "POST",
         "url": "{{baseUrl}}/v1/login",
-        "description": "Replace current session",
+        "description": "Runs through the restricted growth_auth authPool. Password proof is followed by an enrolled factor: otp or one single-use recoveryCode. MFA is mandatory for admin/ads and for any other account with an enabled factor. Platform accounts without an enrolled factor cannot log in. Invalid, expired or reused factors return 401. Success creates an eight-hour session; recovery codes are supplied on login, not returned by login.",
         "header": [
           {
             "key": "Content-Type",
@@ -124,11 +124,11 @@
       }
     },
     {
-      "name": "login — Admin or ads with MFA",
+      "name": "login — Enrolled account with OTP",
       "request": {
         "method": "POST",
         "url": "{{baseUrl}}/v1/login",
-        "description": "Replace current session",
+        "description": "Runs through the restricted growth_auth authPool. Password proof is followed by an enrolled factor: otp or one single-use recoveryCode. MFA is mandatory for admin/ads and for any other account with an enabled factor. Platform accounts without an enrolled factor cannot log in. Invalid, expired or reused factors return 401. Success creates an eight-hour session; recovery codes are supplied on login, not returned by login.",
         "header": [
           {
             "key": "Content-Type",
@@ -803,6 +803,141 @@
         "body": {
           "mode": "raw",
           "raw": "{\n  \"id\": 1\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "login — Single-use recovery code",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/v1/login",
+        "description": "Runs through the restricted growth_auth authPool. Password proof is followed by an enrolled factor: otp or one single-use recoveryCode. MFA is mandatory for admin/ads and for any other account with an enabled factor. Platform accounts without an enrolled factor cannot log in. Invalid, expired or reused factors return 401. Success creates an eight-hour session; recovery codes are supplied on login, not returned by login.",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-Workspace",
+            "value": "growth"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\",\n  \"recoveryCode\": \"{{recoveryCode}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "mfa_status — Read own MFA status",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/v1/mfa_status",
+        "description": "Authenticated POST with {}. No password proof. required is true for admin/ads; no MFA_required field or error code is returned. Uses one growth_auth authPool transaction, never the marketplace runtime pool.",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-Workspace",
+            "value": "growth"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "mfa_start — Start or replace MFA enrollment",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/v1/mfa_start",
+        "description": "Requires the current password. If a factor is already enabled, also requires its OTP or a single-use recovery code. Generates a random per-account secret and replaces pending enrollment for ten minutes. Existing active factor remains until enable. Does not revoke sessions. Uses one growth_auth authPool transaction, never the marketplace runtime pool. For replacement, add otp or recoveryCode for the currently active factor; the template is initial enrollment only.",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-Workspace",
+            "value": "growth"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"password\": \"{{password}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "mfa_enable — Confirm pending MFA enrollment",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/v1/mfa_enable",
+        "description": "Requires current password and OTP from the unexpired pending secret. Activates that secret, consumes its time step, replaces recovery codes and clears pending enrollment. Returns ten recovery codes once. Revokes every member session and clears cu; sign in again in a fresh OTP window or with a recovery code. Uses one growth_auth authPool transaction, never the marketplace runtime pool.",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-Workspace",
+            "value": "growth"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"password\": \"{{password}}\",\n  \"otp\": \"{{otp}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "mfa_disable — Disable optional MFA",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/v1/mfa_disable",
+        "description": "Requires current password and an enabled factor proved with OTP or a single-use recovery code. Admin/ads receive 403 and must retain MFA. Deletes active and pending factors and recovery codes, revokes every member session and clears cu. Returns enabled=false, pending=false, required=false. Uses one growth_auth authPool transaction, never the marketplace runtime pool. To use a recovery code instead, replace otp with recoveryCode.",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-Workspace",
+            "value": "growth"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"password\": \"{{password}}\",\n  \"otp\": \"{{otp}}\"\n}",
           "options": {
             "raw": {
               "language": "json"

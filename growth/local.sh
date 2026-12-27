@@ -20,7 +20,8 @@ cleanup(){
 trap cleanup EXIT
 createdb growth
 psql -X -v ON_ERROR_STOP=1 -f backend/growth/migrate.sql
-mkdir -m 700 "$PGHOST/mail"
+mkdir -m 700 "$PGHOST/mail" "$PGHOST/factors"
+export GROWTH_DEMO_FACTORS="$PGHOST/factors/accounts.json"
 export GROWTH_MAILBOX="$PGHOST/mail"
 openssl rand -hex 32 > "$PGHOST/mfa"
 export GROWTH_MFA_SECRET="$(cat "$PGHOST/mfa")"

@@ -32,10 +32,13 @@ services:
       PGHOST: db
       PGDATABASE: growth
       PGUSER: growth_runtime
+      GROWTH_AUTH_PASSWORD: ${GROWTH_AUTH_PASSWORD:?required}
+      GROWTH_DEMO_FACTORS: /tmp/growth-factors/accounts.json
       PGPASSWORD: ${GROWTH_RUNTIME_PASSWORD:?required}
       GROWTH_MFA_SECRET: ${GROWTH_MFA_SECRET:?required}
     volumes:
       - mail:/tmp/growth-mailbox
+      - factors:/tmp/growth-factors
     ports:
       - "127.0.0.1:4317:4317"
     logging:
@@ -68,5 +71,6 @@ services:
     volumes:
       - mail:/tmp/growth-mailbox
 volumes:
+  factors:
   mail:
   data:

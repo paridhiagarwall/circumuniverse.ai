@@ -22,7 +22,7 @@ export DEMO_PASSWORD="$(cat "$PGHOST/pass")" GROWTH_MFA_SECRET="$(cat "$PGHOST/m
 node backend/growth/history.js
 ```
 
-Admin and advertising accounts require a rotating code. See [login and recovery](docs/deployment/OPERATIONS_RUNBOOK.md). Confirm new accounts using the private local mailbox before admin review.
+Admin and advertising accounts require a rotating code from their independently generated demo factor. All signed-in users can manage optional MFA in Account security. Enrollment shows one-use recovery codes and revokes existing sessions. See [login and recovery](docs/deployment/OPERATIONS_RUNBOOK.md). Confirm new accounts using the private local mailbox before admin review.
 
 [Demo walkthrough](docs/deployment/DEMO.md) · [Status](PROJECT_STATUS.md) · [Test evidence](docs/qa/RESULTS.md) · [API](docs/api/README.md) · [Release blockers](BLOCKERS.md)
 

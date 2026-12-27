@@ -35,3 +35,27 @@ export async function fixtureToken(email, purpose = "confirm") {
   }
   throw Error("Missing synthetic message");
 }
+
+export async function fixtureOtp(email) {
+  if (!["admin@example.test", "ads@example.test"].includes(email))
+    throw Error("Seeded accounts only");
+  if (process.env.GROWTH_MAIL_CONTAINER === "1") {
+    return execFileSync(
+      "docker",
+      [
+        "compose",
+        "-f",
+        "growth/compose.yaml",
+        "exec",
+        "-T",
+        "app",
+        "node",
+        "backend/growth/demo-otp.js",
+        email,
+      ],
+      { encoding: "utf8" },
+    ).trim();
+  }
+  const { otp } = await import("./totp.js");
+  return otp(email);
+}

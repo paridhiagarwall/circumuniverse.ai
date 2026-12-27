@@ -1,5 +1,6 @@
 \set ON_ERROR_STOP on
 \ir migrate.sql
+begin;
 \getenv runtime_password GROWTH_RUNTIME_PASSWORD
 select length(:'runtime_password')>=32 as strong \gset
 \if :strong
@@ -15,3 +16,19 @@ alter role growth_delivery password :'delivery_password';
 \else
 do $$begin raise exception 'Set a private random delivery password'; end$$;
 \endif
+
+\getenv auth_password GROWTH_AUTH_PASSWORD
+select length(:'auth_password')>=32 as strong \gset
+\if :strong
+alter role growth_auth password :'auth_password';
+\else
+do $$begin raise exception 'Set a private random authentication password'; end$$;
+\endif
+
+select :'auth_password'<>:'runtime_password' and :'auth_password'<>:'delivery_password'
+ and :'runtime_password'<>:'delivery_password' as distinct_credentials \gset
+\if :distinct_credentials
+\else
+do $$begin raise exception 'Use distinct role passwords'; end$$;
+\endif
+commit;

@@ -46,7 +46,7 @@ jobs:
           node --test --experimental-test-coverage --test-coverage-lines=90 --test-coverage-branches=80 \
             --test-coverage-include=backend/growth/billing.js \
             --test-coverage-include=backend/growth/identity.js \
-            --test-coverage-include=backend/growth/totp.js \
+            --test-coverage-include=backend/growth/totp.js --test-coverage-include=backend/growth/mfa.js \
             backend/growth/*-check.js
       - name: Exercise policies, recovery, API and browser flows on a private socket
         shell: bash
@@ -57,8 +57,8 @@ jobs:
           PGHOST=$(mktemp -d /tmp/growth-ci.XXXXXXXX)
           export PGHOST PGPORT=55436 PGDATABASE=growth PGUSER=bootstrap
           export NODE_ENV=test HOST=127.0.0.1 PORT=4327
-          export GROWTH_URL="http://$HOST:$PORT" GROWTH_MAILBOX="$PGHOST/mail"
-          mkdir -m 700 "$GROWTH_MAILBOX"
+          export GROWTH_URL="http://$HOST:$PORT" GROWTH_MAILBOX="$PGHOST/mail" GROWTH_DEMO_FACTORS="$PGHOST/factors/accounts.json"
+          mkdir -m 700 "$GROWTH_MAILBOX" "$PGHOST/factors"
           DEMO_PASSWORD=$(openssl rand -hex 24)
           GROWTH_MFA_SECRET=$(openssl rand -hex 32)
           export DEMO_PASSWORD GROWTH_MFA_SECRET
@@ -86,12 +86,14 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -f backend/growth/migrate.sql
           node backend/growth/seed.js
           psql -X -v ON_ERROR_STOP=1 -f backend/growth/isolation.sql
+          psql -X -v ON_ERROR_STOP=1 -f backend/growth/auth-db-check.sql
           PGUSER=growth_delivery node backend/growth/outbox-worker.js --watch &
           worker_pid=$!
           PGUSER=growth_runtime node backend/growth/server.js &
           server_pid=$!
           curl -fsS --retry 15 --retry-connrefused --retry-delay 1 --max-time 5 "$GROWTH_URL/health"
           kill -0 "$server_pid"
+          node --test backend/growth/auth-concurrency.js
           node --test backend/growth/readiness.js
           sleep 61
           node --test backend/growth/flow.js
@@ -101,6 +103,8 @@ jobs:
           # Reset the shared login rate limit and the privileged TOTP window.
           sleep 61
           node growth/journey.mjs
+          sleep 61
+          node growth/mfa-journey.mjs
       - name: Verify failed restore rollback and clean restore in a second cluster
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         shell: bash
@@ -111,6 +115,7 @@ jobs:
           }
           export -f pg_config
           bash growth/restore-drill.sh
+          bash growth/auth-upgrade-drill.sh
 
   test:
     name: Container and browser
@@ -137,7 +142,7 @@ jobs:
         run: |
           set -euo pipefail
           # Compose validates these even for a build. No database is started here.
-          export PGPASSWORD=unused GROWTH_RUNTIME_PASSWORD=unused GROWTH_DELIVERY_PASSWORD=unused GROWTH_MFA_SECRET=unused
+          export PGPASSWORD=unused GROWTH_RUNTIME_PASSWORD=unused GROWTH_DELIVERY_PASSWORD=unused GROWTH_AUTH_PASSWORD=unused GROWTH_MFA_SECRET=unused
           dc() { docker compose -f growth/compose.yaml "$@"; }
           dc config --quiet
           dc build --no-cache app
@@ -171,8 +176,10 @@ jobs:
           GROWTH_MFA_SECRET=$(openssl rand -hex 32)
           GROWTH_RUNTIME_PASSWORD=$(openssl rand -hex 32)
           GROWTH_DELIVERY_PASSWORD=$(openssl rand -hex 32)
+          GROWTH_AUTH_PASSWORD=$(openssl rand -hex 32)
+          echo "::add-mask::$GROWTH_AUTH_PASSWORD"
           echo "::add-mask::$GROWTH_DELIVERY_PASSWORD"
-          export PGPASSWORD DEMO_PASSWORD GROWTH_RUNTIME_PASSWORD GROWTH_MFA_SECRET GROWTH_DELIVERY_PASSWORD
+          export PGPASSWORD DEMO_PASSWORD GROWTH_RUNTIME_PASSWORD GROWTH_MFA_SECRET GROWTH_DELIVERY_PASSWORD GROWTH_AUTH_PASSWORD
           echo "::add-mask::$GROWTH_RUNTIME_PASSWORD"
           echo "::add-mask::$GROWTH_MFA_SECRET"
           echo "::add-mask::$PGPASSWORD"
@@ -180,21 +187,24 @@ jobs:
           dc() { docker compose -f growth/compose.yaml "$@"; }
           trap 'dc down --volumes --remove-orphans' EXIT
           dc up -d --wait --wait-timeout 90 db
-          dc exec -T -e GROWTH_RUNTIME_PASSWORD="$GROWTH_RUNTIME_PASSWORD" -e GROWTH_DELIVERY_PASSWORD="$GROWTH_DELIVERY_PASSWORD" db psql -X -v ON_ERROR_STOP=1 -f backend/growth/provision.sql
+          dc exec -T -e GROWTH_RUNTIME_PASSWORD="$GROWTH_RUNTIME_PASSWORD" -e GROWTH_DELIVERY_PASSWORD="$GROWTH_DELIVERY_PASSWORD" -e GROWTH_AUTH_PASSWORD="$GROWTH_AUTH_PASSWORD" db psql -X -v ON_ERROR_STOP=1 -f backend/growth/provision.sql
           dc run --rm --no-deps -T -e PGUSER=growth -e PGPASSWORD="$PGPASSWORD" -e DEMO_PASSWORD="$DEMO_PASSWORD" app node backend/growth/seed.js
           dc exec -T db psql -X -v ON_ERROR_STOP=1 -f backend/growth/isolation.sql
+          dc exec -T db psql -X -v ON_ERROR_STOP=1 -f backend/growth/auth-db-check.sql
           dc up -d --no-build --wait --wait-timeout 90 app delivery
           [[ $(docker inspect -f '{{.Image}}' "$(dc ps -q app)") == "$BUILT_IMAGE_ID" ]]
           curl -fsS http://127.0.0.1:4317/health
           dc exec -T -e DEMO_PASSWORD="$DEMO_PASSWORD" app node --test backend/growth/flow.js
           # Certificate fixture generation runs in the native job, where OpenSSL CLI is installed.
-          dc exec -T app node --test --experimental-test-coverage --test-coverage-lines=90 --test-coverage-branches=80 --test-coverage-include=backend/growth/billing.js --test-coverage-include=backend/growth/identity.js --test-coverage-include=backend/growth/totp.js backend/growth/identity-check.js backend/growth/billing-check.js backend/growth/razorpay-check.js backend/growth/feed-check.js backend/growth/outbox-check.js
+          dc exec -T app node --test --experimental-test-coverage --test-coverage-lines=90 --test-coverage-branches=80 --test-coverage-include=backend/growth/billing.js --test-coverage-include=backend/growth/identity.js --test-coverage-include=backend/growth/totp.js --test-coverage-include=backend/growth/mfa.js backend/growth/mfa-check.js backend/growth/totp-check.js backend/growth/identity-check.js backend/growth/billing-check.js backend/growth/razorpay-check.js backend/growth/feed-check.js backend/growth/outbox-check.js
           export GROWTH_SCREEN_DIR="$RUNNER_TEMP/screens/"
           mkdir -p "$GROWTH_SCREEN_DIR"
           node growth/accessibility.mjs
           # Fresh TOTP window after the API flow consumed its privileged login codes.
           sleep 31
           GROWTH_MAIL_CONTAINER=1 node growth/journey.mjs
+          sleep 61
+          node growth/mfa-journey.mjs
       - name: Scan the built app image
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0

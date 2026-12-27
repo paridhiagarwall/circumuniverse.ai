@@ -1,6 +1,6 @@
+import { fixtureOtp } from "./fixture-mail.js";
 // Synthetic history for a newly seeded local sandbox. Run once.
 import "./db.js";
-import { otp } from "./identity.js";
 const password = process.env.DEMO_PASSWORD;
 if (!password) throw Error("DEMO_PASSWORD required");
 async function session(role) {
@@ -26,7 +26,9 @@ async function session(role) {
   await send("login", {
     email: role + "@example.test",
     password,
-    otp: otp(role + "@example.test"),
+    otp: ["admin", "ads"].includes(role)
+      ? await fixtureOtp(role + "@example.test")
+      : undefined,
   });
   return send;
 }

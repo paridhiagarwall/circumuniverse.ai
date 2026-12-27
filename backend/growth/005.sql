@@ -15,7 +15,13 @@ do $$begin
   create policy mfa_scope on mfa_steps using(member=actor_id());
  end if;
 end$$;
-alter policy account_scope on growth.members with check(
- org=growth.tenant_id() or id=growth.actor_id()
-);
+-- Later auth-boundary migrations replace this ALL policy with a SELECT-only
+-- projection. Reapplication must not attach a write predicate to that policy.
+do $$begin
+ if exists(select from pg_policies where schemaname='growth' and tablename='members'
+   and policyname='account_scope' and cmd='ALL') then
+  alter policy account_scope on growth.members with check(
+   org=growth.tenant_id() or id=growth.actor_id());
+ end if;
+end$$;
 commit;

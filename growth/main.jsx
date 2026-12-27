@@ -96,6 +96,8 @@ function App() {
     [msg, tell] = useState(""),
     [error, fail] = useState(""),
     [busy, wait] = useState(false);
+  const [security, setSecurity] = useState(null);
+  const securityEpoch = useRef(0);
   const seq = useRef(0);
   const pending = useRef(new Map());
   const [network, setNetwork] = useState(false);
@@ -129,14 +131,18 @@ function App() {
     });
     const result = await res.json();
     if (retryable && res.status < 500) pending.current.delete(fingerprint);
-    if (res.status === 401 && data?.me) {
+    if (
+      res.status === 401 &&
+      data?.me &&
+      (!action.startsWith("mfa_") || action === "mfa_status")
+    ) {
       set(null);
       move("Sign in");
     }
     if (!res.ok) throw Error(result.error);
     return result;
   }
-  async function load(f) {
+  async function load(f, requestedPage = page) {
     const ticket = ++seq.current;
     try {
       const d = await api("state?" + new URLSearchParams(f));
@@ -152,7 +158,7 @@ function App() {
             "Register",
             "Recover",
             "Reset password",
-          ].includes(page)
+          ].includes(requestedPage)
         )
           go("Discover");
       }
@@ -164,11 +170,22 @@ function App() {
     load(empty);
   }, []);
   function move(p, f = empty) {
+    const epoch = ++securityEpoch.current;
+    setSecurity(null);
+    if (p === "Account security") {
+      api("mfa_status", {})
+        .then((status) => {
+          if (epoch === securityEpoch.current) setSecurity(status);
+        })
+        .catch((e) => {
+          if (epoch === securityEpoch.current) fail(e.message);
+        });
+    }
     go(p);
     filterBy(f);
     tell("");
     fail("");
-    load(f);
+    load(f, p);
     window.scrollTo(0, 0);
   }
   async function act(action, body, next, message) {
@@ -244,6 +261,7 @@ function App() {
     verified = me?.status === "verified";
   const tabs = [
     "Discover",
+    ...(me ? ["Account security"] : []),
     ...(buyer || (seller && verified) ? ["Requests", "Leads", "Orders"] : []),
     ...(seller ? ["Storefront"] : []),
     ...(owner && verified ? ["Membership", "Team"] : []),
@@ -327,7 +345,12 @@ function App() {
               </span>
               <button
                 aria-label="Sign out"
-                onClick={() => act("logout", {}, "Discover", "Signed out")}
+                disabled={busy}
+                onClick={() => {
+                  ++securityEpoch.current;
+                  setSecurity(null);
+                  act("logout", {}, "Discover", "Signed out");
+                }}
               >
                 <LogOut size={18} />
               </button>
@@ -368,6 +391,163 @@ function App() {
               "resend",
               {},
               "Check the sandbox mailbox",
+            )}
+          </section>
+        )}
+        {page === "Account security" && me && (
+          <section>
+            {!security ? (
+              <p>Loading account security…</p>
+            ) : security.recoveryCodes ? (
+              <>
+                <h2>Save your recovery codes</h2>
+                <p>
+                  MFA is enabled and all sessions have been revoked. Save these
+                  codes in a secure password manager or print and store them
+                  safely. Each code works once. These codes are shown only once;
+                  leaving this screen clears them.
+                </p>
+                <ul aria-label="Recovery codes">
+                  {security.recoveryCodes.map((value) => (
+                    <li key={value}>
+                      <code>{value}</code>
+                    </li>
+                  ))}
+                </ul>
+                <button
+                  onClick={() => {
+                    set(null);
+                    move("Sign in");
+                  }}
+                >
+                  Done, I saved my codes
+                </button>
+              </>
+            ) : (
+              <>
+                <p>
+                  MFA: {security.enabled ? "Enabled" : "Not enabled"}
+                  {security.required
+                    ? " · Required for your role"
+                    : " · Optional for your role"}
+                </p>
+                {security.required && (
+                  <p>Your role requires MFA. Disabling is unavailable.</p>
+                )}
+                {security.pending && !security.secret && (
+                  <p>
+                    A setup is pending. Start again to get a new secret; the
+                    previous setup will be replaced.
+                  </p>
+                )}
+                {security.secret && (
+                  <>
+                    <h2>Add your authenticator</h2>
+                    <p>
+                      Enter this setup secret in your authenticator, or copy the
+                      URI into it. Keep both private. Setup expires after 10
+                      minutes. Enter a code from the new factor below.
+                    </p>
+                    <p>
+                      Setup secret:{" "}
+                      <code data-testid="mfa-secret">{security.secret}</code>
+                    </p>
+                    <p>
+                      Authenticator URI: <code>{security.uri}</code>
+                    </p>
+                  </>
+                )}
+                <form
+                  className="fields"
+                  key={security.secret || String(security.enabled)}
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    const el = e.currentTarget;
+                    const body = Object.fromEntries(new FormData(el));
+                    const action = security.secret
+                      ? "mfa_enable"
+                      : e.nativeEvent.submitter?.value === "replace"
+                        ? "mfa_start"
+                        : security.enabled
+                          ? "mfa_disable"
+                          : "mfa_start";
+                    const epoch = securityEpoch.current;
+                    wait(true);
+                    fail("");
+                    tell("");
+                    try {
+                      const result = await api(action, body);
+                      if (epoch !== securityEpoch.current) return;
+                      el.reset();
+                      if (action === "mfa_enable") {
+                        ++seq.current;
+                        setSecurity({ recoveryCodes: result.recoveryCodes });
+                      } else if (action === "mfa_disable") {
+                        set(null);
+                        move("Sign in");
+                        tell(
+                          "MFA disabled. All sessions revoked. Sign in again.",
+                        );
+                      } else
+                        setSecurity({ ...security, ...result, pending: true });
+                    } catch (e) {
+                      if (epoch === securityEpoch.current)
+                        fail(
+                          e instanceof TypeError
+                            ? "Connection interrupted. Check status before trying again if enrollment may have completed."
+                            : e.message,
+                        );
+                    } finally {
+                      wait(false);
+                    }
+                  }}
+                >
+                  {
+                    <>
+                      <Field
+                        type="password"
+                        name="password"
+                        label="Current password"
+                        autoComplete="current-password"
+                      />
+                      <Field
+                        name="otp"
+                        label={
+                          security.secret
+                            ? "New authenticator code"
+                            : "Current authenticator code"
+                        }
+                        autoComplete="one-time-code"
+                        inputMode="numeric"
+                        maxLength={6}
+                        required={!!security.secret}
+                      />
+                      {!security.secret && (
+                        <Field
+                          name="recoveryCode"
+                          label="Recovery code · alternative to current authenticator code"
+                          autoComplete="off"
+                          required={false}
+                        />
+                      )}
+                      {security.secret ? (
+                        <button disabled={busy}>Enable MFA</button>
+                      ) : security.enabled ? (
+                        <>
+                          <button value="replace" disabled={busy}>
+                            Replace authenticator
+                          </button>
+                          {!security.required && (
+                            <button disabled={busy}>Disable MFA</button>
+                          )}
+                        </>
+                      ) : (
+                        <button disabled={busy}>Start MFA setup</button>
+                      )}
+                    </>
+                  }
+                </form>
+              </>
             )}
           </section>
         )}
@@ -695,14 +875,22 @@ function App() {
                   minLength={12}
                 />
                 {page === "Sign in" && (
-                  <Field
-                    name="otp"
-                    label="Admin or ads code · optional for other accounts"
-                    autoComplete="one-time-code"
-                    inputMode="numeric"
-                    maxLength={6}
-                    required={false}
-                  />
+                  <>
+                    <Field
+                      name="otp"
+                      label="Authenticator code · required when MFA is enabled unless using a recovery code"
+                      autoComplete="one-time-code"
+                      inputMode="numeric"
+                      maxLength={6}
+                      required={false}
+                    />
+                    <Field
+                      name="recoveryCode"
+                      label="Recovery code · use instead of authenticator code"
+                      autoComplete="off"
+                      required={false}
+                    />
+                  </>
                 )}
               </>,
               {},
