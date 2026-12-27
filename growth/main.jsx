@@ -105,6 +105,7 @@ function App() {
     const retryable =
       body &&
       [
+        "provider_checkout",
         "rfq",
         "quote",
         "lead",
@@ -130,7 +131,9 @@ function App() {
       body: JSON.stringify(body),
     });
     const result = await res.json();
-    if (retryable && res.status < 500) pending.current.delete(fingerprint);
+    if (retryable && res.status < 500 &&
+        !(action === "provider_checkout" && [408, 429].includes(res.status)))
+      pending.current.delete(fingerprint);
     if (
       res.status === 401 &&
       data?.me &&
@@ -259,6 +262,22 @@ function App() {
     seller = me?.kind === "supplier",
     ads = me?.role === "ads",
     verified = me?.status === "verified";
+  const checkout = data.checkout;
+  const intents = [...(checkout?.intents || [])]
+    .sort((a, b) => Date.parse(b.created) - Date.parse(a.created))
+    .slice(0, 25);
+  const settlements = checkout?.settlements || [];
+  const activeIntent = intents.some((i) =>
+    ["pending", "queued", "working", "ready", "uncertain", "closed"].includes(i.state));
+  const activePlan = me?.plan !== "Free" && Date.parse(me?.ends) > Date.now();
+  function checkoutLink(intent) {
+    if (checkout?.mode !== "razorpay_test" || intent.state !== "ready") return null;
+    try {
+      const url = new URL(intent.url);
+      return url.protocol === "https:" && url.hostname === "rzp.io" &&
+        !url.port && !url.username && !url.password ? url.href : null;
+    } catch { return null; }
+  }
   const tabs = [
     "Discover",
     ...(me ? ["Account security"] : []),
@@ -1125,7 +1144,7 @@ function App() {
             ))}
           </>
         )}
-        {page === "Membership" && owner && (
+        {page === "Membership" && owner && checkout?.mode === "fixture" && (
           <>
             <section>
               <h2>{me.plan} plan</h2>
@@ -1186,6 +1205,51 @@ function App() {
                 Sandbox #{p.id} · {p.plan} · {money(p.amount)} · {p.outcome}
               </section>
             ))}
+          </>
+        )}
+        {page === "Membership" && owner && checkout?.mode !== "fixture" && (
+          <>
+            <section>
+              <h2>{me.plan} plan</h2>
+              <p>{checkout?.mode === "provider_fixture"
+                ? "Offline provider fixture · No real charges or outbound checkout links."
+                : checkout?.mode === "razorpay_test"
+                  ? "Razorpay test checkout · Test payments only."
+                  : "Provider checkout unavailable."}</p>
+              <p>Preparation is pending until the worker creates checkout. Paid access appears only after a verified webhook, worker processing and refresh.</p>
+              <button disabled={busy} onClick={() => load(filter)}>Refresh membership</button>
+              {providerMode && Object.entries(plans).filter(([plan]) => ["Pro", "Scale"].includes(plan)).map(([plan, [amount]]) => (
+                <button key={plan}
+                  disabled={busy || checkout.available !== true || !verified || activeIntent || activePlan}
+                  onClick={() => act("provider_checkout", { plan }, null, "Checkout preparation pending")}
+                >Prepare {plan} checkout · {money(amount)}/mo</button>
+              ))}
+              {checkout?.available !== true && <p>Checkout preparation unavailable.</p>}
+              {activeIntent && <p>A checkout or subscription already exists. Refresh its status. Closed or uncertain requests require support review before another checkout.</p>}
+              {activePlan && <p>Changes to another active plan are unavailable.</p>}
+            </section>
+            <section aria-label="Checkout intents">
+              <h2>Recent checkouts · newest 25</h2>
+              {!intents.length && <p>No checkouts.</p>}
+              {intents.map((intent) => {
+                const link = checkoutLink(intent);
+                const status = { queued: "Preparing checkout", working: "Preparing checkout", ready: "Checkout ready", uncertain: "Needs review", failed: "Preparation failed", closed: "Subscription closed" }[intent.state] || "Pending";
+                return <article key={intent.id} data-testid="checkout-intent">
+                  <h3>{intent.plan} · {status}</h3>
+                  <p>{date(intent.created)}</p>
+                  {intent.state === "uncertain" && <p>Contact support before trying another checkout. The previous request may have succeeded.</p>}
+                  {link && <a href={link} target="_blank" rel="noopener noreferrer">Open test checkout</a>}
+                </article>;
+              })}
+            </section>
+            <section aria-label="Settlements">
+              <h2>Payments</h2>
+              {!settlements.length && <p>No payments.</p>}
+              {settlements.map((settlement) => <article key={settlement.payment_id} data-testid="checkout-settlement">
+                <strong>paid</strong>
+                <p>{settlement.plan} · {money(Number(settlement.amountminor) / 100)} · Paid access until {date(settlement.period_end)}</p>
+              </article>)}
+            </section>
           </>
         )}
         {page === "Campaigns" && me && (

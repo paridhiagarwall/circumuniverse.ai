@@ -1,0 +1,37 @@
+import { randomUUID } from 'node:crypto';
+import { razorpayConfig } from './razorpay-client.js';
+const modes = new Set(['fixture','provider_fixture','razorpay_test']);
+export function checkoutConfig(env = process.env) {
+  const mode = env.GROWTH_PAYMENT_MODE || 'fixture';
+  if (!modes.has(mode) || (mode !== 'fixture' && !['development','test'].includes(env.NODE_ENV))) throw Error('Invalid local payment configuration');
+  if (mode === 'fixture') return { mode, available: false };
+  if (mode === 'provider_fixture') {
+    if (!/^[a-f0-9]{64}$/i.test(env.RZP_WEBHOOK_SECRET || '')) throw Error('Set a random private fixture webhook secret');
+    const verifyEnv = { NODE_ENV: env.NODE_ENV, GROWTH_PAYMENT_MODE: 'razorpay_test', RZP_TEST_KEY_ID: 'rzp_test_fixture', RZP_TEST_KEY_SECRET: 'offline-fixture-only', RZP_WEBHOOK_SECRET: env.RZP_WEBHOOK_SECRET, RZP_ACCOUNT_ID: 'acc_fixture', RZP_PRO_PLAN_ID: 'plan_fixturePro', RZP_SCALE_PLAN_ID: 'plan_fixtureScale' };
+    return { mode, available: true, plans: razorpayConfig(verifyEnv).plans, verifyEnv };
+  }
+  const config = razorpayConfig(env);
+  return { mode, available: true, plans: config.plans, verifyEnv: env };
+}
+export async function readCheckout(rows, me, config = checkoutConfig()) {
+  const base = { mode: config.mode, available: config.available };
+  if (me?.role !== 'owner' || !config.available) return { ...base, intents: [], settlements: [] };
+  return { ...base,
+    intents: await rows('select id,plan,state,provider_id,url,provider_status,last_error,created from provider_intents where org=$1 order by created desc,id desc limit 25', me.org),
+    settlements: await rows('select s.payment_id,s.amountminor,s.currency,s.period_end,i.plan from provider_settlements s join provider_intents i on i.id=s.intent where i.org=$1 order by s.created desc,s.payment_id desc limit 25', me.org),
+  };
+}
+export async function prepareCheckout({ body, me, key, rows, one, check, allow, conflict, config = checkoutConfig() }) {
+  check(config.available, 409, 'Provider checkout is disabled');
+  allow(me?.role === 'owner' && me.kind === 'supplier' && me.status === 'verified');
+  check(Object.keys(body).length === 1 && Object.hasOwn(config.plans, body.plan));
+  check(typeof key === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(key), 400, 'A checkout request key is required');
+  const prior = await one('select id,plan,state from provider_intents where org=$1 and client_key=$2', me.org, key);
+  if (prior) { conflict(prior.plan === body.plan); return { ...prior, replayed: true }; }
+  check(me.plan === 'Free', 409, 'Use the existing subscription; paid plan changes require review');
+  const active = await one("select id from provider_intents where org=$1 and state in ('queued','working','ready','uncertain','closed')", me.org);
+  conflict(!active);
+  const id = randomUUID();
+  await rows('insert into provider_intents(id,org,plan,client_key,provider_plan_id) values($1,$2,$3,$4,$5)', id, me.org, body.plan, key, config.plans[body.plan]);
+  return { id, plan: body.plan, state: 'queued', replayed: false };
+}

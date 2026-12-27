@@ -176,18 +176,13 @@ export async function billing({
 
   const next = refund ? "Free" : plan;
   conflict(
-    await one(
-      `update organizations set revision=revision+1,
-       plan=case when $3 then plan else $4 end,
-       ends=case when $3 then ends when $4='Free' then null
-                 when $5 then ends+interval '1 month' else now()+interval '1 month' end
-     where id=$1 and revision=$2 returning id`,
-      org,
+    (await one(
+      "select apply_fixture_entitlement($1,$2,$3,$4) id",
       revision,
       outcome === "failed",
       next,
       renewal,
-    ),
+    ))?.id,
   );
   const name = simulateFailure
     ? "payment_failed"

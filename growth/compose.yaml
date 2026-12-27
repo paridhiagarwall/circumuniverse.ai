@@ -32,6 +32,14 @@ services:
       PGHOST: db
       PGDATABASE: growth
       PGUSER: growth_runtime
+      GROWTH_PAYMENT_MODE: ${GROWTH_PAYMENT_MODE:-fixture}
+      RZP_WEBHOOK_SECRET: ${RZP_WEBHOOK_SECRET:-}
+      RZP_TEST_KEY_ID: ${RZP_TEST_KEY_ID:-}
+      RZP_TEST_KEY_SECRET: ${RZP_TEST_KEY_SECRET:-}
+      RZP_ACCOUNT_ID: ${RZP_ACCOUNT_ID:-}
+      RZP_PRO_PLAN_ID: ${RZP_PRO_PLAN_ID:-}
+      RZP_SCALE_PLAN_ID: ${RZP_SCALE_PLAN_ID:-}
+      GROWTH_PAYMENTS_PASSWORD: ${GROWTH_PAYMENTS_PASSWORD:?required}
       GROWTH_AUTH_PASSWORD: ${GROWTH_AUTH_PASSWORD:?required}
       GROWTH_DEMO_FACTORS: /tmp/growth-factors/accounts.json
       PGPASSWORD: ${GROWTH_RUNTIME_PASSWORD:?required}
@@ -70,6 +78,40 @@ services:
       start_period: 10s
     volumes:
       - mail:/tmp/growth-mailbox
+  payments:
+    profiles: [provider]
+    image: ${COMPOSE_PROJECT_NAME:-paridhi-growth}-app:latest
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: ${NODE_ENV:-development}
+      PGHOST: db
+      PGDATABASE: growth
+      PGUSER: growth_payments
+      PGPASSWORD: ${GROWTH_PAYMENTS_PASSWORD:?required}
+      GROWTH_PAYMENT_MODE: ${GROWTH_PAYMENT_MODE:-fixture}
+      GROWTH_PROVIDER_NETWORK: ${GROWTH_PROVIDER_NETWORK:-}
+      GROWTH_PAYMENT_HEALTH_DIR: /tmp/growth-payments
+      RZP_WEBHOOK_SECRET: ${RZP_WEBHOOK_SECRET:-}
+      RZP_TEST_KEY_ID: ${RZP_TEST_KEY_ID:-}
+      RZP_TEST_KEY_SECRET: ${RZP_TEST_KEY_SECRET:-}
+      RZP_ACCOUNT_ID: ${RZP_ACCOUNT_ID:-}
+      RZP_PRO_PLAN_ID: ${RZP_PRO_PLAN_ID:-}
+      RZP_SCALE_PLAN_ID: ${RZP_SCALE_PLAN_ID:-}
+    command: ["node", "backend/growth/provider-runner.js", "--watch"]
+    healthcheck:
+      test: ["CMD", "node", "-e", "const fs=require('node:fs');process.exit(Date.now()-fs.statSync('/tmp/growth-payments/heartbeat').mtimeMs<120000?0:1)"]
+      interval: 3s
+      timeout: 2s
+      retries: 10
+      start_period: 10s
+    logging:
+      driver: local
+      options:
+        max-size: "10m"
+        max-file: "3"
+
 volumes:
   factors:
   mail:

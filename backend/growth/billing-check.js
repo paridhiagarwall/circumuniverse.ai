@@ -52,8 +52,9 @@ async function request(body, actor = owner, failAudit = false) {
       });
       return;
     }
-    assert.match(sql, /^update organizations/);
-    const [org, revision, failed, next, renewal] = args;
+    assert.match(sql, /^select apply_fixture_entitlement/);
+    const [revision, failed, next, renewal] = args;
+    const org = actor.org;
     assert.equal(org, owner.org);
     assert.equal(revision, tx.revision++);
     if (!failed) {

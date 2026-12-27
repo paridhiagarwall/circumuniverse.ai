@@ -16,7 +16,8 @@ Next milestones
 - [x] Verify merged authentication milestone CI on main.
 - [x] Add controlled SMTP transport, encrypted token expiry and loopback delivery checks.
 - [x] Prepare offline Razorpay API/signature contracts and isolated payment reconciliation tests.
-- [ ] P0 Supply private test credentials, finish HTTP checkout/webhook wiring and remove simulator entitlement writes before provider activation. Validate external delivery and remaining gates in BLOCKERS.md.
+- [x] Wire owner checkout UI/API, signed webhook ingress and separate worker; revoke direct runtime entitlement updates and enforce database payment mode.
+- [ ] P0 Validate credentials against Razorpay test mode on reviewed staging ingress. Complete external email validation, operator reconciliation, subscription lifecycle and remaining gates in BLOCKERS.md.
 - [ ] P1 Add quote revision and buyer decision reminders. Pilot once consent and legal review allow outreach.
 - [ ] P1 Add retained messaging, notifications, accessible localization, cursor pagination, partial refunds and validated ROI attribution.
 - [ ] P2 Evaluate AI, exports and country expansion only after observing paid renewals. See docs/product/PRODUCT_ROADMAP.md.

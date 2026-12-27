@@ -117,6 +117,7 @@ jobs:
           export -f pg_config
           bash growth/restore-drill.sh
           bash growth/auth-upgrade-drill.sh
+          bash growth/provider-drill.sh
 
   test:
     name: Container and browser
@@ -143,7 +144,7 @@ jobs:
         run: |
           set -euo pipefail
           # Compose validates these even for a build. No database is started here.
-          export PGPASSWORD=unused GROWTH_RUNTIME_PASSWORD=unused GROWTH_DELIVERY_PASSWORD=unused GROWTH_AUTH_PASSWORD=unused GROWTH_MFA_SECRET=unused
+          export PGPASSWORD=unused GROWTH_RUNTIME_PASSWORD=unused GROWTH_DELIVERY_PASSWORD=unused GROWTH_AUTH_PASSWORD=unused GROWTH_PAYMENTS_PASSWORD=unused GROWTH_MFA_SECRET=unused
           dc() { docker compose -f growth/compose.yaml "$@"; }
           dc config --quiet
           dc build --no-cache app
@@ -179,9 +180,11 @@ jobs:
           GROWTH_RUNTIME_PASSWORD=$(openssl rand -hex 32)
           GROWTH_DELIVERY_PASSWORD=$(openssl rand -hex 32)
           GROWTH_AUTH_PASSWORD=$(openssl rand -hex 32)
+          GROWTH_PAYMENTS_PASSWORD=$(openssl rand -hex 32)
+          echo "::add-mask::$GROWTH_PAYMENTS_PASSWORD"
           echo "::add-mask::$GROWTH_AUTH_PASSWORD"
           echo "::add-mask::$GROWTH_DELIVERY_PASSWORD"
-          export PGPASSWORD DEMO_PASSWORD GROWTH_RUNTIME_PASSWORD GROWTH_MFA_SECRET GROWTH_DELIVERY_PASSWORD GROWTH_AUTH_PASSWORD
+          export PGPASSWORD DEMO_PASSWORD GROWTH_RUNTIME_PASSWORD GROWTH_MFA_SECRET GROWTH_DELIVERY_PASSWORD GROWTH_AUTH_PASSWORD GROWTH_PAYMENTS_PASSWORD
           echo "::add-mask::$GROWTH_RUNTIME_PASSWORD"
           echo "::add-mask::$GROWTH_MFA_SECRET"
           echo "::add-mask::$PGPASSWORD"
@@ -189,7 +192,7 @@ jobs:
           dc() { docker compose -f growth/compose.yaml "$@"; }
           trap 'dc down --volumes --remove-orphans' EXIT
           dc up -d --wait --wait-timeout 90 db
-          dc exec -T -e GROWTH_RUNTIME_PASSWORD="$GROWTH_RUNTIME_PASSWORD" -e GROWTH_DELIVERY_PASSWORD="$GROWTH_DELIVERY_PASSWORD" -e GROWTH_AUTH_PASSWORD="$GROWTH_AUTH_PASSWORD" db psql -X -v ON_ERROR_STOP=1 -f backend/growth/provision.sql
+          dc exec -T -e GROWTH_RUNTIME_PASSWORD="$GROWTH_RUNTIME_PASSWORD" -e GROWTH_DELIVERY_PASSWORD="$GROWTH_DELIVERY_PASSWORD" -e GROWTH_AUTH_PASSWORD="$GROWTH_AUTH_PASSWORD" -e GROWTH_PAYMENTS_PASSWORD="$GROWTH_PAYMENTS_PASSWORD" db psql -X -v ON_ERROR_STOP=1 -f backend/growth/provision.sql
           dc run --rm --no-deps -T -e PGUSER=growth -e PGPASSWORD="$PGPASSWORD" -e DEMO_PASSWORD="$DEMO_PASSWORD" app node backend/growth/seed.js
           dc exec -T db psql -X -v ON_ERROR_STOP=1 -f backend/growth/isolation.sql
           dc exec -T db psql -X -v ON_ERROR_STOP=1 -f backend/growth/auth-db-check.sql
@@ -198,7 +201,7 @@ jobs:
           curl -fsS http://127.0.0.1:4317/health
           dc exec -T -e DEMO_PASSWORD="$DEMO_PASSWORD" app node --test backend/growth/flow.js
           # Certificate fixture generation runs in the native job, where OpenSSL CLI is installed.
-          dc exec -T app node --test --experimental-test-coverage --test-coverage-lines=90 --test-coverage-branches=80 --test-coverage-include=backend/growth/billing.js --test-coverage-include=backend/growth/identity.js --test-coverage-include=backend/growth/totp.js --test-coverage-include=backend/growth/mfa.js backend/growth/mfa-check.js backend/growth/totp-check.js backend/growth/identity-check.js backend/growth/billing-check.js backend/growth/razorpay-check.js backend/growth/feed-check.js backend/growth/outbox-check.js backend/growth/email-check.js backend/growth/provider-check.js backend/growth/provider-worker-check.js backend/growth/activation-check.js
+          dc exec -T app node --test --experimental-test-coverage --test-coverage-lines=90 --test-coverage-branches=80 --test-coverage-include=backend/growth/billing.js --test-coverage-include=backend/growth/identity.js --test-coverage-include=backend/growth/totp.js --test-coverage-include=backend/growth/mfa.js backend/growth/mfa-check.js backend/growth/totp-check.js backend/growth/identity-check.js backend/growth/billing-check.js backend/growth/razorpay-check.js backend/growth/feed-check.js backend/growth/outbox-check.js backend/growth/email-check.js backend/growth/provider-check.js backend/growth/provider-worker-check.js backend/growth/activation-check.js backend/growth/provider-runner-check.js backend/growth/provider-api-check.js
           export GROWTH_SCREEN_DIR="$RUNNER_TEMP/screens/"
           mkdir -p "$GROWTH_SCREEN_DIR"
           node growth/accessibility.mjs
