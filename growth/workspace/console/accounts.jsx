@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Loaded, day, useCommand } from "../ui.jsx";
-import { Confirm, Form, Input, Stats } from "./parts.jsx";
+import { Form, Input, Stats } from "./parts.jsx";
+import { ResetAuthenticator } from "./recovery.jsx";
 import { time, words } from "./text.js";
 export function Accounts({ me, api, run, busy }) {
   const [search, setSearch] = useState({ q: "", city: "", status: "", kind: "", page: 0 }), [open, setOpen] = useState(null);
@@ -12,7 +13,7 @@ export function Accounts({ me, api, run, busy }) {
         <Form label="Search" onSend={(values) => { setSearch({ ...values, page: 0 }); }}>
           <Input name="q" label="Business name" maxLength={100} defaultValue={search.q} />
           <Input name="city" label="City" maxLength={60} defaultValue={search.city} />
-          <Input name="status" label="Status" defaultValue={search.status} options={[{ value: "", label: "All" }, "pending", "verified", "rejected", "suspended"]} />
+          <Input name="status" label="Status" defaultValue={search.status} options={[{ value: "", label: "All" }, "pending", "verified", "rejected", "suspended", "closed"]} />
           <Input name="kind" label="Type" defaultValue={search.kind} options={[{ value: "", label: "All" }, "supplier", "buyer"]} />
         </Form>
       </section>
@@ -80,7 +81,12 @@ function Account({ id, me, api, run, busy, close }) {
                 <section>
                   <h2>{next[1]}</h2>
                   <p>{a.status === "verified" ? "The listings of a suspended business leave the marketplace." : "The listings of a restored business return to the marketplace."}</p>
-                  {me.role === "admin" && <Confirm label={next[1]} busy={busy} question={`${next[1]} ${a.name} now, without a second person?`} onConfirm={() => act(next[0], { id }, next[2])} />}
+                  {a.status === "verified" && <p>The owner sees the reason.</p>}
+                  {me.role === "admin" && (
+                    <Form label={next[1] + " now"} busy={busy} onSend={({ reason }) => act(next[0], { id, reason }, next[2])}>
+                      {a.status === "verified" && <Input name="reason" label="Reason for the owner" maxLength={300} required />}
+                    </Form>
+                  )}
                   <Form label="Ask for approval" busy={busy} onSend={({ reason }) => act("approval_request", { kind: next[0] + "_business", target: id, reason }, "Approval requested. Another person must decide.")}>
                     <Input name="reason" label="Reason" maxLength={300} required />
                   </Form>
@@ -88,13 +94,21 @@ function Account({ id, me, api, run, busy, close }) {
               )}
               <section>
                 <h2>Members</h2>
-                <ul className="thread">{a.members.map((m) => <li key={m.id}>{m.email} · {words(m.role)}{m.disabled && " · Disabled"}</li>)}</ul>
+                <ul className="thread">{a.members.map((m) => <li key={m.id}>{m.email} · {words(m.role)}{m.disabled && " · Disabled"}
+                  {can("support.write") && !m.disabled && <ResetAuthenticator member={m} busy={busy} act={act} />}</li>)}</ul>
               </section>
               {can("listings.moderate") && (
                 <section>
                   <h2>Visible listings</h2>
                   {a.listings.length ? <ul className="thread">{a.listings.map((l) => (
-                    <li key={l.id}>{l.title} <Confirm label="Hide listing" busy={busy} question={`Hide ${l.title} from the marketplace?`} onConfirm={() => act("moderate", { id: l.id }, "Listing hidden")} /></li>
+                    <li key={l.id}>{l.title}
+                      <details>
+                        <summary>Hide {l.title}</summary>
+                        <Form label="Hide listing" busy={busy} onSend={({ reason }) => act("moderate", { id: l.id, reason }, "Listing hidden")}>
+                          <Input name="reason" label="Reason for the supplier" maxLength={300} required />
+                        </Form>
+                      </details>
+                    </li>
                   ))}</ul> : <p>No visible listings.</p>}
                 </section>
               )}

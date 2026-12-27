@@ -257,7 +257,12 @@ export function Discover({ me, api, act, busy, data, filter, page, move, form, b
                     )}
                   </details>
                 ))}
-              {admin && button("Hide listing", "moderate", { id: l.id }, "Listing hidden", "Remove from public search?")}
+              {admin && (
+                <details>
+                  <summary>Hide this listing</summary>
+                  {form("moderate", "Hide listing", <Field name="reason" label="Reason for the supplier" />, { id: l.id }, null, "Listing hidden")}
+                </details>
+              )}
             </section>
           );
         })}

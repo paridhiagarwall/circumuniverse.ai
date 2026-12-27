@@ -13,7 +13,8 @@ export async function lifecycleReview({ action, body, me, key, rows, one, check,
     await event('subscription_review_recorded');
     return { ok: true, execution: 'disabled' };
   }
-  allow(me?.role === 'owner' && me.kind === 'supplier' && me.status === 'verified');
+  // A suspended business can still ask to end its subscription.
+  allow(me?.role === 'owner' && me.kind === 'supplier' && (me.status === 'verified' || (me.status === 'suspended' && body.kind === 'cancellation')));
   check(Object.keys(body).every(k => ['kind','intent','payment','reason'].includes(k)) && ['cancellation','refund'].includes(body.kind) && uuid(body.intent) && uuid(key) && typeof body.reason === 'string' && body.reason.trim().length > 0 && body.reason.length <= 300 && !body.reason.includes('\0'));
   check(body.kind === 'refund' ? typeof body.payment === 'string' && /^pay_[A-Za-z0-9]{1,100}$/.test(body.payment) : body.payment === undefined);
   const payment = body.payment || null, reason = body.reason.trim(), intentId = body.intent.toLowerCase();

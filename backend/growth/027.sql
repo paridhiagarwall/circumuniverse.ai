@@ -213,7 +213,7 @@ create table if not exists approvals(
  check((state in ('approved','rejected'))=(decider is not null)), check((decider is null)=(decided is null)), check(decider<>requester));
 alter table approvals add column if not exists used timestamptz;
 alter table approvals drop constraint if exists approvals_kind_check;
-alter table approvals add constraint approvals_kind_check check(kind in ('suspend_business','restore_business','change_role','invite_staff','refund_decision','campaign_activation','sensitive_export','publish_journey'));
+alter table approvals add constraint approvals_kind_check check(kind in ('suspend_business','restore_business','change_role','invite_staff','refund_decision','campaign_activation','sensitive_export','publish_journey')) not valid; -- 034.sql adds kinds. Rows may already use them when the files run again.
 drop index if exists approvals_open;
 create unique index approvals_open on approvals(kind,coalesce(target,0),coalesce(detail->>'payment',detail->>'email',''),(case when kind='sensitive_export' then requester else 0 end)) where state='pending';
 alter table approvals enable row level security;

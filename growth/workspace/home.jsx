@@ -1,3 +1,4 @@
+import { DownloadData } from "./account-help.jsx";
 import { noFilter as empty, rolesOf } from "./common.js";
 import { pagesFor } from "../route.js";
 import { StageMark } from "./StageMark.jsx";
@@ -135,22 +136,8 @@ function Sales({ api, move }) {
     </div>
   );
 }
-export function Dashboard({ me, api, data, busy, move, fail }) {
+export function Dashboard({ me, api, data, move }) {
   const { buyer } = rolesOf(me);
-  async function download() {
-    fail("");
-    try {
-      const data = await api("export", {});
-      const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = "circumuniverse-data.json";
-      link.click();
-      URL.revokeObjectURL(url);
-    } catch (e) {
-      fail(e.message);
-    }
-  }
   const next = nextStep(me, data);
   return (
     <>
@@ -189,9 +176,7 @@ export function Dashboard({ me, api, data, busy, move, fail }) {
           ))}
         </section>
       )}
-      <button disabled={busy} onClick={download}>
-        Download my organization's data
-      </button>
+      <DownloadData api={api} />
     </>
   );
 }

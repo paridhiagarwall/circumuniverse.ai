@@ -1,7 +1,8 @@
+import { BusinessReviews } from "./console/recovery.jsx";
 import { ReviewHistory } from "./billing-reviews.jsx";
 import { providerMode } from "./common.js";
 import { Field, day, money } from "./ui.jsx";
-export function Review({ data, busy, load, filter, form, button }) {
+export function Review({ data, busy, load, filter, form, act }) {
   const { checkout } = data;
   return (
     <>
@@ -44,33 +45,7 @@ export function Review({ data, busy, load, filter, form, button }) {
           </section>
         </>
       )}
-      {data.organizations.map((o) => (
-        <section key={o.id}>
-          <h2>{o.name}</h2>
-          <p>
-            {o.city} · {o.kind} · {o.plan} · {o.status}
-          </p>
-          {o.evidence && <p>Registry reference · {o.evidence}</p>}
-          {o.status === "verified" &&
-            button(
-              "Suspend business",
-              "suspend",
-              { id: o.id },
-              "Business suspended",
-              "Suspend " + o.name + "? Its listings leave the marketplace.",
-            )}
-          {o.status === "suspended" && button("Restore business", "restore", { id: o.id }, "Business restored")}
-          {o.status === "pending" &&
-            form("reject", "Return for correction", <Field name="reason" label="Reason for return" />, {
-              id: o.id,
-              version: o.version,
-            })}
-          {o.status === "pending" && !o.confirmed && <p>Waiting for email confirmation</p>}
-          {o.status === "pending" &&
-            o.confirmed &&
-            button("Verify business", "verify", { id: o.id, version: o.version }, "Business verified")}
-        </section>
-      ))}
+      <BusinessReviews data={data} run={act} busy={busy} />
     </>
   );
 }
@@ -95,6 +70,7 @@ export function Audit({ data }) {
       {data.events.map((e) => (
         <p key={e.id}>
           {day(e.created)} · Member {e.actor} · Organization {e.org} · {e.action} #{e.target}
+          {e.detail && " · " + e.detail}
         </p>
       ))}
     </>

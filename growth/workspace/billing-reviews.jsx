@@ -1,3 +1,4 @@
+import { BillingSubject } from "./console/recovery.jsx";
 import { reviewNotice } from "./common.js";
 import { Field, day } from "./ui.jsx";
 export function ReviewHistory({ checkout, admin, form }) {
@@ -13,6 +14,7 @@ export function ReviewHistory({ checkout, admin, form }) {
             {request.kind === "refund" ? "Refund review" : "Cancellation review"} ·{" "}
             {request.state === "reviewed" ? "Reviewed" : "Pending"}
           </h3>
+          {admin && <BillingSubject request={request} />}
           <p>Reason: {request.reason}</p>
           <p>Note: {request.review_note || "Awaiting review"}</p>
           <p>

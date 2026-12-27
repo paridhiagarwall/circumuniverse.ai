@@ -71,10 +71,11 @@ function matchingStep(secret, otp) {
 const valid = (check, ok) =>
   check(ok, 401, "Invalid or expired authentication factor");
 
-// First sign-in of an invited staff member. join_sales marks the account and sets a time limit.
+// First sign-in of an invited staff member, or of any member after an approved reset. join_sales and
+// run_approval mark the account and set a time limit. After the limit, staff must start again.
 // The key comes from the server secret and the random marker, so a refused attempt stores nothing.
-// Any other platform account without a factor stays locked.
-async function enrollStaff(me, factor, body, check, one) {
+// A platform account without this mark stays locked.
+async function enroll(me, factor, body, check, one) {
   valid(check, factor?.enroll === true && factor.pending_expires > Date.now());
   const secret = createHmac("sha256", key())
     .update(`growth:mfa:enroll:v1:${me.id}:`)
@@ -111,7 +112,7 @@ export async function verifyFactor(me, body, check, one) {
     me.id,
   );
   if (!factor?.secret) {
-    if (platform(me)) await enrollStaff(me, factor, body, check, one);
+    if (platform(me) || factor?.enroll) await enroll(me, factor, body, check, one);
     return;
   }
   if (

@@ -1,3 +1,4 @@
+import { SuspensionNotice } from "./workspace/account-help.jsx";
 import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "@fontsource-variable/anybody/wdth.css";
@@ -40,7 +41,7 @@ const memberViews = {
 // A registry entry names its file, so a new module needs no change here.
 const modules = import.meta.glob([
   "./workspace/*.jsx",
-  "!./workspace/{ui,market,sign-in,StageMark,billing-reviews,home,trade,account,membership,platform}.jsx",
+  "!./workspace/{ui,account-help,market,sign-in,StageMark,billing-reviews,home,trade,account,membership,platform}.jsx",
 ]);
 const featureViews = Object.fromEntries(
   registry.map(({ name, module }) => [name, page(modules[`./workspace/${module}.jsx`], (m) => m.pages[name])]),
@@ -273,6 +274,7 @@ function App() {
       {network && retry}
       {error && <p role="alert">{error}</p>}
       {msg && <p role="status">{msg}</p>}
+      {page !== "Help" && <SuspensionNotice me={me} data={data} run={act} busy={busy} move={move} />}
       {me?.kind === "buyer" && me.status === "pending" && <p>Business review pending. Buying opens after verification.</p>}
       {me && data.review && !data.review.confirmed && (
         <section>

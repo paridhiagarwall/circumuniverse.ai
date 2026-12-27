@@ -213,6 +213,8 @@ try {
   await click(admin, "Audit");
   await wait(admin, "denied #" + target);
   await click(admin, "Discover");
+  await row(admin, app).getByText("Hide this listing").click();
+  await fill(row(admin, app), { reason: "Synthetic moderation" });
   await click(row(admin, app), "Hide listing");
   await wait(admin, "Listing hidden");
   await click(admin, "Audit");

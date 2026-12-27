@@ -1,8 +1,9 @@
 import { Loaded, money, useCommand } from "../ui.jsx";
 import { Form, Input } from "./parts.jsx";
-import { time, words } from "./text.js";
+import { Closures } from "./recovery.jsx";
+import { identity, time, words } from "./text.js";
 const summary = (a) =>
-  [a.subject || (a.target && "#" + a.target), a.detail.email, a.detail.role && (a.kind === "invite_staff" ? "Role: " : "New role: ") + words(a.detail.role), a.detail.payment, a.detail.decision && (a.detail.decision === "kept" ? "Keep access" : "End access")].filter(Boolean).join(" · ");
+  [a.subject || (a.target && "#" + a.target), a.detail.email, a.detail.role && (a.kind === "invite_staff" ? "Role: " : "New role: ") + words(a.detail.role), a.detail.payment, a.detail.decision && (a.detail.decision === "kept" ? "Keep access" : "End access"), a.detail.identity && "Identity check: " + identity[a.detail.identity], a.detail.ticket && "Ticket " + a.detail.ticket].filter(Boolean).join(" · ");
 export function Approvals({ me, api, run, busy }) {
   const state = useCommand(api, "approvals_list");
   const act = async (action, body, message) => {
@@ -34,6 +35,7 @@ export function Approvals({ me, api, run, busy }) {
                 )}
               </section>
             ))}
+            {me.permissions.includes("accounts.suspend") && <Closures api={api} busy={busy} act={act} />}
             {me.permissions.includes("billing.decide") && (
               <section>
                 <h2>Open refunds</h2>

@@ -288,7 +288,8 @@ test("authorization, lifecycle, concurrency and entitlement boundaries", async (
   assert.equal((await state(b)).saved.length, 1);
   await a("save_supplier", { id: rated.org }, 403);
   await a("suspend", { id: rated.org }, 403);
-  await admin("suspend", { id: rated.org });
+  await admin("suspend", { id: rated.org }, 400);
+  await admin("suspend", { id: rated.org, reason: "Fixture suspension" });
   assert.ok(!(await b("state?q=" + id)).listings.length);
   await a("list", { ...listing, title: id + "suspended" }, 403);
   await admin("restore", { id: rated.org });
@@ -316,7 +317,7 @@ test("authorization, lifecycle, concurrency and entitlement boundaries", async (
     count: 7,
     net: 1499 + 3999 + 1499,
   });
-  await admin("moderate", item);
+  await admin("moderate", { id: item.id, reason: "Fixture moderation" });
   assert.ok(!(await b("state?q=" + id)).listings.some((l) => l.id === item.id));
   let audit = await state(admin),
     foundDenial = false;

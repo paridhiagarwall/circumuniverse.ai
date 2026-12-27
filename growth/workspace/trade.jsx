@@ -17,7 +17,7 @@ export function Storefront({ me, data, busy, act, fail, form, button }) {
   return (
     <>
       {!verified ? (
-        <p>Your storefront opens after business approval.</p>
+        <p>{me.status === "suspended" ? "Your storefront is closed while your business is suspended." : "Your storefront opens after business approval."}</p>
       ) : (
         <>
           {owner && (
