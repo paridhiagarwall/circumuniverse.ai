@@ -48,8 +48,40 @@ test("supplier CRM", async (t) => {
     assert.deepEqual([(await find(rival)).stage, (await find(rival)).lost_reason], ["lost", "Buyer accepted another quotation"]);
     const won = await find(seller);
     await seller.api("crm_move", { id: won.id, stage: "contacted", version: won.version }, 409);
+    // An order wins over a stage that a person set by hand.
+    const second = await buyer.api("rfq", { title: "Tape " + randomUUID(), qty: 5 });
+    const offer = await seller.api("quote", { request: second.id, total: 100, terms: "x", days: 7 });
+    const tape = (await board(seller)).find((d) => d.title.startsWith("Tape"));
+    await seller.api("crm_move", { id: tape.id, stage: "lost", reason: "No answer", version: tape.version });
+    await buyer.api("accept", { id: offer.id });
+    assert.equal((await board(seller)).find((d) => d.id === tape.id).stage, "won");
     // One buyer is one contact, even after an inquiry and a quotation.
     assert.equal((await one("select count(*)::int n from contacts where org=$1", seller.org)).n, 1);
+  });
+  await t.test("a colleague who left never blocks a buyer", async () => {
+    const [winner, loser, customer] = [await actor("supplier"), await actor("supplier"), await actor("buyer")];
+    const left = await actor("supplier", "sales", loser.org);
+    const rfq = await customer.api("rfq", { title: "Lids " + randomUUID(), qty: 10 });
+    const good = await winner.api("quote", { request: rfq.id, total: 90, terms: "x", days: 7 });
+    await loser.api("quote", { request: rfq.id, total: 95, terms: "x", days: 7 });
+    const own = async () => (await board(loser)).find((d) => d.source === "rfq");
+    const deal = await own();
+    await one("update deals set owner=$2 where id=$1", deal.id, left.id);
+    await one("update members set disabled=true where id=$1", left.id);
+    await loser.api("revise_quote", { request: rfq.id, total: 94, terms: "x", days: 7 });
+    await customer.api("accept", { id: good.id });
+    assert.deepEqual([(await own()).stage, (await own()).owner], ["lost", left.id]);
+  });
+  await t.test("a deal won by mistake can move back, and an imported contact joins its buyer", async () => {
+    const [seller, customer] = [await actor("supplier"), await actor("buyer")];
+    await seller.api("crm_save_contact", { name: "Known", email: customer.email });
+    const rfq = await customer.api("rfq", { title: "Bags " + randomUUID(), qty: 10 });
+    await seller.api("quote", { request: rfq.id, total: 90, terms: "x", days: 7 });
+    assert.equal((await one("select count(*)::int n from contacts where org=$1 and partner=$2", seller.org, customer.org)).n, 1);
+    assert.equal((await one("select count(*)::int n from contacts where org=$1", seller.org)).n, 1);
+    const [deal] = await board(seller);
+    await seller.api("crm_move", { id: deal.id, stage: "won", version: deal.version });
+    await seller.api("crm_move", { id: deal.id, stage: "negotiation", version: deal.version + 1 });
   });
   await t.test("imports need permission, skip duplicates and report bad rows", async () => {
     const contacts = [{ name: "Asha", email: "ASHA@example.test", tags: "Lead" }, { name: "Asha again", email: "asha@example.test" }, { name: "" }, { name: "Bad", email: "nope" }, { name: "Ravi", phone: "+91 98765 43210" }];
