@@ -115,9 +115,8 @@ insert into ad_entries(campaign,kind,amount,note,actor) select l.campaign,'spend
 -- Only marketplace campaigns change the order of search results.
 create or replace view catalog as
  select l.id,l.org,l.title,l.category,l.details,l.price,l.minimum,l.visible,(select c.id from campaigns c where c.listing=l.id and c.status='active' and c.channel='marketplace' and c.started+c.days*interval '1 day'>now() order by c.id desc limit 1) campaign
- from listings l join organizations o on l.org=o.id
- join (select id, row_number() over(partition by org order by id) as slot from listings where visible) ranked on ranked.id=l.id
+ from (select *,row_number() over(partition by org order by id) slot from listings where visible) l join organizations o on l.org=o.id
  join plan_catalog p on p.code=plan_now(o.plan,o.ends,o.grace_until)
  left join (select org,sum(amount) extra from plan_grants where kind='listings' and revoked is null and ends>now() group by org) g on g.org=o.id
- where o.status='verified' and ranked.slot<=p.listings+coalesce(g.extra,0);
+ where o.status='verified' and l.slot<=p.listings+coalesce(g.extra,0);
 commit;
