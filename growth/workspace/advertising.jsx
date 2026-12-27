@@ -3,7 +3,7 @@ import { Loaded, day, money, useCommand } from "./ui.jsx";
 import "./advertising.css";
 const states = {
   requested: "Waiting for a proposal", review: "Waiting for a second staff check", proposed: "Waiting for your approval",
-  approved: "Approved, not started", active: "Running", completed: "Completed", cancelled: "Cancelled",
+  approved: "Approved, not started", active: "Running", ended: "Ended, final spend not recorded yet", completed: "Completed", cancelled: "Cancelled",
 };
 const kinds = { budget: "Approved budget", fee: "Management fee", spend: "Spend", refund: "Refund", adjustment: "Adjustment" };
 const label = (status, staff) => (status === "proposed" && staff ? "Waiting for the customer" : states[status]);
@@ -49,11 +49,11 @@ function Staff({ campaign, leads, act, busy }) {
       {outside && <label>Campaign reference in the advertising account<input name="reference" required maxLength={120} /></label>}
       <button disabled={busy}>Start campaign</button>
     </form>}
-    {status === "active" && <form onSubmit={submit("completed")}>
+    {["active", "ended"].includes(status) && <form onSubmit={submit("completed")}>
       <label>Total spend (₹)<Money name="spend" min={0} max={campaign.budget} defaultValue={campaign.spend} /></label>
       <button disabled={busy}>Complete campaign</button>
     </form>}
-    {["active", "completed"].includes(status) && <>
+    {["active", "ended", "completed"].includes(status) && <>
       <form onSubmit={(e) => { e.preventDefault(); act("ad_result", { campaign: id, ...values(e.currentTarget) }, "Results saved"); }}>
         <h3>Enter results for one day</h3>
         <div className="fields">
@@ -74,7 +74,13 @@ function Staff({ campaign, leads, act, busy }) {
         <button disabled={busy}>Add record</button>
       </form>
     </>}
-    {!["completed", "cancelled"].includes(status) && <form onSubmit={(e) => { e.preventDefault(); act("ad_creative", { campaign: id, ...values(e.currentTarget) }, "Creative sent to the customer"); }}>
+    {["requested", "proposed", "active"].includes(status) && <details><summary>{status === "active" ? "Stop campaign" : "Decline request"}</summary>
+      <form onSubmit={submit(status === "active" ? "ended" : "cancelled")}>
+        <label>Reason for the customer<input name="reason" required maxLength={300} /></label>
+        <button disabled={busy}>{status === "active" ? "Stop now" : "Decline"}</button>
+      </form>
+    </details>}
+    {!["ended", "completed", "cancelled"].includes(status) && <form onSubmit={(e) => { e.preventDefault(); act("ad_creative", { campaign: id, ...values(e.currentTarget) }, "Creative sent to the customer"); }}>
       <h3>Add a creative</h3>
       <label>Headline<input name="headline" required maxLength={90} /></label>
       <label>Text<textarea name="body" required maxLength={300} rows={3} /></label>
@@ -92,10 +98,11 @@ function Customer({ campaign, act, busy }) {
       {status === "proposed" && <button disabled={busy} onClick={() => step("approved")}>Approve proposal</button>}
       {status === "proposed" && <button className="plain" onClick={() => ask("requested")}>Ask for changes</button>}
       {["requested", "review", "proposed", "approved"].includes(status) && <button className="plain" onClick={() => ask("cancelled")}>Cancel campaign</button>}
+      {status === "active" && <button className="plain" onClick={() => ask("ended")}>Stop campaign</button>}
     </div>
     {asking && <form onSubmit={(e) => { e.preventDefault(); step(asking, values(e.currentTarget)); }}>
-      <label>{asking === "cancelled" ? "Why do you cancel?" : "What must change?"}<input name="reason" required maxLength={300} ref={(e) => e?.focus()} /></label>
-      <div className="actions"><button disabled={busy}>{asking === "cancelled" ? "Confirm cancellation" : "Send"}</button><button type="button" className="plain" onClick={() => ask("")}>Back</button></div>
+      <label>{{ cancelled: "Why do you cancel?", ended: "Why do you stop?", requested: "What must change?" }[asking]}<input name="reason" required maxLength={300} ref={(e) => e?.focus()} /></label>
+      <div className="actions"><button disabled={busy}>{{ cancelled: "Confirm cancellation", ended: "Stop now", requested: "Send" }[asking]}</button><button type="button" className="plain" onClick={() => ask("")}>Back</button></div>
     </form>}
   </>;
 }

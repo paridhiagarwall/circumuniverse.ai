@@ -47,10 +47,12 @@ revoke all on function team_members() from public;
 grant execute on function team_members() to growth_runtime;
 create or replace function guard_deal() returns trigger language plpgsql security definer set search_path=pg_catalog,growth,pg_temp as $$
 begin
- if new.owner is not null and not exists(select from members where id=new.owner and org=new.org and not disabled) then
+ -- A colleague who left keeps old deals. Only a new assignment needs an active colleague.
+ if new.owner is not null and (tg_op='INSERT' or new.owner is distinct from old.owner) and not exists(select from members where id=new.owner and org=new.org and not disabled) then
   raise exception 'Owner must be an active colleague' using errcode='23514'; end if;
- if tg_op='UPDATE' and old.stage='won' and new.stage<>'won' then raise exception 'A won deal cannot move' using errcode='23514'; end if;
- if tg_op='UPDATE' and old.stage='lost' and new.stage not in ('lost','contacted') then raise exception 'Reopen a lost deal as contacted' using errcode='23514'; end if;
+ -- The stage rules apply to people. Quotations and orders move deals through their own triggers, one level deeper.
+ if tg_op='UPDATE' and pg_trigger_depth()=1 and old.stage='won' and new.stage<>'won' and exists(select from orders where quote=new.quote) then raise exception 'A deal with an order cannot move' using errcode='23514'; end if;
+ if tg_op='UPDATE' and pg_trigger_depth()=1 and old.stage='lost' and new.stage not in ('lost','contacted') then raise exception 'Reopen a lost deal as contacted' using errcode='23514'; end if;
  new.closed:=case when new.stage in ('won','lost') then coalesce(case when tg_op='UPDATE' then old.closed end,now()) end;
  new.updated:=now();
  return new;
@@ -76,10 +78,13 @@ drop trigger if exists guard_task on tasks; create trigger guard_task before ins
 
 create or replace function crm_partner(supplier int,buyer int,mail text,origin text) returns int language plpgsql security definer set search_path=pg_catalog,growth,pg_temp as $$
 declare who int; begin
- select id into who from contacts where org=supplier and (partner=buyer or lower(email)=lower(mail)) order by partner nulls last limit 1;
+ select id into who from contacts where org=supplier and (partner=buyer or lower(email)=lower(mail)
+  or (partner is null and lower(email) in (select lower(m.email) from members m where m.org=buyer and not m.disabled))) order by partner nulls last,id limit 1;
  if who is null then
   insert into contacts(org,name,company,email,source,partner) select supplier,name,name,mail,origin,id from organizations where id=buyer returning id into who;
- else update contacts set email=coalesce(email,mail) where id=who and not exists(select from contacts c where c.org=supplier and c.id<>who and lower(c.email)=lower(mail)); end if;
+ else
+  update contacts set partner=buyer where id=who and partner is null;
+  update contacts set email=coalesce(email,mail) where id=who and not exists(select from contacts c where c.org=supplier and c.id<>who and lower(c.email)=lower(mail)); end if;
  return who;
 end$$;
 revoke all on function crm_partner(int,int,text,text) from public;
@@ -98,7 +103,7 @@ declare l listings%rowtype; r requests%rowtype; begin
    insert into deals(org,contact,quote,title,value,stage,source) values(new.supplier,crm_partner(new.supplier,r.buyer,null,'rfq'),new.id,r.title,new.total,'quoted','rfq') on conflict do nothing;
   else update deals set value=new.total,stage=case when stage in ('won','lost') then stage else 'negotiation' end,version=version+1 where quote=new.id; end if;
  else
-  update deals set stage='won',lost_reason=null,version=version+1 where quote=new.quote and stage not in ('won','lost');
+  update deals set stage='won',lost_reason=null,version=version+1 where quote=new.quote and stage<>'won';
   update deals d set stage='lost',lost_reason='Buyer accepted another quotation',version=version+1 from quotes q
    where d.quote=q.id and q.request=new.request and q.id<>new.quote and d.stage not in ('won','lost');
  end if;

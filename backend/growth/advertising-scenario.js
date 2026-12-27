@@ -66,6 +66,33 @@ test("managed advertising", async (t) => {
     assert.equal((await rival.api("ads_overview", {})).campaigns.length, 0);
     await support.api("ads_overview", {}, 403);
   });
+  await t.test("a campaign can be declined, stopped, or ended by time or a removed listing", async () => {
+    const live = async (id = listing.id) => {
+      const { id: made } = await seller.api("campaign", { listing: id, objective: "x", audience: "x", budget: 100, days: 5 });
+      await step(ads, made, "proposed", { proposal: "x" });
+      await step(seller, made, "approved");
+      await step(ads, made, "active");
+      return made;
+    };
+    const status = async (id) => (await one("select status from campaigns where id=$1", id)).status;
+    const { id: refused } = await request();
+    await step(ads, refused, "cancelled", {}, 400);
+    await step(ads, refused, "cancelled", { reason: "Not suitable" });
+    assert.equal((await detail(seller, refused)).campaign.reason, "Not suitable");
+    const stopped = await live();
+    await step(rival, stopped, "ended", {}, 403);
+    await step(seller, stopped, "ended", { reason: "Sold out" });
+    await step(ads, stopped, "completed", { spend: 40 });
+    assert.deepEqual([(await detail(seller, stopped)).campaign.spend, (await detail(seller, stopped)).campaign.reason], [40, "Sold out"]);
+    const late = await live();
+    await one("update campaigns set started=now()-interval '6 days' where id=$1", late);
+    await one("select end_campaigns()");
+    assert.equal(await status(late), "ended");
+    const gone = await seller.api("list", { title: "Gone " + randomUUID().slice(0, 6), category: "Physical", details: "Box", price: 10, minimum: 1 });
+    const orphan = await live(gone.id);
+    await seller.api("remove_listing", { id: gone.id });
+    assert.equal(await status(orphan), "ended");
+  });
   await t.test("the database refuses a supplier that skips steps or edits money", async () => {
     const { id } = await request();
     const pool = new admin.constructor({ user: "growth_runtime", options: "-c search_path=growth", max: 1 }), db = await pool.connect();
