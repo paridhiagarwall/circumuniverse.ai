@@ -83,7 +83,7 @@ function OwnQuotations({ api, open }) {
 }
 // The Requests page of a supplier.
 export function SupplierRequests({ api, run, busy, move, first }) {
-  const [id, open] = useState(first), kit = { api, run, busy, openOrder: (order) => move("Orders", { ...noFilter, order }) };
-  if (id) return <SupplierRequest {...kit} id={id} close={() => open(null)} />;
+  const open = (request) => move("Requests", request ? { ...noFilter, request } : noFilter), kit = { api, run, busy, openOrder: (order) => move("Orders", { ...noFilter, order }) };
+  if (first) return <SupplierRequest key={first} {...kit} id={first} close={() => open(null)} />;
   return <div className="trade"><OpenRequests api={api} open={open} /><OwnQuotations api={api} open={open} /></div>;
 }

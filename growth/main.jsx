@@ -6,7 +6,7 @@ import "@fontsource-variable/hanken-grotesk/index.css";
 import "./style.css";
 import { firstPage, fromHash, pagesFor, publicPages, signInPages, toHash } from "./route.js";
 import { registry } from "./workspace/registry.js";
-import { forReader, noFilter as empty, problem, whyClosed } from "./workspace/common.js";
+import { draft, forReader, noFilter as empty, problem, whyClosed } from "./workspace/common.js";
 import { creates, settled } from "./workspace/creates.js";
 import { measuredName } from "./workspace/measured.js";
 import { Discover } from "./workspace/market.jsx";
@@ -63,7 +63,7 @@ function App() {
   const seq = useRef(0);
   const pending = useRef(new Map());
   const wanted = useRef(null);
-  const [network, setNetwork] = useState(false);
+  const [network, setNetwork] = useState("");
   async function api(action, body) {
     const retryable = body && creates.has(action);
     const fingerprint = retryable && JSON.stringify([data?.me?.id, action, body]);
@@ -74,10 +74,17 @@ function App() {
         ...(retryable ? { "Idempotency-Key": pending.current.get(fingerprint) } : {}),
         "Content-Type": "application/json",
         "X-Workspace": "growth",
+        ...(data?.me ? { "X-Member": String(data.me.id) } : {}),
       },
       body: JSON.stringify(body),
     });
-    const result = await res.json();
+    const result = await res.json().catch((e) => {
+      if (e instanceof TypeError) throw e;
+      // A proxy answers with its own page when the service is down.
+      throw Object.assign(Error("The service is not available. Try again in a minute."), { status: res.status });
+    });
+    // Another tab of this browser signed in with a different account. Nothing was done, and the page follows that account.
+    if (res.headers.get("X-Account") === "other") load(filter);
     if (retryable && settled(res.status)) pending.current.delete(fingerprint);
     const ended = res.status === 401 && data?.me && (!action.startsWith("mfa_") || action === "mfa_status");
     if (ended) {
@@ -93,7 +100,7 @@ function App() {
       const d = await api("state?" + new URLSearchParams(f));
       if (ticket === seq.current) {
         set(d);
-        setNetwork(false);
+        setNetwork("");
         if (pagesFor(d.me).includes(requestedPage)) return;
         if (!d.me) return onEnd.current(requestedPage, f, Boolean(data?.me));
         ++securityEpoch.current;
@@ -105,8 +112,8 @@ function App() {
         // Everyone has a first page, so nobody needs a reason for it. Sign-in pages mean "already signed in".
         if (requestedPage !== "Dashboard" && !publicPages.includes(requestedPage)) tell(whyClosed(d.me, requestedPage));
       }
-    } catch {
-      if (ticket === seq.current) setNetwork(true);
+    } catch (e) {
+      if (ticket === seq.current) setNetwork(e instanceof TypeError ? "Could not refresh. Check your connection." : "Could not refresh. " + e.message);
     }
   }
   // Use is counted for customers only. A lost count never disturbs the page.
@@ -117,6 +124,7 @@ function App() {
   const onUse = useRef();
   const onEnd = useRef();
   function move(p, f = empty) {
+    if (!draft.leave()) return;
     const hash = toHash(p, f);
     if (hash !== (location.hash || "#/discover")) history.pushState(null, "", hash);
     show(p, f);
@@ -155,6 +163,9 @@ function App() {
     onUse.current = track;
     onEnd.current = askToSignIn;
   });
+  useEffect(() => {
+    document.title = page + " · CircumUniverse";
+  }, [page]);
   const person = data?.me?.id,
     counted = measuredName(page),
     search = page === "Discover" ? filter.q : "",
@@ -229,7 +240,7 @@ function App() {
   }
   const retry = (
     <div role="alert">
-      Could not refresh. Check your connection.
+      {network}
       <button onClick={() => load(filter)}>Retry</button>
     </div>
   );
@@ -298,7 +309,7 @@ function App() {
       {error && <p role="alert">{error}</p>}
       {msg && <p role="status">{msg}</p>}
       {page !== "Help" && <SuspensionNotice me={me} data={data} run={act} busy={busy} move={move} />}
-      {me?.kind === "buyer" && me.status === "pending" && <p>Business review pending. Buying opens after verification.</p>}
+      {me?.status === "pending" && <p>Business review pending. {me.kind === "buyer" ? "Buying" : "Selling"} opens after verification.</p>}
       {me && data.review && !data.review.confirmed && (
         <section>
           <h2>Confirm your business email</h2>
@@ -324,7 +335,7 @@ function App() {
         </Suspense>
       )}
       {page !== "Discover" && <h1>{page}</h1>}
-      <PageBoundary key={page}>
+      <PageBoundary key={page + (me?.id ?? "")}>
         <Suspense fallback={<p>Loading…</p>}>{view()}</Suspense>
       </PageBoundary>
       {(feedNames[page] || []).map(feedNavigation)}
@@ -351,6 +362,7 @@ function App() {
         track={track}
         locked={Boolean(security?.recoveryCodes)}
         signOut={() => {
+          if (!draft.leave()) return;
           ++securityEpoch.current;
           setSecurity(null);
           act("logout", {}, "Discover", "Signed out");

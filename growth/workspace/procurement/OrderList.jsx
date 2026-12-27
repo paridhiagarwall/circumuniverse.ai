@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { noFilter } from "../common.js";
 import { Loaded, day, money, useCommand } from "../ui.jsx";
 import { OrderTracker } from "./OrderTracker.jsx";
 import { orderStatus } from "./labels.js";
@@ -6,8 +7,9 @@ import { Pager } from "./parts.jsx";
 import "./procurement.css";
 // Both sides use this. Opening an order replaces the list.
 export function OrderList({ api, run, busy, move, first = null }) {
-  const [view, show] = useState({ status: "", page: 0 }), [id, open] = useState(first), state = useCommand(api, "order_list", view);
-  if (id) return <OrderTracker id={id} api={api} run={run} busy={busy} move={move} close={() => { open(null); state.reload(); }} />;
+  const [view, show] = useState({ status: "", page: 0 }), state = useCommand(api, "order_list", view);
+  const open = (order) => move("Orders", order ? { ...noFilter, order } : noFilter);
+  if (first) return <OrderTracker key={first} id={first} api={api} run={run} busy={busy} move={move} close={() => open(null)} />;
   return (
     <section className="trade" aria-labelledby="order-list">
       <h2 id="order-list">Orders</h2>

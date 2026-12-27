@@ -81,7 +81,7 @@ export async function readState(rows, user, query) {
     me?.kind === "buyer" ? org : null,
   );
   // A supplier without a visible listing still has a storefront.
-  const store = digits(query.store) ? (await rows("select id,name,city,bio from directory where id=$1", digits(query.store)))[0] || null : null;
+  const store = digits(query.store) ? (await rows("select id,name,city,bio from directory where id=$1 and has_storefront(id)", digits(query.store)))[0] || null : null;
   const base = {
     me,
     listings: listings.slice(0, 12),
@@ -176,6 +176,8 @@ export async function readState(rows, user, query) {
       "select id,kind,subject,body,page,target,created,read from notifications where org=$1 order by id desc",
       org,
     ),
+    // "Mark all read" on an older page covers the newer notices too, but nothing that arrives later.
+    newestNotice: (await rows("select max(id)::int n from notifications where org=$1", org))[0]?.n ?? 0,
     unread: (
       await rows(
         "select count(*)::int n from notifications where org=$1 and read is null",

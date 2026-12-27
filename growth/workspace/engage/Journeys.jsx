@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { draft } from "../common.js";
 import { Loaded, useCommand } from "../ui.jsx";
 import { words } from "./graph.js";
 import { JourneyEditor } from "./JourneyEditor.jsx";
@@ -10,7 +11,7 @@ export function Journeys({ api, me }) {
     <Loaded state={state}>
       {(list) => open ? (
         <>
-          <button className="quiet" onClick={() => setOpen(null)}>Back to journeys</button>
+          <button className="quiet" onClick={() => draft.leave() && setOpen(null)}>Back to journeys</button>
           <JourneyEditor key={open} id={open} api={api} me={me} list={list} onChanged={state.reload} onOpen={setOpen} />
         </>
       ) : (

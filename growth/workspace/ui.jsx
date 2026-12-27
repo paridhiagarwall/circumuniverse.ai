@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { readProblem } from "./common.js";
 // Loads one command and reloads on demand. A late answer never replaces a newer one.
 export function useCommand(api, action, body = {}) {
   const [state, set] = useState({ data: null, error: "", loading: true });
@@ -10,7 +11,7 @@ export function useCommand(api, action, body = {}) {
       const data = await api(action, JSON.parse(key));
       if (mine === turn.current) set({ data, error: "", loading: false });
     } catch (e) {
-      if (mine === turn.current) set((s) => ({ ...s, error: e.message, loading: false }));
+      if (mine === turn.current) set((s) => ({ ...s, error: readProblem(e), loading: false }));
     }
     // api is recreated on each render but always calls the same endpoint.
     // eslint-disable-next-line react-hooks/exhaustive-deps

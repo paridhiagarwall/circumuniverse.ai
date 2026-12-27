@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { actor, admin, one, randomUUID } from "./client-fixture.js";
 import { channels } from "./ad-channels.js";
 test.after(() => admin.end());
+const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
 test("managed advertising", async (t) => {
   const platform = (await one("select id from organizations where kind='platform' limit 1")).id;
   const seller = await actor("supplier"), sales = await actor("supplier", "sales", seller.org), rival = await actor("supplier");
@@ -46,8 +47,8 @@ test("managed advertising", async (t) => {
     await ads.api("ad_entry", { campaign: id, kind: "refund", amount: 700, note: "Too much" }, 409);
     await ads.api("ad_entry", { campaign: id, kind: "adjustment", amount: -100, note: "Typing error" });
     await seller.api("ad_entry", { campaign: id, kind: "spend", amount: 1, note: "x" }, 403);
-    await ads.api("ad_result", { campaign: id, day: "2026-01-05", impressions: 10, clicks: 11, source: "Google Ads report" }, 400);
-    await ads.api("ad_result", { campaign: id, day: "2026-01-05", impressions: 100, clicks: 7, source: "Google Ads report" });
+    await ads.api("ad_result", { campaign: id, day: today, impressions: 10, clicks: 11, source: "Google Ads report" }, 400);
+    await ads.api("ad_result", { campaign: id, day: today, impressions: 100, clicks: 7, source: "Google Ads report" });
     const seen = await detail(seller, id);
     assert.deepEqual([seen.campaign.spend, seen.results[0].clicks, seen.results[0].source], [500, 7, "Google Ads report"]);
     await detail(rival, id, 404);

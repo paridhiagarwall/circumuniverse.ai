@@ -98,6 +98,8 @@ try {
     const page = await open(null, "#/orders");
     await signIn(page, "owner@example.test");
     await expect(page.getByRole("heading", { level: 1, name: "Orders" })).toBeVisible();
+    // The heading shows before the account data. The session must be in use before it ends.
+    await expect(button(page.getByRole("navigation", { name: "Workspace" }), "Leads")).toBeVisible();
     await one("delete from sessions s using members m where m.id=s.member and m.email='owner@example.test'");
     await button(page.getByRole("navigation", { name: "Workspace" }), "Leads").click();
     await expect(status(page)).toHaveText("Your session ended. Sign in to return to Leads.");
@@ -105,6 +107,7 @@ try {
     await expect(page.getByRole("heading", { level: 1, name: "Leads" })).toBeVisible();
     // The same when a command finds the ended session.
     await nav(page, "Storefront");
+    await expect(button(page, "Publish storefront")).toBeVisible();
     await one("delete from sessions s using members m where m.id=s.member and m.email='owner@example.test'");
     await button(page, "Publish storefront").click();
     await expect(status(page)).toHaveText("Your session ended. Sign in to return to Storefront.");
@@ -204,6 +207,8 @@ try {
     expect((await one("select guidance from engage_preferences where org=$1", seller.org)).guidance).toBe(false);
     await button(page.getByTestId("notification").filter({ hasText: "Try a campaign" }), "Open").click();
     await expect(page.getByRole("heading", { level: 1, name: "Advertising" })).toBeVisible();
+    // A page count is sent in the background. A new address would stop it.
+    await expect.poll(() => count("product_events where org=$1 and name='page_viewed' and props->>'page'='Campaigns'", seller.org)).toBe(1);
     await page.goto(url + "/app/#/discover?q=crate");
     await expect.poll(() => count("product_events where org=$1 and source='client' and name='marketplace_searched'", seller.org)).toBe(1);
     expect(await count("product_events where org=$1 and source='client' and name='notification_opened'", seller.org)).toBe(1);
