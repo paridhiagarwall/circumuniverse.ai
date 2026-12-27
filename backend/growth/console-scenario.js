@@ -1,9 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
 import { readFile, readdir, writeFile } from "node:fs/promises";
+import { createServer } from "node:net";
 import { join } from "node:path";
 import pg from "pg";
+import { pagesFor } from "../../growth/route.js";
 import { access, approvalKinds, console_ } from "./console.js";
 import { actor as fixtureActor, admin, all, one, randomUUID } from "./client-fixture.js";
 import { code, currentStep, decodeSecret } from "./totp.js";
@@ -20,6 +23,25 @@ async function actor(...args) {
     return res.status;
   };
   return { ...who, raw };
+}
+// The API limit counts requests per address, not per session. A second server process has its own counter,
+// so the large matrix runs there. The limit itself stays unchanged and has its own test.
+async function secondServer() {
+  const first = Number(new URL(process.env.GROWTH_URL).port);
+  let port;
+  for (let p = first + 1; p < first + 10 && !port; p++)
+    port = await new Promise((done) => {
+      const probe = createServer().once("error", () => done()).listen(p, "127.0.0.1", () => probe.close(() => done(p)));
+    });
+  assert.ok(port, "No free port next to the stack");
+  const child = spawn(process.execPath, [new URL("./server.js", import.meta.url).pathname], { env: { ...process.env, PGUSER: "growth_runtime", PORT: String(port) }, stdio: "ignore" });
+  const url = "http://127.0.0.1:" + port;
+  for (let i = 0; i < 100; i++) {
+    if (await fetch(url + "/health").then((r) => r.ok, () => false)) return { url, stop: () => new Promise((done) => { child.once("exit", done); child.kill(); }) };
+    await new Promise((done) => setTimeout(done, 100));
+  }
+  child.kill();
+  throw Error("The second server did not start");
 }
 // Runs SQL as the application role inside a member's session, then rolls back.
 async function direct(member, sql, ...args) {
@@ -50,37 +72,50 @@ test("administration", async (t) => {
 
   await t.test("permission matrix: every command for every role", async () => {
     assert.deepEqual(Object.keys(access).sort(), Object.keys(console_).sort());
-    for (const [role, who] of Object.entries(everyone))
-      for (const [command, need] of Object.entries(access)) {
-        const customer = ["owner", "buyer"].includes(role);
-        const ok = need === "member" || (need === "staff" && !customer) || (need === "customer" && customer) || (!customer && holds(role, need));
-        const res = await who.raw(command, {});
-        // An empty body passes the permission check first, then may fail on a missing field.
-        if (ok) assert.ok([200, 400].includes(res), `${role} may use ${command}, got ${res}`);
-        else assert.equal(res, 403, `${role} must not use ${command}`);
-      }
+    const main = process.env.GROWTH_URL, second = await secondServer();
+    let used = 0;
+    process.env.GROWTH_URL = second.url;
+    try {
+      for (const [role, who] of Object.entries(everyone))
+        for (const [command, need] of Object.entries(access)) {
+          const customer = ["owner", "buyer"].includes(role);
+          const ok = need === "member" || (need === "staff" && !customer) || (need === "customer" && customer) || (!customer && holds(role, need));
+          const res = await who.raw(command, {});
+          // An empty body passes the permission check first, then may fail on a missing field.
+          if (ok) assert.ok([200, 400].includes(res), `${role} may use ${command}, got ${res}`);
+          else assert.equal(res, 403, `${role} must not use ${command}`);
+          used++;
+        }
+      // Other members share the counter, so a new session does not reset it.
+      let status;
+      while (used <= 500 && (status = await [owner, buyer, rival][used % 3].raw("flags_mine", {})) === 200) used++;
+      assert.deepEqual([used, status, await staff.admin.raw("overview", {})], [500, 429, 429]);
+    } finally {
+      process.env.GROWTH_URL = main;
+      await second.stop();
+    }
+    assert.equal(await staff.admin.raw("overview", {}), 200);
   });
-  // The API allows 500 requests a minute from one address. Wait for the next window instead of raising the limit.
-  await new Promise((done) => setTimeout(done, 61000));
   await t.test("permission matrix: approval kinds and older staff commands", async () => {
     for (const [role, who] of Object.entries(everyone)) {
       const customer = ["owner", "buyer"].includes(role);
       for (const [kind, need] of Object.entries(approvalKinds))
         assert.equal(await who.raw("approval_request", { kind }), !customer && holds(role, need) ? 400 : 403, `${role} ${kind}`);
-      const older = { verify: "businesses.verify", reject: "businesses.verify", moderate: "listings.moderate", refund_decide: "billing.decide" };
+      const older = { verify: "businesses.verify", reject: "businesses.verify", moderate: "listings.moderate" };
       for (const [command, need] of Object.entries(older))
         assert.equal(await who.raw(command, {}), !customer && holds(role, need) ? 400 : 403, `${role} ${command}`);
-      for (const command of ["suspend", "restore"]) assert.equal(await who.raw(command, {}), role === "admin" ? 400 : 403, `${role} ${command}`);
+      for (const command of ["suspend", "restore", "refund_decide"]) assert.equal(await who.raw(command, {}), role === "admin" ? 400 : 403, `${role} ${command}`);
     }
   });
   await t.test("the published matrix matches role_permissions", async () => {
     const file = new URL("../../docs/security/ADMIN_PERMISSION_MATRIX.csv", import.meta.url);
-    const extra = { "businesses.verify": ["verify", "reject"], "listings.moderate": ["moderate"], "billing.decide": ["refund_decide"] };
+    const extra = { "businesses.verify": ["verify", "reject"], "listings.moderate": ["moderate"] };
     const commands = (role, permission) => [
       ...Object.keys(access).filter((name) => access[name] === permission),
       ...Object.keys(approvalKinds).filter((kind) => approvalKinds[kind] === permission).map((kind) => `approval_request:${kind}`),
       ...(extra[permission] ?? []),
       ...(permission === "accounts.suspend" && role === "admin" ? ["suspend", "restore"] : []),
+      ...(permission === "billing.decide" && role === "admin" ? ["refund_decide"] : []),
       ...(permission === "ads.manage" && role === "ads" ? ["advance"] : []),
     ];
     const csv = ["role,permission,commands", ...grants.map((g) => `${g.role},${g.permission},${commands(g.role, g.permission).join(" ")}`)].join("\n") + "\n";
@@ -229,7 +264,7 @@ test("administration", async (t) => {
     await one("update members set hash=(select hash from members where id=$2) where id=$1", bare.id, joined.id);
     const locked = await visitor("login", { email: bare.email, password });
     assert.deepEqual([locked.status, (await locked.json()).error], [401, "Invalid or expired authentication factor"]);
-    const extra = await staff.admin.api("staff_invite", { email: randomUUID() + "@example.test", role: "admin" });
+    const extra = await staff.admin.api("staff_invite", { email: randomUUID() + "@example.test", role: "ads" });
     await staff.admin.api("staff_uninvite", { id: extra.id });
     await staff.admin.api("staff_uninvite", { id: extra.id }, 409);
     // A business owner cannot turn a sales invitation into a staff role.
@@ -237,6 +272,58 @@ test("administration", async (t) => {
     await one("insert into invitations(org,email,digest,expires,role) values($1,$2,$3,now()+interval '1 hour','admin')", owner.org, "s" + email, createHash("sha256").update("known").digest("hex"));
     assert.equal((await visitor("join", { email: "s" + email, token: "known", password })).status, 200);
     assert.equal((await one("select role from members where email=$1", "s" + email)).role, "sales");
+  });
+  await t.test("a role that can approve or manage staff needs a second person", async () => {
+    const email = randomUUID() + "@example.test", invite = { email, role: "security" };
+    const ask = { kind: "invite_staff", detail: { email: email.toUpperCase(), role: "security" }, reason: "New colleague" };
+    for (const role of ["admin", "finance", "security"])
+      assert.match((await staff.admin.api("staff_invite", { email, role }, 409)).error, /needs approval from a second person/);
+    await staff.admin.api("approval_request", { ...ask, detail: { email, role: "support" } }, 409);
+    await staff.admin.api("approval_request", { ...ask, detail: { email: "nope", role: "security" } }, 400);
+    await staff.finance.api("approval_request", ask, 403);
+    const { id } = await staff.admin.api("approval_request", ask);
+    await staff.admin.api("staff_invite", invite, 409);
+    await staff.admin.api("approval_decide", { id, approve: true }, 403);
+    await staff.finance.api("approval_decide", { id, approve: true });
+    assert.deepEqual((await staff.admin.api("staff_list", {})).approved, [{ id, ...invite }]);
+    // The approval fits only this requester, email and role.
+    const second = await actor("platform", "admin", platform);
+    await second.api("staff_invite", invite, 409);
+    await staff.admin.api("staff_invite", { email, role: "admin" }, 409);
+    await staff.admin.api("staff_invite", { ...invite, email: "x" + email }, 409);
+    await one("update approvals set decided=now()-interval '8 days' where id=$1", id);
+    await staff.admin.api("staff_invite", invite, 409);
+    await one("update approvals set decided=now() where id=$1", id);
+    const sent = await staff.admin.api("staff_invite", invite);
+    // One approval, one invitation.
+    await staff.admin.api("staff_uninvite", { id: sent.id });
+    await staff.admin.api("staff_invite", invite, 409);
+    const rejected = await staff.admin.api("approval_request", ask);
+    await staff.finance.api("approval_decide", { id: rejected.id, approve: false, note: "No" });
+    await staff.admin.api("staff_invite", invite, 409);
+    await staff.admin.api("staff_disable", { id: second.id });
+    // A platform with one decider can still add the second one, with its own audit event.
+    const founder = await actor("platform", "admin"), first = await founder.api("staff_invite", { email: "first" + email, role: "security" });
+    const direct = async (target) => (await one("select count(*)::int n from events where action='staff_invited_without_approval' and target=$1", target)).n;
+    assert.deepEqual([await direct(first.id), await direct(sent.id)], [1, 0]);
+    await actor("platform", "finance", founder.org);
+    await founder.api("staff_invite", { email: "next" + email, role: "security" }, 409);
+  });
+  await t.test("customers in every status reach Help, and requesters reach Approvals", async () => {
+    const customer = await actor("supplier");
+    for (const status of ["pending", "rejected", "suspended"]) {
+      await one("update organizations set status=$2 where id=$1", customer.org, status);
+      const { me } = await customer.api("state");
+      assert.ok(pagesFor(me).includes("Help") && !pagesFor(me).includes("Approvals"), status);
+      await customer.api("ticket_open", { subject: status, body: "Help" });
+    }
+    assert.equal((await customer.api("tickets_mine", {})).tickets.length, 3);
+    assert.ok(!pagesFor(null).includes("Help"));
+    for (const role of roles) {
+      const requests = Object.values(approvalKinds).some((need) => holds(role, need)) || holds(role, "approvals.decide");
+      const pages = pagesFor((await staff[role].api("state")).me);
+      assert.deepEqual([pages.includes("Approvals"), pages.includes("Help")], [requests, false], role);
+    }
   });
   await t.test("support: customers never see notes or other tickets", async () => {
     const { id } = await buyer.api("ticket_open", { subject: "Invoice", body: "Where is it?" });
@@ -309,7 +396,9 @@ test("administration", async (t) => {
     await staff.security.api("approval_decide", { id, approve: true });
     assert.deepEqual(await one("select state,reviewer from provider_refunds where payment_id=$1", payment), { state: "ended", reviewer: staff.security.id });
     assert.equal((await one("select plan from organizations where id=$1", rival.org)).plan, "Free");
-    await staff.finance.api("refund_decide", { payment, decision: "kept", note: "Again" }, 409);
+    await staff.finance.api("refund_decide", { payment, decision: "kept", note: "Again" }, 403);
+    await denied(staff.finance, "select decide_refund($1,'kept','x')", payment);
+    await staff.admin.api("refund_decide", { payment, decision: "kept", note: "Again" }, 409);
   });
   await t.test("other modules can read an approval that they own", async () => {
     const { id: listing } = await owner.api("list", { title: "Ad " + randomUUID().slice(0, 8), category: "SaaS", details: "Demo", price: 10, minimum: 1 });

@@ -16,7 +16,7 @@ admin,flags.write,flags_list flag_save
 admin,jobs.read,system_health
 admin,listings.moderate,moderate
 admin,overview.read,overview
-admin,staff.manage,staff_list staff_invite staff_uninvite staff_change_role staff_disable approval_request:change_role
+admin,staff.manage,staff_list staff_invite staff_uninvite staff_change_role staff_disable approval_request:change_role approval_request:invite_staff
 admin,support.read,support_queue ticket_view
 admin,support.write,ticket_assign ticket_priority ticket_note ticket_answer ticket_close
 ads,ads.manage,approval_request:campaign_activation advance
@@ -37,7 +37,7 @@ engagement,engage.write,approval_request:publish_journey
 engagement,overview.read,overview
 finance,analytics.read,
 finance,approvals.decide,approval_decide
-finance,billing.decide,approval_request:refund_decision refund_decide
+finance,billing.decide,approval_request:refund_decision
 finance,billing.read,
 finance,overview.read,overview
 marketplace,accounts.read,accounts_search account_detail
