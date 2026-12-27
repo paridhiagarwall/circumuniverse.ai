@@ -243,7 +243,22 @@ test("authorization, lifecycle, concurrency and entitlement boundaries", async (
   });
   await admin("moderate", item);
   assert.ok(!(await b("state?q=" + id)).listings.some((l) => l.id === item.id));
-  assert.ok((await state(admin)).events.some((e) => e.action === "denied"));
+  let audit = await state(admin),
+    foundDenial = false;
+  for (let page = 0; page < 100; page++) {
+    if (audit.events.some((e) => e.action === "denied")) {
+      foundDenial = true;
+      break;
+    }
+    if (!audit.feeds.events.more) break;
+    audit = await admin(
+      "state?eventsCursor=" + encodeURIComponent(audit.feeds.events.next),
+    );
+  }
+  assert.ok(
+    foundDenial,
+    "A denial must remain accessible across bounded audit pages",
+  );
   const sales = client(),
     staff = account("supplier", "sales");
   await a("invite", { email: staff.email });

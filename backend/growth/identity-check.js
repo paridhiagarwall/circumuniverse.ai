@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createHash, randomBytes } from "node:crypto";
-import { mkdtemp, readdir, readFile, stat } from "node:fs/promises";
+import { mkdtemp, readdir, readFile, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import bcrypt from "bcryptjs";
@@ -49,6 +49,7 @@ test("private local recovery replaces tokens and revokes sessions", async () => 
     }
   };
   const one = async (sql, a, b) => {
+    if (sql.startsWith("select member")) return;
     if (sql.startsWith("select id")) return a === me.email ? me : undefined;
     if (sql.startsWith("select m.id")) {
       assert.match(sql, /expires>clock_timestamp\(\) for update of m/);
@@ -66,7 +67,23 @@ test("private local recovery replaces tokens and revokes sessions", async () => 
     return me;
   };
   const run = (action, body) =>
-    recovery({ action, body, one, rows, check, str: (key) => body[key] });
+    recovery({
+      action,
+      body,
+      one,
+      rows,
+      check,
+      str: (key) => body[key],
+      send: async (_rows, message) =>
+        writeFile(
+          join(
+            process.env.GROWTH_MAILBOX,
+            randomBytes(16).toString("hex") + ".json",
+          ),
+          JSON.stringify(message),
+          { mode: 0o600 },
+        ),
+    });
   const request = () => run("recover", { email: me.email });
   delete process.env.GROWTH_MAILBOX;
   await assert.rejects(request(), { status: 503 });

@@ -261,6 +261,43 @@ function App() {
       {label}
     </button>
   );
+  const feedNames = {
+    Team: ["invitations"],
+    Storefront: ["mine"],
+    Requests: ["requests", "quotes"],
+    Leads: ["leads"],
+    Orders: ["orders"],
+    Membership: ["mine", "payments"],
+    Campaigns: ["mine", "campaigns"],
+    Review: ["organizations"],
+    Audit: ["events"],
+  };
+  function feedNavigation(name) {
+    const meta = data.feeds?.[name];
+    if (!meta) return null;
+    return (
+      <section key={name} aria-label={name + " pagination"}>
+        <p>
+          {name}: {data[name]?.length || 0} shown on this page · Partial totals
+          only.
+        </p>
+        <button
+          disabled={busy || !filter[name + "Cursor"]}
+          onClick={() => move(page, { ...filter, [name + "Cursor"]: "" })}
+        >
+          First {name}
+        </button>
+        <button
+          disabled={busy || !meta.more}
+          onClick={() =>
+            move(page, { ...filter, [name + "Cursor"]: meta.next })
+          }
+        >
+          Next {name}
+        </button>
+      </section>
+    );
+  }
   const auth = page === "Sign in" || page === "Register";
   const store = listings[0];
   return (
@@ -785,6 +822,22 @@ function App() {
                   <p>
                     {r.qty} units · Closes {date(r.expires)}
                   </p>
+                  <p>
+                    Quotes shown are from the current quotes page, ordered by
+                    total.
+                  </p>
+                  <button
+                    disabled={busy}
+                    onClick={() =>
+                      move(page, {
+                        ...filter,
+                        quotesRequest: r.id,
+                        quotesCursor: "",
+                      })
+                    }
+                  >
+                    Show quotes for this request
+                  </button>
                   {offers.map((q) => (
                     <article key={q.id}>
                       <hr />
@@ -808,7 +861,7 @@ function App() {
                     </article>
                   ))}
                   {seller &&
-                    !offers.length &&
+                    !r.has_quote &&
                     r.status === "open" &&
                     form(
                       "quote",
@@ -846,8 +899,8 @@ function App() {
         {page === "Leads" && me && (
           <>
             <p>
-              {leads.length} inquiries ·{" "}
-              {leads.filter((l) => l.qualified).length} qualified
+              {leads.length} inquiries on this page ·{" "}
+              {leads.filter((l) => l.qualified).length} qualified on this page
             </p>
             {leads.map((l) => (
               <section key={l.id}>
@@ -873,8 +926,9 @@ function App() {
         {page === "Orders" && me && (
           <>
             <p>
-              {orders.length} purchase orders ·{" "}
-              {money(orders.reduce((s, o) => s + o.total, 0))} ordered
+              {orders.length} purchase orders on this page ·{" "}
+              {money(orders.reduce((s, o) => s + o.total, 0))} ordered on this
+              page
             </p>
             {orders.map((o) => (
               <section key={o.id}>
@@ -889,9 +943,10 @@ function App() {
               <h2>{me.plan} plan</h2>
               <p>
                 {mine.filter((l) => l.published).length} of {plans[me.plan][1]}{" "}
-                listings · Razorpay test simulation · No real charges. Paid
-                access lasts one month. Plan changes take effect immediately.
-                Downgrades keep the oldest listings within the limit.
+                listings shown on this page (partial count) · Razorpay test
+                simulation · No real charges. Paid access lasts one month. Plan
+                changes take effect immediately. Downgrades keep the oldest
+                listings within the limit.
               </p>
               <div className="chips">
                 {me.plan !== "Free" && (
@@ -1078,6 +1133,7 @@ function App() {
               {e.action} #{e.target}
             </p>
           ))}
+        {(feedNames[page] || []).map(feedNavigation)}
         <footer>Local sandbox · Synthetic data · INR</footer>
       </main>
     </>

@@ -13,7 +13,11 @@ PGHOST=$(mktemp -d /tmp/circum.XXXXXXXX)
 export PGHOST
 initdb -D "$PGHOST/db" -A trust >/dev/null
 pg_ctl -D "$PGHOST/db" -o "-k $PGHOST -h ''" -l "$PGHOST/database.log" start
-trap 'pg_ctl -D "$PGHOST/db" stop -m fast' EXIT
+cleanup(){
+ if [[ -n ${worker_pid:-} ]]; then kill "$worker_pid" 2>/dev/null || true; wait "$worker_pid" 2>/dev/null || true; fi
+ pg_ctl -D "$PGHOST/db" stop -m fast
+}
+trap cleanup EXIT
 createdb growth
 psql -X -v ON_ERROR_STOP=1 -f backend/growth/migrate.sql
 mkdir -m 700 "$PGHOST/mail"
@@ -23,4 +27,6 @@ export GROWTH_MFA_SECRET="$(cat "$PGHOST/mfa")"
 openssl rand -hex 16 > "$PGHOST/pass"
 DEMO_PASSWORD="$(cat "$PGHOST/pass")" node backend/growth/seed.js
 printf 'Local demo at http://127.0.0.1:%s\nPrivate demo password file %s/pass\nStop with Ctrl+C. Data stays in %s.\n' "${PORT:-4317}" "$PGHOST" "$PGHOST"
+PGUSER=growth_delivery node backend/growth/outbox-worker.js --watch &
+worker_pid=$!
 PGUSER=growth_runtime node backend/growth/server.js

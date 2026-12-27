@@ -1,30 +1,29 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
-import { writeFile } from "node:fs/promises";
+import { enqueue } from "./outbox.js";
 import { join } from "node:path";
 import bcrypt from "bcryptjs";
 import { mailbox } from "./identity.js";
 const hash = (token) => createHash("sha256").update(token).digest("hex");
-async function deliver(check, email, purpose, afterCommit, save) {
+async function deliver(check, email, purpose, member, save, rows) {
   const token = randomBytes(32).toString("hex");
-  const dir = await mailbox(check);
   await save(hash(token));
-  afterCommit(() =>
-    writeFile(
-      join(dir, randomUUID() + ".json"),
-      JSON.stringify({ email, purpose, token }),
-      { flag: "wx", mode: 0o600 },
-    ),
-  );
+  await enqueue(rows, { email, purpose, token }, { member });
 }
-export async function issueConfirmation(check, rows, me, email, afterCommit) {
-  await deliver(check, email, "confirm", afterCommit, (digest) =>
-    rows(
-      `insert into confirmations(org,member,digest,expires) values($1,$2,$3,now()+interval '30 minutes')
+export async function issueConfirmation(check, rows, me, email) {
+  await deliver(
+    check,
+    email,
+    "confirm",
+    me.id,
+    (digest) =>
+      rows(
+        `insert into confirmations(org,member,digest,expires) values($1,$2,$3,now()+interval '30 minutes')
  on conflict(org) do update set digest=excluded.digest,expires=excluded.expires`,
-      me.org,
-      me.id,
-      digest,
-    ),
+        me.org,
+        me.id,
+        digest,
+      ),
+    rows,
   );
 }
 export async function team({
@@ -40,7 +39,6 @@ export async function team({
   conflict,
   str,
   id,
-  afterCommit,
 }) {
   if (action === "join") {
     const digest = hash(str("token", 64));
@@ -71,7 +69,7 @@ export async function team({
           me.org,
         ),
       );
-      return issueConfirmation(check, rows, me, me.email, afterCommit);
+      return issueConfirmation(check, rows, me, me.email);
     }
     conflict(
       await one(
@@ -98,13 +96,20 @@ export async function team({
       email,
     )),
   );
-  await deliver(check, email, "invite", afterCommit, async (digest) => {
-    const invitation = await one(
-      "insert into invitations(org,email,digest,expires) values($1,$2,$3,now()+interval '1 day') returning id",
-      me.org,
-      email,
-      digest,
-    );
-    await event("sales_invited", invitation.id);
-  });
+  await deliver(
+    check,
+    email,
+    "invite",
+    me.id,
+    async (digest) => {
+      const invitation = await one(
+        "insert into invitations(org,email,digest,expires) values($1,$2,$3,now()+interval '1 day') returning id",
+        me.org,
+        email,
+        digest,
+      );
+      await event("sales_invited", invitation.id);
+    },
+    rows,
+  );
 }

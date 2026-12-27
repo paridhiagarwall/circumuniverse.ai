@@ -5,6 +5,52 @@ export async function readState(rows, user, query) {
     admin = me?.role === "admin",
     ads = me?.role === "ads",
     supplier = me?.kind === "supplier" && me.status === "verified";
+  const feeds = {};
+  async function feed(name, sql, ...args) {
+    const raw = query[name + "Cursor"];
+    const quote = name === "quotes";
+    let cursor;
+    try {
+      if (typeof raw === "string" && raw.length <= 160) {
+        const parsed = JSON.parse(Buffer.from(raw, "base64url").toString());
+        if (
+          Array.isArray(parsed) &&
+          parsed.length === (quote ? 2 : 1) &&
+          parsed.every(
+            (n) => Number.isSafeInteger(n) && n >= 0 && n <= 2147483647,
+          )
+        )
+          cursor = parsed;
+      }
+    } catch {
+      /* Invalid cursors restart this feed. */
+    }
+    const offset = args.length;
+    const predicate = cursor
+      ? quote
+        ? `(total,id)>($${offset + 1},$${offset + 2})`
+        : `id<$${offset + 1}`
+      : "true";
+    const result = await rows(
+      `select * from (${sql}) feed where ${predicate} order by ${quote ? "total,id" : "id desc"} limit 26`,
+      ...args,
+      ...(cursor || []),
+    );
+    const items = result.slice(0, 25),
+      last = items.at(-1);
+    feeds[name] = {
+      more: result.length > 25,
+      next:
+        result.length > 25
+          ? Buffer.from(
+              JSON.stringify(quote ? [last.total, last.id] : [last.id]),
+            ).toString("base64url")
+          : null,
+      partial: true,
+      limit: 25,
+    };
+    return items;
+  }
   const page = Math.min(10000, Math.max(0, parseInt(query.page) || 0));
   const listings = await rows(
     `select l.*,o.name,o.bio,o.city,l.campaign is not null sponsored from catalog l join directory o on o.id=l.org
@@ -28,59 +74,72 @@ export async function readState(rows, user, query) {
       org,
     )
   )[0];
-  return {
+  const state = {
     ...base,
     review,
     invitations:
       me.role === "owner"
-        ? await rows(
-            "select id,email,expires,accepted,revoked from invitations where org=$1 order by id desc limit 100",
+        ? await feed(
+            "invitations",
+            "select id,email,expires,accepted,revoked from invitations where org=$1 order by id desc",
             org,
           )
         : [],
     mine: supplier
-      ? await rows(
+      ? await feed(
+          "mine",
           "select l.*,l.id in(select id from catalog) published from listings l where org=$1 order by id desc",
           org,
         )
       : [],
-    leads: await rows(
+    leads: await feed(
+      "leads",
       `select d.*,l.title,l.category,o.name,contact_email(d.id) email from leads d join listing_labels l on d.listing=l.id join directory o on o.id=case when d.buyer=$1 then l.org else d.buyer end where d.buyer=$1 or l.org=$1 order by d.id desc`,
       org,
     ),
-    requests: await rows(
-      "select r.*,o.name,case when r.status='open' and r.expires<=now() then 'expired' else r.status end status from requests r join directory o on r.buyer=o.id where buyer=$1 or ($2 and (r.status='open' or exists(select from quotes where request=r.id and supplier=$1))) order by id desc",
+    requests: await feed(
+      "requests",
+      "select r.*,o.name,exists(select from quotes own where own.request=r.id and own.supplier=$1) has_quote,case when r.status='open' and r.expires<=now() then 'expired' else r.status end status from requests r join directory o on r.buyer=o.id where buyer=$1 or ($2 and (r.status='open' or exists(select from quotes where request=r.id and supplier=$1))) order by id desc",
       org,
       supplier,
     ),
-    quotes: await rows(
-      "select q.*,o.name from quotes q join requests r on r.id=q.request join directory o on o.id=q.supplier where supplier=$1 or buyer=$1 order by total",
+    quotes: await feed(
+      "quotes",
+      "select q.*,o.name from quotes q join requests r on r.id=q.request join directory o on o.id=q.supplier where (supplier=$1 or buyer=$1) and ($2=0 or q.request=$2) order by total",
       org,
+      /^[0-9]{1,9}$/.test(query.quotesRequest)
+        ? Number(query.quotesRequest)
+        : 0,
     ),
-    orders: await rows(
+    orders: await feed(
+      "orders",
       "select p.*,q.total,r.title from orders p join quotes q on p.quote=q.id join requests r on r.id=p.request where supplier=$1 or buyer=$1 order by p.id desc",
       org,
     ),
-    campaigns: await rows(
+    campaigns: await feed(
+      "campaigns",
       `select c.*,l.title,o.name,coalesce(d.leads,0) leads,coalesce(d.qualified,0) qualified from campaigns c join listing_labels l on c.listing=l.id join directory o on o.id=c.org left join campaign_counts d on d.campaign=c.id where c.org=$1 or $2 order by c.id desc`,
       org,
       ads || admin,
     ),
     payments:
       me.role === "owner" || admin
-        ? await rows(
+        ? await feed(
+            "payments",
             "select * from payments where org=$1 or $2 order by id desc",
             org,
             admin,
           )
         : [],
     organizations: admin
-      ? await rows(
+      ? await feed(
+          "organizations",
           `select o.id,name,kind,status,city,${effective} plan,r.evidence,r.reason,r.version,r.confirmed from organizations o left join reviews r on r.org=o.id where kind!='platform' order by o.id desc`,
         )
       : [],
     events: admin
-      ? await rows("select * from events order by id desc limit 100")
+      ? await feed("events", "select * from events order by id desc")
       : [],
   };
+  return { ...state, feeds };
 }

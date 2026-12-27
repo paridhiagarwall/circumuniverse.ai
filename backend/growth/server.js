@@ -78,8 +78,6 @@ app.all("/v1/:action", async (req, res) => {
   const one = async (...args) => (await rows(...args))[0];
   const { action } = req.params;
   let me, token;
-  const deliveries = [];
-  const afterCommit = (fn) => deliveries.push(fn);
   const digest = hash(
     req.headers.cookie?.match(/(?:^|; *)cu=([a-f0-9]{64})(?:;|$)/)?.[1] || "",
   );
@@ -171,7 +169,6 @@ app.all("/v1/:action", async (req, res) => {
           conflict,
           str,
           id,
-          afterCommit,
         });
       }
       if (action === "recover" || action === "reset") {
@@ -191,7 +188,7 @@ app.all("/v1/:action", async (req, res) => {
           );
           await context(target);
         }
-        return recovery({ action, body, one, rows, check, str, afterCommit });
+        return recovery({ action, body, one, rows, check, str });
       }
       if (action === "login" || action === "register") {
         const email = str("email", 180).toLowerCase(),
@@ -246,7 +243,7 @@ app.all("/v1/:action", async (req, res) => {
             me.org,
             str("evidence", 160),
           );
-          await issueConfirmation(check, rows, me, email, afterCommit);
+          await issueConfirmation(check, rows, me, email);
           await event("organization_created", me.org);
           await event("business_verification_submitted", me.org);
           await event("user_registered", me.id);
@@ -563,16 +560,6 @@ app.all("/v1/:action", async (req, res) => {
       }
     } else response = await execute();
     await rows("commit");
-    for (const deliver of deliveries) {
-      try {
-        await deliver();
-      } catch {
-        console.error(
-          JSON.stringify({ level: "error", code: "local_delivery_failed" }),
-        );
-        res.set("X-Delivery", "failed");
-      }
-    }
     if (token) res.cookie("cu", token, transport.cookie);
     if (action === "logout") res.clearCookie("cu", transport.clearCookie);
     res.json(response || { ok: true });

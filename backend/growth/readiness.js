@@ -37,6 +37,16 @@ function client() {
     return body;
   };
 }
+async function waitMessage(email, except) {
+  for (let i = 0; i < 100; i++) {
+    const message = (await mailbox()).find(
+      (m) => !m.purpose && m.email === email && m.token !== except,
+    );
+    if (message) return message;
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  throw Error("Recovery message not delivered");
+}
 const password = randomUUID(),
   email = randomUUID() + "@example.test";
 const creds = { email, password };
@@ -62,11 +72,18 @@ test("recovery invalidation, account privacy and expiry", async () => {
   await third("recover", { email: "absent@example.test" });
   assert.ok(!(await mailbox()).some((m) => m.email === "absent@example.test"));
   await third("recover", { email });
-  const old = (await mailbox()).find((m) => !m.purpose && m.email === email);
+  const old = await waitMessage(email);
   await third("recover", { email });
-  const next = (await mailbox()).find(
-    (m) => !m.purpose && m.email === email && m.token !== old.token,
+  assert.equal(
+    (await mailbox()).filter((m) => !m.purpose && m.email === email).length,
+    1,
   );
+  await pool.query(
+    "update password_resets set expires=now()+interval '13 minutes' where member=(select id from members where email=$1)",
+    [email],
+  );
+  await third("recover", { email });
+  const next = await waitMessage(email, old.token);
   const replacement = randomUUID();
   await third("reset", { token: old.token, password: replacement }, 400);
   await third("reset", { token: next.token, password: replacement });
