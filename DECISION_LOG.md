@@ -48,4 +48,4 @@
 35. Write engagement messages inside the product only. Email and WhatsApp channels stay off until consent, sender identity and cost are approved.
 36. A command names the account that the page shows. A second sign-in in the same browser then stops the command and never saves into another business.
 37. Erase the personal data of a contact that has deals, and keep the deals. A contact without deals is deleted.
-38. Show the same registration answer for a new and a known address. The rest of SEC-07 waits for the owner, because it changes the first minutes of a new account.
+38. Show the same registration answer for a new and a known address. On 28 December 2026 the owner decided to keep a new account closed until its email is confirmed. This closes SEC-07.

@@ -29,7 +29,7 @@ This is the only task list for Phase 3. `TASKS.md` links here. Status words foll
 |CU-SEC-002|Fix the 16 security findings, second review of procurement, inbox and files|Security|Orchestrator|fix/security-findings|CU-SEC-001|Integrated|
 |CU-UI-003|One Requests page and one Orders page, exact notice targets, product details, evidence upload|Orchestrator|QA|feat/trade-placement|CU-PRC-001, CU-UI-002|Integrated|
 |CU-CRM-002|Delete contacts, change and delete tasks|Orchestrator|QA|feat/crm-erasure|CU-CRM-001|Integrated|
-|CU-QA-001|Independent test of the 16 journeys|QA|Orchestrator|test/independent-qa|All features|In Progress|
+|CU-QA-001|Independent test of the 16 journeys|QA|Orchestrator|test/independent-qa|All features|Integrated, last retest pending|
 |CU-SEC-001|Independent security review|Security|Orchestrator|review/security|All features|Integrated|
 |CU-HST-001|Hosted preview and smoke tests|DevOps|Security|release/preview|Owner approval|Blocked|
 

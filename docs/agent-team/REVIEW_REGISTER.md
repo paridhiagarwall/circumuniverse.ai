@@ -9,4 +9,5 @@ A review counts as independent when a different agent did it. No person has revi
 |All server code at 87a1c25|Independent security review|Security agent|16 findings: 5 medium, 11 low. No access to another company's records through the API|
 |CU-PRC-001, CU-COM-001, CU-STO-001|Independent security review|Security agent|7 more defects, all fixed|
 |CU-SEC-002|Self-review by the security agent, regression by the orchestrator|Orchestrator|Passed. An independent retest is part of CU-QA-001|
-|The merged product at 8e33c3c|Independent functional test|QA agent|In progress|
+|The merged product at 8e33c3c and 360ddf4|Independent functional test|QA agent|27 defects. 20 fixes confirmed|
+|Confirmation before access and six later fixes, 1f581ba|Self-review with full regression|Orchestrator|Passed. Independent review pending|

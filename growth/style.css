@@ -425,6 +425,9 @@ main:focus {
 .auth .fields > label {
   flex-basis: 100%;
 }
+.auth h2 {
+  margin-top: 28px;
+}
 .auth > .plain {
   margin-top: 10px;
 }

@@ -42,4 +42,5 @@
 - Added the admin console with roles, approvals by a second person, support, flags and account recovery.
 - Added events, segments, a visual journey builder, analytics and customer health.
 - Added a new workspace with grouped navigation, quick find and phone layouts.
-- Fixed 22 of 23 security findings and 21 defects from the QA review.
+- Kept new accounts closed until their email is confirmed.
+- Fixed all 23 security findings and 26 of 27 defects from the QA review.

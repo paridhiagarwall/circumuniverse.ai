@@ -35,7 +35,7 @@ Phase 3
 - [ ] Owner: approve the push, then run the GitHub workflow.
 - [ ] Owner: choose a database and approve a preview. Then repeat the checks in the [Supabase](docs/qa/SUPABASE_TEST_REPORT.md) and [Vercel](docs/qa/VERCEL_TEST_REPORT.md) reports.
 - [ ] Owner: supply Razorpay test keys and website approval. Then build plan changes and cancellation at the provider (G-14).
-- [ ] Owner: decide SEC-07, prices, trial length, refund policy and retention periods.
+- [ ] Owner: decide prices, trial length, refund policy and retention periods.
 - [ ] Check QA-15 on real Safari.
 - [ ] Interviews: ask about people in several companies (G-24) and companies that buy and sell (G-25).
 - [ ] Add a search index before 10,000 products.
