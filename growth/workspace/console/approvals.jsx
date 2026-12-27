@@ -2,7 +2,7 @@ import { Loaded, money, useCommand } from "../ui.jsx";
 import { Form, Input } from "./parts.jsx";
 import { time, words } from "./text.js";
 const summary = (a) =>
-  [a.subject || (a.target && "#" + a.target), a.detail.role && "New role: " + words(a.detail.role), a.detail.payment, a.detail.decision && (a.detail.decision === "kept" ? "Keep access" : "End access")].filter(Boolean).join(" · ");
+  [a.subject || (a.target && "#" + a.target), a.detail.email, a.detail.role && (a.kind === "invite_staff" ? "Role: " : "New role: ") + words(a.detail.role), a.detail.payment, a.detail.decision && (a.detail.decision === "kept" ? "Keep access" : "End access")].filter(Boolean).join(" · ");
 export function Approvals({ me, api, run, busy }) {
   const state = useCommand(api, "approvals_list");
   const act = async (action, body, message) => {

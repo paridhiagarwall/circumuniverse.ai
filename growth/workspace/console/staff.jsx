@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Loaded, useCommand } from "../ui.jsx";
 import { Confirm, Form, Input } from "./parts.jsx";
 import { time, words } from "./text.js";
@@ -10,17 +11,20 @@ export function Staff({ me, api, run, busy }) {
   };
   return (
     <Loaded state={state}>
-      {({ staff, invitations, roles }) => {
+      {({ staff, invitations, roles, approval_roles, approved }) => {
         const names = Object.keys(roles).sort();
         return (
           <>
             <section>
               <h2>Invite a colleague</h2>
               <p>The invitation ends after 24 hours. The colleague must set up an authenticator app at the first sign-in.</p>
-              <Form label="Send invitation" busy={busy} onSend={({ email, role }) => act("staff_invite", { email, role }, "Invitation sent")}>
-                <Input name="email" type="email" label="Email" maxLength={180} required />
-                <Input name="role" label="Role" options={names} />
-              </Form>
+              <Invite names={names} guarded={approval_roles} busy={busy} act={act} />
+              {approved.map((a) => (
+                <article key={a.id}>
+                  <p>{a.email} · {words(a.role)} · Approved</p>
+                  <button disabled={busy} onClick={() => act("staff_invite", { email: a.email, role: a.role }, "Invitation sent")}>Send approved invitation</button>
+                </article>
+              ))}
               {invitations.map((i) => (
                 <article key={i.id}>
                   <p>{i.email} · {words(i.role)} · Ends {time(i.expires)}</p>
@@ -52,5 +56,22 @@ export function Staff({ me, api, run, busy }) {
         );
       }}
     </Loaded>
+  );
+}
+// Roles that can approve or manage staff need a second person before the invitation.
+function Invite({ names, guarded, busy, act }) {
+  const [role, setRole] = useState(names[0]), ask = guarded.includes(role);
+  return (
+    <Form label={ask ? "Ask for approval" : "Send invitation"} busy={busy} onSend={async ({ email, reason }) => {
+      const ok = ask
+        ? await act("approval_request", { kind: "invite_staff", detail: { email, role }, reason }, "Approval requested. Send the invitation here after another person approves it.")
+        : await act("staff_invite", { email, role }, "Invitation sent");
+      if (ok) setRole(names[0]);
+      return ok;
+    }}>
+      <Input name="email" type="email" label="Email" maxLength={180} required />
+      <Input name="role" label="Role" options={names} value={role} onChange={(e) => setRole(e.target.value)} />
+      {ask && <Input name="reason" label="Reason (this role needs a second person)" maxLength={300} required />}
+    </Form>
   );
 }
