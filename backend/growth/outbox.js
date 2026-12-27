@@ -1,3 +1,4 @@
+import { sendCapturedMail } from "./email.js";
 import {
   createCipheriv,
   createDecipheriv,
@@ -80,7 +81,8 @@ export async function enqueue(rows, message, recipientScope) {
     throw Error("Invalid outbox scope");
   if (!message || typeof message !== "object" || Array.isArray(message))
     throw Error("Invalid outbox message");
-  const clear = Buffer.from(JSON.stringify(message));
+  const ttl = message.purpose === "invite" ? DAY : message.purpose === "confirm" ? 30 * 60000 : 15 * 60000;
+  const clear = Buffer.from(JSON.stringify({ ...message, expiresAt: new Date(Date.now() + ttl).toISOString() }));
   if (clear.length > 16384) throw Error("Outbox message too large");
   const row = { id: randomUUID(), member, recovery_email: email };
   const nonce = randomBytes(12);
@@ -177,9 +179,11 @@ async function expireFiles(dir) {
   }
 }
 
-// One bounded batch; concurrent workers use row locks, never network delivery.
+// One bounded batch; row locks serialize delivery. SMTP acceptance may repeat after a crash.
 export async function deliverPending(pool) {
   const dir = await mailbox(check);
+  const mode = process.env.GROWTH_EMAIL_MODE || "local";
+  if (!["local", "smtp_capture", "smtp_test"].includes(mode)) throw Error("Invalid delivery mode");
   const encryptionKey = key();
   await expireFiles(dir);
   const client = await pool.connect();
@@ -212,7 +216,16 @@ export async function deliverPending(pool) {
           decipher.update(row.ciphertext),
           decipher.final(),
         ]);
-        await publish(await mailbox(check), row, clear);
+        const message = JSON.parse(clear);
+        if (message.expiresAt && (!Number.isFinite(Date.parse(message.expiresAt)) || Date.parse(message.expiresAt) <= Date.now())) {
+          await client.query("delete from growth.outbox where id=$1", [row.id]);
+          continue;
+        }
+        if (mode === "local") await publish(await mailbox(check), row, clear);
+        else {
+          if (!message.expiresAt) throw Error("Legacy email requires a fresh token");
+          await sendCapturedMail({ id: row.id, message });
+        }
       } catch {
         await client.query(
           `update growth.outbox set attempts=attempts+1,

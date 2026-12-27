@@ -12,6 +12,9 @@ import { pool, plans, effective } from "./db.js";
 import { readState } from "./state.js";
 import { recovery } from "./identity.js";
 import { billing, reconcileBilling } from "./billing.js";
+// Provider modules remain an offline contract until credential-backed staging validation.
+if (process.env.GROWTH_PAYMENT_MODE && process.env.GROWTH_PAYMENT_MODE !== "fixture")
+  throw Error("Provider checkout is not activated; use offline fixtures");
 const app = express();
 const {
   rows: [guard],

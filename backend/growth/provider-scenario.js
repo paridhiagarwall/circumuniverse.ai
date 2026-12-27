@@ -1,0 +1,142 @@
+// Private PostgreSQL only. Every provider request is an injected offline fixture.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { randomUUID, randomBytes, createHash } from 'node:crypto';
+import pg from 'pg';
+import { processPaymentJobs } from './provider-worker.js';
+import { enqueueEvent } from './provider-integration.js';
+if (process.env.NODE_ENV !== 'test' || !process.env.PGHOST?.startsWith('/tmp/') || process.env.PGDATABASE !== 'growth')
+  throw Error('Private test database required');
+const env = { NODE_ENV: 'test', GROWTH_PAYMENT_MODE: 'razorpay_test', RZP_PRO_PLAN_ID: 'plan_fixturePro', RZP_SCALE_PLAN_ID: 'plan_fixtureScale' };
+const options = { options: '-c search_path=growth', max: 2, connectionTimeoutMillis: 4000 };
+const admin = new pg.Pool(options);
+const payments = new pg.Pool({ ...options, user: 'growth_payments' });
+const runtime = new pg.Pool({ ...options, user: 'growth_runtime' });
+const one = async (sql, args = []) => (await admin.query(sql, args)).rows[0];
+const uuid = () => randomUUID();
+const external = prefix => prefix + '_' + randomBytes(10).toString('hex');
+async function fixture() {
+  const org = await one("insert into organizations(name,city,kind,status) values($1,'Pune','supplier','verified') returning id", ['Provider ' + uuid()]);
+  const member = await one("insert into members(email,hash,org,role) values($1,'disabled',$2,'owner') returning id", [uuid() + '@example.test', org.id]);
+  const digest = randomBytes(32).toString('hex');
+  await admin.query('insert into sessions(digest,member) values($1,$2)', [digest, member.id]);
+  const id = uuid(), providerId = external('sub');
+  await admin.query("insert into provider_intents(id,org,plan,client_key,provider_plan_id) values($1,$2,'Pro',$3,$4)", [id, org.id, uuid(), env.RZP_PRO_PLAN_ID]);
+  const now = Math.floor(Date.now() / 1000), paymentId = external('pay'), invoiceId = external('inv');
+  const records = {
+    subscription: { id: providerId, plan_id: env.RZP_PRO_PLAN_ID, notes: { intent: id }, status: 'active', current_start: now - 60, current_end: now + 30 * 86400 },
+    payment: { id: paymentId, invoice_id: invoiceId, amount: 149900, currency: 'INR', status: 'captured', captured: true, created_at: now - 1 },
+    invoice: { id: invoiceId, subscription_id: providerId, payment_id: paymentId, status: 'paid', amount_paid: 149900, currency: 'INR' },
+  };
+  let posts = 0, failGet = false, createHook;
+  const client = {
+    async createTestSubscription() { posts++; if (createHook) await createHook(); return { providerId, url: 'https://rzp.io/i/fixture' }; },
+    async fetchTestSubscription() { if (failGet) throw Object.assign(Error('synthetic timeout'), { code: 'timeout' }); return records.subscription; },
+    async fetchTestPayment() { return records.payment; },
+    async fetchTestInvoice() { return records.invoice; },
+  };
+  const event = () => ({ id: external('event'), bodyHash: createHash('sha256').update(uuid()).digest('hex'), event: 'subscription.charged', subscriptionId: providerId, paymentId, createdAt: now });
+  return { org: org.id, digest, id, providerId, records, client, event, posts: () => posts, failGet: value => { failGet = value; }, createHook: value => { createHook = value; } };
+}
+async function run(f) { return processPaymentJobs(payments, { env, client: f.client }); }
+async function runtimeTransaction(digest, work) {
+  const db = await runtime.connect();
+  try {
+    await db.query('begin');
+    await db.query("select set_config('growth.digest',$1,true)", [digest]);
+    return await work(db);
+  } finally { await db.query('rollback'); db.release(); }
+}
+
+test('private provider creation, replay, settlement, retries and tenant restrictions', async t => {
+  try {
+    const f = await fixture();
+    assert.equal((await run(f)).ready, 1);
+    const event = f.event();
+    assert.deepEqual(await enqueueEvent(payments, event), { ok: true, replayed: false });
+    assert.deepEqual(await enqueueEvent(payments, event), { ok: true, replayed: true });
+    assert.equal((await enqueueEvent(payments, { ...event, id: external('event') })).replayed, true);
+    await assert.rejects(enqueueEvent(payments, { ...event, bodyHash: 'a'.repeat(64) }), { status: 409 });
+    await assert.rejects(enqueueEvent(payments, { ...f.event(), subscriptionId: external('sub') }), { status: 404 });
+    assert.equal((await run(f)).settled, 1);
+    assert.equal((await one('select plan from organizations where id=$1', [f.org])).plan, 'Pro');
+    const earned = await one('select ends,revision from organizations where id=$1', [f.org]);
+    await enqueueEvent(payments, f.event());
+    assert.equal((await run(f)).settled, 0);
+    assert.deepEqual(await one('select ends,revision from organizations where id=$1', [f.org]), earned);
+    f.records.subscription.status = 'cancelled';
+    await enqueueEvent(payments, { ...f.event(), event: 'subscription.cancelled', paymentId: null });
+    assert.equal((await run(f)).ignored, 1);
+    assert.deepEqual(await one('select ends,revision from organizations where id=$1', [f.org]), earned);
+    const other = await fixture();
+    await runtimeTransaction(f.digest, async db => {
+      assert.deepEqual((await db.query('select id from provider_intents')).rows.map(r => r.id), [f.id]);
+      assert.equal((await db.query('select count(*)::int n from provider_settlements')).rows[0].n, 1);
+    });
+    for (const [sql, args] of [
+      ["update provider_intents set state='ready' where id=$1", [f.id]],
+      ["insert into provider_intents(id,org,plan,client_key,provider_plan_id) values($1,$2,'Pro',$3,$4)", [uuid(), other.org, uuid(), env.RZP_PRO_PLAN_ID]],
+      ['select * from provider_events', []],
+      ["insert into provider_settlements(payment_id,intent,amountminor,currency,period_end) values($1,$2,149900,'INR',now())", [external('pay'), f.id]],
+    ]) await assert.rejects(runtimeTransaction(f.digest, db => db.query(sql, args)), { code: '42501' });
+    for (const sql of ['select hash from members', 'select * from sessions', 'select * from outbox'])
+      await assert.rejects(payments.query(sql), { code: '42501' });
+    // Other was queued only for an ownership check; process it before changing fixtures.
+    assert.equal((await run(other)).ready, 1);
+    await enqueueEvent(payments, other.event());
+    other.failGet(true);
+    assert.equal((await run(other)).queued, 1);
+    const pending = await one('select state,attempts from provider_events where subscription_id=$1', [other.providerId]);
+    assert.deepEqual(pending, { state: 'queued', attempts: 1 });
+    other.failGet(false);
+    await admin.query("update provider_events set next_attempt=now()-interval '1 second' where subscription_id=$1", [other.providerId]);
+    assert.equal((await run(other)).settled, 1);
+    await t.test('mismatched authoritative invoice rolls back entitlement and settlement', async () => {
+      const bad = await fixture(); await run(bad);
+      bad.records.invoice.amount_paid--;
+      await enqueueEvent(payments, bad.event());
+      assert.equal((await run(bad)).failed, 1);
+      assert.equal((await one('select plan from organizations where id=$1', [bad.org])).plan, 'Free');
+      assert.equal((await one('select count(*)::int n from provider_settlements where intent=$1', [bad.id])).n, 0);
+    });
+    await t.test('verification retries stop at five attempts; active cross-plan changes are rejected', async () => {
+      const retry = await fixture(); await run(retry);
+      await enqueueEvent(payments, retry.event()); retry.failGet(true);
+      for (let attempt = 1; attempt <= 5; attempt++) {
+        await admin.query("update provider_events set next_attempt=now()-interval '1 second' where subscription_id=$1", [retry.providerId]);
+        const result = await run(retry);
+        assert.equal(result[attempt < 5 ? 'queued' : 'failed'], 1);
+      }
+      assert.equal((await run(retry)).processed, 0);
+      assert.deepEqual(await one('select state,attempts from provider_events where subscription_id=$1', [retry.providerId]), { state: 'failed', attempts: 5 });
+      const cross = await fixture(); await run(cross);
+      await admin.query("update organizations set plan='Scale',ends=now()+interval '30 days' where id=$1", [cross.org]);
+      await enqueueEvent(payments, cross.event());
+      assert.equal((await run(cross)).failed, 1);
+      assert.equal((await one('select count(*)::int n from provider_settlements where intent=$1', [cross.id])).n, 0);
+    });
+    await t.test('uncertain creation never repeats POST and stale recovery preserves successful binding', async () => {
+      const ambiguous = await fixture();
+      ambiguous.client.createTestSubscription = async () => { throw Object.assign(Error('synthetic timeout'), { uncertain: true }); };
+      assert.equal((await run(ambiguous)).uncertain, 1);
+      assert.equal((await run(ambiguous)).claimed, 0);
+      const stale = await fixture();
+      await admin.query("update provider_intents set state='working',claimed_at=now()-interval '11 minutes' where id=$1", [stale.id]);
+      assert.equal((await run(stale)).claimed, 0);
+      assert.equal((await one('select state from provider_intents where id=$1', [stale.id])).state, 'uncertain');
+      assert.equal(stale.posts(), 0);
+      const raced = await fixture();
+      await admin.query("update provider_intents set created=now()-interval '1 day' where id=$1", [raced.id]);
+      raced.createHook(async () => {
+        const row = await one('select claimed_at from provider_intents where id=$1', [raced.id]);
+        assert.ok(Date.now() - row.claimed_at.getTime() < 5000);
+        // Model recovery during a suspended external operation. It cannot create a second claim.
+        await admin.query("update provider_intents set state='uncertain' where id=$1", [raced.id]);
+      });
+      assert.equal((await run(raced)).ready, 1);
+      assert.equal(raced.posts(), 1);
+      assert.equal((await one('select provider_id from provider_intents where id=$1', [raced.id])).provider_id, raced.providerId);
+      assert.equal((await run(raced)).claimed, 0);
+    });
+  } finally { await Promise.all([admin.end(), payments.end(), runtime.end()]); }
+});
