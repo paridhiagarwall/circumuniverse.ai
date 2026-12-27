@@ -677,11 +677,11 @@
       }
     },
     {
-      "name": "resend — Renew the local contact confirmation token",
+      "name": "resend — Send another confirmation token",
       "request": {
         "method": "POST",
         "url": "{{baseUrl}}/v1/resend",
-        "description": "Renew the local contact confirmation token",
+        "description": "Send another confirmation token",
         "header": [
           {
             "key": "Content-Type",
@@ -694,7 +694,7 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{}",
+          "raw": "{\n  \"email\": \"new@example.test\"\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -704,11 +704,11 @@
       }
     },
     {
-      "name": "confirm — Confirm contact before review",
+      "name": "confirm — Confirm the email and open the account",
       "request": {
         "method": "POST",
         "url": "{{baseUrl}}/v1/confirm",
-        "description": "Confirm contact before review",
+        "description": "Confirm the email and open the account",
         "header": [
           {
             "key": "Content-Type",
@@ -721,7 +721,7 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"token\": \"{{confirmationToken}}\"\n}",
+          "raw": "{\n  \"email\": \"new@example.test\",\n  \"password\": \"demo-password-here\",\n  \"token\": \"{{confirmationToken}}\"\n}",
           "options": {
             "raw": {
               "language": "json"
