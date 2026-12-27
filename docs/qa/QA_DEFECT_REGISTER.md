@@ -9,6 +9,8 @@ QA found 22 defects in the first review: 1 high, 10 medium and 11 low. The orche
 
 **Result on `360ddf4`:** 20 are closed. QA-15 and QA-20 are open. The retest found 5 new defects, QA-23 to QA-27: 2 medium and 3 low. So 7 are open, and none is high.
 
+**After that report:** the orchestrator fixed QA-20 and QA-23 to QA-27 in `12fb74e`. A test covers each one. The owner stopped the QA agent before it gave a verdict on these six fixes and on the new sign-up flow, so their independent retest is pending. QA-15 stays open.
+
 The sections of closed defects describe the state before the fix.
 
 | ID | Severity | Defect | Status |
@@ -29,17 +31,17 @@ The sections of closed defects describe the state before the fix.
 | QA-15 | Low | Reload does not repair a page that first opened without a network, in an older WebKit | Open |
 | QA-16 | Low | A request with a cancelled order stays under Ordered | Closed in `360ddf4` |
 | QA-10 | Low | A long title breaks Advertising at 320 px | Closed in `360ddf4` |
-| QA-20 | Medium | The unread mark never shows at its conversation in Inbox | Open, first fix did not help |
+| QA-20 | Medium | The unread mark never shows at its conversation in Inbox | Fixed in `12fb74e`, independent retest pending |
 | QA-09 | Low | Every workspace page has the same document title | Closed in `360ddf4` |
 | QA-18 | Low | A duplicate gets a message that does not say what is wrong | Closed in `360ddf4` |
 | QA-19 | Low | The request limit is shown as a connection problem | Closed in `360ddf4` |
 | QA-21 | Low | MFA setup asks for a code that cannot exist yet | Closed in `360ddf4` |
 | QA-22 | Low | Wrong plural | Closed in `360ddf4` |
-| QA-23 | Medium | The Back button of the browser drops unsaved journey work without a question | Open |
-| QA-25 | Medium | A live product can take a title that looks the same as a hidden one | Open |
-| QA-24 | Low | Inbox does not say why the text is gone after another account signed in | Open |
-| QA-26 | Low | A request for one piece says 1 units | Open |
-| QA-27 | Low | Open on a notice waits for the server without a sign | Open |
+| QA-23 | Medium | The Back button of the browser drops unsaved journey work without a question | Fixed in `12fb74e`, independent retest pending |
+| QA-25 | Medium | A live product can take a title that looks the same as a hidden one | Fixed in `12fb74e`, independent retest pending |
+| QA-24 | Low | Inbox does not say why the text is gone after another account signed in | Fixed in `12fb74e`, independent retest pending |
+| QA-26 | Low | A request for one piece says 1 units | Fixed in `12fb74e`, independent retest pending |
+| QA-27 | Low | Open on a notice waits for the server without a sign | Fixed in `12fb74e`, independent retest pending |
 
 A `todo` test shows the wanted behaviour and fails today. It does not fail the suite. After a fix, `qa-fixes-journey` prints `FIXED`: change `todo` to `step`.
 

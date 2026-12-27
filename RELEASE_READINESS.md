@@ -27,7 +27,7 @@ Three levels. A result on one level says nothing about the next one.
 |Prices|Starter, Enterprise and add-ons have no approved price. Trial length and refund policy need approval|
 |Legal|[Drafts](docs/legal/DRAFT_POLICIES.md) only. A lawyer must approve them. The contracting company is not decided|
 |Email|No SMTP account. Messages go to a local mailbox|
-|Security|An agent reviewed the code. A person has not. SEC-07 needs a decision: a new account could wait for email confirmation before it opens|
+|Security|An agent reviewed the code. A person has not. A new account stays closed until its email is confirmed, so real sign-up needs a working SMTP account|
 |Recovery|Restore works on this computer. No hosted backup exists|
 |Scale|Search with 10,000 products takes about 70 ms in the database. Add a search index before that size|
 |Accessibility|Automated and keyboard checks only. No test with a person who uses a screen reader|

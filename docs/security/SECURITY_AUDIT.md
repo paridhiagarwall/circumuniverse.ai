@@ -6,7 +6,7 @@ Task CU-SEC-001. Commit reviewed: `87a1c25` (`rebuild/growth`), 27 December 2026
 
 ## Status after the fixes
 
-Task CU-SEC-002, branch `fix/security-findings`. 15 findings are fixed. SEC-07 is mostly fixed, and its open part is in its section. All 16 retests pass. The agent that fixed the findings also wrote the retests and `034.sql` and `account.js`, so this is not an independent confirmation. The text below keeps the original findings. Its line numbers belong to the reviewed commit.
+Task CU-SEC-002, branch `fix/security-findings`. 15 findings are fixed. SEC-07 was partly open and is now fixed on branch `feat/confirm-before-access`. All 16 retests pass. The agent that fixed the findings also wrote the retests and `034.sql` and `account.js`, so this is not an independent confirmation. The text below keeps the original findings. Its line numbers belong to the reviewed commit.
 
 ## Result of the first review
 
@@ -21,7 +21,7 @@ No way was found to read or change another tenant's private records through the 
 | SEC-11 | Medium | Two kinds of approval have no effect | Fixed, retest passed |
 | SEC-04 | Low | A campaign can be approved without naming its version | Fixed, retest passed |
 | SEC-06 | Low | The CRM confirms a guessed buyer address | Fixed, retest passed |
-| SEC-07 | Low | Registration tells which addresses exist | Mostly fixed, retest passed |
+| SEC-07 | Low | Registration tells which addresses exist | Fixed, retest passed |
 | SEC-08 | Low | The engagement role sees ticket subjects | Fixed, retest passed |
 | SEC-09 | Low | A failed renewal adds grace days to a trial | Fixed, retest passed |
 | SEC-10 | Low | A suspended supplier's quotation can be accepted | Fixed, retest passed |
@@ -111,7 +111,7 @@ Paths are relative to `backend/growth`.
 - **Where:** `app.js:305-315` and the duplicate answer at `app.js:780`.
 - **Reproduce:** Register a known address: 409. A new one: 200. `recover` gives the same answer for both, with a time difference near 1 ms.
 - **Fix:** Give one answer and send the difference by email.
-- **Status:** Mostly fixed, retest passed (commit `3b2a6dd`). Both cases return status 200, `{"ok":true,"next":"check_email"}` and a `cu` cookie. The owner of a known address gets an email that says an account exists. Open: the cookie of a known address has no session, so a second request with it still shows the difference. To close this, a new account must not get a session before the email is confirmed. That changes the sign-up flow.
+- **Status:** Fixed, retest passed (`039.sql`, `register_account` and `confirm_account`). The owner approved the change of the sign-up flow. A new account stays closed until its email is confirmed. Registration gives one answer and no cookie for a new and a known address. The token and the password together open the account. A business name is reserved only after confirmation, so the name tells nothing about a waiting account. The name of a confirmed business still returns 409, because that name is public.
 
 ### SEC-08 Engagement role sees ticket subjects (low)
 

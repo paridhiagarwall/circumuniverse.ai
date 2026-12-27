@@ -225,6 +225,17 @@ try {
     await (await actor("buyer")).api("lead", { listing: await listing(seller.org, "Tray " + tag()), note: "Hello", consent: true });
     await expect((await signedIn(seller, "#/leads")).getByText(/^1 inquiry on this page/)).toBeVisible();
   });
+  await step("QA-26 a request for one piece says 1 unit", async () => {
+    const buyer = await actor("buyer"), title = "One " + tag();
+    await buyer.api("rfq", { title, qty: 1 });
+    await expect((await signedIn(buyer, "#/requests")).locator("li").filter({ hasText: title })).toContainText(/1 unit(?!s)/);
+  });
+  await step("QA-27 Open on a notice does not wait for a slow server", async () => {
+    const { buyer } = await request(), p = await signedIn(buyer, "#/notifications");
+    await p.route("**/v1/read_notifications", async (route) => { await new Promise((done) => setTimeout(done, 3000)); await route.continue().catch(() => {}); });
+    await button(p.getByTestId("notification").first(), "Open").click();
+    await expect(p.getByRole("heading", { level: 1, name: "Requests" })).toBeVisible({ timeout: 2000 });
+  });
   await step("SEC-07 the page answers a known address like a new one", async () => {
     const known = await actor("buyer"), v = await visitor("#/register");
     await v.getByLabel(/^Business type/).selectOption("buyer");

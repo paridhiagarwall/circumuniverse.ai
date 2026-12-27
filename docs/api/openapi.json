@@ -150,7 +150,7 @@
     "/v1/register": {
       "post": {
         "operationId": "register",
-        "summary": "Create pending organization and session",
+        "summary": "Create a closed organization and send a confirmation email",
         "security": [],
         "parameters": [
           {
@@ -173,14 +173,6 @@
                 "schema": {
                   "$ref": "#/components/schemas/Ok"
                 }
-              }
-            },
-            "headers": {
-              "Set-Cookie": {
-                "schema": {
-                  "type": "string"
-                },
-                "description": "cu session, HttpOnly, SameSite=Strict, eight hours"
               }
             }
           },
@@ -305,7 +297,8 @@
               }
             }
           }
-        }
+        },
+        "description": "Opens no session. A new address and a known address get the same answer, and the email says the rest. A repeated registration replaces one that nobody confirmed. Status 409 means that a confirmed business has this name."
       }
     },
     "/v1/login": {
@@ -356,7 +349,7 @@
             }
           },
           "401": {
-            "description": "Invalid credentials or invalid, expired, missing or reused required factor.",
+            "description": "Invalid credentials or invalid, expired, missing or reused required factor. An account with an unconfirmed email gets the same answer.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3142,12 +3135,8 @@
     "/v1/resend": {
       "post": {
         "operationId": "resend",
-        "summary": "Renew the local contact confirmation token",
-        "security": [
-          {
-            "session": []
-          }
-        ],
+        "summary": "Send another confirmation token",
+        "security": [],
         "parameters": [
           {
             "name": "X-Workspace",
@@ -3174,114 +3163,6 @@
           },
           "400": {
             "description": "Invalid input, method or headers",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Invalid login or session required",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "413": {
-            "description": "Body too large",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Rate limited",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Processing failure",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        },
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {}
-              }
-            }
-          }
-        },
-        "description": "Returns to pending and increments review version."
-      }
-    },
-    "/v1/confirm": {
-      "post": {
-        "operationId": "confirm",
-        "summary": "Confirm contact before review",
-        "security": [
-          {
-            "session": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "X-Workspace",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "enum": [
-                "growth"
-              ]
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Success",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Ok"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid input, method or headers",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Invalid login or session required",
             "content": {
               "application/json": {
                 "schema": {
@@ -3328,18 +3209,159 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "token": {
-                    "type": "string"
+                  "email": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 180,
+                    "pattern": "^\\S+@\\S+\\.\\S+$"
                   }
                 },
                 "required": [
+                  "email"
+                ]
+              }
+            }
+          }
+        },
+        "description": "The answer is the same for every address. A new token replaces the old one."
+      }
+    },
+    "/v1/confirm": {
+      "post": {
+        "operationId": "confirm",
+        "summary": "Confirm the email, open the account and start a session",
+        "security": [],
+        "parameters": [
+          {
+            "name": "X-Workspace",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "growth"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            },
+            "headers": {
+              "Set-Cookie": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "cu session, HttpOnly, SameSite=Strict, eight hours"
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input, method or headers",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Wrong email, password or token, or an expired token. The answer does not say which.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body too large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Processing failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Another business has this name",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 180,
+                    "pattern": "^\\S+@\\S+\\.\\S+$"
+                  },
+                  "password": {
+                    "type": "string",
+                    "minLength": 12,
+                    "maxLength": 72,
+                    "description": "At least 12 JS UTF-16 code units, at most 72 UTF-8 bytes"
+                  },
+                  "token": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  }
+                },
+                "required": [
+                  "email",
+                  "password",
                   "token"
                 ]
               }
             }
           }
         },
-        "description": "Returns to pending and increments review version."
+        "description": "Needs the token from the email together with the password. A token lasts 30 minutes and works once. Send name only to replace a business name that another business took meanwhile (409)."
       }
     },
     "/v1/invite": {
