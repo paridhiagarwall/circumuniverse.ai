@@ -20,6 +20,7 @@ import { lifecycleReview } from "./provider-lifecycle.js";
 import { decodeImage } from "./images.js";
 import { crm } from "./crm.js";
 import { catalog as catalogCommands } from "./catalog.js";
+import { exportData } from "./account.js";
 import { console_ } from "./console.js";
 import { engage } from "./engage.js";
 import { subscriptions } from "./subscriptions.js";
@@ -183,13 +184,14 @@ app.all("/v1/:action", async (req, res) => {
       user?.role ?? "",
       String(user?.id ?? ""),
     );
-  const event = (name, target = null) =>
+  const event = (name, target = null, detail = null) =>
     one(
-      "insert into events(actor,org,action,target) values($1,$2,$3,$4)",
+      "insert into events(actor,org,action,target,detail) values($1,$2,$3,$4,$5)",
       me?.id,
       me?.org,
       name,
       target,
+      detail,
     );
   try {
     const read = action === "state";
@@ -399,11 +401,12 @@ app.all("/v1/:action", async (req, res) => {
           allow(can("listings.moderate"));
           conflict(
             await one(
-              "update listings set visible=false where id=$1 and visible returning id",
+              "update listings set visible=false,hold_reason=$2 where id=$1 and visible returning id",
               id(),
+              str("reason"),
             ),
           );
-          return event("listing_hidden", id());
+          return event("listing_hidden", id(), str("reason"));
         case "store":
           allow(owner && verified);
           conflict(
@@ -503,15 +506,17 @@ app.all("/v1/:action", async (req, res) => {
           // One step for administrators only. Security staff use approval_request.
           allow(me.role === "admin" && can("accounts.suspend"));
           const [from, to] = action === "suspend" ? ["verified", "suspended"] : ["suspended", "verified"];
+          const reason = action === "suspend" ? str("reason") : null;
           conflict(
             await one(
-              "update organizations set status=$1 where id=$2 and status=$3 and kind!='platform' returning id",
+              "update organizations set status=$1,suspension_reason=$4 where id=$2 and status=$3 and kind!='platform' returning id",
               to,
               id(),
               from,
+              reason,
             ),
           );
-          return event("business_" + (action === "suspend" ? "suspended" : "restored"), id());
+          return event("business_" + (action === "suspend" ? "suspended" : "restored"), id(), reason);
         }
         case "edit_listing": {
           allow(seller);
@@ -631,16 +636,9 @@ app.all("/v1/:action", async (req, res) => {
           await event("quotation_revised", old.id);
           return { id: old.id };
         }
+        // Works for a suspended business too: these are its own records.
         case "export":
-          allow(seller || buyer);
-          return {
-            organization: await one("select id,name,city,kind,status,bio from organizations where id=$1", org),
-            listings: await rows("select id,title,category,details,price,minimum from listings where org=$1 and removed is null order by id", org),
-            inquiries: await rows("select d.id,d.note,d.qualified from leads d left join listings l on l.id=d.listing where d.buyer=$1 or l.org=$1 order by d.id", org),
-            requests: await rows("select id,title,qty,status from requests where buyer=$1 order by id", org),
-            quotations: await rows("select q.id,q.request,q.total,q.freight,q.terms,q.revision from quotes q join requests r on r.id=q.request where q.supplier=$1 or r.buyer=$1 order by q.id", org),
-            orders: await rows("select p.id,p.request,p.quote,p.created from orders p join quotes q on q.id=p.quote join requests r on r.id=p.request where q.supplier=$1 or r.buyer=$1 order by p.id", org),
-          };
+          return exportData({ body, me, one, check, allow, event });
         case "accept": {
           allow(buyer);
           const q = await one(
@@ -765,6 +763,7 @@ app.all("/v1/:action", async (req, res) => {
             Math.abs(req.body.id) < 2147483647
             ? req.body.id
             : null,
+          action.slice(0, 60),
         );
         await rows("commit");
       } catch (auditError) {

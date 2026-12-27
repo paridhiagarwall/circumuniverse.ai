@@ -1,7 +1,8 @@
 // Administration, support desk and feature flag commands. SQL in 027.sql enforces the same rules again.
 import { createHash, randomBytes } from "node:crypto";
+import { accountAccess, accountCommands } from "./account.js";
 import { enqueue } from "./outbox.js";
-// The permission of every command. "customer" is a member of a supplier or buyer organization,
+// The permission of every command. "customer" is a member of a supplier or buyer organization, "owner" is its owner or buyer,
 // "member" is any signed-in user, "staff" is any member of the platform organization.
 export const access = {
   overview: "overview.read",
@@ -29,8 +30,9 @@ export const access = {
   flags_list: "flags.write",
   flag_save: "flags.write",
   flags_mine: "member",
+  ...accountAccess,
 };
-// The permission for each approval kind. approval_needs() in 027.sql holds the same list.
+// The permission for each approval kind. approval_needs() in 034.sql holds the same list.
 export const approvalKinds = {
   suspend_business: "accounts.suspend",
   restore_business: "accounts.suspend",
@@ -40,6 +42,9 @@ export const approvalKinds = {
   campaign_activation: "ads.manage",
   sensitive_export: "customers.read",
   publish_journey: "engage.write",
+  reset_mfa: "support.write",
+  close_business: "accounts.suspend",
+  erase_members: "accounts.suspend",
 };
 const statuses = ["open", "answered", "closed"];
 const optionalText = ({ body, check }, key, max = 100) => {
@@ -75,7 +80,7 @@ const commands = {
   system_health: async (c) => (await c.one("select system_health() data")).data,
   async accounts_search(c) {
     const { body, check } = c, status = body.status ?? "", kind = body.kind ?? "";
-    check(["", "pending", "verified", "rejected", "suspended"].includes(status) && ["", "supplier", "buyer"].includes(kind));
+    check(["", "pending", "verified", "rejected", "suspended", "closed"].includes(status) && ["", "supplier", "buyer"].includes(kind));
     const found = await c.rows("select * from accounts_search($1,$2,$3,$4,$5)", optionalText(c, "q"), optionalText(c, "city", 60), status, kind, pageOf(c));
     return { accounts: found.slice(0, 25), more: found.length > 25 };
   },
@@ -215,10 +220,12 @@ const commands = {
     return saved;
   },
   flags_mine: async (c) => ({ flags: (await c.one("select flags_mine() keys")).keys }),
+  ...accountCommands,
 };
 const permitted = {
   member: () => true,
   staff: ({ me }) => me.kind === "platform",
+  owner: ({ me }) => me.kind !== "platform" && ["owner", "buyer"].includes(me.role),
   customer: ({ me }) => me.kind !== "platform" && ["owner", "sales", "buyer"].includes(me.role),
 };
 export const console_ = Object.fromEntries(

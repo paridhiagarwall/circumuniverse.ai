@@ -1,6 +1,6 @@
 role,permission,commands
 admin,accounts.read,accounts_search account_detail
-admin,accounts.suspend,approval_request:suspend_business approval_request:restore_business suspend restore
+admin,accounts.suspend,closures_list closure_decline approval_request:suspend_business approval_request:restore_business approval_request:close_business approval_request:erase_members suspend restore
 admin,ads.manage,approval_request:campaign_activation
 admin,analytics.read,
 admin,approvals.decide,approval_decide
@@ -14,11 +14,11 @@ admin,engage.read,
 admin,engage.write,approval_request:publish_journey
 admin,flags.write,flags_list flag_save
 admin,jobs.read,system_health
-admin,listings.moderate,moderate
+admin,listings.moderate,held_listings listing_show moderate
 admin,overview.read,overview
 admin,staff.manage,staff_list staff_invite staff_uninvite staff_change_role staff_disable approval_request:change_role approval_request:invite_staff
 admin,support.read,support_queue ticket_view
-admin,support.write,ticket_assign ticket_priority ticket_note ticket_answer ticket_close
+admin,support.write,ticket_assign ticket_priority ticket_note ticket_answer ticket_close approval_request:reset_mfa
 ads,ads.manage,approval_request:campaign_activation advance
 analyst,analytics.read,
 analyst,overview.read,overview
@@ -41,11 +41,11 @@ finance,billing.decide,approval_request:refund_decision
 finance,billing.read,
 finance,overview.read,overview
 marketplace,accounts.read,accounts_search account_detail
-marketplace,listings.moderate,moderate
+marketplace,listings.moderate,held_listings listing_show moderate
 marketplace,overview.read,overview
 marketplace,support.read,support_queue ticket_view
 security,accounts.read,accounts_search account_detail
-security,accounts.suspend,approval_request:suspend_business approval_request:restore_business
+security,accounts.suspend,closures_list closure_decline approval_request:suspend_business approval_request:restore_business approval_request:close_business approval_request:erase_members
 security,approvals.decide,approval_decide
 security,audit.read,
 security,flags.write,flags_list flag_save
@@ -57,12 +57,12 @@ success,customers.read,approval_request:sensitive_export
 success,engage.read,
 success,overview.read,overview
 success,support.read,support_queue ticket_view
-success,support.write,ticket_assign ticket_priority ticket_note ticket_answer ticket_close
+success,support.write,ticket_assign ticket_priority ticket_note ticket_answer ticket_close approval_request:reset_mfa
 support,accounts.read,accounts_search account_detail
 support,customers.read,approval_request:sensitive_export
 support,overview.read,overview
 support,support.read,support_queue ticket_view
-support,support.write,ticket_assign ticket_priority ticket_note ticket_answer ticket_close
+support,support.write,ticket_assign ticket_priority ticket_note ticket_answer ticket_close approval_request:reset_mfa
 verifier,accounts.read,accounts_search account_detail
 verifier,businesses.verify,verify reject
 verifier,overview.read,overview

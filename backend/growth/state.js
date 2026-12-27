@@ -1,5 +1,6 @@
 import { readCheckout } from "./provider-api.js";
 import { plans, effective } from "./db.js";
+const reviewQueue = `select o.id,o.name,o.kind,o.status,o.city,${effective} plan,o.suspension_reason,r.evidence,r.reason,r.version,r.confirmed,r.submitted from organizations o left join reviews r on r.org=o.id`;
 export async function readState(rows, user, query) {
   const me = user || null,
     org = me?.org,
@@ -80,6 +81,18 @@ export async function readState(rows, user, query) {
     plans,
     checkout: await readCheckout(rows, me),
   };
+  // Billing staff see which business, plan and payment each request is about.
+  if (admin && base.checkout.requests.length) {
+    const about = await rows(
+      `select r.id,o.name business,i.plan,s.payment_id,s.amountminor from provider_reviews r join organizations o on o.id=r.org join provider_intents i on i.id=r.intent
+ left join lateral (select payment_id,amountminor from provider_settlements s where s.intent=r.intent and (r.payment_id is null or s.payment_id=r.payment_id) order by s.created desc limit 1) s on true where r.id=any($1)`,
+      base.checkout.requests.map((r) => r.id),
+    );
+    base.checkout.requests = base.checkout.requests.map((r) => {
+      const found = about.find((a) => a.id === r.id);
+      return { ...r, business: found?.business, plan: found?.plan, payment: found?.payment_id ? { id: found.payment_id, amountminor: found.amountminor } : null };
+    });
+  }
   if (!me) return base;
   const review = (
     await rows(
@@ -113,6 +126,8 @@ export async function readState(rows, user, query) {
     saved,
     summary,
     review,
+    // Why the business is suspended, and the state of a closure request.
+    account: me.kind === "platform" ? null : (await rows("select account_state() state"))[0]?.state ?? null,
     invitations:
       me.role === "owner"
         ? await feed(
@@ -124,7 +139,7 @@ export async function readState(rows, user, query) {
     mine: supplier
       ? await feed(
           "mine",
-          "select l.*,l.id in(select id from catalog) published from listings l where org=$1 and removed is null order by id desc",
+          `select m.*,m.id in(select id from catalog) published,case when m.held and not m.visible then 'held' when not m.visible then 'archived' when m.id in(select id from catalog) then 'live' else 'over_limit' end state from listings m where org=$1 and removed is null order by id desc`,
           org,
         )
       : [],
@@ -179,11 +194,12 @@ export async function readState(rows, user, query) {
           )
         : [],
     // Row security returns the review columns only to staff who verify businesses.
+    // Waiting businesses come first, the oldest on top. The feed after them holds all other businesses.
     organizations: can("accounts.read")
-      ? await feed(
+      ? [...(query.organizationsCursor ? [] : await rows(`${reviewQueue} where o.kind!='platform' and o.status='pending' order by r.submitted nulls last,o.id limit 100`)), ...(await feed(
           "organizations",
-          `select o.id,name,kind,status,city,${effective} plan,r.evidence,r.reason,r.version,r.confirmed from organizations o left join reviews r on r.org=o.id where kind!='platform' order by o.id desc`,
-        )
+          `${reviewQueue} where o.kind!='platform' and o.status!='pending' order by o.id desc`,
+        ))]
       : [],
     // The event counts in the second part need audit access. Row security leaves them out otherwise.
     site: can("analytics.read")
