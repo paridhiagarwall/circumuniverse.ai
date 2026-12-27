@@ -10,3 +10,5 @@
 !backend/growth/
 !backend/growth/*.js
 !backend/growth/package*.json
+
+!backend/growth/*.mjs

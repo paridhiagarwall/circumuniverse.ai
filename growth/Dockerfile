@@ -11,7 +11,7 @@ FROM node:24-alpine3.25@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f57
 WORKDIR /app
 COPY backend/growth/package*.json backend/growth/
 RUN apk upgrade --no-cache     && cd backend/growth && npm ci --omit=dev --ignore-scripts     && rm -rf /usr/local/lib/node_modules /opt/yarn-* /root/.npm     && rm -f /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/yarn /usr/local/bin/yarnpkg /usr/local/bin/corepack
-COPY backend/growth/*.js backend/growth/
+COPY backend/growth/*.js backend/growth/*.mjs backend/growth/
 COPY --from=ui /app/growth/dist growth/dist
 ENV NODE_ENV=development HOST=0.0.0.0
 RUN mkdir -p /tmp/growth-mailbox /tmp/growth-factors && chown node:node /tmp/growth-mailbox /tmp/growth-factors && chmod 700 /tmp/growth-mailbox /tmp/growth-factors

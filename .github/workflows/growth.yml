@@ -155,6 +155,7 @@ jobs:
             test "$(id -un)" = node
             test -s growth/dist/index.html
             test -s backend/growth/server.js
+            test -s backend/growth/smtp-capture.mjs
             ! command -v npm
             ! command -v yarn
             test ! -d /usr/local/lib/node_modules/npm
