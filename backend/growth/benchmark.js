@@ -41,6 +41,8 @@ try {
  select id,'Carton '||n,'Physical','Packaging',100,500 from orgs cross join generate_series(1,100) n`,
       [count],
     );
+    // Autovacuum does this on a running database. Inside this transaction it cannot.
+    if (!process.argv.includes("--stale")) await db.query("analyze listings, organizations");
     const times = [];
     for (let i = 0; i < 20; i++) {
       const start = performance.now();

@@ -1,10 +1,16 @@
-# PRODUCT ROADMAP
+# Product roadmap
 
-Each row is a conditional decision. Estimates reflect relative engineering complexity. Only MVP is currently targeted.
+Each step starts only when its gate is met. Dates are left out, because the gates depend on owner decisions and on customers.
 
-|Milestone and objective|Scope and expected outcome|Dependencies and risk|Acceptance and tests|Release criterion|
-|---|---|---|---|---|
-|MVP · prove sourcing, XL|[Seven journeys](MVP_SCOPE.md), usable quotes and measured leads|Isolated runtime and reviewers, leakage or sparse supply|Pass every MVP case and restore drill|Product and security sign off sandbox evidence|
-|V1 · reduce manual work, XL|Evaluate advanced CRM, sponsored slots, POs, advanced reports, ad adapters, bulk edits, team collaboration, add-ons and support queues for faster repeat buying|Complete MVP, recurring requests and approved provider access, biased placement or duplicate orders|Replay PO, permission, sponsor labeling, import rollback and integration failures with zero duplicate effects|Approve each experiment separately after pilot gates and demonstrated time savings on matched tasks|
-|V2 · improve matching, XL|Evaluate AI drafts, semantic retrieval, supplier ranking, lead intelligence, international commerce, procurement automation, advanced integrations and campaign recommendations for more relevant shortlists|V1 outcome labels, consent and country review, model leakage|Blind comparison beats keyword baseline on top-five relevance, pass isolation, currency and human approval tests|Release only reviewed markets and reversible opt-in features|
-|V3 · serve large buyers, XL|Evaluate enterprise procurement, supply-chain tracking, settlements, partner ecosystem, forecasting and API marketplace for auditable fulfillment|V2 controls, approved partners and financial review, reconciliation risk|Replay partner revocation, delegation and ledger failures with zero unexplained balance, backtest forecasts against naive baseline|Independent audit, recovery rehearsal and explicit production approval|
+|Step|Outcome|Gate to start|Done when|
+|---|---|---|---|
+|1. Local product|All modules in [the master PRD](MASTER_PRD.md) work together on one computer|None|Full regression, independent QA and security review have no open critical or high defect|
+|2. Hosted preview|The same build works on real services with synthetic data|Owner approves the database target, the Vercel project and the first push|Smoke tests pass on the real address. Payments and advertising are off|
+|3. Provider test mode|Checkout, renewal, failure and refund work with Razorpay test keys|Test keys and webhook secret from the owner|Every fixture test has a matching run in test mode|
+|4. Closed pilot|Ten suppliers and ten buyers use it for a real need|Interviews, consent text, contact channel, approved privacy text|Pilot measures in [the pilot kit](../pilot/PILOT_KIT.md) are recorded, good or bad|
+|5. Commercial launch|Suppliers pay|Paid hosting, backups, legal approval, live payment eligibility, explicit launch approval|Release gates in [BLOCKERS](../../BLOCKERS.md) are closed|
+|6. Better matching|Buyers find a better shortlist faster|Enough real requests to compare methods|A new method beats the fixed rules in a blind comparison|
+
+## Later, only with evidence
+
+One company as buyer and supplier, one connected advertising account, email guidance, more cities, AI suggestions, procurement approval chains, settlements. Each needs a customer request or a measured problem first.

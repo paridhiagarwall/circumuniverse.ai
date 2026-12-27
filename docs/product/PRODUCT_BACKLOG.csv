@@ -1,20 +1,36 @@
 epic,feature,story,task,work,priority,complexity,release,dependencies,status
-E-A,Public marketplace,US-001,T-001,"Implement GET /search with scoped validation for category, district, listing ID, UI-A, search_completed and TC-001-1 to 7",Must,M,MVP,DEF,Proposed
-E-B,Authentication and multi-tenancy,US-002,T-002,"Implement POST /sessions with scoped validation for user, membership, expiry, UI-B, workspace_selected and TC-002-1 to 7",Must,L,MVP,R,Proposed
-E-C,Business verification,US-003,T-003,"Implement POST /businesses with scoped validation for normalized ID, private file, review reason, UI-C, business_reviewed and TC-003-1 to 7",Must,M,MVP,B,Proposed
-E-D,Supplier storefront,US-004,T-004,"Implement POST /stores with scoped validation for org, slug, description, UI-D, store_published and TC-004-1 to 7",Must,M,MVP,C,Proposed
-E-E,Physical catalog,US-005,T-005,"Implement POST /products with scoped validation for SKU, MOQ, price in paise, currency, UI-E, product_published and TC-005-1 to 7",Must,M,MVP,DK,Proposed
-E-F,Software and SaaS,US-006,T-006,"Implement POST /demos with scoped validation for plan, buyer, consent timestamp, source, UI-F, demo_requested and TC-006-1 to 7",Must,M,MVP,DKH,Proposed
-E-G,Buyer portal,US-007,T-007,"Implement POST /inquiries with scoped validation for buyer, listing, need, due date, UI-G, inquiry_sent and TC-007-1 to 7",Must,M,MVP,AB,Proposed
-E-H,Lead management,US-008,T-008,"Implement PATCH /leads/{id} with scoped validation for source ID, contact key, stage, assignee, UI-H, lead_qualified and TC-008-1 to 7",Must,M,MVP,B,Proposed
-E-I,RFQ and quotes,US-009,T-009,"Implement POST /rfqs/{id}/accept with scoped validation for RFQ, quote versions, unit price, freight, tax, valid until, UI-I, quote_accepted and TC-009-1 to 7",Must,L,MVP,BC,Proposed
-E-J,Orders,US-010,T-010,"Implement POST /orders with scoped validation for accepted quote ID, immutable terms, PO number, UI-J, order_issued and TC-010-1 to 7",Should,M,V1,I,Proposed
-E-K,Subscriptions,US-011,T-011,"Implement POST /subscriptions with scoped validation for plan version, event ID, period, usage, UI-K, plan_activated and TC-011-1 to 7",Must,L,MVP,B,Proposed
-E-L,Managed advertising,US-012,T-012,"Implement POST /campaigns with scoped validation for budget, fee, dates, approval version, UI-L, campaign_activated and TC-012-1 to 7",Must,L,MVP,B,Proposed
-E-M,Advertising reports,US-013,T-013,"Implement GET /campaigns/{id}/report with scoped validation for day, impressions, clicks, simulated cost, UI-M, report_viewed and TC-013-1 to 7",Must,M,MVP,L,Proposed
-E-N,Communications,US-014,T-014,"Implement PATCH /notices/{id} with scoped validation for recipient, source, read time, UI-N, notice_read and TC-014-1 to 7",Should,M,V1,B,Proposed
-E-O,Business analytics,US-015,T-015,"Implement GET /metrics with scoped validation for org, event ID, time, source, UI-O, funnel_viewed and TC-015-1 to 7",Must,M,MVP,H,Proposed
-E-P,AI assistance,US-016,T-016,"Implement POST /drafts with scoped validation for authorized context, model version, review, UI-P, draft_reviewed and TC-016-1 to 7",Could,M,V2,HR,Proposed
-E-Q,Super Admin,US-017,T-017,"Implement POST /moderation with scoped validation for actor, reason, target, before and after, UI-Q, moderation_recorded and TC-017-1 to 7",Must,M,MVP,CK,Proposed
-E-R,Trust and security,US-018,T-018,"Implement GET /security-events with scoped validation for actor, scope, request ID, outcome, UI-R, access_denied and TC-018-1 to 7",Must,L,MVP,–,Proposed
-E-S,Integrations,US-019,T-019,"Implement POST /exports with scoped validation for scope, destination, retry key, attempt, UI-S, export_attempted and TC-019-1 to 7",Should,M,V1,BR,Proposed
+E-A,Public marketplace,US-001,T-001,"Implement GET /search with scoped validation for category, district, listing ID, UI-A, search_completed and TC-001-1 to 7",Must,M,MVP,DEF,Verified locally
+E-B,Authentication and multi-tenancy,US-002,T-002,"Implement POST /sessions with scoped validation for user, membership, expiry, UI-B, workspace_selected and TC-002-1 to 7",Must,L,MVP,R,Verified locally
+E-C,Business verification,US-003,T-003,"Implement POST /businesses with scoped validation for normalized ID, private file, review reason, UI-C, business_reviewed and TC-003-1 to 7",Must,M,MVP,B,Verified locally
+E-D,Supplier storefront,US-004,T-004,"Implement POST /stores with scoped validation for org, slug, description, UI-D, store_published and TC-004-1 to 7",Must,M,MVP,C,Verified locally
+E-E,Physical catalog,US-005,T-005,"Implement POST /products with scoped validation for SKU, MOQ, price in paise, currency, UI-E, product_published and TC-005-1 to 7",Must,M,MVP,DK,Verified locally
+E-F,Software and SaaS,US-006,T-006,"Implement POST /demos with scoped validation for plan, buyer, consent timestamp, source, UI-F, demo_requested and TC-006-1 to 7",Must,M,MVP,DKH,Verified locally
+E-G,Buyer portal,US-007,T-007,"Implement POST /inquiries with scoped validation for buyer, listing, need, due date, UI-G, inquiry_sent and TC-007-1 to 7",Must,M,MVP,AB,Verified locally
+E-H,Lead management,US-008,T-008,"Implement PATCH /leads/{id} with scoped validation for source ID, contact key, stage, assignee, UI-H, lead_qualified and TC-008-1 to 7",Must,M,MVP,B,Verified locally
+E-I,RFQ and quotes,US-009,T-009,"Implement POST /rfqs/{id}/accept with scoped validation for RFQ, quote versions, unit price, freight, tax, valid until, UI-I, quote_accepted and TC-009-1 to 7",Must,L,MVP,BC,Verified locally
+E-J,Orders,US-010,T-010,"Implement POST /orders with scoped validation for accepted quote ID, immutable terms, PO number, UI-J, order_issued and TC-010-1 to 7",Should,M,V1,I,In progress (CU-PRC-001)
+E-K,Subscriptions,US-011,T-011,"Implement POST /subscriptions with scoped validation for plan version, event ID, period, usage, UI-K, plan_activated and TC-011-1 to 7",Must,L,MVP,B,Verified locally
+E-L,Managed advertising,US-012,T-012,"Implement POST /campaigns with scoped validation for budget, fee, dates, approval version, UI-L, campaign_activated and TC-012-1 to 7",Must,L,MVP,B,Verified locally
+E-M,Advertising reports,US-013,T-013,"Implement GET /campaigns/{id}/report with scoped validation for day, impressions, clicks, simulated cost, UI-M, report_viewed and TC-013-1 to 7",Must,M,MVP,L,Verified locally
+E-N,Communications,US-014,T-014,"Implement PATCH /notices/{id} with scoped validation for recipient, source, read time, UI-N, notice_read and TC-014-1 to 7",Should,M,V1,B,In progress (CU-COM-001)
+E-O,Business analytics,US-015,T-015,"Implement GET /metrics with scoped validation for org, event ID, time, source, UI-O, funnel_viewed and TC-015-1 to 7",Must,M,MVP,H,Verified locally
+E-P,AI assistance,US-016,T-016,"Implement POST /drafts with scoped validation for authorized context, model version, review, UI-P, draft_reviewed and TC-016-1 to 7",Could,M,V2,HR,Deferred
+E-Q,Super Admin,US-017,T-017,"Implement POST /moderation with scoped validation for actor, reason, target, before and after, UI-Q, moderation_recorded and TC-017-1 to 7",Must,M,MVP,CK,Verified locally
+E-R,Trust and security,US-018,T-018,"Implement GET /security-events with scoped validation for actor, scope, request ID, outcome, UI-R, access_denied and TC-018-1 to 7",Must,L,MVP,–,Independent review in progress (CU-SEC-001)
+E-S,Integrations,US-019,T-019,"Implement POST /exports with scoped validation for scope, destination, retry key, attempt, UI-S, export_attempted and TC-019-1 to 7",Should,M,V1,BR,Verified offline
+E-E,Product import,US-020,T-020,"Import, archive and restore with plan limits",Must,M,V1,E,Verified locally
+E-G,Product comparison,US-021,T-021,Save and compare published products,Should,S,V1,E,Verified locally
+E-H,Deals and tasks,US-022,T-022,"Pipeline, contacts, tasks",Must,L,V1,H,Verified locally
+E-K,Plan preview page,US-023,T-023,Membership page on the subscription commands,Must,M,V1,K,In progress (CU-BIL-002)
+E-K,Trial,US-024,T-024,One trial for each supplier,Should,S,V1,K,Verified locally
+E-L,Campaign approval,US-025,T-025,"Budget, fee and creative approval",Must,M,V1,L,Verified locally
+E-Q,Two-person approval,US-026,T-026,Approvals for sensitive staff actions,Must,L,V1,Q,Verified locally
+E-Q,Support desk,US-027,T-027,Tickets and staff notes,Should,M,V1,Q,Verified locally
+E-T,Customer health,US-028,T-028,Health score with reasons,Should,M,V1,O,Verified locally
+E-T,Journey builder,US-029,T-029,"Draw, test and publish journeys",Should,XL,V1,O,Verified locally
+E-T,Guidance preference,US-030,T-030,Switch guidance off,Must,S,V1,N,Verified locally
+E-K,Restart checkout,US-031,T-031,Close an unpaid checkout and hold late payments,Must,S,V1,K,Verified locally
+E-K,Provider test mode,,T-032,"Run checkout, renewal, failure and refund with Razorpay test keys",Must,M,V1,K,Blocked: owner supplies test keys
+E-S,Hosted preview,,T-033,"Supabase schema, Vercel function and smoke tests",Must,M,V1,S,Blocked: owner approval
+E-L,Outside advertising accounts,,T-034,Connect one advertising account,Could,L,V2,L,Blocked: account and approval
+E-B,Buyer and supplier in one company,,T-035,One company with both capabilities,Could,L,V2,B,Proposed: confirm in interviews
