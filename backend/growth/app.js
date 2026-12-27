@@ -120,6 +120,7 @@ app.get("/images/:id",
   });
 app.use("/v1/listing_image", express.json({ limit: "420kb" }));
 app.use(["/v1/crm_import", "/v1/catalog_import"], express.json({ limit: "200kb" }));
+app.use(["/v1/journey_save", "/v1/journey_validate"], express.json({ limit: "100kb" }));
 app.use(
   "/v1",
   limit("api", { limit: 500 }),

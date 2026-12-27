@@ -33,7 +33,7 @@ create policy tracking_scope on lead_tracking to growth_runtime
  using(org=tenant_id() and actor_role() in ('owner','sales'))
  with check(org=tenant_id() and actor_role() in ('owner','sales') and exists(select from leads d join listings l on l.id=d.listing where d.id=lead and l.org=tenant_id()));
 alter table notifications drop constraint if exists notifications_kind_check;
-alter table notifications add constraint notifications_kind_check check(kind in ('inquiry','quote','order','message'));
+alter table notifications add constraint notifications_kind_check check(kind in ('inquiry','quote','order','message')) not valid;
 create or replace function notify_message() returns trigger language plpgsql security definer set search_path=pg_catalog,growth,pg_temp as $$
 begin
  insert into notifications(org,kind,subject)

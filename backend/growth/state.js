@@ -149,7 +149,7 @@ export async function readState(rows, user, query) {
     ),
     notifications: await feed(
       "notifications",
-      "select id,kind,subject,created,read from notifications where org=$1 order by id desc",
+      "select id,kind,subject,page,created,read from notifications where org=$1 order by id desc",
       org,
     ),
     unread: (

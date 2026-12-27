@@ -20,7 +20,8 @@ stack journey 'node growth/journey.mjs'
 for file in backend/growth/*-scenario.js; do
   name=$(basename "$file" .js)
   # The provider and hosted drills below start these two with their own settings.
-  case $name in provider-* | hosted-*) ;; *) stack "$name" "node --test $file" ;; esac
+  # The engagement scenario runs its own jobs, so the background loop must stay off.
+  case $name in provider-* | hosted-*) ;; engage-*) stack "$name" "node --test $file"; suites[${#suites[@]}-1]="$name|GROWTH_JOBS=0 ${suites[${#suites[@]}-1]#*|}" ;; *) stack "$name" "node --test $file" ;; esac
 done
 for file in growth/*-journey.mjs; do
   name=$(basename "$file" .mjs)

@@ -309,7 +309,7 @@ create index if not exists follow_ups_open on follow_ups(created) where done is 
 create table if not exists engage_channels(name text primary key, enabled boolean not null, check(enabled=(name='in_app')));
 insert into engage_channels values('in_app',true),('email',false),('whatsapp',false),('push',false) on conflict do nothing;
 alter table notifications drop constraint if exists notifications_kind_check;
-alter table notifications add constraint notifications_kind_check check(kind in ('inquiry','quote','order','message','guidance'));
+alter table notifications add constraint notifications_kind_check check(kind in ('inquiry','quote','order','message','guidance')) not valid;
 alter table notifications add column if not exists body text check(length(body)<=500);
 alter table notifications add column if not exists page text;
 create index if not exists notifications_guidance on notifications(org,created) where kind='guidance';
