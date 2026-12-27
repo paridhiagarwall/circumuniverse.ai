@@ -1,5 +1,4 @@
 // Product catalog commands. Suppliers manage their own products. Buyers read only the published projection.
-import { plans } from "./plans.js";
 export const stockStates = ["in_stock", "made_to_order", "out_of_stock"];
 export const billingUnits = ["once", "month", "year", "visit", "user"];
 const categories = ["Physical", "Digital", "SaaS", "Service"];
@@ -102,8 +101,8 @@ async function guarded(work, check) {
     throw error;
   }
 }
-const liveCount = async (c) => (await c.one("select count(*)::int n from listings where org=$1 and visible", c.org)).n;
-const roomFor = (c, live) => c.check(live < plans[c.me.plan][1], 409, "Listing limit reached. Upgrade in Membership.");
+const usage = (c) => c.one("select live,listings from my_limits()");
+const roomFor = (c, live, limit) => c.check(live < limit, 409, "Listing limit reached. Upgrade in Membership.");
 const publicProduct = `select l.id,l.org,l.title,l.category,l.details,l.price,l.minimum,l.sku,l.lead_days,l.stock,l.billing_unit,l.demo,l.attributes,l.tiers,l.variants,
  l.campaign is not null sponsored,image_version(l.id) image,o.name,o.city,s.average rating,s.total ratings
  from catalog_details l join directory o on o.id=l.org cross join lateral supplier_score(l.org) s`;
@@ -121,7 +120,8 @@ export const catalog = {
        where concat_ws(' ',title,category,sku,(select string_agg(v->>'sku',' ') from jsonb_array_elements(variants) v)) ilike '%'||$2||'%' and ($3='' or status=$3)
        order by id desc limit ${PAGE + 1} offset $4`,
       c.org, search(body.q), statuses.includes(body.status) ? body.status : "", page * PAGE);
-    return { products: found.slice(0, PAGE), more: found.length > PAGE, live: await liveCount(c), limit: plans[c.me.plan][1] };
+    const { live, listings: limit } = await usage(c);
+    return { products: found.slice(0, PAGE), more: found.length > PAGE, live, limit };
   },
   async catalog_save(c) {
     seller(c);
@@ -145,7 +145,8 @@ export const catalog = {
   async catalog_restore(c) {
     seller(c);
     c.conflict(await c.one("select id from listings where id=$1 and org=$2 and not visible and removed is null", c.id(), c.org));
-    roomFor(c, await liveCount(c));
+    const { live, listings: limit } = await usage(c);
+    roomFor(c, live, limit);
     c.conflict(await guarded(() => c.one("update listings set visible=true where id=$1 and org=$2 and not visible and removed is null returning id", c.id(), c.org), c.check));
     return c.event("product_restored", c.id());
   },
@@ -155,7 +156,7 @@ export const catalog = {
     const { body, check, one, rows, org } = c;
     check(Array.isArray(body.rows) && body.rows.length > 0 && body.rows.length <= 200, 400, "Import 1 to 200 products at a time");
     const report = { added: 0, updated: 0, invalid: [] }, created = [], seen = new Map();
-    let live = await liveCount(c);
+    let { live, listings: limit } = await usage(c);
     for (const [index, raw] of body.rows.entries()) {
       let open = false;
       try {
@@ -163,7 +164,7 @@ export const catalog = {
         check(!key || !seen.has(key), 400, "This SKU is already in row " + seen.get(key));
         if (key) seen.set(key, index + 1);
         const known = key && (await one("select listing id from listing_details where org=$1 and lower(sku)=$2 and live", org, key));
-        if (!known) roomFor(c, live);
+        if (!known) roomFor(c, live, limit);
         // A savepoint keeps the good rows when the database refuses this one.
         await rows("savepoint import_row");
         open = true;

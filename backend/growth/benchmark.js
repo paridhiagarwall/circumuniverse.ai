@@ -22,7 +22,7 @@ try {
       Array.from({ length: concurrency }, async () => {
         for (let i = 0; i < 100 / concurrency; i++) {
           const start = performance.now();
-          const r = await fetch("http://127.0.0.1:4317/v1/state?q=carton");
+          const r = await fetch((process.env.GROWTH_URL || "http://127.0.0.1:4317") + "/v1/state?q=carton");
           assert.ok(r.ok);
           assert.ok((await r.json()).listings.length);
           times.push(performance.now() - start);
