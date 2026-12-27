@@ -5,38 +5,12 @@ import { mkdtemp, readdir, readFile, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import bcrypt from "bcryptjs";
-import { otp, recovery, verifyMfa } from "./identity.js";
+import { recovery } from "./identity.js";
 
 const check = (ok, status = 400) => {
   if (!ok) throw Object.assign(Error("denied"), { status });
 };
 const me = { id: 7, email: "admin@example.test", role: "admin" };
-test("platform roles require account codes and reject replay", async (t) => {
-  t.mock.timers.enable({ apis: ["Date"], now: 1700000000000 });
-  process.env.GROWTH_MFA_SECRET = randomBytes(32).toString("hex");
-  verifyMfa({ ...me, role: "owner" }, {}, check);
-  for (const role of ["admin", "ads"])
-    assert.throws(() => verifyMfa({ ...me, role }, {}, check), { status: 401 });
-  const body = { otp: otp(me.email) };
-  assert.match(body.otp, /^\d{6}$/);
-  assert.equal(body.otp, otp(me.email.toUpperCase()));
-  verifyMfa(me, body, check);
-  assert.throws(() => verifyMfa(me, body, check), { status: 401 });
-  let last = 0;
-  const one = async (sql, id, step) => {
-    assert.match(sql, /mfa_steps.step < excluded.step/);
-    assert.equal(id, me.id);
-    if (step > last) {
-      last = step;
-      return { member: id };
-    }
-  };
-  await verifyMfa(me, body, check, one);
-  await assert.rejects(verifyMfa(me, body, check, one), { status: 401 });
-  t.mock.timers.tick(30000);
-  await verifyMfa(me, { otp: otp(me.email) }, check, one);
-});
-
 test("private local recovery replaces tokens and revokes sessions", async () => {
   process.env.NODE_ENV = "test";
   let stored, passwordHash, revoked;

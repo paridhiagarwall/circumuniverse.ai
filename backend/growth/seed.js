@@ -1,9 +1,13 @@
+import { provisionFactor } from "./mfa.js";
+import { writeFile } from "node:fs/promises";
 import { pool } from "./db.js";
 import bcrypt from "bcryptjs";
 const pass = process.env.DEMO_PASSWORD;
 if (!pass || pass.length < 16 || pass.length > 72)
   throw Error("Set a random DEMO_PASSWORD (16–72 characters)");
 const db = await pool.connect();
+const demoFactors = {};
+const one = async (sql, ...args) => (await db.query(sql, args)).rows[0];
 try {
   await db.query("begin");
   const hash = await bcrypt.hash(pass, 11);
@@ -14,9 +18,9 @@ try {
       "insert into organizations(name,city,kind,bio,status) values($1,$2,$3,$4,'verified') returning id",
       [name, city, kind, bio],
     );
-    for (const role of roles)
-      await db.query(
-        "insert into members(email,hash,org,role) values($1,$2,$3,$4)",
+    for (const role of roles) {
+      const member = await db.query(
+        "insert into members(email,hash,org,role) values($1,$2,$3,$4) returning id",
         [
           role + "@example.test",
           hash,
@@ -28,6 +32,16 @@ try {
               : role,
         ],
       );
+      if (["admin", "ads"].includes(role)) {
+        const email = role + "@example.test";
+        const { secret } = await provisionFactor(one, {
+          id: member.rows[0].id,
+          email,
+          role,
+        });
+        demoFactors[email] = secret;
+      }
+    }
     return id;
   }
   await org("CircumUniverse", "Pune", "platform", ["admin", "ads"]);
@@ -99,6 +113,13 @@ try {
       "insert into listings(org,title,category,details,price,minimum) values($1,$2,$3,$4,$5,$6)",
       data,
     );
+  if (!process.env.GROWTH_DEMO_FACTORS)
+    throw Error("Set private GROWTH_DEMO_FACTORS file path");
+  await writeFile(
+    process.env.GROWTH_DEMO_FACTORS,
+    JSON.stringify(demoFactors),
+    { mode: 0o600, flag: "wx" },
+  );
   await db.query("commit");
 } finally {
   db.release(true);

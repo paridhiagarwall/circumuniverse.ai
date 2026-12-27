@@ -1,38 +1,11 @@
-import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { lstat, realpath } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { isAbsolute, join, sep } from "node:path";
+import { isAbsolute, sep } from "node:path";
 import bcrypt from "bcryptjs";
 import { enqueue } from "./outbox.js";
 
-import { accountKey, currentStep, code } from "./totp.js";
 export { otp } from "./totp.js";
-const used = new Map();
-export function verifyMfa(me, body, check, one) {
-  if (["owner", "buyer", "sales"].includes(me.role)) return;
-  const requireCode = (ok) =>
-    check(ok, 401, "Invalid or expired authentication code");
-  requireCode(["admin", "ads"].includes(me.role));
-  requireCode(typeof body.otp === "string" && /^[0-9]{6}$/.test(body.otp));
-  const key = accountKey(me.email);
-  const now = currentStep();
-  // Allow a code submitted just after rollover, never a future code.
-  const step = [now, now - 1].find((n) =>
-    timingSafeEqual(Buffer.from(code(key, n)), Buffer.from(body.otp)),
-  );
-  requireCode(step !== undefined);
-  if (one)
-    return one(
-      `insert into mfa_steps(member,step) values($1,$2)
-       on conflict(member) do update set step=excluded.step
-       where mfa_steps.step < excluded.step returning member`,
-      me.id,
-      step,
-    ).then(requireCode);
-  requireCode((used.get(me.id) ?? -1) < step);
-  used.set(me.id, step);
-}
-
 export async function mailbox(check) {
   const dir = process.env.GROWTH_MAILBOX;
   const unavailable = () => check(false, 503, "Recovery unavailable");
@@ -76,7 +49,7 @@ export async function recovery({
   if (action === "recover") {
     const email = str("email", 180).toLowerCase();
     check(/^\S+@\S+\.\S+$/.test(email));
-    const dir = await mailbox(check);
+    await mailbox(check);
     const member = await one(
       "select id from members where email=$1 for update",
       email,

@@ -1,8 +1,7 @@
-import { fixtureToken } from "./fixture-mail.js";
+import { fixtureToken, fixtureOtp } from "./fixture-mail.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { otp } from "./identity.js";
 const root = (process.env.GROWTH_URL || "http://127.0.0.1:4317") + "/v1/";
 function client() {
   let cookie = "";
@@ -38,7 +37,9 @@ const login = async (role) => {
   await c("login", {
     email: role + "@example.test",
     password: process.env.DEMO_PASSWORD,
-    otp: otp(role + "@example.test"),
+    otp: ["admin", "ads"].includes(role)
+      ? await fixtureOtp(role + "@example.test")
+      : undefined,
   });
   return c;
 };

@@ -1,11 +1,10 @@
-import { fixtureToken } from "../backend/growth/fixture-mail.js";
+import { fixtureToken, fixtureOtp } from "../backend/growth/fixture-mail.js";
 import { chromium, expect } from "@playwright/test";
 import { randomBytes } from "node:crypto";
 import { tmpdir } from "node:os";
 const browser = await chromium.launch();
 const suffix = randomBytes(3).toString("hex"),
   pass = process.env.DEMO_PASSWORD;
-import { otp } from "../backend/growth/totp.js";
 const url = process.env.GROWTH_URL || "http://127.0.0.1:4317";
 if (!pass) throw Error("DEMO_PASSWORD required");
 const errors = [],
@@ -45,7 +44,11 @@ async function session(role, kind) {
     password: pass,
   });
   if (["admin", "ads"].includes(role))
-    await fill(p, { otp: otp(role + "@example.test") });
+    await fill(p, {
+      otp: ["admin", "ads"].includes(role)
+        ? await fixtureOtp(role + "@example.test")
+        : undefined,
+    });
   await click(p, kind ? "Register" : "Sign in");
   await wait(p, kind ? "Registered" : "Signed in");
   if (kind) {

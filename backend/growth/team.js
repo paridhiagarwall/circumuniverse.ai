@@ -1,8 +1,6 @@
-import { createHash, randomBytes, randomUUID } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { enqueue } from "./outbox.js";
-import { join } from "node:path";
 import bcrypt from "bcryptjs";
-import { mailbox } from "./identity.js";
 const hash = (token) => createHash("sha256").update(token).digest("hex");
 async function deliver(check, email, purpose, member, save, rows) {
   const token = randomBytes(32).toString("hex");
@@ -33,7 +31,6 @@ export async function team({
   one,
   rows,
   event,
-  context,
   check,
   allow,
   conflict,

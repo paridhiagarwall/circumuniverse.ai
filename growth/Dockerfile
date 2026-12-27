@@ -14,7 +14,7 @@ RUN apk upgrade --no-cache     && cd backend/growth && npm ci --omit=dev --ignor
 COPY backend/growth/*.js backend/growth/
 COPY --from=ui /app/growth/dist growth/dist
 ENV NODE_ENV=development HOST=0.0.0.0
-RUN mkdir -p /tmp/growth-mailbox && chown node:node /tmp/growth-mailbox && chmod 700 /tmp/growth-mailbox
+RUN mkdir -p /tmp/growth-mailbox /tmp/growth-factors && chown node:node /tmp/growth-mailbox /tmp/growth-factors && chmod 700 /tmp/growth-mailbox /tmp/growth-factors
 USER node
 ENV GROWTH_MAILBOX=/tmp/growth-mailbox
 EXPOSE 4317
