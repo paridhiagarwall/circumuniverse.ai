@@ -1,6 +1,6 @@
 # QA defect register
 
-Task CU-QA-001. Commit reviewed: `8e33c3c`. Retested on `360ddf4` (`rebuild/growth` with the fixes), 28 December 2026. File and line numbers of QA-01 to QA-22 refer to `8e33c3c`.
+Task CU-QA-001. Commit reviewed: `8e33c3c`. Retested on `360ddf4` and on `fd846ff` (`rebuild/growth` with the fixes), 28 December 2026. File and line numbers of QA-01 to QA-22 refer to `8e33c3c`.
 
 An AI reviewer (Claude) found these defects. It did not write the product code. This is not acceptance by a person.
 All tests ran on this computer with synthetic data. The findings of the [security audit](../security/SECURITY_AUDIT.md) are not repeated here.
@@ -9,7 +9,7 @@ QA found 22 defects in the first review: 1 high, 10 medium and 11 low. The orche
 
 **Result on `360ddf4`:** 20 are closed. QA-15 and QA-20 are open. The retest found 5 new defects, QA-23 to QA-27: 2 medium and 3 low. So 7 are open, and none is high.
 
-**After that report:** the orchestrator fixed QA-20 and QA-23 to QA-27 in `12fb74e`. A test covers each one. The owner stopped the QA agent before it gave a verdict on these six fixes and on the new sign-up flow, so their independent retest is pending. QA-15 stays open.
+**Third review, on `fd846ff`:** an AI reviewer (Claude), which did not write the product code, tested the six later fixes and the new sign-up flow with its own calls. QA-20, QA-23, QA-25, QA-26 and QA-27 are closed. QA-24 is reopened for one case. The sign-up flow has 6 new defects, QA-28 to QA-33: 2 medium and 4 low. So 8 are open (QA-15, QA-24 and QA-28 to QA-33), and none is high.
 
 The sections of closed defects describe the state before the fix.
 
@@ -31,17 +31,23 @@ The sections of closed defects describe the state before the fix.
 | QA-15 | Low | Reload does not repair a page that first opened without a network, in an older WebKit | Open |
 | QA-16 | Low | A request with a cancelled order stays under Ordered | Closed in `360ddf4` |
 | QA-10 | Low | A long title breaks Advertising at 320 px | Closed in `360ddf4` |
-| QA-20 | Medium | The unread mark never shows at its conversation in Inbox | Fixed in `12fb74e`, independent retest pending |
+| QA-20 | Medium | The unread mark never shows at its conversation in Inbox | Closed in `12fb74e`, retested on `fd846ff` |
 | QA-09 | Low | Every workspace page has the same document title | Closed in `360ddf4` |
 | QA-18 | Low | A duplicate gets a message that does not say what is wrong | Closed in `360ddf4` |
 | QA-19 | Low | The request limit is shown as a connection problem | Closed in `360ddf4` |
 | QA-21 | Low | MFA setup asks for a code that cannot exist yet | Closed in `360ddf4` |
 | QA-22 | Low | Wrong plural | Closed in `360ddf4` |
-| QA-23 | Medium | The Back button of the browser drops unsaved journey work without a question | Fixed in `12fb74e`, independent retest pending |
-| QA-25 | Medium | A live product can take a title that looks the same as a hidden one | Fixed in `12fb74e`, independent retest pending |
-| QA-24 | Low | Inbox does not say why the text is gone after another account signed in | Fixed in `12fb74e`, independent retest pending |
-| QA-26 | Low | A request for one piece says 1 units | Fixed in `12fb74e`, independent retest pending |
-| QA-27 | Low | Open on a notice waits for the server without a sign | Fixed in `12fb74e`, independent retest pending |
+| QA-23 | Medium | The Back button of the browser drops unsaved journey work without a question | Closed in `12fb74e`, retested on `fd846ff` |
+| QA-25 | Medium | A live product can take a title that looks the same as a hidden one | Closed in `12fb74e`, retested on `fd846ff` |
+| QA-24 | Low | Inbox does not say why the text is gone after another account signed in | Reopened: open when the other account has no Inbox |
+| QA-26 | Low | A request for one piece says 1 units | Closed in `12fb74e`, retested on `fd846ff` |
+| QA-27 | Low | Open on a notice waits for the server without a sign | Closed in `12fb74e`, retested on `fd846ff` |
+| QA-28 | Medium | A stranger's registration keeps an invited colleague out | Open |
+| QA-29 | Medium | A stranger can use up the confirmation messages of a new owner | Open |
+| QA-30 | Low | The message limit tells a business owner whether an address has an account | Open |
+| QA-31 | Low | Two sign-ins at once tell by their time whether an address has an account | Open |
+| QA-32 | Low | A stranger can stop a confirmation while the attack runs | Open |
+| QA-33 | Low | Staff can reject a waiting registration, and the decision stays for the real owner | Open |
 
 A `todo` test shows the wanted behaviour and fails today. It does not fail the suite. After a fix, `qa-fixes-journey` prints `FIXED`: change `todo` to `step`.
 
@@ -207,13 +213,14 @@ A `todo` test shows the wanted behaviour and fails today. It does not fail the s
 
 ## QA-20 The unread mark never shows at its conversation in Inbox
 
-- **Severity:** Medium. **Status:** Open. The first report blamed long names. That was wrong, so the first fix did not help.
+- **Severity:** Medium. **Status:** Closed in `12fb74e`, retested on `fd846ff`. The first report blamed long names. That was wrong, so the first fix did not help.
 - **Where:** `growth/style.css:795-798` (`.badge` for the bell: `position: absolute; right: -2px`). It also applies to `growth/workspace/inbox/Inbox.jsx:27`, and `inbox.css` does not reset the position.
 - **Reproduce:** Get one message from any business. Open Inbox at any width.
 - **Expected:** The conversation shows a `1` beside the name.
 - **Actual:** The mark sits outside the page, at its right edge. The conversation looks read, and the page is 2 px too wide at 320, 360 and 1440 px.
 - **Direction:** Set `position: static` on `.inbox .badge`, or give the bell its own class.
-- **Evidence:** `qa-fixes-journey` todo, all three browsers.
+- **Evidence:** `qa-fixes-journey`, all three browsers.
+- **Retest on `fd846ff`:** 12 unread messages and a long name at 320, 360, 768 and 1440 px in all three browsers. The mark is inside its conversation, and the page fits.
 
 ## QA-09 Every workspace page has the same document title
 
@@ -267,50 +274,123 @@ A `todo` test shows the wanted behaviour and fails today. It does not fail the s
 
 ## QA-23 The Back button of the browser drops unsaved journey work without a question
 
-- **Severity:** Medium. **Status:** Open.
+- **Severity:** Medium. **Status:** Closed in `12fb74e`, retested on `fd846ff`.
 - **Where:** `growth/main.jsx` (`popstate` calls `show`, and only `move` asks through `draft.leave`)
 - **Reproduce:** 1. As staff, open Overview, then Journeys. 2. Select New journey and enter a name. 3. Select Back in the browser.
 - **Expected:** The same question as for Back to journeys.
 - **Actual:** Overview opens. The text is gone.
 - **Direction:** Ask in the `popstate` handler too. When the person stays, put the address back.
-- **Evidence:** `qa-fixes-journey` todo, all three browsers.
+- **Evidence:** `qa-fixes-journey`, all three browsers.
+- **Retest on `fd846ff`:** Back refused twice, then a typed address refused. The text and the address stayed each time. After consent the page left. All three browsers.
 
 ## QA-25 A live product can take a title that looks the same as a hidden one
 
-- **Severity:** Medium. **Status:** Open. This is a gap in the fix of SEC-05.
+- **Severity:** Medium. **Status:** Closed in `12fb74e`, retested on `fd846ff`. This is a gap in the fix of SEC-05.
 - **Where:** `backend/growth/036.sql:43-54` (`plain_title`, `guard_held_title`)
 - **Reproduce:** 1. A supplier has two live products. 2. Staff hide `Fake Bosch drill`. 3. The supplier renames the other product to the same title with a character that has no width (U+200B), or with a Cyrillic `а`.
 - **Expected:** Staff check the product first, as for a new product.
 - **Actual:** The product stays public and is found in search. A new product does wait for staff, but a rename does not.
 - **Direction:** While a product of the business is hidden, hold a renamed product too. Also remove characters without width before the comparison.
-- **Evidence:** `qa-scenario` todo, and own calls with both characters.
+- **Evidence:** `qa-scenario`, and own calls with both characters.
+- **Retest on `fd846ff`:** seven titles, with the hidden product present and removed. Zero-width space, Cyrillic letter, full-width letter and soft hyphen: held and not public. The same title or other punctuation: refused with 409. The supplier cannot restore the product alone. A harmless new name is also held in that time, as intended.
 
 ## QA-24 Inbox does not say why the text is gone after another account signed in
 
-- **Severity:** Low. **Status:** Open. Nothing goes to the wrong business.
+- **Severity:** Low. **Status:** Reopened on `fd846ff`. The fix works when the other account has an Inbox (verified buyer or supplier). Nothing goes to the wrong business.
 - **Where:** `growth/main.jsx` (`api`, header `X-Account`), `growth/workspace/inbox/Composer.jsx:19`
 - **Reproduce:** 1. Open a conversation as buyer A and type a message. 2. Sign in as buyer B in another tab. 3. Select Send in the first tab, or wait for the refresh.
 - **Expected:** `Another account is signed in in this browser now. Nothing was saved.`
 - **Actual:** `Conversation unavailable`. The text is gone, and nothing names the other account.
 - **Direction:** Show the sentence at page level when the header arrives, whichever part sent the command.
 - **Evidence:** `qa-fixes-journey` todo, all three browsers.
+- **Still open:** `growth/main.jsx:105` sets the sentence, and `growth/main.jsx:113` removes it at once when the new account cannot open the current page.
+- **Reproduce the rest:** Do the same steps, but sign in as a business that waits for its review, or as staff. The page moves to Discover or Overview and says only `Inbox opens after your business is verified.` or `Inbox is not part of your account. Your role is admin.` The text is gone. Nothing was sent.
+- **Direction for the rest:** Keep the sentence about the other account when the page changes.
 
 ## QA-26 A request for one piece says 1 units
 
-- **Severity:** Low. **Status:** Open.
+- **Severity:** Low. **Status:** Closed in `12fb74e`, retested on `fd846ff`.
 - **Where:** `growth/workspace/procurement/Procurement.jsx:19`, `SupplierRequest.jsx:58`
 - **Reproduce:** Publish a request with quantity 1 and open Requests.
 - **Expected:** `1 unit`
 - **Actual:** `1 units`
 - **Direction:** Use the `plural` helper.
 - **Evidence:** Seen in Chromium.
+- **Retest on `fd846ff`:** quantity 1 and 2, buyer list, supplier list and both detail pages, all three browsers.
 
 ## QA-27 Open on a notice waits for the server without a sign
 
-- **Severity:** Low. **Status:** Open.
+- **Severity:** Low. **Status:** Closed in `12fb74e`, retested on `fd846ff`.
 - **Where:** `growth/workspace/home.jsx:218`, `growth/workspace/shell/Shell.jsx:81` (`markRead(...).then(...)`)
 - **Reproduce:** Delay `/v1/read_notifications` by 3 seconds. Select Open on a notice.
 - **Expected:** The page opens at once.
 - **Actual:** Nothing happens for 3.3 seconds.
 - **Direction:** Open the page first, and mark the notice in the background.
 - **Evidence:** Seen in Chromium.
+- **Retest on `fd846ff`:** with a delay of 3 seconds and with a lost connection, from Notifications and from the bell. The page opened in 0.6 seconds or less in Chromium and within 2 seconds in Firefox and WebKit.
+
+## QA-28 A stranger's registration keeps an invited colleague out
+
+- **Severity:** Medium. **Status:** Open. The rule of one account for each address is older than the new flow.
+- **Where:** `backend/growth/027.sql:115-117` (`join_sales` inserts a member), `backend/growth/039.sql` (`register_account` keeps the address)
+- **Reproduce:** 1. Register `colleague@example.test` as a stranger and do not confirm. 2. As a supplier owner, invite that address. 3. Join with the token from the invitation.
+- **Expected:** The colleague joins. The token proves the mailbox, and nobody confirmed the registration.
+- **Actual:** 409 `This record already exists.` A registration that nobody confirms is never removed, so this does not end.
+- **Impact:** Anyone who knows an address can keep that person out of a team. It also happens without an attack, when a colleague registers first by mistake.
+- **Direction:** Let a valid invitation replace a registration that waits. Remove old waiting registrations.
+- **Evidence:** `qa-scenario` todo.
+
+## QA-29 A stranger can use up the confirmation messages of a new owner
+
+- **Severity:** Medium. **Status:** Open.
+- **Where:** `backend/growth/limits.js:29-34` (`mailAllowed`: 2 an hour, 5 a day for one address), `backend/growth/039.sql` and `register` in `app.js`
+- **Reproduce:** 1. As a stranger, register one address twice an hour for three hours. 2. Let the last token expire. 3. As the owner, register the same address and select Send another token.
+- **Expected:** The owner gets a token.
+- **Actual:** No message and no valid token until the day count starts again. The page says that a message is on its way, and names only the hourly limit.
+- **Impact:** Five calls a day keep a known address from signing up. The owner does not learn why. The hour was simulated by removing the hourly count.
+- **Direction:** Keep a separate small allowance for the owner, for example with the last valid token sent again, and tell the page text about the daily limit.
+- **Evidence:** `qa-scenario` todo.
+
+## QA-30 The message limit tells a business owner whether an address has an account
+
+- **Severity:** Low. **Status:** Open. This is a gap in SEC-07.
+- **Where:** `backend/growth/app.js:309` (`resend` counts only for a waiting account), `backend/growth/team.js:97` (`invite` shows the limit)
+- **Reproduce:** 1. Register the address with any password. 2. Call `resend` once. 3. As a verified supplier owner, invite the address.
+- **Expected:** The same answer for each address.
+- **Actual:** 200 when the address has an account, and 429 when it had none.
+- **Impact:** A verified supplier can test addresses. Each test sends messages to that address.
+- **Direction:** Count `resend` for every address, or give invitations their own limit.
+- **Evidence:** `qa-scenario` todo, and own calls: 2 of 2 for each kind.
+
+## QA-31 Two sign-ins at once tell by their time whether an address has an account
+
+- **Severity:** Low. **Status:** Open. This is a gap in SEC-07. The code is older than the new flow.
+- **Where:** `backend/growth/app.js:353` (`for update` holds the member row during the password check)
+- **Reproduce:** Send two sign-ins with a wrong password for one address at the same moment. Note the time of the first answer. Repeat.
+- **Expected:** The same times for a known and an unknown address.
+- **Actual:** For a known address the second waits for the first, so the first answer needs about 100 ms (14 of 16 tries). For an unknown address both share the processor, and the first answer needs about 200 ms (13 of 16 tries).
+- **Impact:** A few tries tell whether an address has an account. Measured on one computer without a network. One call at a time shows no useful difference.
+- **Direction:** Check the password before the row is locked.
+- **Evidence:** Own calls. No automatic test, because times vary.
+
+## QA-32 A stranger can stop a confirmation while the attack runs
+
+- **Severity:** Low. **Status:** Open.
+- **Where:** `backend/growth/039.sql` (`register_account` replaces the password), `backend/growth/limits.js` (`signin`: 10 tries in 5 minutes, also for `confirm`)
+- **Reproduce:** 1. The owner registers. 2. A stranger registers the same address with another password, or sends 10 wrong sign-ins. 3. The owner confirms with the right token and password.
+- **Expected:** The owner confirms.
+- **Actual:** 401 after the second registration, or 429 after the wrong sign-ins.
+- **Impact:** Nobody takes the account over. When the stranger stops, the owner can register again and use the last token. Recovery and reset in the same browser also pass the 429. The page does not explain either way.
+- **Direction:** Do not count a try that has the right token. Say on the page that registering again helps.
+- **Evidence:** Own calls.
+
+## QA-33 Staff can reject a waiting registration, and the decision stays for the real owner
+
+- **Severity:** Low. **Status:** Open.
+- **Where:** `backend/growth/state.js:210` (the review list includes waiting accounts), `backend/growth/app.js` (`reject`), `backend/growth/039.sql` (`register_account` does not clear a decision)
+- **Reproduce:** 1. A stranger registers an address with junk data. 2. Staff reject it. 3. The owner registers the address again and confirms.
+- **Expected:** The review of the owner is pending.
+- **Actual:** The owner enters as rejected, with the reason for the junk data. The owner can send the review again.
+- **Impact:** A wrong decision for a new customer. Waiting accounts also fill the staff list. Staff cannot approve one: that gives 409.
+- **Direction:** Show and decide only confirmed businesses.
+- **Evidence:** `qa-scenario` todo.

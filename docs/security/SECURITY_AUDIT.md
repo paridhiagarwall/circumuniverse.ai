@@ -6,7 +6,7 @@ Task CU-SEC-001. Commit reviewed: `87a1c25` (`rebuild/growth`), 27 December 2026
 
 ## Status after the fixes
 
-Task CU-SEC-002, branch `fix/security-findings`. 15 findings are fixed. SEC-07 was partly open and is now fixed on branch `feat/confirm-before-access`. All 16 retests pass. The agent that fixed the findings also wrote the retests and `034.sql` and `account.js`, so this is not an independent confirmation. The text below keeps the original findings. Its line numbers belong to the reviewed commit.
+Task CU-SEC-002, branch `fix/security-findings`. 15 findings are fixed. The registration part of SEC-07 is fixed on branch `feat/confirm-before-access`. All 16 retests of the author pass. The agent that fixed the findings also wrote the retests and `034.sql` and `account.js`, so this is not an independent confirmation. A separate AI reviewer (Claude) tested SEC-05 and SEC-07 again on `fd846ff`: SEC-05 is fixed, and SEC-07 is partly open. This is not acceptance by a person. The text below keeps the original findings. Its line numbers belong to the reviewed commit.
 
 ## Result of the first review
 
@@ -17,11 +17,11 @@ No way was found to read or change another tenant's private records through the 
 | SEC-01 | Medium | An encoded path skips the sign-in limit | Fixed, retest passed |
 | SEC-02 | Medium (high with real payments) | Prepaid months are upgraded at the price of one month | Fixed, retest passed |
 | SEC-03 | Medium | The product can flood a stranger's mailbox | Fixed, retest passed |
-| SEC-05 | Medium | A hidden product can be published again | Fixed, retest passed |
+| SEC-05 | Medium | A hidden product can be published again | Fixed, independent retest passed |
 | SEC-11 | Medium | Two kinds of approval have no effect | Fixed, retest passed |
 | SEC-04 | Low | A campaign can be approved without naming its version | Fixed, retest passed |
 | SEC-06 | Low | The CRM confirms a guessed buyer address | Fixed, retest passed |
-| SEC-07 | Low | Registration tells which addresses exist | Fixed, retest passed |
+| SEC-07 | Low | Registration tells which addresses exist | Partly open: registration fixed, two side ways remain (QA-30, QA-31) |
 | SEC-08 | Low | The engagement role sees ticket subjects | Fixed, retest passed |
 | SEC-09 | Low | A failed renewal adds grace days to a trial | Fixed, retest passed |
 | SEC-10 | Low | A suspended supplier's quotation can be accepted | Fixed, retest passed |
@@ -80,7 +80,7 @@ Paths are relative to `backend/growth`.
 - **Reproduce:** Staff hide a listing. `catalog_restore` gets 409. The supplier calls `remove_listing`, then `list` with the same title. The product is public again.
 - **Impact:** A moderation decision lasts only as long as the supplier respects it.
 - **Fix:** Keep the hold after removal, and send new products of a supplier with a held product to review.
-- **Status:** Fixed, retest passed (commit `3b2a6dd`). The hold stays after removal. The supplier cannot use the title again. Its other new products wait for staff while a product is held, and for 90 days after its removal. Open: an edit of a product that is already visible is not reviewed, unless it takes the hidden title.
+- **Status:** Fixed, retest passed (commit `3b2a6dd`). The hold stays after removal. The supplier cannot use the title again. Its other new products wait for staff while a product is held, and for 90 days after its removal. Independent retest on `fd846ff`: a rename of a visible product now also waits for staff while another product is hidden, and for 90 days after its removal. Look-alike titles with other alphabets or signs without width did not become public. Open: a change of the other fields of a visible product is not reviewed.
 
 ### SEC-11 Two kinds of approval have no effect (medium)
 
@@ -111,7 +111,7 @@ Paths are relative to `backend/growth`.
 - **Where:** `app.js:305-315` and the duplicate answer at `app.js:780`.
 - **Reproduce:** Register a known address: 409. A new one: 200. `recover` gives the same answer for both, with a time difference near 1 ms.
 - **Fix:** Give one answer and send the difference by email.
-- **Status:** Fixed, retest passed (`039.sql`, `register_account` and `confirm_account`). The owner approved the change of the sign-up flow. A new account stays closed until its email is confirmed. Registration gives one answer and no cookie for a new and a known address. The token and the password together open the account. A business name is reserved only after confirmation, so the name tells nothing about a waiting account. The name of a confirmed business still returns 409, because that name is public.
+- **Status:** Partly open after the independent retest on `fd846ff`. Registration, sign-in, confirm, resend and recover give the same answer for each address. Two side ways still tell whether an account exists: the message limit, for a verified supplier (QA-30), and the time of two sign-ins at once (QA-31). See the [defect register](../qa/QA_DEFECT_REGISTER.md). The fixed part is in `039.sql` (`register_account` and `confirm_account`). The owner approved the change of the sign-up flow. A new account stays closed until its email is confirmed. Registration gives one answer and no cookie for a new and a known address. The token and the password together open the account. A business name is reserved only after confirmation, so the name tells nothing about a waiting account. The name of a confirmed business still returns 409, because that name is public.
 
 ### SEC-08 Engagement role sees ticket subjects (low)
 

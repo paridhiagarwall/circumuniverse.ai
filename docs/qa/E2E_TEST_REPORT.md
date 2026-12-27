@@ -1,19 +1,52 @@
 # End-to-end test report
 
-Task CU-QA-001. Commits tested: `8e33c3c` (first review), `2a9a1bb` (security fixes) and `360ddf4` (QA fixes), 27 and 28 December 2026. The tables show `360ddf4`, unless they say something else. Defects: [QA defect register](QA_DEFECT_REGISTER.md).
+Task CU-QA-001. Commits tested: `8e33c3c` (first review), `2a9a1bb` (security fixes), `360ddf4` (QA fixes) and `fd846ff` (new sign-up flow), 27 and 28 December 2026. The tables show `360ddf4`, unless they say something else. Defects: [QA defect register](QA_DEFECT_REGISTER.md).
 
 An AI reviewer (Claude) ran these tests on one Mac with synthetic data. The reviewer did not write the product code. This is not acceptance by a person.
 "Pass" means that the listed steps worked. It does not mean that the product is ready for production.
 
-## State after this report
+## Independent retest on `fd846ff`
 
-The tables below show `360ddf4`. The defects that they name, except QA-15, were fixed later in `12fb74e`, and new accounts now stay closed until their email is confirmed. On `1f581ba` the QA agent ran the browser suites again and all passed: eight in Chromium, seven in Firefox and seven in WebKit, with QA-15 as the one known open defect in WebKit. The owner stopped the agent before it wrote its verdict. The orchestrator then did a self-review of the new sign-up flow with its own calls:
+The tables further below show `360ddf4`. Later, `12fb74e` fixed six defects, and new accounts now stay closed until their email is confirmed. An AI reviewer (Claude) that did not write the product code then tested both changes with its own calls. This is not acceptance by a person. The earlier self-review of the orchestrator is not used as evidence.
 
-- A new and a known address get the same answer in about the same time: 103 and 105 ms in the middle of 11 calls each.
-- A waiting account cannot sign in with its own password.
-- A registration of a known address with another password changes nothing for its owner.
+**Sign-up flow: the main protection works, with 6 open defects** (QA-28 to QA-33, 2 medium and 4 low). Nobody opened or took over an account without the token and the password together.
 
-An independent verdict on these changes is pending.
+| Attack | Result |
+|---|---|
+| Known, waiting and new address: register twice, sign in, confirm, resend, recover | Same status, text, headers (values of date, etag and rate limit headers left out) and cookies |
+| Free, taken and waiting business name | Same answer for all three kinds of address |
+| Time, one call at a time, middle of 9 | Register: 100 ms known, 102 ms new. Resend: 1.4 ms known, 0.8 ms new |
+| Two sign-ins at the same moment | **The time tells whether an account exists (QA-31)** |
+| Register, resend, then invite the address as a supplier | **The message limit tells it too (QA-30)** |
+| Only the token, only the password, the token of another account | 401 |
+| Used, replaced and expired token | 401 |
+| Four confirmations at the same moment | One 200, three 401, one session |
+| Register a confirmed address again, also with spaces and capitals | Nothing changed |
+| Confirm while a stranger registers the address twice | The owner has the account, the stranger does not. One run |
+| Register a waiting address again | The owner must register again. **More harm is possible (QA-28, QA-29, QA-32, QA-33)** |
+| Recover and reset on a waiting account | It stays closed. The new password and the token then open it |
+| Administrator without a code, before and after a reset | 401 |
+| Invited colleague | Joins. **Not when a stranger registered the address (QA-28)** |
+| Two accounts confirm one name at the same moment | One 200, one 409. In the browser, another name then works |
+| `growth_runtime` as SQL | Cannot call the two functions, and cannot see or open a waiting business |
+| `growth_auth` as SQL | Sees no business without a named member, and then only that one. It cannot change `unconfirmed` directly. It can still mark that member's review as confirmed, because it is the trusted role |
+| Page: wrong token, lost answers, taken name, resend, sign in too early | Pass in C, F and W. After a lost confirmation the retry says `Invalid credentials`, and Sign in works |
+
+**Six fixes:** QA-20, QA-23, QA-25, QA-26 and QA-27 are closed. QA-24 is reopened: the reason is missing when the other account has no Inbox.
+
+Suites on `fd846ff` with the new QA tests:
+
+| Suite | Result |
+|---|---|
+| Own browser script, sign-up | 5 passed in each of C, F and W |
+| Own browser script, six fixes | 11 passed and 2 failed (both QA-24) in each of C, F and W |
+| `qa-fixes-journey` | C and F: 26 passed, 1 todo. W: 25 passed, 2 todo |
+| `qa-journey`, C only | 9 passed |
+| `qa-scenario` | 9 passed, 4 todo |
+| unit, security, account, flow | 89, 50, 15 and 1 passed |
+| lint, policies, `journey`, `account-journey`, `mfa-journey` (C) | Pass |
+
+Not tested in this round: the other suites and drills, hosted services, real email, times over a real network, and a real wait of hours (the counts and end times were changed in the test database).
 
 ## Journeys
 
@@ -97,7 +130,7 @@ The author of the security fixes also wrote their tests. QA ran them, and tried 
 | SEC-15 | Invite a former colleague without a free seat | Refused |
 | SEC-16 | Make an advertising account as one administrator | Refused, or waits for approval |
 
-On `360ddf4`, SEC-07 was partly open. It was fixed later, see the state above. The answer is the same, but the page shows the difference at once: a new address is signed in, and a known one is not. To close it, sign nobody in before the email is confirmed. That is a product decision.
+On `360ddf4`, SEC-07 was partly open. The page was fixed later, see the retest above. The answer is the same, but the page shows the difference at once: a new address is signed in, and a known one is not. To close it, sign nobody in before the email is confirmed. That is a product decision.
 
 ## Exploration in Chromium on `8e33c3c`
 
