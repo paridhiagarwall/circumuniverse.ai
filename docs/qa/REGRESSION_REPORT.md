@@ -1,6 +1,6 @@
 # Regression report
 
-Full local run of `bash growth/verify.sh` on `1f581ba` (`rebuild/growth`), 28 December 2026. Each suite had its own PostgreSQL 17 database and server on this computer. Data was synthetic.
+Full local run of `bash growth/verify.sh` on `1f581ba` (`rebuild/growth`), 28 December 2026. The final code adds one spacing rule and two browser tests. A second full run on it passed 29 of 30 suites. The remaining one failed on a wrong pattern in a new test. After the correction that suite passed in Chromium, Firefox and WebKit. Each suite had its own PostgreSQL 17 database and server on this computer. Data was synthetic.
 
 **Result:** the build and all 30 suites passed. The Node test runner counted 295 tests, 0 failures and 0 open to-do items. Browser journeys count their own steps and are not part of the 295.
 

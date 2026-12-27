@@ -5,6 +5,16 @@ Task CU-QA-001. Commits tested: `8e33c3c` (first review), `2a9a1bb` (security fi
 An AI reviewer (Claude) ran these tests on one Mac with synthetic data. The reviewer did not write the product code. This is not acceptance by a person.
 "Pass" means that the listed steps worked. It does not mean that the product is ready for production.
 
+## State after this report
+
+The tables below show `360ddf4`. The defects that they name, except QA-15, were fixed later in `12fb74e`, and new accounts now stay closed until their email is confirmed. On `1f581ba` the QA agent ran the browser suites again and all passed: eight in Chromium, seven in Firefox and seven in WebKit, with QA-15 as the one known open defect in WebKit. The owner stopped the agent before it wrote its verdict. The orchestrator then did a self-review of the new sign-up flow with its own calls:
+
+- A new and a known address get the same answer in about the same time: 103 and 105 ms in the middle of 11 calls each.
+- A waiting account cannot sign in with its own password.
+- A registration of a known address with another password changes nothing for its owner.
+
+An independent verdict on these changes is pending.
+
 ## Journeys
 
 C is Chromium, F is Firefox, W is WebKit. API means a test without a browser.
@@ -87,7 +97,7 @@ The author of the security fixes also wrote their tests. QA ran them, and tried 
 | SEC-15 | Invite a former colleague without a free seat | Refused |
 | SEC-16 | Make an advertising account as one administrator | Refused, or waits for approval |
 
-SEC-07 stays partly open, as the audit says. The answer is the same, but the page shows the difference at once: a new address is signed in, and a known one is not. To close it, sign nobody in before the email is confirmed. That is a product decision.
+On `360ddf4`, SEC-07 was partly open. It was fixed later, see the state above. The answer is the same, but the page shows the difference at once: a new address is signed in, and a known one is not. To close it, sign nobody in before the email is confirmed. That is a product decision.
 
 ## Exploration in Chromium on `8e33c3c`
 

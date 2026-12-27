@@ -38,13 +38,13 @@ P3-45,Prompt 3 §45-46,Analytics and customer health,verified_locally,"engage-sc
 P3-47,Prompt 3 §47-49,"Admin console, roles, approvals, flags",verified_locally,"console-scenario.js, account-scenario.js, docs/security/ADMIN_PERMISSION_MATRIX.csv",
 P3-50,Prompt 3 §50,AI readiness without cost,verified,docs/architecture/AI_READINESS.md,No AI service is connected
 P3-51,Prompt 3 §51,Keep the cinematic website and fix mobile variability,partial,"site-journey.mjs, docs/qa/FRONTEND_PERFORMANCE_REPORT.md",Measure on real phones
-P3-52,Prompt 3 §52,Security remediation and review,verified_locally,"docs/security/SECURITY_AUDIT.md: all 23 findings of both reviews fixed",A person must review
-P3-53,Prompt 3 §53-54,Test the 16 required journeys,in_progress,docs/qa/JOURNEY_TEST_COVERAGE.csv,CU-QA-001 reports the independent run
+P3-52,Prompt 3 §52,Security remediation and review,verified_locally,docs/security/SECURITY_AUDIT.md: all 23 findings of both reviews fixed,A person must review
+P3-53,Prompt 3 §53-54,Test the 16 required journeys,verified_locally,"docs/qa/E2E_TEST_REPORT.md, docs/qa/JOURNEY_TEST_COVERAGE.csv",Hosted runs and acceptance by a person
 P3-55,Prompt 3 §55-56,Hosted tests on Supabase and Vercel,blocked,Local equivalents pass,Owner approval
 P3-58,Prompt 3 §58,Draft policies,partial,docs/legal/DRAFT_POLICIES.md,Legal approval required
 P3-59,Prompt 3 §59,Pilot kit,verified,docs/pilot/PILOT_KIT.md,No business was contacted
 P3-60,Prompt 3 §60,Deployment preparation,verified_locally,"growth/vercel.json, docs/deployment",A real preview needs approval
-P3-66,Prompt 3 §66,Final 40-item report,planned,,After final regression
+P3-66,Prompt 3 §66,Final 40-item report,verified,docs/agent-team/EXECUTION_REPORT.md,None
 P3A-01,Prompt 3A,One repository and one integration branch,verified,rebuild/growth,
 P3A-02,Prompt 3A,A branch for each feature,verified,docs/engineering/BRANCH_INVENTORY.md,
 P3A-03,Prompt 3A,Small conventional commits and merge commits,verified,git log --graph rebuild/growth,
@@ -55,6 +55,6 @@ P3A-07,Prompt 3A,No manufactured activity,verified,Every commit holds real work,
 P3B-01,Prompt 3B §3-6,Native specialist agents with stored definitions,verified,".claude/agents, AGENT_REGISTRY.md",
 P3B-02,Prompt 3B §8-11,Owned tasks in dependency order and in parallel,verified,"TASK_DEPENDENCIES.md, five worktrees",
 P3B-03,Prompt 3B §12-13,Structured and accepted handoffs,verified,HANDOFF_REGISTER.md,
-P3B-04,Prompt 3B §21,Independent review,in_progress,REVIEW_REGISTER.md,QA review runs. No person has reviewed
-P3B-05,Prompt 3B §25,Defect records and retests,planned,,CU-QA-001
+P3B-04,Prompt 3B §21,Independent review,partial,docs/agent-team/REVIEW_REGISTER.md,Independent verdict on the last fixes. Review by a person
+P3B-05,Prompt 3B §25,Defect records and retests,partial,docs/qa/QA_DEFECT_REGISTER.md,Independent retest of six fixes. QA-15 on real Safari
 P3B-06,Prompt 3B §33,Engineering progress view,verified,Repository files. No separate tool was built,

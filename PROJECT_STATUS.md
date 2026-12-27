@@ -67,6 +67,6 @@ Open: mobile home performance varies between runs. No approved legal text, conta
 
 All Phase 3 modules are merged into `rebuild/growth` on this computer: serverless runtime, subscriptions, CRM, catalog, procurement, inbox, private files, advertising center, admin console, account recovery, engagement engine, workspace and membership. Nothing was pushed, deployed or bought.
 
-An agent reviewed security and found 16 problems. Another tested the product and found 22. The state of each one is in the [security audit](docs/security/SECURITY_AUDIT.md) and the [defect register](docs/qa/QA_DEFECT_REGISTER.md). Test evidence is in the [regression report](docs/qa/REGRESSION_REPORT.md). Levels and gates are in [release readiness](RELEASE_READINESS.md).
+An agent reviewed security and found 23 problems in two rounds. Another tested the product and found 27. One, QA-15, is open. The state of each one is in the [security audit](docs/security/SECURITY_AUDIT.md) and the [defect register](docs/qa/QA_DEFECT_REGISTER.md). The [execution report](docs/agent-team/EXECUTION_REPORT.md) sums up the phase. Test evidence is in the [regression report](docs/qa/REGRESSION_REPORT.md). Levels and gates are in [release readiness](RELEASE_READINESS.md).
 
 To resume, read the [task list](docs/agent-team/TASK_DEPENDENCIES.md). The next step needs the owner: approve the push, and choose a database for a preview.

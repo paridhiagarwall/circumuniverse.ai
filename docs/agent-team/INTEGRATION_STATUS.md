@@ -18,5 +18,7 @@
 |feat/trade-placement|Accessibility failed because of a loading text and a tab limit. The journey used a port that browsers refuse. Both passed after changes|
 |feat/crm-erasure|Affected suites passed|
 |fix/security-findings|Two browser suites expected the old registration text. All suites passed after the change|
+|fix/qa-defects|Two test races fixed, then all suites passed|
+|feat/confirm-before-access, test/independent-qa|Registration first returned 500 because of row policies. Fixed. All 30 suites passed|
 
 Run `bash growth/verify.sh` for the full regression. The regression covers build, lint, SQL policies, readiness, unit, API flow, accessibility and website, authentication upgrade, restore, hosted runtime, MFA, browser journey, payment provider and each scenario test.
