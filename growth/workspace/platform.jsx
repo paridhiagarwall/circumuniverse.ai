@@ -46,7 +46,7 @@ export function Review({ data, busy, load, filter, form, button }) {
       )}
       {data.organizations.map((o) => (
         <section key={o.id}>
-          <h3>{o.name}</h3>
+          <h2>{o.name}</h2>
           <p>
             {o.city} · {o.kind} · {o.plan} · {o.status}
           </p>

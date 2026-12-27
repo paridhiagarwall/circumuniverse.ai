@@ -150,7 +150,7 @@ export function Team({ data, form, button }) {
       </section>
       {data.invitations.map((i) => (
         <section key={i.id}>
-          <h3>{i.email}</h3>
+          <h2>{i.email}</h2>
           <p>{i.revoked ? "Revoked" : i.accepted ? "Active" : Date.parse(i.expires) < Date.now() ? "Expired" : "Invited"}</p>
           {!i.revoked &&
             button("Revoke access", "revoke", { id: i.id }, "Access revoked", "Revoke this invitation and end staff sessions?")}

@@ -209,6 +209,19 @@ export function Leads({ me, data, form, button, move }) {
       <p>
         {leads.length} inquiries on this page · {leads.filter((l) => l.qualified).length} qualified on this page
       </p>
+      {!leads.length && (
+        <section className="empty">
+          <h2>No inquiries yet</h2>
+          <p>
+            {buyer
+              ? "Ask a supplier about an offer. The conversation then stays here."
+              : "Buyers ask about your offers. Clear specifications and a price help them decide."}
+          </p>
+          <button onClick={() => move(buyer ? "Discover" : "Storefront")}>
+            {buyer ? "Browse offers" : "Improve your offers"}
+          </button>
+        </section>
+      )}
       {leads.map((l) => (
         <section key={l.id}>
           <small>
@@ -257,7 +270,7 @@ export function Leads({ me, data, form, button, move }) {
     </>
   );
 }
-export function Orders({ me, data, form }) {
+export function Orders({ me, data, form, move }) {
   const { orders } = data;
   const { buyer } = rolesOf(me);
   return (
@@ -265,6 +278,17 @@ export function Orders({ me, data, form }) {
       <p>
         {orders.length} purchase orders on this page · {money(orders.reduce((s, o) => s + o.total, 0))} ordered on this page
       </p>
+      {!orders.length && (
+        <section className="empty">
+          <h2>No purchase orders yet</h2>
+          <p>
+            {buyer
+              ? "Accept a quotation to create a purchase order."
+              : "An order appears here when a buyer accepts your quotation."}
+          </p>
+          <button onClick={() => move("Requests")}>{buyer ? "Compare quotations" : "See open requests"}</button>
+        </section>
+      )}
       {orders.map((o) => (
         <section key={o.id}>
           PO #{o.id} · {o.title} · {money(o.total)} · {day(o.created)}

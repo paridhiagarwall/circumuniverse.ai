@@ -386,6 +386,7 @@ main:focus {
   border-color: var(--ink);
 }
 .scroll {
+  position: relative;
   overflow-x: auto;
 }
 .empty {
@@ -475,6 +476,65 @@ main:focus {
   flex-wrap: wrap;
   gap: 4px 14px;
   align-items: center;
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr));
+  gap: 14px;
+}
+.pair > section {
+  margin: 0 0 14px;
+}
+.pair section > button {
+  margin-top: 14px;
+}
+.bars th,
+.bars td {
+  padding-block: 6px;
+  border: 0;
+}
+.bars tbody th {
+  font-weight: 500;
+}
+.bars td:nth-child(2) {
+  width: 50%;
+}
+.bars :is(th, td):last-child {
+  padding-right: 0;
+  text-align: right;
+}
+.bar-line {
+  display: grid;
+  grid-template-columns: 3ch minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+.bar-fill {
+  display: block;
+  height: 14px;
+  background: var(--kraft);
+  border-radius: 0 4px 4px 0;
+}
+.agenda {
+  padding: 0;
+  list-style: none;
+}
+.agenda li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 14px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+.overdue {
+  color: var(--bad);
+  font-weight: 600;
+}
+.next {
+  background: var(--kraft-tint);
+  border-color: transparent;
 }
 
 /* Shell */
