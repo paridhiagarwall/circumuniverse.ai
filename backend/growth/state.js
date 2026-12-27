@@ -113,6 +113,17 @@ export async function readState(rows, user, query) {
         ? Number(query.quotesRequest)
         : 0,
     ),
+    notifications: await feed(
+      "notifications",
+      "select id,kind,subject,created,read from notifications where org=$1 order by id desc",
+      org,
+    ),
+    unread: (
+      await rows(
+        "select count(*)::int n from notifications where org=$1 and read is null",
+        org,
+      )
+    )[0]?.n ?? 0,
     orders: await feed(
       "orders",
       "select p.*,q.total,r.title from orders p join quotes q on p.quote=q.id join requests r on r.id=p.request where supplier=$1 or buyer=$1 order by p.id desc",

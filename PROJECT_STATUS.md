@@ -48,3 +48,7 @@ Owners can request a cancellation or refund review. Admins record a decision. Ne
 Fixed: a closed subscription no longer blocks a new checkout. A new invitation reactivates a revoked sales member and clears that member's MFA factors. The billing status shows labels for review holds and paused subscriptions.
 
 Local checks passed: unit checks, lint, the native API and browser journeys, and the restore, authentication upgrade and provider drills. The container job was not run locally. Nothing was pushed or deployed.
+
+## Pilot basics · 27 December 2026
+
+Suppliers can edit and soft delete listings. Hash routes keep the page across reload and browser Back. Organizations get in-app notifications for a new inquiry, a new quotation and an accepted quotation. Read state is shared by the organization. No email or push notification is sent. Local unit, browser and drill checks passed. The container job was not run locally.

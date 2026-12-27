@@ -338,6 +338,7 @@ function App() {
   );
   const feedNames = {
     Team: ["invitations"],
+    Notifications: ["notifications"],
     Storefront: ["mine"],
     Requests: ["requests", "quotes"],
     Leads: ["leads"],
@@ -391,6 +392,7 @@ function App() {
                 onClick={() => move(t)}
               >
                 {t}
+                {t === "Notifications" && data.unread ? " (" + data.unread + ")" : ""}
               </button>
             ))}
           </nav>
@@ -966,6 +968,43 @@ function App() {
                 Forgot password?
               </button>
             )}
+          </section>
+        )}
+        {page === "Notifications" && me && (
+          <section aria-label="Notifications">
+            <h2>Notifications</h2>
+            <p>Shared by your organization.</p>
+            {!data.notifications?.length && <p>No notifications yet.</p>}
+            {data.unread > 0 &&
+              data.notifications?.length > 0 &&
+              button(
+                "Mark all read",
+                "read_notifications",
+                { id: Math.max(...data.notifications.map((n) => n.id)) },
+                "Marked as read",
+              )}
+            {data.notifications?.map((n) => (
+              <article key={n.id} data-testid="notification">
+                <h3>
+                  {{
+                    inquiry: "New inquiry",
+                    quote: "New quotation",
+                    order: "Quotation accepted",
+                  }[n.kind]}
+                  {n.read ? "" : " · Unread"}
+                </h3>
+                <p>
+                  {n.subject} · {date(n.created)}
+                </p>
+                <button
+                  onClick={() =>
+                    move({ inquiry: "Leads", quote: "Requests", order: "Orders" }[n.kind])
+                  }
+                >
+                  Open
+                </button>
+              </article>
+            ))}
           </section>
         )}
         {page === "Storefront" && seller && (

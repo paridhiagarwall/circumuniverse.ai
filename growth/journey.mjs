@@ -160,6 +160,10 @@ try {
       }, target);
       expect(foreign).toBe(403);
     }
+    await p.reload();
+    await p.getByRole("button", { name: /^Notifications \(/ }).click();
+    await click(p, "Mark all read");
+    await wait(p, "Marked as read");
     await click(p, "Leads");
     await click(row(p, item), "Qualify lead");
     await wait(row(p, item), "Qualified");

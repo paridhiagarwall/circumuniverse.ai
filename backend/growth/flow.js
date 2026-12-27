@@ -181,6 +181,15 @@ test("authorization, lifecycle, concurrency and entitlement boundaries", async (
     campaign: camp.id,
     note: "Need delivery next week",
   });
+  const inbox = await state(a);
+  assert.equal(inbox.notifications[0].kind, "inquiry");
+  assert.ok(inbox.unread >= 1);
+  const unseen = (await state(other)).notifications.map((n) => n.id);
+  assert.ok(!unseen.includes(inbox.notifications[0].id));
+  await other("read_notifications", { id: inbox.notifications[0].id });
+  assert.equal((await state(a)).unread, inbox.unread);
+  await a("read_notifications", { id: inbox.notifications[0].id });
+  assert.equal((await state(a)).unread, 0);
   await other("qualify", lead, 403);
   const denied = (await state(admin)).events[0],
     outsider = (await state(other)).me;
@@ -223,6 +232,7 @@ test("authorization, lifecycle, concurrency and entitlement boundaries", async (
     (await state(a)).quotes.filter((q) => q.request === request.id).length,
     1,
   );
+  assert.equal((await state(b)).notifications[0].kind, "quote");
   await other("accept", quote, 403);
   const unrelated = await login("procurement");
   await unrelated("accept", quote, 403);
@@ -236,6 +246,7 @@ test("authorization, lifecycle, concurrency and entitlement boundaries", async (
     (await state(b)).orders.filter((o) => o.request === request.id).length,
     1,
   );
+  assert.equal((await state(a)).notifications[0].kind, "order");
   for (let i = 4; i <= 20; i++)
     await a("list", { ...listing, title: id + "-" + i });
   await a("list", { ...listing, title: id + "-21" }, 409);

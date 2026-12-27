@@ -11,14 +11,14 @@ export function pagesFor(me) {
   return [
     "Discover",
     "Account security",
-    ...(buyer || (seller && verified) ? ["Requests", "Leads", "Orders"] : []),
+    ...(buyer || (seller && verified) ? ["Notifications", "Requests", "Leads", "Orders"] : []),
     ...(seller ? ["Storefront"] : []),
     ...(owner && verified ? ["Membership", "Team"] : []),
     ...((owner && verified) || ads ? ["Campaigns"] : []),
     ...(admin ? ["Review", "Audit"] : []),
   ];
 }
-const allPages = [...publicPages, "Account security", "Requests", "Leads", "Orders", "Storefront",
+const allPages = [...publicPages, "Account security", "Notifications", "Requests", "Leads", "Orders", "Storefront",
   "Membership", "Team", "Campaigns", "Review", "Audit"];
 const slug = (page) => page.toLowerCase().replaceAll(" ", "-");
 const number = (value) => (/^[0-9]{1,9}$/.test(value) ? Number(value) : 0);

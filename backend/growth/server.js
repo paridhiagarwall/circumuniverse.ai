@@ -388,6 +388,14 @@ app.all("/v1/:action", async (req, res) => {
           await event("product_published", item.id);
           return item;
         }
+        case "read_notifications":
+          allow(seller || buyer);
+          await rows(
+            "update notifications set read=now() where org=$1 and id<=$2 and read is null",
+            org,
+            id(),
+          );
+          return { ok: true };
         case "edit_listing": {
           allow(seller);
           const category = str("category");
