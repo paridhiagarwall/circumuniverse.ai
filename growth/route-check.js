@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { fromHash, pagesFor, toHash } from "./route.js";
+import { parseCsv, readContacts, toCsv } from "./workspace/crm/csv.js";
 
 test("routes round trip, reject unknown values and respect roles", () => {
   const filter = { q: "boxes & tape", category: "SaaS", store: 3, page: 1 };
@@ -13,4 +14,19 @@ test("routes round trip, reject unknown values and respect roles", () => {
   assert.ok(!pagesFor(null).includes("Leads"));
   assert.ok(!pagesFor({ role: "buyer", kind: "buyer", status: "verified" }).includes("Storefront"));
   assert.ok(pagesFor({ role: "admin", kind: "platform", status: "verified" }).includes("Audit"));
+});
+test("deal links keep only the deal", () => {
+  assert.equal(toHash("Pipeline", { deal: 7, q: "x" }), "#/pipeline?deal=7");
+  assert.equal(fromHash("#/pipeline?deal=7").filter.deal, 7);
+  assert.equal(fromHash("#/pipeline?deal=x").filter.deal, undefined);
+  assert.equal(fromHash("#/discover?deal=7").filter.deal, undefined);
+});
+test("contact files survive quotes, and exported cells never run as formulas", () => {
+  assert.deepEqual(parseCsv('\uFEFFName,Company\r\n"Rao, ""Asha""","Line 1\nLine 2"\n\n'), [["Name", "Company"], ['Rao, "Asha"', "Line 1\nLine 2"]]);
+  assert.match(readContacts("email\na@example.test").error, /name/);
+  assert.ok(readContacts("").error && readContacts("name\n").error);
+  const rows = [{ name: "=1+1", company: "@SUM(A1)", phone: "+91 98765 43210", tags: "-x,y" }, { name: ' =2"', company: null, phone: "", tags: "ok" }];
+  const text = toCsv(["name", "company", "phone", "tags"], rows);
+  assert.equal(text, "name,company,phone,tags\r\n'=1+1,'@SUM(A1),'+91 98765 43210,\"'-x,y\"\r\n\"' =2\"\"\",,,ok\r\n");
+  assert.equal(readContacts(text).contacts[0].phone, "+91 98765 43210");
 });
