@@ -1,0 +1,37 @@
+.engage button.quiet { background: transparent; color: #00685e; border: 1px solid #7fa8a3; }
+.engage .actions, .engage .confirm { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
+.engage .confirm { margin-top: 0; font-size: 14px; }
+.engage .thread .row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.engage .row > span:first-child { min-width: 0; }
+.engage .row .actions { margin-top: 0; justify-content: flex-end; }
+.engage .row small { display: inline; }
+.engage section fieldset { border: 1px solid #ced7d7; border-radius: 10px; padding: 12px; margin: 12px 0; min-width: 0; }
+.engage section fieldset.plainset { border: 0; padding: 0; margin: 0; }
+.engage section legend { font-weight: 650; padding: 0 6px; }
+.engage .rule .part { border-top: 1px solid #dde3e1; padding: 6px 0; }
+.engage section fieldset label { display: block; margin-top: 8px; }
+.engage section fieldset label.consent { display: flex; margin: 12px 0; }
+.engage textarea { display: block; width: 100%; margin-top: 5px; padding: 10px; font: inherit; color: inherit; background: white; border: 1px solid #9daeb0; border-radius: 6px; resize: vertical; }
+.engage .steps { list-style: none; padding: 0; margin: 0; }
+.engage .definition { font-size: 14px; margin: 12px 0 0; }
+.engage .scroll { overflow-x: auto; }
+.engage .scroll table { border-collapse: collapse; font-size: 14px; }
+.engage .scroll th, .engage .scroll td { text-align: left; padding: 8px 12px; border-bottom: 1px solid #dde3e1; white-space: nowrap; }
+.engage .canvas { height: 440px; border: 1px solid #ced7d7; border-radius: 10px; margin: 12px 0; }
+.engage .canvas-step { width: 190px; padding: 10px; border: 1px solid #5c7a7d; border-left-width: 5px; border-radius: 8px; background: white; color: #172b31; font-size: 13px; overflow-wrap: anywhere; }
+.engage .canvas-step.message { border-left-color: #00685e; }
+.engage .canvas-step.condition { border-left-color: #574691; }
+.engage .canvas-step.task { border-left-color: #98511c; }
+.engage .canvas-step.delay { border-left-color: #264f8a; }
+.engage .canvas button { padding: 4px; border-radius: 0; }
+:root[data-theme="dark"] .engage button.quiet { color: #8fd8cb; }
+:root[data-theme="dark"] .engage textarea, :root[data-theme="dark"] .engage .canvas-step { background: #172327; color: #e2e9e8; border-color: #4a6167; }
+:root[data-theme="dark"] .engage section fieldset, :root[data-theme="dark"] .engage .rule .part, :root[data-theme="dark"] .engage .scroll th, :root[data-theme="dark"] .engage .scroll td { border-color: #2c3d42; }
+:root[data-theme="dark"] .engage p:not([role]) { color: #b9c8ca; }
+@media (max-width: 680px) {
+  .engage .thread .row { align-items: flex-start; }
+  .engage .canvas { height: 340px; }
+}
+.engage section .bar { margin: 0 0 12px; }
+.engage .plainset > h3 { margin-top: 24px; }
+.engage > button.quiet { margin-bottom: 14px; }

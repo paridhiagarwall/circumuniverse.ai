@@ -12,6 +12,7 @@ export const authorized = (header, secret) =>
 
 const jobs = {
   maintenance: ({ worker }) => worker.query("select run_maintenance() result").then((r) => r.rows[0].result),
+  engagement: ({ worker }) => worker.query("select run_engagement(100) result").then((r) => r.rows[0].result),
   mail: ({ delivery, deliver }) => deliver(delivery),
 };
 // Each job reports alone, so one failure never hides or stops the others.
