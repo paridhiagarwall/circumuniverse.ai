@@ -694,73 +694,6 @@ app.all("/v1/:action", async (req, res) => {
           check(checkout.mode === "fixture", 409, "Use provider settlement history");
           allow(owner);
           return reconcileBilling(rows, org);
-        case "campaign": {
-          allow(owner && verified);
-          const listing = num("listing");
-          allow(
-            await one(
-              "select id from catalog where org=$1 and id=$2",
-              org,
-              listing,
-            ),
-          );
-          const c = await one(
-            "insert into campaigns(org,listing,objective,audience,budget,days) values($1,$2,$3,$4,$5,$6) returning id",
-            org,
-            listing,
-            str("objective"),
-            str("audience"),
-            num("budget"),
-            num("days", 1, 90),
-          );
-          await event("campaign_requested", c.id);
-          return c;
-        }
-        case "advance": {
-          const c = await one(
-            "select * from campaigns where id=$1 for update",
-            id(),
-          );
-          const status = str("status");
-          allow(
-            c &&
-              (["approved", "cancelled"].includes(status)
-                ? owner && org === c.org
-                : me.role === "ads"),
-          );
-          conflict(
-            status === "cancelled"
-              ? ["requested", "proposed", "approved"].includes(c.status)
-              : {
-                  requested: "proposed",
-                  proposed: "approved",
-                  approved: "active",
-                  active: "completed",
-                }[c.status] === status,
-          );
-          if (status === "active")
-            conflict(
-              await one("select id from catalog where id=$1", c.listing),
-            );
-          await rows(
-            "update campaigns set status=$1,proposal=$2,started=case when $1='active' then now() else started end,spend=$3 where id=$4",
-            status,
-            status === "proposed" ? str("proposal") : c.proposal,
-            status === "completed" ? num("spend", 0, c.budget) : 0,
-            c.id,
-          );
-          if (status === "completed")
-            await rows(
-              "insert into campaign_ledger(campaign,amount,actor) values($1,$2,$3)",
-              c.id,
-              body.spend,
-              me.id,
-            );
-          return event(
-            "campaign_" + (status === "active" ? "activated" : status),
-            c.id,
-          );
-        }
         default:
           check(false, 404, "Unknown action");
       }
@@ -769,20 +702,18 @@ app.all("/v1/:action", async (req, res) => {
     const tracked =
       key &&
       me &&
-      [
+      (Object.hasOwn(features, action) || [
         "rfq",
         "lead",
-        "campaign",
         "accept",
         "quote",
-        "advance",
         "store",
         "list",
         "edit_listing",
         "remove_listing",
         "message",
         "revise_quote",
-      ].includes(action);
+      ].includes(action));
     let response;
     if (tracked) {
       check(
