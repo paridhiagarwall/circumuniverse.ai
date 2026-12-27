@@ -1,21 +1,5 @@
-import { X } from "lucide-react";
-import { Dialog } from "../shell/Dialog.jsx";
 import { Field } from "../ui.jsx";
 import { priorities } from "./stages.js";
-export function Window({ title, onClose, className, children }) {
-  return (
-    <Dialog label={title} className={className} onClose={onClose}>
-      <div className="dialog-head">
-        <h2>{title}</h2>
-        <button type="button" className="icon-button" onClick={onClose}>
-          <X size={19} aria-hidden="true" />
-          <span className="hidden">Close</span>
-        </button>
-      </div>
-      {children}
-    </Dialog>
-  );
-}
 export function OwnerField({ team, value, required = false }) {
   return (
     <Field

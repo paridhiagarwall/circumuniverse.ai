@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { batchSize, readContacts } from "./csv.js";
 import { explain } from "./hooks.js";
-import { Problem, Window } from "./parts.jsx";
+import { Problem } from "./parts.jsx";
+import { Window } from "../shell/Dialog.jsx";
 const shown = 5;
 export function ImportContacts({ api, onDone, onClose }) {
   const [file, setFile] = useState(null);

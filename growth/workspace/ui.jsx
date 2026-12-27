@@ -16,7 +16,7 @@ export function useCommand(api, action, body = {}) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [action, key]);
   useEffect(() => { reload(); }, [reload]);
-  // Someone else changed a record. Every open list reads its data again.
+  // The shell asks for fresh data after a conflict, or when the person opens the same page again.
   useEffect(() => {
     addEventListener("cu-stale", reload);
     return () => removeEventListener("cu-stale", reload);

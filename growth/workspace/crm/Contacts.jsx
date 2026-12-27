@@ -5,7 +5,8 @@ import { ImportContacts } from "./ImportContacts.jsx";
 import { NewDeal } from "./NewDeal.jsx";
 import { toCsv } from "./csv.js";
 import { formBody, useAction, useDebounced } from "./hooks.js";
-import { Problem, Window } from "./parts.jsx";
+import { Problem } from "./parts.jsx";
+import { Window } from "../shell/Dialog.jsx";
 function ContactForm({ api, contact, onSaved, onClose }) {
   const { busy, error, perform } = useAction();
   return (

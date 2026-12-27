@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Loaded, useCommand } from "../ui.jsx";
 import { formBody, useAction, useDebounced } from "./hooks.js";
-import { DealFields, Problem, Window } from "./parts.jsx";
+import { DealFields, Problem } from "./parts.jsx";
+import { Window } from "../shell/Dialog.jsx";
 function ContactChoice({ api }) {
   const [q, setQ] = useState("");
   const state = useCommand(api, "crm_contacts", { q: useDebounced(q) });

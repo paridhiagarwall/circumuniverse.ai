@@ -77,7 +77,7 @@ function App() {
     const ended = res.status === 401 && data?.me && (!action.startsWith("mfa_") || action === "mfa_status");
     if (ended) {
       set(null);
-      askToSignIn(page, filter, true);
+      onEnd.current(page, filter, true);
     }
     if (!res.ok) throw Object.assign(Error(forReader(result.error, data?.me)), { status: res.status, ended });
     return result;
@@ -90,7 +90,7 @@ function App() {
         set(d);
         setNetwork(false);
         if (pagesFor(d.me).includes(requestedPage)) return;
-        if (!d.me) return askToSignIn(requestedPage, f, Boolean(data?.me));
+        if (!d.me) return onEnd.current(requestedPage, f, Boolean(data?.me));
         ++securityEpoch.current;
         const instead = firstPage(d.me);
         history.replaceState(null, "", toHash(instead, empty));
@@ -104,6 +104,40 @@ function App() {
       if (ticket === seq.current) setNetwork(true);
     }
   }
+  // Use is counted for customers only. A lost count never disturbs the page.
+  function track(name, body) {
+    if (data?.me && data.me.kind !== "platform") api("track_use", { name, ...body }).catch(() => {});
+  }
+  const onRoute = useRef();
+  const onUse = useRef();
+  const onEnd = useRef();
+  function move(p, f = empty) {
+    const hash = toHash(p, f);
+    if (hash !== (location.hash || "#/discover")) history.pushState(null, "", hash);
+    show(p, f);
+    // The page stays mounted, so its own lists read their data again.
+    if (p === page) dispatchEvent(new Event("cu-stale"));
+  }
+  function show(p, f) {
+    const epoch = ++securityEpoch.current;
+    setSecurity(null);
+    if (p === "Account security") {
+      api("mfa_status", {})
+        .then((status) => {
+          if (epoch === securityEpoch.current) setSecurity(status);
+        })
+        .catch((e) => {
+          if (epoch === securityEpoch.current) fail(e.message);
+        });
+    }
+    if (!signInPages.includes(p)) wanted.current = null;
+    go(p);
+    filterBy(f);
+    tell("");
+    fail("");
+    load(f, p);
+    window.scrollTo(0, 0);
+  }
   // The page that a visitor asked for. It opens after sign-in.
   function askToSignIn(target, f, ended) {
     history.replaceState(null, "", toHash("Sign in", empty));
@@ -111,15 +145,10 @@ function App() {
     wanted.current = { page: target, filter: f };
     tell(ended ? "Your session ended. Sign in to return to " + target + "." : "Sign in to open " + target + ".");
   }
-  // Use is counted for customers only. A lost count never disturbs the page.
-  function track(name, body) {
-    if (data?.me && data.me.kind !== "platform") api("track_use", { name, ...body }).catch(() => {});
-  }
-  const onRoute = useRef();
-  const onUse = useRef();
   useEffect(() => {
     onRoute.current = show;
     onUse.current = track;
+    onEnd.current = askToSignIn;
   });
   const person = data?.me?.id,
     counted = measuredName(page),
@@ -143,31 +172,6 @@ function App() {
     window.addEventListener("popstate", open);
     return () => window.removeEventListener("popstate", open);
   }, []);
-  function move(p, f = empty) {
-    const hash = toHash(p, f);
-    if (hash !== (location.hash || "#/discover")) history.pushState(null, "", hash);
-    show(p, f);
-  }
-  function show(p, f) {
-    const epoch = ++securityEpoch.current;
-    setSecurity(null);
-    if (p === "Account security") {
-      api("mfa_status", {})
-        .then((status) => {
-          if (epoch === securityEpoch.current) setSecurity(status);
-        })
-        .catch((e) => {
-          if (epoch === securityEpoch.current) fail(e.message);
-        });
-    }
-    if (!signInPages.includes(p)) wanted.current = null;
-    go(p);
-    filterBy(f);
-    tell("");
-    fail("");
-    load(f, p);
-    window.scrollTo(0, 0);
-  }
   async function act(action, body, next, message) {
     wait(true);
     fail("");
@@ -266,7 +270,7 @@ function App() {
     );
   }
   function view() {
-    const kit = { me, api, busy, move, data, page, filter, act, form, button, load, fail, track };
+    const kit = { me, api, busy, move, data, page, filter, act, form, button, load, tell, fail, track };
     const comeBack = (target) => (wanted.current = target);
     if (page === "Discover") return <Discover {...kit} comeBack={comeBack} />;
     const Public = publicViews[page];

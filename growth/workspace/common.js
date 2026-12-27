@@ -13,6 +13,9 @@ export function rolesOf(me) {
   };
 }
 export const providerMode = (checkout) => ["provider_fixture", "razorpay_test"].includes(checkout?.mode);
+export const openIntent = (checkout) =>
+  Boolean(checkout.intents?.some((i) => ["queued", "working", "ready", "uncertain"].includes(i.state)));
+export const past = (date) => Date.parse(date) <= Date.now();
 export const reviewNotice =
   "Requests and reviews alone do NOT stop renewals, issue refunds or change paid access. Cancellation and refund execution is disabled.";
 // Storage can be blocked. Then a choice lasts until the page closes.
