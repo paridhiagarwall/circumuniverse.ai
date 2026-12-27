@@ -67,7 +67,7 @@ test("two instances behave as one server", async (t) => {
   });
   await t.test("the sign-in limit is shared, so more instances do not allow more guesses", async () => {
     const statuses = [];
-    for (let n = 0; n < 60 && !statuses.includes(429); n++) statuses.push((await post("/v1/login", { email: "nobody@example.test", password: "x" })).status);
+    for (let n = 0; n < 60 && !statuses.includes(429); n++) statuses.push((await post("/v1/login", { email: `nobody${n % 10}@example.test`, password: "x" })).status);
     assert.ok(statuses.includes(429), "no limit reached");
     for (const port of ports)
       assert.equal((await send("/v1/login", { port, method: "POST", body: {}, headers: { "x-workspace": "growth" } })).status, 429);

@@ -28,6 +28,13 @@ test('stable IDs and purpose-limited plaintext; no arbitrary headers or recipien
     assert.equal(seen.at(-1).html, undefined);
   }
 });
+test('a notice about an existing account carries no token', async () => {
+  const seen = [], input = { id: randomUUID(), message: { email: 'known@example.test', purpose: 'exists' } };
+  await sendCapturedMail(input, { env, transport: fake(seen) });
+  assert.match(seen[0].text, /already has an account/);
+  assert.doesNotMatch(seen[0].text, /token|undefined/);
+  await assert.rejects(sendCapturedMail({ ...input, message: { ...input.message, token: 'a'.repeat(64) } }, { env, transport: fake(seen) }));
+});
 test('external test forces both header and envelope recipients', async () => {
   const seen = [];
   for (const port of ['465','587']) {

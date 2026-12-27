@@ -87,7 +87,7 @@ export async function enqueue(rows, message, recipientScope) {
     throw Error("Invalid outbox scope");
   if (!message || typeof message !== "object" || Array.isArray(message))
     throw Error("Invalid outbox message");
-  const ttl = message.purpose === "invite" ? DAY : message.purpose === "confirm" ? 30 * 60000 : 15 * 60000;
+  const ttl = ["invite", "exists"].includes(message.purpose) ? DAY : message.purpose === "confirm" ? 30 * 60000 : 15 * 60000;
   const clear = Buffer.from(JSON.stringify({ ...message, expiresAt: new Date(Date.now() + ttl).toISOString() }));
   if (clear.length > 16384) throw Error("Outbox message too large");
   const row = { id: randomUUID(), member, recovery_email: email };

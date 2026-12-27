@@ -47,6 +47,8 @@ export async function recovery({
   check,
   str,
   send = enqueue,
+  // The limit for this address. Over it, the last token that arrived stays valid.
+  allowed = async () => true,
 }) {
   if (action === "recover") {
     const email = str("email", 180).toLowerCase();
@@ -65,6 +67,7 @@ export async function recovery({
       )
     )
       return;
+    if (!(await allowed(email))) return;
     const token = randomBytes(32).toString("hex");
     await rows(
       `insert into password_resets(member,digest,expires)
