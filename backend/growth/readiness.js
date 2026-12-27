@@ -1,3 +1,4 @@
+import { openAccount } from "./fixture-mail.js";
 import { randomUUID } from "node:crypto";
 import { readFile, readdir } from "node:fs/promises";
 import assert from "node:assert/strict";
@@ -61,7 +62,7 @@ test("recovery invalidation, account privacy and expiry", async () => {
   const first = client(),
     second = client(),
     third = client();
-  await first("register", {
+  await openAccount(first, {
     ...creds,
     kind: "buyer",
     name: randomUUID(),

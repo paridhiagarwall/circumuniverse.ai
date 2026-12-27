@@ -95,7 +95,7 @@ try {
     await fill(s, { name, city: "Nashik", evidence: "Synthetic 1", email, password });
     await button(s, "Register").click();
     await expect(status(s)).toHaveText("Check your email. If you already have an account, the message says so.");
-    await fill(s, { token: "0".repeat(64) });
+    await fill(s, { token: "0".repeat(64), password });
     await button(s, "Confirm email").click();
     await expect(alert(s)).toBeVisible();
     await fill(s, { token: await fixtureToken(email) });
@@ -197,7 +197,7 @@ try {
     await button(menu, "Leads").click();
     await expect(status(c)).toHaveText("Your session ended. Sign in to return to Leads.");
     await signIn(c, email);
-    await expect(alert(c)).toHaveText("Invalid credentials");
+    await expect(alert(c)).toContainText("Invalid credentials");
     await invite();
     const again = await fixtureToken(email, "invite", token);
     await c.goto(url + "/app/#/join-team");
@@ -396,8 +396,8 @@ try {
     await button(p.locator("main"), "Register").click();
     await expect(alert(p)).toContainText("Retry the same form");
     await button(p.locator("main"), "Register").click();
-    await expect(p.locator("main > [role]").first()).toBeVisible();
-    await expect(alert(p)).not.toHaveText("This record already exists.", { timeout: 1500 });
+    await expect(p.getByRole("heading", { level: 1, name: "Confirm email" })).toBeVisible();
+    await expect(alert(p)).toHaveCount(0);
   });
   await step("QA-03 refresh keeps an open request, and Back closes it", async () => {
     const { buyer, title } = await request(), p = await signedIn(buyer, "#/requests");

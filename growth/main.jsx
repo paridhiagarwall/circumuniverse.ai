@@ -6,11 +6,11 @@ import "@fontsource-variable/hanken-grotesk/index.css";
 import "./style.css";
 import { firstPage, fromHash, pagesFor, publicPages, signInPages, toHash } from "./route.js";
 import { registry } from "./workspace/registry.js";
-import { draft, forReader, noFilter as empty, problem, whyClosed } from "./workspace/common.js";
+import { draft, forReader, newAccount, noFilter as empty, problem, whyClosed } from "./workspace/common.js";
 import { creates, settled } from "./workspace/creates.js";
 import { measuredName } from "./workspace/measured.js";
 import { Discover } from "./workspace/market.jsx";
-import { Auth, JoinTeam, Recover, ResetPassword } from "./workspace/sign-in.jsx";
+import { Auth, ConfirmEmail, JoinTeam, Recover, ResetPassword } from "./workspace/sign-in.jsx";
 import { PageBoundary, Unbuilt } from "./workspace/shell/PageBoundary.jsx";
 import { PublicHeader } from "./workspace/shell/PublicHeader.jsx";
 import { Field } from "./workspace/ui.jsx";
@@ -22,7 +22,7 @@ const home = () => import("./workspace/home.jsx"),
   trade = () => import("./workspace/trade.jsx"),
   account = () => import("./workspace/account.jsx"),
   platform = () => import("./workspace/platform.jsx");
-const publicViews = { "Sign in": Auth, Register: Auth, Recover, "Reset password": ResetPassword, "Join team": JoinTeam };
+const publicViews = { "Sign in": Auth, Register: Auth, "Confirm email": ConfirmEmail, Recover, "Reset password": ResetPassword, "Join team": JoinTeam };
 const VerificationDocuments = page(
   () => import("./workspace/evidence.jsx"),
   (m) => m.VerificationDocuments,
@@ -198,8 +198,9 @@ function App() {
         pending.current.clear();
         set(null);
       }
+      if (action === "register") newAccount.email = body.email;
       // A new business is not verified yet, so only the marketplace can open again.
-      const back = action === "login" || (action === "register" && wanted.current?.page === "Discover") ? wanted.current : null;
+      const back = action === "login" || (action === "confirm" && wanted.current?.page === "Discover") ? wanted.current : null;
       if (back) move(back.page, back.filter);
       else if (next) move(next);
       else await load(filter);
@@ -310,14 +311,6 @@ function App() {
       {msg && <p role="status">{msg}</p>}
       {page !== "Help" && <SuspensionNotice me={me} data={data} run={act} busy={busy} move={move} />}
       {me?.status === "pending" && <p>Business review pending. {me.kind === "buyer" ? "Buying" : "Selling"} opens after verification.</p>}
-      {me && data.review && !data.review.confirmed && (
-        <section>
-          <h2>Confirm your business email</h2>
-          <p>Use the confirmation token from the private sandbox mailbox.</p>
-          {form("confirm", "Confirm email", <Field label="Confirmation token" name="token" />, {}, null, "Email confirmed")}
-          {button("Send another token", "resend", {}, "Check the sandbox mailbox")}
-        </section>
-      )}
       {me?.status === "rejected" && (
         <section>
           <h2>Registration needs an update</h2>

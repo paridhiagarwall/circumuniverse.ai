@@ -157,6 +157,8 @@ app.all("/v1/:action", async (req, res) => {
   const { action } = req.params;
   const authentication = [
     "register",
+    "confirm",
+    "resend",
     "login",
     "recover",
     "reset",
@@ -201,7 +203,7 @@ app.all("/v1/:action", async (req, res) => {
     );
     const body = req.body ?? {};
     check(typeof body === "object" && !Array.isArray(body));
-    if (action === "login" && typeof body.email === "string" && !body.email.includes("\0")) {
+    if (["login", "confirm"].includes(action) && typeof body.email === "string" && !body.email.includes("\0")) {
       // Counted before the password check and outside the transaction, so parallel guesses and refused ones count too.
       bucket = await signin.bucket(one, body.email.trim().toLowerCase().slice(0, 180), req.headers.cookie?.match(/(?:^|; *)cu-device=([0-9]+\.[a-f0-9]{64})(?:;|$)/)?.[1]);
       check((await one("select hits from hit_limit($1,$2)", bucket, signin.seconds)).hits <= signin.tries, 429, "Too many failed sign-ins for this account. Try again in 5 minutes.");
@@ -260,7 +262,7 @@ app.all("/v1/:action", async (req, res) => {
       check(body.currency === undefined || body.currency === "INR");
       if (
         action === "join" ||
-        ["confirm", "resend", "invite", "revoke"].includes(action)
+        ["invite", "revoke"].includes(action)
       ) {
         check(me || action === "join", 401, "Sign in first");
         return team({
@@ -298,7 +300,16 @@ app.all("/v1/:action", async (req, res) => {
         }
         return recovery({ action, body, one, rows, check, str, allowed: (email) => mailAllowed(rows, email, "recover") });
       }
-      if (action === "login" || action === "register") {
+      if (action === "resend") {
+        // Always the same answer. Only a business that waits for its confirmation gets a message.
+        const email = str("email", 180).toLowerCase(), member = await one("select id,org,role from members where email=$1 and not disabled", email);
+        if (!member) return;
+        await rows("select set_config('growth.email',$1,true)", email);
+        await context(member);
+        if ((await one("select unconfirmed from organizations where id=$1", member.org))?.unconfirmed) await issueConfirmation(rows, member, email);
+        return;
+      }
+      if (["login", "register", "confirm"].includes(action)) {
         const email = str("email", 180).toLowerCase(),
           pass = body.password;
         check(
@@ -315,30 +326,27 @@ app.all("/v1/:action", async (req, res) => {
           check(["supplier", "buyer"].includes(kind));
           const evidence = str("evidence", 160);
           me = await one(
-            "select * from register_org($1,$2,$3,$4,$5)",
+            "select * from register_account($1,$2,$3,$4,$5)",
             str("name", 80),
             str("city", 60),
             kind,
             email,
             await bcrypt.hash(pass, 11),
           );
-          token = randomBytes(32).toString("hex");
-          await rows("delete from sessions where digest=$1 or expires<=now()", digest);
           if (!me) {
             // This address has an account. The answer is the same as for a new one, and only the owner learns the difference.
-            // The cookie has no session behind it.
             if ((await one("select id from members where email=$1 and not disabled", email)) && (await mailAllowed(rows, email, "exists")))
               await enqueue(rows, { email, purpose: "exists" }, { email });
             return registered;
           }
           await context(me);
-          await rows("insert into sessions(digest,member) values($1,$2)", hash(token), me.id);
-          await rows("select set_config('growth.digest',$1,true)", hash(token));
-          await rows("insert into reviews(org,evidence) values($1,$2)", me.org, evidence);
+          await rows("insert into reviews(org,evidence) values($1,$2) on conflict(org) do update set evidence=excluded.evidence,submitted=now()", me.org, evidence);
           await issueConfirmation(rows, me, email);
-          await event("organization_created", me.org);
-          await event("business_verification_submitted", me.org);
-          await event("user_registered", me.id);
+          if (me.created) {
+            await event("organization_created", me.org);
+            await event("business_verification_submitted", me.org);
+            await event("user_registered", me.id);
+          }
           return registered;
         } else {
           me = await one(
@@ -348,10 +356,16 @@ app.all("/v1/:action", async (req, res) => {
           check(
             (await bcrypt.compare(pass, me?.hash || dummy)) && me,
             401,
-            "Invalid credentials",
+            badSignIn,
           );
         }
         await context(me);
+        // The right password for a business that waits looks like a wrong one. Otherwise a stranger who registers an address could test it.
+        const { unconfirmed } = await one("select unconfirmed from organizations where id=$1", me.org);
+        if (action === "confirm") {
+          const name = body.name ? str("name", 80) : null;
+          check(unconfirmed && (await one("select confirm_account($1,$2,$3) ok", me.id, hash(str("token", 64)), name)).ok, 401, badSignIn);
+        } else check(!unconfirmed, 401, badSignIn);
         await verifyFactor(me, body, check, one);
         await rows("select clear_limit($1)", bucket);
         device = me.id;
@@ -365,6 +379,7 @@ app.all("/v1/:action", async (req, res) => {
           hash(token),
           me.id,
         );
+        if (action === "confirm") await event("contact_confirmed", me.org);
         return;
       }
       check(me, 401, "Sign in first");
@@ -672,6 +687,8 @@ app.all("/v1/:action", async (req, res) => {
     if (malformed.includes(e.code)) return res.status(400).json({ error: "Check the supplied fields" });
     if (e.code === "23505" && action === "register")
       return res.status(409).json({ error: "This business name is registered already. If it is your account, sign in. If not, use another name." });
+    if (e.code === "23505" && action === "confirm")
+      return res.status(409).json({ error: "Another business has this name. Enter another name and confirm again." });
     if (e.code === "23505")
       return res.status(409).json({ error: "This record already exists." });
     if (e.safe) return res.status(e.status).json({ error: e.message });
@@ -693,5 +710,6 @@ app.use((err, req, res, _next) => {
 });
 // Exactly the same for a new address and for one that has an account.
 const registered = Object.freeze({ ok: true, next: "check_email" });
+const badSignIn = "Invalid credentials. If you registered recently, confirm your email first.";
 const dummy = await bcrypt.hash(randomBytes(24).toString("hex"), 11);
 export { app, transport };

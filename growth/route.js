@@ -1,7 +1,7 @@
 import { plans } from "../backend/growth/plans.js";
 import { registry } from "./workspace/registry.js";
 // Hash routes keep the page across reload and browser Back without server rewrites.
-export const publicPages = ["Discover", "Sign in", "Register", "Recover", "Reset password", "Join team"];
+export const publicPages = ["Discover", "Sign in", "Register", "Confirm email", "Recover", "Reset password", "Join team"];
 export const signInPages = publicPages.slice(1);
 // Where a signed-in person starts, or lands when a page is closed to them.
 export const firstPage = (me) =>

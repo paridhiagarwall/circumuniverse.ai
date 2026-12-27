@@ -16,7 +16,7 @@ export async function sendCapturedMail({ id, message } = {}, { env = process.env
   const subjects = { recover: 'Reset your CircumUniverse password', confirm: 'Confirm your CircumUniverse contact', invite: 'Join your CircumUniverse team', exists: 'You already have a CircumUniverse account' };
   if (!Object.hasOwn(subjects, purpose)) fail();
   // The link opens the page only. The token stays in the message, so it never reaches a server log or browser history.
-  const [page, slug] = { recover: ['Reset password','reset-password'], confirm: ['Sign in','sign-in'], invite: ['Join team','join-team'], exists: ['Sign in','sign-in'] }[purpose];
+  const [page, slug] = { recover: ['Reset password','reset-password'], confirm: ['Confirm email','confirm-email'], invite: ['Join team','join-team'], exists: ['Sign in','sign-in'] }[purpose];
   const site = env.GROWTH_SITE_URL?.replace(/\/$/, '');
   if (site && !/^https:\/\/[a-z0-9.-]+$/.test(site)) fail();
   const where = site ? `${site}/app/#/${slug}` : `the page "${page}" in CircumUniverse.`;

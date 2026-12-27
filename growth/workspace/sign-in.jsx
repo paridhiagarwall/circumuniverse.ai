@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { label } from "../../backend/growth/plans.js";
-import { chosenPlan } from "./common.js";
+import { chosenPlan, newAccount } from "./common.js";
 import { Field } from "./ui.jsx";
 const businessTypes = [
   { value: "", label: "Choose one" },
@@ -66,7 +66,7 @@ export function Auth({ page, filter, form, move }) {
           )}
         </>,
         {},
-        "Discover",
+        page === "Register" ? "Confirm email" : "Discover",
         page === "Register" ? "Check your email. If you already have an account, the message says so." : "Signed in",
       )}
       {page === "Sign in" && (
@@ -75,10 +75,48 @@ export function Auth({ page, filter, form, move }) {
         </button>
       )}
       {page === "Sign in" && (
+        <button className="plain" onClick={() => move("Confirm email")}>
+          Confirm a new account
+        </button>
+      )}
+      {page === "Sign in" && (
         <button className="plain" onClick={() => move("Recover")}>
           Forgot password?
         </button>
       )}
+    </section>
+  );
+}
+// The token proves the mailbox and the password proves the person, so a stranger with one of them gets nothing.
+export function ConfirmEmail({ form, move }) {
+  return (
+    <section className="auth">
+      <p>Your account opens after you confirm your email. The message with the token is valid for 30 minutes. This sandbox writes it to its private mailbox.</p>
+      {form(
+        "confirm",
+        "Confirm email",
+        <>
+          <Field name="token" label="Confirmation token" autoComplete="off" />
+          <Field type="email" name="email" label="Business email" autoComplete="username" defaultValue={newAccount.email} />
+          <Field type="password" name="password" label="Password" autoComplete="current-password" minLength={12} />
+          <Field name="name" label="Another organization name · only if the first one is taken" maxLength={80} required={false} />
+        </>,
+        {},
+        "Discover",
+        "Email confirmed",
+      )}
+      <h2>No message?</h2>
+      {form(
+        "resend",
+        "Send another token",
+        <Field type="email" name="email" label="Your business email" autoComplete="username" defaultValue={newAccount.email} />,
+        {},
+        null,
+        "If this address waits for confirmation, a new message is on its way. One address gets at most two messages an hour.",
+      )}
+      <button className="plain" onClick={() => move("Sign in")}>
+        Sign in
+      </button>
     </section>
   );
 }

@@ -52,6 +52,8 @@ export const forReader = (message, me) =>
   me && me.role !== "owner"
     ? message.replace("Upgrade in Membership.", "Ask the owner of your business for a larger plan.")
     : message;
+// The address of the registration in this tab. It fills the next form and is never stored.
+export const newAccount = { email: "" };
 // Unsaved work on the page. The person decides before it is lost.
 let unsaved = false;
 const warn = (e) => e.preventDefault();
