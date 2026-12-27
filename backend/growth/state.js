@@ -134,7 +134,7 @@ export async function readState(rows, user, query) {
     ),
     requests: await feed(
       "requests",
-      "select r.*,o.name,exists(select from quotes own where own.request=r.id and own.supplier=$1) has_quote,case when r.status='open' and r.expires<=now() then 'expired' else r.status end status from requests r join directory o on r.buyer=o.id where buyer=$1 or ($2 and (r.status='open' or exists(select from quotes where request=r.id and supplier=$1))) order by id desc",
+      "select r.*,o.name,exists(select from quotes own where own.request=r.id and own.supplier=$1) has_quote,exists(select from request_invites i where i.request=r.id and i.supplier=$1) invited,exists(select from request_declines x where x.request=r.id and x.supplier=$1) declined,r.needed::text needed,case when r.status='open' and r.expires<=now() then 'expired' else r.status end status from requests r join directory o on r.buyer=o.id where buyer=$1 or ($2 and (r.status='open' or exists(select from quotes where request=r.id and supplier=$1))) order by id desc",
       org,
       supplier,
     ),
@@ -159,7 +159,7 @@ export async function readState(rows, user, query) {
     )[0]?.n ?? 0,
     orders: await feed(
       "orders",
-      "select p.*,q.total,r.title,q.supplier,(select stars from supplier_ratings g where g.order_id=p.id) stars from orders p join quotes q on p.quote=q.id join requests r on r.id=p.request where supplier=$1 or buyer=$1 order by p.id desc",
+      "select p.*,q.total,r.title,q.supplier,p.cancel_by=$1 cancel_mine,(select stars from supplier_ratings g where g.order_id=p.id) stars from orders p join quotes q on p.quote=q.id join requests r on r.id=p.request where supplier=$1 or buyer=$1 order by p.id desc",
       org,
     ),
     campaigns: await feed(
