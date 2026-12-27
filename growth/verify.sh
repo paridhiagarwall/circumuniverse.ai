@@ -9,7 +9,8 @@ suites=(
   "unit|node --test growth/route-check.js growth/site/site-check.js backend/growth/*-check.js"
   "lint|npm run -s lint"
 )
-stack() { port=$((port + 1)); local name=$1 command=bash\ growth/stack.sh\ $port part; shift; for part in "$@"; do command+=" '$part'"; done; suites+=("$name|$command"); }
+# A suite can start a second server on one of the nine ports above its own.
+stack() { port=$((port + 10)); local name=$1 command=bash\ growth/stack.sh\ $port part; shift; for part in "$@"; do command+=" '$part'"; done; suites+=("$name|$command"); }
 stack policies 'psql -Xq -v ON_ERROR_STOP=1 -f backend/growth/isolation.sql' 'psql -Xq -v ON_ERROR_STOP=1 -f backend/growth/auth-db-check.sql' 'node --test backend/growth/auth-concurrency.js'
 stack readiness 'node --test backend/growth/readiness.js'
 stack flow 'node --test backend/growth/flow.js'
