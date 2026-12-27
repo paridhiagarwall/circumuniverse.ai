@@ -9,10 +9,8 @@ alter table campaigns add column if not exists proposed_by int references member
 alter table campaigns add column if not exists reference text check(length(reference)<=120);
 alter table campaigns add column if not exists reason text check(length(reason) between 1 and 300);
 alter table campaigns add column if not exists ended timestamptz;
-do $$begin
- if not exists(select from pg_constraint where conname='campaign_status') then
-  alter table campaigns add constraint campaign_status check(status in ('requested','review','proposed','approved','active','completed','cancelled')); end if;
-end$$;
+alter table campaigns drop constraint if exists campaign_status;
+alter table campaigns add constraint campaign_status check(status in ('requested','review','proposed','approved','active','ended','completed','cancelled'));
 create table if not exists ad_creatives(
  id serial primary key, campaign int not null references campaigns, headline text not null check(length(headline) between 1 and 90),
  body text not null check(length(body) between 1 and 300), state text not null default 'draft' check(state in ('draft','approved','rejected')),
@@ -33,7 +31,8 @@ create index if not exists campaign_steps_campaign on campaign_steps(campaign,id
 
 create or replace function guard_campaign() returns trigger language plpgsql security definer set search_path=pg_catalog,growth,pg_temp as $$
 declare staff boolean:=staff_can('ads.manage') or actor_role()='ads'; mine boolean; begin
- if session_user_id() is null then return new; end if;
+ -- Jobs and other triggers move campaigns too. The rules below apply to people.
+ if session_user_id() is null or pg_trigger_depth()>1 then return new; end if;
  mine:=coalesce(old.org=tenant_id() and actor_role()='owner',false);
  if new.status<>old.status then
   if not (case new.status
@@ -41,14 +40,15 @@ declare staff boolean:=staff_can('ads.manage') or actor_role()='ads'; mine boole
    when 'proposed' then staff and ((old.status='requested' and new.channel='marketplace') or (old.status='review' and old.proposed_by is distinct from session_user_id()))
    when 'requested' then (staff and old.status='review') or (mine and old.status='proposed')
    when 'approved' then mine and old.status='proposed'
-   when 'cancelled' then mine and old.status in ('requested','review','proposed','approved')
+   when 'cancelled' then (mine and old.status in ('requested','review','proposed','approved')) or (staff and old.status in ('requested','review','proposed'))
    when 'active' then staff and old.status='approved'
-   when 'completed' then staff and old.status='active' else false end) then
+   when 'ended' then (staff or mine) and old.status='active'
+   when 'completed' then staff and old.status in ('active','ended') else false end) then
    raise exception 'This campaign step is not allowed' using errcode='23514'; end if;
   new.version:=old.version+1;
  end if;
  -- The approved offer is fixed. The owner agreed to these exact terms.
- if old.status in ('approved','active','completed') and (new.proposal,new.fee,new.budget,new.channel) is distinct from (old.proposal,old.fee,old.budget,old.channel) then
+ if old.status in ('approved','active','ended','completed') and (new.proposal,new.fee,new.budget,new.channel) is distinct from (old.proposal,old.fee,old.budget,old.channel) then
   raise exception 'Approved terms cannot change' using errcode='23514'; end if;
  return new;
 end$$;
@@ -68,7 +68,7 @@ create or replace function guard_ad_entry() returns trigger language plpgsql sec
 declare c campaigns%rowtype; spent bigint; begin
  select * into c from campaigns where id=new.campaign for update;
  if new.kind in ('spend','adjustment','refund') then
-  if c.status not in ('active','completed') then raise exception 'Record money after the campaign starts' using errcode='23514'; end if;
+  if c.status not in ('active','ended','completed') then raise exception 'Record money after the campaign starts' using errcode='23514'; end if;
   select coalesce(sum(case when kind='refund' then -amount else amount end),0) into spent from ad_entries where campaign=c.id and kind in ('spend','adjustment','refund');
   spent:=spent+case when new.kind='refund' then -new.amount else new.amount end;
   if spent>c.budget then raise exception 'This is more than the approved budget' using errcode='23514'; end if;

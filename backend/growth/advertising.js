@@ -35,10 +35,12 @@ export const advertising = {
   // Every status change. SQL checks who can take each step.
   async advance(c) {
     const { body, str, num } = c, status = str("status"), found = await load(c);
-    if (["approved", "cancelled"].includes(status) || (status === "requested" && found.status === "proposed")) mine(c, found);
+    // Both sides can stop a campaign. Every other step belongs to one side.
+    const either = ["cancelled", "ended"].includes(status) && c.can("ads.manage");
+    if (!either && (["approved", "cancelled", "ended"].includes(status) || (status === "requested" && found.status === "proposed"))) mine(c, found);
     else staff(c);
     seen(c, found);
-    const next = { requested: ["proposed", "review"], review: ["proposed", "requested"], proposed: ["approved", "requested"], approved: ["active"], active: ["completed"] }[found.status] ?? [];
+    const next = { requested: ["proposed", "review"], review: ["proposed", "requested"], proposed: ["approved", "requested"], approved: ["active"], active: ["ended", "completed"], ended: ["completed"] }[found.status] ?? [];
     c.conflict(next.includes(status) || (status === "cancelled" && ["requested", "review", "proposed", "approved"].includes(found.status)));
     if (status === "active") {
       c.conflict(await c.one("select id from catalog where id=$1", found.listing));
@@ -48,13 +50,14 @@ export const advertising = {
       }
     }
     const offer = found.status === "requested" && ["proposed", "review"].includes(status);
-    const back = status === "requested" || status === "cancelled";
+    const back = ["requested", "cancelled", "ended"].includes(status);
+    c.check(!either || (typeof body.reason === "string" && body.reason.trim()), 400, "Enter a reason for the customer");
     await guarded(async () => {
       await c.rows(
         `update campaigns set status=$2,proposal=$3,fee=$4,proposed_by=$5,reference=$6,reason=$7,
-          started=case when $2='active' then now() else started end,ended=case when $2 in ('completed','cancelled') then now() end where id=$1`,
+          started=case when $2='active' then now() else started end,ended=case when $2 in ('ended','completed','cancelled') then coalesce(ended,now()) end where id=$1`,
         found.id, status, offer ? str("proposal") : found.proposal, offer && body.fee !== undefined && body.fee !== "" ? num("fee", 0) : found.fee,
-        offer ? c.me.id : found.proposed_by, status === "active" && body.reference ? str("reference", 120) : found.reference, back && body.reason ? str("reason", 300) : null);
+        offer ? c.me.id : found.proposed_by, status === "active" && body.reference ? str("reference", 120) : found.reference, back && body.reason ? str("reason", 300) : status === "completed" ? found.reason : null);
       if (status === "completed" && num("spend", 0, found.budget) > found.spend)
         await c.rows("insert into ad_entries(campaign,kind,amount,note,actor) values($1,'spend',$2,'Final spend',$3)", found.id, body.spend - found.spend, c.me.id);
     }, c.check);
@@ -117,7 +120,7 @@ export const advertising = {
   async ad_result(c) {
     staff(c);
     const campaign = await load(c, c.num("campaign")), day = c.str("day", 10);
-    c.conflict(["active", "completed"].includes(campaign.status));
+    c.conflict(["active", "ended", "completed"].includes(campaign.status));
     c.check(/^\d{4}-\d\d-\d\d$/.test(day) && !Number.isNaN(Date.parse(day)) && Date.parse(day) <= Date.now(), 400, "Check the date");
     const impressions = c.num("impressions", 0), clicks = c.num("clicks", 0, impressions);
     await c.rows(
