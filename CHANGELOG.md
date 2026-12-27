@@ -15,3 +15,9 @@
 - Replaced the vulnerable base image and removed runtime package managers.
 - Added bounded private feeds, durable encrypted account-message delivery and a recovery cooldown.
 - Retained hosted image-scan artifacts and updated deployment and restore instructions.
+
+## Independent authentication
+
+- Restricted marketplace database authority and added a separate authentication pool.
+- Added independent MFA factors, enrollment, replacement, one-use recovery codes and session revocation.
+- Added upgrade, database-boundary, UI and recovery regressions and operator guidance.

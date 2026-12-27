@@ -1,0 +1,21 @@
+# Authentication database boundary
+
+009.sql introduces a distinct `growth_auth` login with no memberships or members. Existing unsafe attributes or memberships abort migration. Provision its private password separately; never grant it to runtime. Migration wiring and server pool changes belong to the integrating agent: apply 009 after 008, use the auth pool for register/login/reset/join, and use runtime `end_session()` for logout. No live database was changed by this task.
+
+Auth may read members (including hashes), update only their hash, lock member rows, create/read/delete sessions, use password resets and MFA replay steps, execute register_org/join_sales, and enqueue account messages. Registration functions retain their existing validation. Auth may read its session organization and create/update reviews and confirmations through existing session-scoped policies. It may insert events for its actor and that member’s organization, including recovery/factor audit after session revocation; this auth-only policy does not depend on a remaining session. Auth has no organization update grant: authenticated `/me` must use a read query; auth routes lock members instead of organizations.
+
+Runtime reads only id/email/org/role/disabled for its own current session member. It cannot read hashes, write members, insert/delete sessions, access password_resets/mfa_steps, or execute register_org/join_sales. `actor_id()` derives from an unexpired, non-disabled session; only SESSION_USER growth_auth or explicit SET ROLE growth_auth may fall back to growth.actor. Runtime cannot assume auth. An arbitrary actor/email/org/role hint supplies no runtime identity. Session digests remain bearer credentials: a stolen valid digest is outside the actor-forgery claim.
+
+`end_session()` accepts no arguments and deletes only the session matching growth.digest, without trusting growth.actor. It returns whether a row was deleted, including expired/disabled sessions. Auth can revoke all sessions during recovery.
+
+010 contract: new MFA enrollment/challenge/recovery tables must have RLS, explicit auth policies and grants, no runtime/PUBLIC access, and no implicit broad grants on future secret columns. Auth routes perform verification and enrollment validation. This boundary makes no security claim if growth_auth or its process is compromised.
+
+Run auth-db-check.sql directly with psql ON_ERROR_STOP against a disposable database after migrations 001–009 (and 010 when available) and seed.js. It creates synthetic sessions and rolls back all fixture changes. It checks denials and successful auth reads/signup follow-up, then verifies fresh runtime context. Never run against a live service or shared data.
+
+## Isolated verification · 27 December 2026
+
+Passed PostgreSQL checks in a newly initialized disposable cluster with TCP listening disabled. Applied 001–009, reapplied 009 twice successfully, and passed the direct boundary script on synthetic seed-shaped fixtures. Then validated a fresh growth database with 001–010, current seed.js (including privately generated MFA fixtures), and the final direct script. The script exercises runtime denial of hash/member/session/reset/MFA/registration writes, auth-role assumption denial using an actual runtime session identity, actor forgery with missing/expired/disabled sessions, current-digest logout, both trusted auth fallback modes, member row locking, recovery audit after revocation, signup follow-up, outbox enqueue, invitation acceptance, and transaction-local context cleanup. With 010 present it also checks runtime has no MFA factor-table privileges.
+
+All script fixture changes rolled back. The disposable PostgreSQL process was stopped. No server edits, migration wiring changes, git operations or existing service access were performed. End-to-end HTTP pool integration and production deployment remain outside this evidence.
+
+Integrated local evidence: the original isolation checks, this direct role-denial script, four HTTP readiness tests, the existing marketplace browser journey and the MFA browser journey passed. Auth-pool startup enforces its restricted role and the health probe checks both pools. The restore and full migration-reapply drills passed. Hosted evidence remains on PR #382.

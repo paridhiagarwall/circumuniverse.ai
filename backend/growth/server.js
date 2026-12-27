@@ -47,6 +47,7 @@ app.use(
 );
 app.get("/health", async (req, res) => {
   await pool.query("select 1 from organizations limit 1");
+  await authPool.query("select 1 from members limit 0");
   res.json({ ok: true });
 });
 app.use(
