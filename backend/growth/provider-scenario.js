@@ -7,7 +7,7 @@ import { processPaymentJobs } from './provider-worker.js';
 import { enqueueEvent } from './provider-integration.js';
 if (process.env.NODE_ENV !== 'test' || !process.env.PGHOST?.startsWith('/tmp/') || process.env.PGDATABASE !== 'growth')
   throw Error('Private test database required');
-const env = { NODE_ENV: 'test', GROWTH_PAYMENT_MODE: 'razorpay_test', RZP_PRO_PLAN_ID: 'plan_fixturePro', RZP_SCALE_PLAN_ID: 'plan_fixtureScale' };
+const env = { NODE_ENV: 'test', GROWTH_PAYMENT_MODE: 'razorpay_test', RZP_PRO_PLAN_ID: 'plan_fixturePro', RZP_SCALE_PLAN_ID: 'plan_fixtureScale', RZP_PRO_ANNUAL_PLAN_ID: 'plan_fixtureProYear', RZP_SCALE_ANNUAL_PLAN_ID: 'plan_fixtureScaleYear' };
 const options = { options: '-c search_path=growth', max: 2, connectionTimeoutMillis: 4000 };
 const admin = new pg.Pool(options);
 const payments = new pg.Pool({ ...options, user: 'growth_payments' });
@@ -15,18 +15,19 @@ const runtime = new pg.Pool({ ...options, user: 'growth_runtime' });
 const one = async (sql, args = []) => (await admin.query(sql, args)).rows[0];
 const uuid = () => randomUUID();
 const external = prefix => prefix + '_' + randomBytes(10).toString('hex');
-async function fixture() {
+async function fixture(cycle = 'monthly') {
+  const annual = cycle === 'annual', planId = annual ? env.RZP_PRO_ANNUAL_PLAN_ID : env.RZP_PRO_PLAN_ID, amount = annual ? 1798800 : 149900, days = annual ? 365 : 30;
   const org = await one("insert into organizations(name,city,kind,status) values($1,'Pune','supplier','verified') returning id", ['Provider ' + uuid()]);
   const member = await one("insert into members(email,hash,org,role) values($1,'disabled',$2,'owner') returning id", [uuid() + '@example.test', org.id]);
   const digest = randomBytes(32).toString('hex');
   await admin.query('insert into sessions(digest,member) values($1,$2)', [digest, member.id]);
   const id = uuid(), providerId = external('sub');
-  await admin.query("insert into provider_intents(id,org,plan,client_key,provider_plan_id) values($1,$2,'Pro',$3,$4)", [id, org.id, uuid(), env.RZP_PRO_PLAN_ID]);
+  await admin.query("insert into provider_intents(id,org,plan,client_key,provider_plan_id,cycle) values($1,$2,'Pro',$3,$4,$5)", [id, org.id, uuid(), planId, cycle]);
   const now = Math.floor(Date.now() / 1000), paymentId = external('pay'), invoiceId = external('inv');
   const records = {
-    subscription: { id: providerId, plan_id: env.RZP_PRO_PLAN_ID, notes: { intent: id }, status: 'active', current_start: now - 60, current_end: now + 30 * 86400 },
-    payment: { id: paymentId, invoice_id: invoiceId, amount: 149900, currency: 'INR', status: 'captured', captured: true, created_at: now - 1 },
-    invoice: { id: invoiceId, subscription_id: providerId, payment_id: paymentId, status: 'paid', amount_paid: 149900, currency: 'INR' },
+    subscription: { id: providerId, plan_id: planId, notes: { intent: id }, status: 'active', current_start: now - 60, current_end: now + days * 86400 },
+    payment: { id: paymentId, invoice_id: invoiceId, amount, currency: 'INR', status: 'captured', captured: true, created_at: now - 1 },
+    invoice: { id: invoiceId, subscription_id: providerId, payment_id: paymentId, status: 'paid', amount_paid: amount, currency: 'INR' },
   };
   let posts = 0, failGet = false, createHook;
   const client = {
@@ -77,6 +78,24 @@ test('private provider creation, replay, settlement, retries and tenant restrict
     await enqueueEvent(payments, { ...f.event(), event: 'subscription.cancelled', paymentId: null });
     assert.equal((await run(f)).ignored, 1);
     assert.deepEqual(await one('select ends,revision from organizations where id=$1', [f.org]), earned);
+    // An annual payment gives one year. A monthly amount can never buy it.
+    const yearly = await fixture('annual');
+    await admin.query("update organizations set plan='Scale',trial=true,trial_started=now(),ends=now()+interval '5 days' where id=$1", [yearly.org]);
+    await run(yearly);
+    yearly.records.payment.amount = yearly.records.invoice.amount_paid = 149900;
+    await enqueueEvent(payments, yearly.event());
+    assert.equal((await run(yearly)).failed, 1);
+    yearly.records.payment.amount = yearly.records.invoice.amount_paid = 1798800;
+    await enqueueEvent(payments, yearly.event());
+    assert.equal((await run(yearly)).settled, 1);
+    const year = await one("select plan,cycle,trial,extract(day from ends-now())::int days from organizations where id=$1", [yearly.org]);
+    assert.deepEqual([year.plan, year.cycle, year.trial, year.days >= 363], ['Pro', 'annual', false, true]);
+    // A monthly subscription cannot claim a year of access.
+    const long = await fixture();
+    await run(long);
+    long.records.subscription.current_end += 335 * 86400;
+    await enqueueEvent(payments, long.event());
+    assert.equal((await run(long)).failed, 1);
     const other = await fixture();
     await runtimeTransaction(f.digest, async db => {
       assert.deepEqual((await db.query('select id from provider_intents')).rows.map(r => r.id), [f.id]);
