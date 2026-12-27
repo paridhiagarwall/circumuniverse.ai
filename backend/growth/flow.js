@@ -201,12 +201,10 @@ test("authorization, lifecycle, concurrency and entitlement boundaries", async (
   await a("message", { id: lead.id, body: "We can deliver Friday" });
   await b("message", { id: lead.id, body: "Friday works" });
   await other("message", { id: lead.id, body: "Not my lead" }, 409);
-  await a("track_lead", { id: lead.id, stage: "contacted", note: "Private margin note" });
-  await b("track_lead", { id: lead.id, stage: "won" }, 403);
-  await other("track_lead", { id: lead.id, stage: "won" }, 409);
   const supplierLead = (await state(a)).leads.find((l) => l.id === lead.id);
+  await a("crm_note", { id: supplierLead.deal.id, body: "Private margin note" });
   assert.equal(supplierLead.messages.length, 2);
-  assert.equal(supplierLead.tracking.stage, "contacted");
+  assert.equal(supplierLead.deal.stage, "new");
   const buyerState = await state(b);
   assert.equal(buyerState.leads.find((l) => l.id === lead.id).messages.length, 2);
   assert.ok(!JSON.stringify(buyerState).includes("Private margin note"));

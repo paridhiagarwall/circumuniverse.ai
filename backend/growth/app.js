@@ -18,6 +18,7 @@ import { recovery } from "./identity.js";
 import { billing, reconcileBilling } from "./billing.js";
 import { lifecycleReview } from "./provider-lifecycle.js";
 import { decodeImage } from "./images.js";
+import { crm } from "./crm.js";
 import { checkoutConfig, prepareCheckout } from "./provider-api.js";
 import { paymentsPool, assertPaymentsRole } from "./payments-db.js";
 import { verifyWebhook } from "./razorpay-webhook.js";
@@ -29,6 +30,8 @@ const hosted = stage() === "preview";
 const limit = (name, options) =>
   rateLimit({ windowMs: 60000, message: { error: "Slow down" }, ...options, ...(hosted ? { store: new SharedLimit(pool, name) } : {}) });
 const checkout = checkoutConfig();
+// Feature modules. Each command checks its own permission before it reads or writes.
+const features = { ...crm };
 const app = express();
 const {
   rows: [guard],
@@ -107,6 +110,7 @@ app.get("/images/:id",
     res.type(image.mime).send(image.data);
   });
 app.use("/v1/listing_image", express.json({ limit: "420kb" }));
+app.use("/v1/crm_import", express.json({ limit: "200kb" }));
 app.use(
   "/v1",
   limit("api", { limit: 500 }),
@@ -336,6 +340,8 @@ app.all("/v1/:action", async (req, res) => {
         return;
       }
       check(me, 401, "Sign in first");
+      if (Object.hasOwn(features, action))
+        return features[action]({ me, org, body, one, rows, event, check, allow, conflict, str, num, id });
       switch (action) {
         case "logout":
           await rows("select end_session()");
@@ -454,25 +460,6 @@ app.all("/v1/:action", async (req, res) => {
           conflict(await one("select 1 where lead_counterparty($1) is not null", id()));
           await rows("insert into messages(lead,sender,body) values($1,$2,$3)", id(), org, str("body", 1000));
           return event("message_sent", id());
-        }
-        case "track_lead": {
-          allow(seller);
-          const stage = str("stage");
-          check(["new", "contacted", "quoted", "negotiation", "won", "lost"].includes(stage));
-          const note = body.note ?? "";
-          check(typeof note === "string" && note.length <= 1000 && !note.includes("\0"), 400, "Check note");
-          conflict(
-            await one("select 1 from leads d join listings l on l.id=d.listing where d.id=$1 and l.org=$2", id(), org),
-          );
-          await rows(
-            `insert into lead_tracking(lead,org,stage,note) values($1,$2,$3,$4)
- on conflict(lead) do update set stage=excluded.stage,note=excluded.note,updated=now()`,
-            id(),
-            org,
-            stage,
-            note.trim(),
-          );
-          return event("lead_updated", id());
         }
         case "rate": {
           allow(buyer);
