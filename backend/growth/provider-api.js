@@ -17,11 +17,12 @@ export async function readCheckout(rows, me, config = checkoutConfig()) {
   const base = { mode: config.mode, available: config.available };
   if (!config.available || !['owner','admin'].includes(me?.role)) return { ...base, intents: [], settlements: [], requests: [], billing_status: null };
   const requests = await rows("select id,org,intent,kind,payment_id,reason,state,review_note,created,reviewed from provider_reviews where (org=$1 or $2) and (not $2 or state='pending') order by case when state='pending' then 0 else 1 end,case when state='pending' then created end asc,created desc,id desc limit 25", me.org,me.role === 'admin');
-  if (me.role === 'admin') return { ...base, intents: [], settlements: [], requests, billing_status: null };
+  if (me.role === 'admin') return { ...base, intents: [], settlements: [], requests, billing_status: null,
+    refunds: await rows("select r.payment_id,r.paidminor,r.refundedminor,r.observed,o.name from provider_refunds r join provider_intents i on i.id=r.intent join organizations o on o.id=i.org where r.state='open' order by r.observed,r.payment_id limit 25") };
   const latest = (await rows('select provider_status,review_required from provider_intents where org=$1 order by created desc,id desc limit 1', me.org))[0];
   return { ...base, requests, billing_status: latest?.review_required ? 'needs_review' : latest?.provider_status || null,
     intents: await rows('select id,plan,state,provider_id,url,provider_status,last_error,review_required,created from provider_intents where org=$1 order by created desc,id desc limit 25', me.org),
-    settlements: await rows('select s.intent,s.payment_id,s.amountminor,s.currency,s.period_start,s.period_end,s.invoice_id,i.plan from provider_settlements s join provider_intents i on i.id=s.intent where i.org=$1 order by s.created desc,s.payment_id desc limit 25', me.org),
+    settlements: await rows('select s.intent,s.payment_id,s.amountminor,s.currency,s.period_start,s.period_end,s.invoice_id,i.plan,coalesce(r.refundedminor,0) refundedminor from provider_settlements s join provider_intents i on i.id=s.intent left join provider_refunds r on r.payment_id=s.payment_id where i.org=$1 order by s.created desc,s.payment_id desc limit 25', me.org),
   };
 }
 export async function prepareCheckout({ body, me, key, rows, one, check, allow, conflict, config = checkoutConfig() }) {

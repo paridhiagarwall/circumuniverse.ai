@@ -317,6 +317,7 @@ function App() {
   }
   const activeIntent = intents.some((i) =>
     ["pending", "queued", "working", "ready", "uncertain"].includes(i.state));
+  const inGrace = Date.parse(me?.ends) <= Date.now() && Date.parse(me?.grace_until) > Date.now();
   const activePlan = me?.plan !== "Free" && Date.parse(me?.ends) > Date.now();
   function checkoutLink(intent) {
     if (activePlan || checkout?.mode !== "razorpay_test" || intent.state !== "ready") return null;
@@ -1480,6 +1481,7 @@ function App() {
                   ? "Razorpay test checkout · Test payments only."
                   : "Provider checkout unavailable."}</p>
               {providerMode && <p>Billing status: {billingStatus}</p>}
+              {inGrace && <p role="status">Payment is late. Access continues until {date(me.grace_until)}. The billing date does not change.</p>}
               <p>Payment confirmation can take a moment. Refresh membership to check the latest status.</p>
               <button disabled={busy} onClick={() => load(filter)}>Refresh membership</button>
               {providerMode && Object.entries(plans).filter(([plan]) => ["Pro", "Scale"].includes(plan)).map(([plan, [amount]]) => (
@@ -1530,7 +1532,7 @@ function App() {
               <h2>Payments</h2>
               {!settlements.length && <p>No payments.</p>}
               {settlements.map((settlement) => <article key={settlement.payment_id} data-testid="checkout-settlement">
-                <strong>paid</strong>
+                <strong>{Number(settlement.refundedminor) ? "paid, " + money(Number(settlement.refundedminor) / 100) + " refunded" : "paid"}</strong>
                 <p>{settlement.plan} · {money(Number(settlement.amountminor) / 100)} · Paid access until {date(settlement.period_end)}</p>
               </article>)}
             </section>
@@ -1636,6 +1638,19 @@ function App() {
         {page === "Review" && admin && providerMode && <>
           <button disabled={busy} onClick={() => load(filter)}>Refresh billing reviews</button>
           {reviewHistory()}
+          <section aria-label="Refunds to review">
+            <h2>Refunds to review</h2>
+            <p>These refunds were made at the payment provider. Your decision changes access only. It does not send money.</p>
+            {!checkout.refunds?.length && <p>No refunds are waiting.</p>}
+            {checkout.refunds?.map((r) => <article key={r.payment_id}>
+              <h3>{r.name}</h3>
+              <p>{money(Number(r.refundedminor) / 100)} of {money(Number(r.paidminor) / 100)} refunded · Seen {date(r.observed)}</p>
+              {form("refund_decide", "Record decision", <>
+                <Field name="decision" label="Access for the refunded period" options={[{ value: "kept", label: "Keep access" }, { value: "ended", label: "End access now" }]} />
+                <Field name="note" label="Reason" maxLength={300} />
+              </>, { payment: r.payment_id }, null, "Decision recorded")}
+            </article>)}
+          </section>
         </>}
         {page === "Review" &&
           admin &&

@@ -36,6 +36,9 @@ if (!/^[a-f0-9]{64}$/i.test(process.env.GROWTH_MFA_SECRET ?? ""))
 await assertAuthRole();
 const { rows: [billingSettings] } = await pool.query("select mode from billing_settings where singleton");
 if (billingSettings?.mode !== checkout.mode) throw Error("Payment mode differs from the provisioned database");
+const { rows: catalog } = await pool.query("select code,monthly,listings from plan_catalog");
+if (catalog.length !== Object.keys(plans).length || catalog.some((p) => plans[p.code]?.[0] !== p.monthly || plans[p.code][1] !== p.listings))
+  throw Error("plans.js differs from the plan_catalog table");
 if (checkout.available) await assertPaymentsRole();
 const transport = createTransport(app);
 app.use((req, res, next) => {
@@ -184,7 +187,7 @@ app.all("/v1/:action", async (req, res) => {
     await context(session);
     if (session)
       me = await one(
-        `select m.id,m.email,m.role,o.id org,o.name,o.city,o.kind,o.status,o.bio,o.store_version,${effective} plan,o.revision,o.ends from members m join organizations o on m.org=o.id where m.id=$1 and m.id=session_user_id() ${read ? "" : authentication ? "for update of m" : marketplaceRowLock}`,
+        `select m.id,m.email,m.role,o.id org,o.name,o.city,o.kind,o.status,o.bio,o.store_version,${effective} plan,o.revision,o.ends,o.grace_until from members m join organizations o on m.org=o.id where m.id=$1 and m.id=session_user_id() ${read ? "" : authentication ? "for update of m" : marketplaceRowLock}`,
         session.id,
       );
     function str(key, max = 300) {
@@ -653,6 +656,11 @@ app.all("/v1/:action", async (req, res) => {
           await event("order_created", order.id);
           return order;
         }
+        case "refund_decide":
+          allow(me.role === "admin");
+          check(/^pay_[A-Za-z0-9]{1,100}$/.test(body.payment) && ["kept", "ended"].includes(body.decision));
+          conflict((await one("select decide_refund($1,$2,$3) done", body.payment, body.decision, str("note"))).done);
+          return event("refund_" + body.decision);
         case "provider_review_request":
         case "provider_review_decide":
           return lifecycleReview({ action, body, me, key: req.get("Idempotency-Key"), rows, one, check, allow, conflict, event, config: checkout });

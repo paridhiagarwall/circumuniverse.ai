@@ -10,4 +10,4 @@ export const pool = new pg.Pool({
   connectionTimeoutMillis: 4000,
 });
 export { plans } from "./plans.js";
-export const effective = "case when ends>now() then plan else 'Free' end";
+export const effective = "plan_now(o.plan,o.ends,o.grace_until)";
