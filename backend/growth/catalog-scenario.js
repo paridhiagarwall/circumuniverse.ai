@@ -101,7 +101,9 @@ test("product catalog", async (t) => {
 
   await t.test("a tier above a reduced price is not offered", async () => {
     const own = await find(seller, id);
-    await seller.api("edit_listing", { id, title: own.title, category: own.category, details: own.details, price: 95, minimum: 10 });
+    const { version } = await one("select version from listings where id=$1", id);
+    await seller.api("edit_listing", { id, title: own.title, category: own.category, details: own.details, price: 95, minimum: 10, version });
+    await seller.api("edit_listing", { id, title: own.title, category: own.category, details: "Old text", price: 95, minimum: 10, version }, 409);
     assert.deepEqual((await buyer.api("catalog_product", { id })).product.tiers.map((x) => x.minimum), [100, 500]);
     assert.equal((await find(seller, id)).tiers.length, 3);
     await seller.api("edit_listing", { id, title: own.title, category: own.category, details: own.details, price: 100, minimum: 10 });
