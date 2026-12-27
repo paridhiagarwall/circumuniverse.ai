@@ -31,7 +31,9 @@ export function createProviderFixture({ pool, env } = {}) {
       throw providerError(422, 'fixture_input');
     const providerId = `sub_${id.slice(prefix.length + 1)}`;
     return paymentsTransaction(pool, async db => {
-      const { rows: [intent] } = await db.query('select * from provider_intents where provider_id=$1', [providerId]);
+      const compactId = providerId.slice(4);
+      const intentId = `${compactId.slice(0,8)}-${compactId.slice(8,12)}-${compactId.slice(12,16)}-${compactId.slice(16,20)}-${compactId.slice(20)}`;
+      const { rows: [intent] } = await db.query("select * from provider_intents where provider_id=$1 or (id=$2 and state='uncertain' and provider_id is null)", [providerId,intentId]);
       if (!intent || `sub_${compact(intent.id)}` !== providerId || plans[intent.plan] !== intent.provider_plan_id)
         throw providerError(422, 'fixture_intent_missing');
       const created = Math.floor(new Date(intent.created).getTime() / 1000);

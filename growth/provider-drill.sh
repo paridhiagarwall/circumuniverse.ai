@@ -30,6 +30,7 @@ if PGUSER=growth_payments node backend/growth/provider-runner.js > "$PGHOST/reje
 fi
 "$bin/psql" -Xq -v ON_ERROR_STOP=1 -f backend/growth/configure-provider.sql
 node backend/growth/seed.js
+node --test backend/growth/provider-scenario.js
 PGUSER=growth_runtime node backend/growth/server.js > "$PGHOST/app.log" 2>&1 &
 server_pid=$!
 PGUSER=growth_payments node backend/growth/provider-runner.js --watch > "$PGHOST/payments.log" 2>&1 &
@@ -38,6 +39,8 @@ curl -fsS --retry 15 --retry-connrefused --retry-delay 1 --max-time 5 "$GROWTH_U
 node --test backend/growth/provider-http.js
 test -s "$GROWTH_PAYMENT_HEALTH_DIR/heartbeat"
 if [[ ${GROWTH_PROVIDER_BROWSER:-1} == 1 ]]; then node growth/provider-journey.mjs; fi
+node --test backend/growth/lifecycle-http.js
+if [[ ${GROWTH_PROVIDER_BROWSER:-1} == 1 ]]; then node growth/lifecycle-journey.mjs; fi
 "$bin/psql" -Xq -v ON_ERROR_STOP=1 -f backend/growth/migrate.sql > "$PGHOST/replay.log" 2>&1
 [[ $("$bin/psql" -XAtqc 'select mode from growth.billing_settings where singleton') == provider_fixture ]]
 echo 'PASS provider HTTP, worker, database mode, replay and browser drill'

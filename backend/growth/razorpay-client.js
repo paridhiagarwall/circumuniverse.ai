@@ -81,18 +81,36 @@ const nullableTime = v => v === null || integer(v);
 export function fetchTestSubscription(id, options = {}) {
   return fetchEntity(id, 'sub', 'subscriptions', options, d => {
     if (!validId(d.plan_id, 'plan') || !['created','authenticated','active','pending','halted','cancelled','completed','expired','paused'].includes(d.status) || !nullableTime(d.current_start) || !nullableTime(d.current_end) || !token(d.notes?.intent)) throw Error();
-    return { id: d.id, status: d.status, plan_id: d.plan_id, current_start: d.current_start, current_end: d.current_end, notes: { intent: d.notes.intent } };
+    let checkout;
+    if (d.short_url != null) {
+      if (typeof d.short_url !== 'string' || d.short_url.length > 2048) throw Error();
+      const url = new URL(d.short_url);
+      // Check the raw authority too: URL normalizes an explicit default port.
+      if (!/^https:\/\/rzp\.io(?:[/?]|$)/.test(d.short_url) || /[\s\\#]/.test(d.short_url) ||
+          url.protocol !== 'https:' || url.hostname !== 'rzp.io' || url.port || url.username || url.password || url.hash) throw Error();
+      checkout = url.href;
+    }
+    return { id: d.id, status: d.status, plan_id: d.plan_id, current_start: d.current_start, current_end: d.current_end, notes: { intent: d.notes.intent },
+      ...(checkout ? { checkout_url: checkout } : {}) };
   });
 }
 export function fetchTestPayment(id, options = {}) {
   return fetchEntity(id, 'pay', 'payments', options, d => {
     if (!['created','authorized','captured','refunded','failed'].includes(d.status) || typeof d.captured !== 'boolean' || !integer(d.amount) || d.currency !== 'INR' || !nullableId(d.invoice_id, 'inv') || !integer(d.created_at)) throw Error();
-    return { id: d.id, status: d.status, captured: d.captured, amount: d.amount, currency: d.currency, invoice_id: d.invoice_id, created_at: d.created_at };
+    const hasRefund = Object.hasOwn(d, 'amount_refunded');
+    if (hasRefund && (!integer(d.amount_refunded) || d.amount_refunded > d.amount)) throw Error();
+    return { id: d.id, status: d.status, captured: d.captured, amount: d.amount, currency: d.currency, invoice_id: d.invoice_id, created_at: d.created_at,
+      ...(hasRefund ? { amount_refunded: d.amount_refunded } : {}) };
   });
 }
 export function fetchTestInvoice(id, options = {}) {
   return fetchEntity(id, 'inv', 'invoices', options, d => {
     if (!validId(d.subscription_id, 'sub') || !nullableId(d.payment_id, 'pay') || !['draft','issued','partially_paid','paid','cancelled','expired','deleted'].includes(d.status) || !integer(d.amount_paid) || d.currency !== 'INR') throw Error();
-    return { id: d.id, subscription_id: d.subscription_id, payment_id: d.payment_id, status: d.status, amount_paid: d.amount_paid, currency: d.currency };
+    const hasPeriod = d.billing_start != null || d.billing_end != null;
+    if (hasPeriod && (!integer(d.billing_start) || d.billing_start <= 0 ||
+        !integer(d.billing_end) || d.billing_end <= d.billing_start ||
+        d.billing_end - d.billing_start > 45 * 86400)) throw Error();
+    return { id: d.id, subscription_id: d.subscription_id, payment_id: d.payment_id, status: d.status, amount_paid: d.amount_paid, currency: d.currency,
+      ...(hasPeriod ? { billing_start: d.billing_start, billing_end: d.billing_end } : {}) };
   });
 }

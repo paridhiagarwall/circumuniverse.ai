@@ -9,6 +9,84 @@ const subscription = { id: 'sub_fixture', status: 'created', plan_id: 'plan_pro'
 const payment = { id: 'pay_fixture', status: 'captured', captured: true, amount: 149900, currency: 'INR', invoice_id: 'inv_fixture', created_at: 123 };
 const invoice = { id: 'inv_fixture', subscription_id: subscription.id, payment_id: payment.id, status: 'paid', amount_paid: 149900, currency: 'INR' };
 const response = (data, status = 200) => new Response(JSON.stringify(data), { status });
+test('subscription GET projects only a validated optional checkout URL', async () => {
+  const fetchSubscription = data => fetchTestSubscription(subscription.id, { env, fetcher: async (url, options) => {
+    assert.equal(url, `https://api.razorpay.com/v1/subscriptions/${subscription.id}`);
+    assert.equal(options.method, 'GET');
+    return response(data);
+  } });
+  for (const status of ['created', 'authenticated']) {
+    const result = await fetchSubscription({ ...subscription, status });
+    assert.equal(result.checkout_url, subscription.short_url);
+    assert.equal(Object.hasOwn(result, 'short_url'), false);
+  }
+  const { short_url, ...withoutUrl } = subscription;
+  for (const sample of [withoutUrl, { ...withoutUrl, short_url: null }])
+    assert.equal(Object.hasOwn(await fetchSubscription(sample), 'checkout_url'), false);
+  const maxUrl = 'https://rzp.io/' + 'a'.repeat(2048 - 'https://rzp.io/'.length);
+  assert.equal((await fetchSubscription({ ...subscription, short_url: maxUrl })).checkout_url, maxUrl);
+  for (const short_url of ['', 123, {}, 'http://rzp.io/i/a', 'https://rzp.io.evil.test/i/a',
+    'https://evil.test/i/a', 'https://rzp.io:443/i/a', 'https://rzp.io:8443/i/a',
+    'https://user@rzp.io/i/a', 'https://user:pass@rzp.io/i/a', 'https://rzp.io/i/a#fragment',
+    'https://rzp.io/i/a#', 'https://rzp.io/i/a\n', maxUrl + 'a'])
+    await assert.rejects(fetchSubscription({ ...subscription, short_url }), { code: 'response' });
+});
+const offlineFetch = data => async (url, options) => {
+  assert.equal(options.method, 'GET');
+  assert.equal(options.body, undefined);
+  assert.equal(url, `https://api.razorpay.com/v1/${data.id.startsWith('inv_') ? 'invoices' : 'payments'}/${data.id}`);
+  return response(data);
+};
+test('historical invoice billing period projects safe positive timestamps up to 45 days', async () => {
+  const billing_start = 1700000000;
+  for (const duration of [1, 30 * 86400, 45 * 86400]) {
+    const period = { billing_start, billing_end: billing_start + duration };
+    assert.deepEqual(await fetchTestInvoice(invoice.id, { env,
+      fetcher: offlineFetch({ ...invoice, ...period, email: 'discard' }) }), { ...invoice, ...period });
+  }
+});
+test('absent or null invoice periods preserve the original projection', async () => {
+  for (const fields of [{}, { billing_start: null }, { billing_end: null },
+    { billing_start: null, billing_end: null }]) {
+    const result = await fetchTestInvoice(invoice.id, { env, fetcher: offlineFetch({ ...invoice, ...fields }) });
+    assert.deepEqual(result, invoice);
+    assert.equal(Object.hasOwn(result, 'billing_start'), false);
+    assert.equal(Object.hasOwn(result, 'billing_end'), false);
+  }
+});
+test('invoice rejects partial, malformed, nonpositive, reversed and oversized billing periods', async () => {
+  const start = 1700000000;
+  const invalid = [
+    { billing_start: start }, { billing_end: start },
+    { billing_start: start, billing_end: null }, { billing_start: null, billing_end: start },
+    { billing_start: start, billing_end: start }, { billing_start: start, billing_end: start - 1 },
+    { billing_start: start, billing_end: start + 45 * 86400 + 1 },
+    ...[-1, 0, 1.5, '1700000000', true, false, {}, [], Number.MAX_SAFE_INTEGER + 1].flatMap(value => [
+      { billing_start: value, billing_end: start + 86400 },
+      { billing_start: start, billing_end: value },
+    ]),
+  ];
+  for (const fields of invalid)
+    await assert.rejects(fetchTestInvoice(invoice.id, { env, fetcher: offlineFetch({ ...invoice, ...fields }) }),
+      { code: 'response', uncertain: false });
+});
+test('payment optional refund projection preserves absent fields and accepts zero through full amount', async () => {
+  assert.deepEqual(await fetchTestPayment(payment.id, { env, fetcher: offlineFetch(payment) }), payment);
+  for (const amount_refunded of [0, 1, payment.amount - 1, payment.amount]) {
+    const sample = { ...payment, amount_refunded };
+    assert.deepEqual(await fetchTestPayment(payment.id, { env, fetcher: offlineFetch({ ...sample, email: 'discard' }) }), sample);
+  }
+  const refunded = { ...payment, status: 'refunded', amount_refunded: payment.amount };
+  assert.deepEqual(await fetchTestPayment(payment.id, { env, fetcher: offlineFetch(refunded) }), refunded);
+  const zero = { ...payment, amount: 0, amount_refunded: 0 };
+  assert.deepEqual(await fetchTestPayment(payment.id, { env, fetcher: offlineFetch(zero) }), zero);
+});
+test('payment rejects malformed, negative, unsafe and over-captured refund amounts', async () => {
+  for (const amount_refunded of [null, -1, 0.5, '0', true, false, {}, [],
+    payment.amount + 1, Number.MAX_SAFE_INTEGER + 1])
+    await assert.rejects(fetchTestPayment(payment.id, { env,
+      fetcher: offlineFetch({ ...payment, amount_refunded }) }), { code: 'response', uncertain: false });
+});
 const plan = name => ({ id: env[name === 'Pro' ? 'RZP_PRO_PLAN_ID' : 'RZP_SCALE_PLAN_ID'], period: 'monthly', interval: 1, item: { currency: 'INR', amount: name === 'Pro' ? 149900 : 399900 } });
 test('configuration defaults off, requires all values and rejects live key', () => {
   assert.throws(() => razorpayConfig({}), { code: 'disabled' });

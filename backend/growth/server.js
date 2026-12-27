@@ -12,6 +12,7 @@ import { pool, plans, effective } from "./db.js";
 import { readState } from "./state.js";
 import { recovery } from "./identity.js";
 import { billing, reconcileBilling } from "./billing.js";
+import { lifecycleReview } from "./provider-lifecycle.js";
 import { checkoutConfig, prepareCheckout } from "./provider-api.js";
 import { paymentsPool, assertPaymentsRole } from "./payments-db.js";
 import { verifyWebhook } from "./razorpay-webhook.js";
@@ -474,6 +475,9 @@ app.all("/v1/:action", async (req, res) => {
           await event("order_created", order.id);
           return order;
         }
+        case "provider_review_request":
+        case "provider_review_decide":
+          return lifecycleReview({ action, body, me, key: req.get("Idempotency-Key"), rows, one, check, allow, conflict, event, config: checkout });
         case "provider_checkout":
           return prepareCheckout({ body, me, key: req.get("Idempotency-Key"), rows, one, check, allow, conflict, config: checkout });
         case "billing":

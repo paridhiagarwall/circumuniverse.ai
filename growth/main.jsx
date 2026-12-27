@@ -106,6 +106,8 @@ function App() {
       body &&
       [
         "provider_checkout",
+        "provider_review_request",
+        "provider_review_decide",
         "rfq",
         "quote",
         "lead",
@@ -132,7 +134,7 @@ function App() {
     });
     const result = await res.json();
     if (retryable && res.status < 500 &&
-        !(action === "provider_checkout" && [408, 429].includes(res.status)))
+        !(["provider_checkout", "provider_review_request", "provider_review_decide"].includes(action) && [408, 429].includes(res.status)))
       pending.current.delete(fingerprint);
     if (
       res.status === 401 &&
@@ -268,11 +270,40 @@ function App() {
     .sort((a, b) => Date.parse(b.created) - Date.parse(a.created))
     .slice(0, 25);
   const settlements = checkout?.settlements || [];
+  const reviewRequests = (checkout?.requests || []).slice(0, 25);
+  const billingLabels = {
+    active: "Active", pending: "Payment pending", halted: "Payment needs attention",
+    created: "Awaiting payment", authenticated: "Payment method confirmed",
+    cancelled: "Cancelled", completed: "Completed", expired: "Expired",
+    none: "No subscription", no_subscription: "No subscription",
+  };
+  const billingStatus = checkout?.billing_status
+    ? billingLabels[checkout.billing_status] || "Status unavailable"
+    : "No subscription";
+  const reviewNotice = "Requests and reviews alone do NOT stop renewals, issue refunds or change paid access. Cancellation and refund execution is disabled.";
+  function reviewHistory() {
+    return <section aria-label="Billing review requests">
+      <h2>{admin ? "Pending billing reviews · oldest 25" : "Billing review requests · pending first"}</h2>
+      <p>{reviewNotice}</p>
+      {!reviewRequests.length && <p>No billing review requests.</p>}
+      {reviewRequests.map((request) => <article key={request.id} data-testid="billing-review-request" data-review-id={request.id}>
+        <h3>{request.kind === "refund" ? "Refund review" : "Cancellation review"} · {request.state === "reviewed" ? "Reviewed" : "Pending"}</h3>
+        <p>Reason: {request.reason}</p>
+        <p>Note: {request.review_note || "Awaiting review"}</p>
+        <p>Requested: {date(request.created)}{request.reviewed ? " · Reviewed: " + date(request.reviewed) : ""}</p>
+        {admin && request.state === "pending" && form(
+          "provider_review_decide", "Record review only",
+          <Field name="note" label="Review note" maxLength={300} />,
+          { id: request.id }, null, "Review recorded only; no financial change executed",
+        )}
+      </article>)}
+    </section>;
+  }
   const activeIntent = intents.some((i) =>
     ["pending", "queued", "working", "ready", "uncertain", "closed"].includes(i.state));
   const activePlan = me?.plan !== "Free" && Date.parse(me?.ends) > Date.now();
   function checkoutLink(intent) {
-    if (checkout?.mode !== "razorpay_test" || intent.state !== "ready") return null;
+    if (activePlan || checkout?.mode !== "razorpay_test" || intent.state !== "ready") return null;
     try {
       const url = new URL(intent.url);
       return url.protocol === "https:" && url.hostname === "rzp.io" &&
@@ -1217,7 +1248,8 @@ function App() {
                 : checkout?.mode === "razorpay_test"
                   ? "Razorpay test checkout · Test payments only."
                   : "Provider checkout unavailable."}</p>
-              <p>Preparation is pending until the worker creates checkout. Paid access appears only after a verified webhook, worker processing and refresh.</p>
+              {providerMode && <p>Billing status: {billingStatus}</p>}
+              <p>Payment confirmation can take a moment. Refresh membership to check the latest status.</p>
               <button disabled={busy} onClick={() => load(filter)}>Refresh membership</button>
               {providerMode && Object.entries(plans).filter(([plan]) => ["Pro", "Scale"].includes(plan)).map(([plan, [amount]]) => (
                 <button key={plan}
@@ -1234,12 +1266,32 @@ function App() {
               {!intents.length && <p>No checkouts.</p>}
               {intents.map((intent) => {
                 const link = checkoutLink(intent);
-                const status = { queued: "Preparing checkout", working: "Preparing checkout", ready: "Checkout ready", uncertain: "Needs review", failed: "Preparation failed", closed: "Subscription closed" }[intent.state] || "Pending";
+                const status = ["pending", "halted"].includes(intent.provider_status)
+                  ? billingLabels[intent.provider_status]
+                  : { pending: "Payment pending", halted: "Payment needs attention", queued: "Preparing checkout", working: "Preparing checkout", ready: "Checkout ready", uncertain: "Needs review", failed: "Preparation failed", closed: "Subscription closed" }[intent.state] || "Pending";
                 return <article key={intent.id} data-testid="checkout-intent">
                   <h3>{intent.plan} · {status}</h3>
                   <p>{date(intent.created)}</p>
                   {intent.state === "uncertain" && <p>Contact support before trying another checkout. The previous request may have succeeded.</p>}
                   {link && <a href={link} target="_blank" rel="noopener noreferrer">Open test checkout</a>}
+                  {providerMode && ["ready", "closed"].includes(intent.state) && <>
+                    <p>{reviewNotice}</p>
+                    {form("provider_review_request", "Request cancellation review",
+                      <Field name="reason" label="Cancellation review reason" maxLength={300} />,
+                      { kind: "cancellation", intent: intent.id }, null,
+                      "Cancellation review requested; renewals and access unchanged")}
+                    {(() => {
+                      const payments = settlements.filter((payment) => payment.intent === intent.id);
+                      return payments.length > 0 && form("provider_review_request", "Request refund review", <>
+                        <Field name="payment" label="Payment for refund review" options={payments.map((payment) => ({
+                          value: payment.payment_id,
+                          label: payment.plan + " · " + payment.currency + " " + (Number(payment.amountminor) / 100).toLocaleString("en-IN") + " · Paid access until " + date(payment.period_end),
+                        }))} />
+                        <Field name="reason" label="Refund review reason" maxLength={300} />
+                      </>, { kind: "refund", intent: intent.id }, null,
+                      "Refund review requested; no refund issued and access unchanged");
+                    })()}
+                  </>}
                 </article>;
               })}
             </section>
@@ -1251,6 +1303,7 @@ function App() {
                 <p>{settlement.plan} · {money(Number(settlement.amountminor) / 100)} · Paid access until {date(settlement.period_end)}</p>
               </article>)}
             </section>
+            {providerMode && reviewHistory()}
           </>
         )}
         {page === "Campaigns" && me && (
@@ -1349,6 +1402,10 @@ function App() {
             })}
           </>
         )}
+        {page === "Review" && admin && providerMode && <>
+          <button disabled={busy} onClick={() => load(filter)}>Refresh billing reviews</button>
+          {reviewHistory()}
+        </>}
         {page === "Review" &&
           admin &&
           data.organizations.map((o) => (

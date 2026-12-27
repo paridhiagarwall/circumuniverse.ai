@@ -115,6 +115,45 @@ test('private provider creation, replay, settlement, retries and tenant restrict
       assert.equal((await run(cross)).failed, 1);
       assert.equal((await one('select count(*)::int n from provider_settlements where intent=$1', [cross.id])).n, 0);
     });
+    await t.test('historical invoices, renewal failures and delayed replay never invent or shorten access', async () => {
+      const history = await fixture(); await run(history);
+      const now = Math.floor(Date.now()/1000);
+      const old = structuredClone(history.records);
+      old.invoice.billing_start = now-60*86400;
+      old.invoice.billing_end = now-30*86400;
+      old.payment.created_at = now-59*86400;
+      Object.assign(history.records,old);
+      await enqueueEvent(payments,history.event());
+      assert.equal((await run(history)).settled,1);
+      assert.equal((await one('select plan from organizations where id=$1',[history.org])).plan,'Free');
+      const fresh = structuredClone(old);
+      fresh.invoice.id=external('inv'); fresh.payment.id=external('pay');
+      fresh.payment.invoice_id=fresh.invoice.id; fresh.invoice.payment_id=fresh.payment.id;
+      fresh.invoice.billing_start=now-86400; fresh.invoice.billing_end=now+29*86400;
+      fresh.payment.created_at=now-1;
+      Object.assign(history.records,fresh);
+      await enqueueEvent(payments,{...history.event(),paymentId:fresh.payment.id});
+      assert.equal((await run(history)).settled,1);
+      const paid = await one('select ends,revision from organizations where id=$1',[history.org]);
+      history.records.subscription.status='pending';
+      await enqueueEvent(payments,{...history.event(),event:'subscription.pending',paymentId:null});
+      assert.equal((await run(history)).ignored,1);
+      assert.equal((await one('select provider_status from provider_intents where id=$1',[history.id])).provider_status,'pending');
+      assert.deepEqual(await one('select ends,revision from organizations where id=$1',[history.org]),paid);
+      Object.assign(history.records,old);
+      await enqueueEvent(payments,history.event());
+      assert.equal((await run(history)).settled,0);
+      assert.deepEqual(await one('select ends,revision from organizations where id=$1',[history.org]),paid);
+    });
+    await t.test('observed refunds stop further entitlement grants pending policy review', async () => {
+      const refund = await fixture(); await run(refund);
+      refund.records.payment.amount_refunded=1;
+      await enqueueEvent(payments,refund.event());
+      assert.equal((await run(refund)).failed,1);
+      assert.equal((await one('select review_required from provider_intents where id=$1',[refund.id])).review_required,true);
+      assert.equal((await one('select plan from organizations where id=$1',[refund.org])).plan,'Free');
+      assert.equal((await one('select count(*)::int n from provider_settlements where intent=$1',[refund.id])).n,0);
+    });
     await t.test('uncertain creation never repeats POST and stale recovery preserves successful binding', async () => {
       const ambiguous = await fixture();
       ambiguous.client.createTestSubscription = async () => { throw Object.assign(Error('synthetic timeout'), { uncertain: true }); };

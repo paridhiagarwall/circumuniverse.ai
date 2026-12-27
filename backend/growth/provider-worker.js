@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { paymentsTransaction, paymentConfig, providerError } from './provider-integration.js';
 
 const BATCH = 20;
-const statuses = new Set(['created','authenticated','active','pending','halted','cancelled','completed','expired']);
+const statuses = new Set(['created','authenticated','active','pending','halted','cancelled','completed','expired','paused']);
 const seconds = value => Number.isSafeInteger(value) && value > 0;
 const valid = condition => { if (!condition) throw providerError(422, 'verification_failed'); };
 
@@ -87,11 +87,13 @@ export async function processPaymentJobs(pool, { client, env = process.env, prog
           const payment = await fetchPayment.call(client, event.payment_id, options);
           valid(payment?.id === event.payment_id && typeof payment.invoice_id === 'string' && /^inv_[A-Za-z0-9_-]+$/.test(payment.invoice_id));
           const invoice = await fetchInvoice.call(client, payment.invoice_id, options);
-          const start = subscription.current_start;
-          const end = subscription.current_end;
+          const start = invoice?.billing_start ?? subscription.current_start;
+          const end = invoice?.billing_end ?? subscription.current_end;
           const now = Date.now() / 1000;
           valid(invoice?.id === payment.invoice_id && invoice.subscription_id === intent.provider_id && invoice.payment_id === payment.id &&
             invoice.status === 'paid' && invoice.amount_paid === plans[intent.plan].amount && invoice.currency === 'INR');
+          if (payment.status === 'refunded' || (payment.amount_refunded ?? 0) > 0) throw providerError(422, 'refund_review_required');
+          valid(!intent.review_required);
           valid(payment.status === 'captured' && payment.captured === true && payment.currency === 'INR' &&
             payment.amount === plans[intent.plan].amount && Number.isSafeInteger(payment.amount));
           valid(seconds(start) && seconds(end) && seconds(payment.created_at) && start < end &&
@@ -99,12 +101,14 @@ export async function processPaymentJobs(pool, { client, env = process.env, prog
             start <= now && end <= now + 45 * 86400 && end - start <= 45 * 86400 &&
             event.created_at.getTime() / 1000 >= payment.created_at);
           const { rows: [org] } = await db.query('select plan,ends from organizations where id=$1 for update', [intent.org]);
-          valid(org && !(org.ends && org.ends.getTime() > Date.now() && org.plan !== 'Free' && org.plan !== intent.plan));
-          const { rows: [prior] } = await db.query('select intent from provider_settlements where payment_id=$1', [payment.id]);
-          valid(!prior || prior.intent === intent.id);
-          const { rowCount } = await db.query(`insert into provider_settlements(payment_id,intent,amountminor,currency,period_end)
-            values($1,$2,$3,'INR',to_timestamp($4)) on conflict(payment_id) do nothing`,
-            [payment.id,intent.id,payment.amount,end]);
+          valid(org && !(end > now && org.ends && org.ends.getTime() > Date.now() && org.plan !== 'Free' && org.plan !== intent.plan));
+          const { rows: [prior] } = await db.query('select intent,amountminor,period_start,period_end,invoice_id from provider_settlements where payment_id=$1', [payment.id]);
+          valid(!prior || (prior.intent === intent.id && Number(prior.amountminor) === payment.amount &&
+            (!prior.invoice_id || prior.invoice_id === invoice.id) &&
+            (!prior.period_start || prior.period_start.getTime() / 1000 === start) && prior.period_end.getTime() / 1000 === end));
+          const { rowCount } = await db.query(`insert into provider_settlements(payment_id,intent,amountminor,currency,period_end,period_start,invoice_id)
+            values($1,$2,$3,'INR',to_timestamp($4),to_timestamp($5),$6) on conflict(payment_id) do nothing`,
+            [payment.id,intent.id,payment.amount,end,start,invoice.id]);
           // Recheck a concurrent payment collision (including a different subscription).
           const { rows: [bound] } = await db.query('select intent from provider_settlements where payment_id=$1', [payment.id]);
           valid(bound?.intent === intent.id);
@@ -114,11 +118,12 @@ export async function processPaymentJobs(pool, { client, env = process.env, prog
         } else state = 'ignored';
         // Current fetched status is authoritative; historical webhook names cannot revoke earned time.
         await db.query(`update provider_intents set provider_status=$2,
-          state=case when $2 in ('cancelled','completed') then 'closed' else state end
+          state=case when $2 in ('cancelled','completed','expired') then 'closed' else state end
           where id=$1`, [intent.id,subscription.status]);
       } catch (error) {
         await db.query('rollback to savepoint verification');
-        state = error?.code === 'verification_failed' || event.attempts >= 4 ? 'failed' : 'queued';
+        if (error?.code === 'refund_review_required' && intent) await db.query('update provider_intents set review_required=true where id=$1', [intent.id]);
+        state = ['verification_failed','refund_review_required','23505'].includes(error?.code) || event.attempts >= 4 ? 'failed' : 'queued';
         settled = false;
       }
       await db.query('release savepoint verification');
