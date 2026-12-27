@@ -142,6 +142,9 @@ jobs:
             test "$(id -un)" = node
             test -s growth/dist/index.html
             test -s backend/growth/server.js
+            ! command -v npm
+            ! command -v yarn
+            test ! -d /usr/local/lib/node_modules/npm
             test -z "$(find /app -name ".env*" -print -quit)"
           '
           for settings in production:growth development:invalid; do
