@@ -32,7 +32,7 @@ export async function prepareCheckout({ body, me, key, rows, one, check, allow, 
   check(typeof key === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(key), 400, 'A checkout request key is required');
   const prior = await one('select id,plan,state from provider_intents where org=$1 and client_key=$2', me.org, key);
   if (prior) { conflict(prior.plan === body.plan); return { ...prior, replayed: true }; }
-  check(me.plan === 'Free', 409, 'Use the existing subscription; paid plan changes require review');
+  check(me.plan === 'Free' || me.trial, 409, 'Use the existing subscription; paid plan changes require review');
   const active = await one("select id from provider_intents where org=$1 and state in ('queued','working','ready','uncertain')", me.org);
   conflict(!active);
   const id = randomUUID();

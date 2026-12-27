@@ -112,8 +112,8 @@ export async function processPaymentJobs(pool, { client, env = process.env, prog
             start <= payment.created_at && payment.created_at < end && payment.created_at <= now &&
             start <= now && end <= now + 45 * 86400 && end - start <= 45 * 86400 &&
             event.created_at.getTime() / 1000 >= payment.created_at);
-          const { rows: [org] } = await db.query('select plan,ends from organizations where id=$1 for update', [intent.org]);
-          valid(org && !(end > now && org.ends && org.ends.getTime() > Date.now() && org.plan !== 'Free' && org.plan !== intent.plan));
+          const { rows: [org] } = await db.query('select plan,ends,trial from organizations where id=$1 for update', [intent.org]);
+          valid(org && !(end > now && org.ends && org.ends.getTime() > Date.now() && org.plan !== 'Free' && !org.trial && org.plan !== intent.plan));
           const { rows: [prior] } = await db.query('select intent,amountminor,period_start,period_end,invoice_id from provider_settlements where payment_id=$1', [payment.id]);
           valid(!prior || (prior.intent === intent.id && Number(prior.amountminor) === payment.amount &&
             (!prior.invoice_id || prior.invoice_id === invoice.id) &&
@@ -125,8 +125,8 @@ export async function processPaymentJobs(pool, { client, env = process.env, prog
           const { rows: [bound] } = await db.query('select intent from provider_settlements where payment_id=$1', [payment.id]);
           valid(bound?.intent === intent.id);
           settled = !!rowCount;
-          if (settled) await db.query(`update organizations set plan=$2,ends=to_timestamp($3),grace_until=null,revision=revision+1
-            where id=$1 and (plan='Free' or ends is null or ends<to_timestamp($3)) and to_timestamp($3)>now()`, [intent.org,intent.plan,end]);
+          if (settled) await db.query(`update organizations set plan=$2,ends=to_timestamp($3),period_start=to_timestamp($4),trial=false,grace_until=null,revision=revision+1
+            where id=$1 and (trial or plan='Free' or ends is null or ends<to_timestamp($3)) and to_timestamp($3)>now()`, [intent.org,intent.plan,end,start]);
         } else state = 'ignored';
         // Current fetched status is authoritative; historical webhook names cannot revoke earned time.
         await db.query(`update provider_intents set provider_status=$2,
