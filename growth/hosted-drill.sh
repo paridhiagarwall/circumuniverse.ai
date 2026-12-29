@@ -15,11 +15,15 @@ cleanup() {
 trap cleanup EXIT
 initdb -D "$dir/data" -U bootstrap --auth-local=trust --auth-host=reject --locale=C -E UTF8 > /dev/null
 openssl req -newkey rsa:2048 -nodes -x509 -days 1 -subj /CN=localhost -addext subjectAltName=DNS:localhost -keyout "$dir/data/server.key" -out "$dir/data/server.crt" 2> /dev/null
-printf 'local all bootstrap trust\nhostssl all all 127.0.0.1/32 scram-sha-256\nhostssl all all ::1/128 scram-sha-256\n' > "$dir/data/pg_hba.conf"
+printf 'local all bootstrap,hosted_owner trust\nhostssl all all 127.0.0.1/32 scram-sha-256\nhostssl all all ::1/128 scram-sha-256\n' > "$dir/data/pg_hba.conf"
 pg_ctl -D "$dir/data" -l "$dir/server.log" -o "-h localhost -k $dir -p $PGPORT -c ssl=on" -w start > /dev/null
 createdb growth
 for name in RUNTIME AUTH DELIVERY PAYMENTS WORKER; do export "GROWTH_${name}_PASSWORD=$(openssl rand -hex 24)"; done
-psql -Xq -v ON_ERROR_STOP=1 -f backend/growth/provision.sql > "$dir/provision.log" 2>&1 || { tail -5 "$dir/provision.log"; exit 1; }
+# A hosted migration role can create roles but is not a superuser. The second run proves that a repeat works too.
+psql -Xq -v ON_ERROR_STOP=1 -c 'create role hosted_owner login createrole createdb bypassrls' -c 'grant create on database growth to hosted_owner'
+for run in 1 2; do
+  PGUSER=hosted_owner psql -Xq -v ON_ERROR_STOP=1 -f backend/growth/provision.sql > "$dir/provision.log" 2>&1 || { grep ERROR -A3 "$dir/provision.log"; exit 1; }
+done
 DEMO_PASSWORD=$(openssl rand -hex 24) GROWTH_MFA_SECRET=$(openssl rand -hex 32) GROWTH_CRON_SECRET=$(openssl rand -hex 32)
 export DEMO_PASSWORD GROWTH_MFA_SECRET GROWTH_CRON_SECRET GROWTH_DEMO_FACTORS="$dir/factors.json"
 NODE_ENV=test node backend/growth/seed.js
