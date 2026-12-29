@@ -1,6 +1,21 @@
 # Supabase test report
 
-**No Growth test ran on Supabase.** The owner has not approved a target. The existing project belongs to the legacy application, so it got a read-only audit and nothing else. The checks below ran on a private PostgreSQL 17 on this computer, set up like a hosted connection: TLS, passwords and five restricted roles.
+On 29 December 2026 the migrations and database checks ran on a separate free Supabase project, `circumuniverse-growth`, in Mumbai with PostgreSQL 17. It holds synthetic data only. The legacy project was not touched.
+
+|Check on Supabase|Result|
+|---|---|
+|Migrations 001 to 041 with a role that is not a superuser|Passed, and passed again on a repeat|
+|Snapshot before and after the first migration|Only the `growth` schema and five roles were added|
+|`anon` and `authenticated`|No access to the `growth` schema. Three functions could be run by everyone; `041.sql` closed them|
+|`isolation.sql`|Passed|
+|`auth-db-check.sql`|Passed in a changed form, see below|
+|`growth_runtime` through the pooler on port 6543|Signed in. It could not become `growth_auth`, `growth_payments` or `postgres`|
+
+`auth-db-check.sql` needs a superuser to change the session user, and Supabase gives none. The run used `set role` instead, with a temporary grant that was removed afterwards. One denial, `set local role growth_auth`, cannot be tested that way. The pooler check covers it with a real sign-in.
+
+**Not run on Supabase:** mixed requests between companies, jobs, backup and restore, private files.
+
+The table below is the earlier local drill on a private PostgreSQL 17. Its last column is the original list; the results above replace the parts that they cover.
 
 |Check|Local result|Proof|Still needed on Supabase|
 |---|---|---|---|

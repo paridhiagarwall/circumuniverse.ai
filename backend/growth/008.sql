@@ -10,7 +10,9 @@ do $$begin
   end if;
  end if;
  if exists(select from pg_auth_members a join pg_roles r on r.oid=a.member or r.oid=a.roleid
-           where r.rolname='growth_delivery') then
+           where r.rolname='growth_delivery'
+           -- A migration role that is not a superuser is always an administrator of the roles it creates. It does not act as them.
+           and not (a.member=current_user::regrole and a.admin_option and not a.inherit_option and not a.set_option)) then
   raise exception 'growth_delivery must have no role memberships or members';
  end if;
 end$$;

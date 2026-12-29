@@ -46,5 +46,6 @@ select to_regclass('growth.reviews') is null as need_scope \gset
 \ir 038.sql
 \ir 039.sql
 \ir 040.sql
+\ir 041.sql
 \ir tuning.sql
 select pg_advisory_unlock(741743);

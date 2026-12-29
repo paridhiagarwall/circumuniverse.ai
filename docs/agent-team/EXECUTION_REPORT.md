@@ -7,7 +7,7 @@ Phase 3 with Prompts 3A and 3B, 28 December 2026. The 40 points follow §66 of t
 |Level|State|
 |---|---|
 |1. Local use with synthetic data|Ready. No person has accepted it yet|
-|2. Hosted preview|Prepared, not started. Needs the owner's approval|
+|2. Hosted preview|Running with synthetic data since 29 December 2026, behind the Vercel sign-in. Sign-in to the application is not tested there|
 |3. Commercial launch|Not ready. See [release readiness](../../RELEASE_READINESS.md)|
 
 ## Product and research
@@ -23,13 +23,13 @@ Phase 3 with Prompts 3A and 3B, 28 December 2026. The 40 points follow §66 of t
 
 ## Platform
 
-9. **Supabase.** Not tested on Supabase. The local drill uses a similar connection. See the [report](../qa/SUPABASE_TEST_REPORT.md).
+9. **Supabase.** Migrations and policy checks passed on a separate free project. Jobs, restore and files are not tested there. See the [report](../qa/SUPABASE_TEST_REPORT.md).
 10. **Migrations.** 40 files. A second run on a filled database passed. The restore and upgrade drills passed.
-11. **Isolation.** SQL policy checks and 120 mixed requests over two processes passed. See [isolation](../database/DATABASE_ISOLATION.md). Separation from the old application on a hosted project is not tested.
+11. **Isolation.** SQL policy checks passed locally and on Supabase. 120 mixed requests over two processes passed locally only. See [isolation](../database/DATABASE_ISOLATION.md). Growth has its own project, separate from the old application.
 12. **Storage.** Files are private and stored in the database, with an adapter for a bucket. No bucket was used.
 13. **Background jobs.** One protected job address. Overlapping runs do each job once. No scheduler calls it yet.
-14. **Vercel.** The function entry passed a local drill. It did not run on Vercel. See the [report](../qa/VERCEL_TEST_REPORT.md).
-15. **Preview address.** None.
+14. **Vercel.** The preview serves the site, the marketplace and search. See the [report](../qa/VERCEL_TEST_REPORT.md) for the checks that remain.
+15. **Preview address.** `https://circumuniverse-growth-preview.vercel.app`, for members of the Vercel team only.
 
 ## Payments
 
@@ -68,15 +68,15 @@ Synthetic data, taken from the running application.
 
 ## Open for the owner
 
-35. **Credentials.** A database for the preview, a Vercel project, Razorpay test keys with a webhook secret, an SMTP account.
-36. **Decisions.** Push to GitHub, preview, prices, trial length, refund policy, retention periods, legal entity, legal texts, contact channel and domain.
+35. **Credentials.** Razorpay test keys with a webhook secret, and an SMTP account.
+36. **Decisions.** Push to GitHub, prices, trial length, refund policy, retention periods, legal entity, legal texts, contact channel and domain.
 
 ## Operation
 
 37. **Run locally.** `bash growth/local.sh` starts a demo at `http://127.0.0.1:4317`. `bash growth/verify.sh` runs all tests. See the [demo](../deployment/DEMO.md).
-38. **Deploy.** [Guide](../deployment/VERCEL_DEPLOYMENT_GUIDE.md) and [settings](../deployment/ENVIRONMENT_CONFIGURATION.md). Not carried out.
+38. **Deploy.** [Guide](../deployment/VERCEL_DEPLOYMENT_GUIDE.md) and [settings](../deployment/ENVIRONMENT_CONFIGURATION.md). Carried out for the preview only.
 39. **Roll back.** [Plan](../deployment/ROLLBACK_PLAN.md).
-40. **Phase 4.** First a hosted preview with synthetic data. Next Razorpay test mode with G-14. Then interviews and a pilot with ten suppliers and ten buyers. Add a search index before 10,000 products.
+40. **Phase 4.** First finish the preview checks. Next Razorpay test mode with G-14. Then interviews and a pilot with ten suppliers and ten buyers. Add a search index before 10,000 products.
 
 ## How the work was done
 

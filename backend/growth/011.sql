@@ -7,7 +7,8 @@ do $$begin
  (rolsuper or rolcreatedb or rolcreaterole or rolinherit or rolbypassrls or rolreplication or not rolcanlogin)) then
   raise exception 'Unsafe preexisting growth_payments role';
  end if;
- if exists(select from pg_auth_members where member='growth_payments'::regrole or roleid='growth_payments'::regrole) then
+ -- A migration role that is not a superuser is always an administrator of the roles it creates. It does not act as them.
+ if exists(select from pg_auth_members where (member='growth_payments'::regrole or roleid='growth_payments'::regrole) and not (member=current_user::regrole and admin_option and not inherit_option and not set_option)) then
   raise exception 'growth_payments must have no memberships or members';
  end if;
 end$$;
