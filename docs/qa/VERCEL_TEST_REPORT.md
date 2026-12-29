@@ -18,7 +18,7 @@ A preview with synthetic data runs at `https://circumuniverse-growth-preview.ver
 Two faults appeared during the work:
 
 - The API stopped at start, because Vercel turned the modules into CommonJS. `growth/package.json` now declares the module type. The local drill did not find this, because it does not run Vercel's build.
-- The first deployment got the production target, although the command asked for a preview. Its API does not start, and it is behind the same sign-in. It waits for the owner's decision to remove it.
+- The first deployment got the production target, although the command asked for a preview. Its API did not start, and it was behind the same sign-in. It was removed on 29 December 2026 with the owner's approval.
 
 The table below is the earlier local drill. `growth/hosted-drill.sh` runs the function entry as two processes with production settings on this computer. It does not run Vercel's build, router, network or limits.
 
@@ -35,4 +35,3 @@ The table below is the earlier local drill. `growth/hosted-drill.sh` runs the fu
 |Shared rate limits|Passed over two processes|`hosted-scenario.js`|Repeat|
 |Same request sent twice|One record|`hosted-scenario.js`|Repeat|
 |Cold start, time limit, upload limit|Not measured|None|Measure. Vercel refuses request bodies above 4.5 MB. Growth's largest upload is far below that|
-

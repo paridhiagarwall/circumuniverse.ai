@@ -35,7 +35,7 @@ Phase 3
 - [ ] Owner: approve the push, then run the GitHub workflow.
 - [x] Deploy a protected preview on a separate Supabase project.
 - [ ] Finish the checks that the [Supabase](docs/qa/SUPABASE_TEST_REPORT.md) and [Vercel](docs/qa/VERCEL_TEST_REPORT.md) reports list as not run.
-- [ ] Owner: decide whether to remove the accidental production deployment.
+- [x] Remove the accidental production deployment.
 - [ ] Owner: supply Razorpay test keys and website approval. Then build plan changes and cancellation at the provider (G-14).
 - [ ] Owner: decide prices, trial length, refund policy and retention periods.
 - [ ] Check QA-15 on real Safari.
