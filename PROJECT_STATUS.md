@@ -69,4 +69,4 @@ All Phase 3 modules are merged into `rebuild/growth` on this computer: serverles
 
 An agent reviewed security and found 23 problems in two rounds. Another tested the product and found 33. One, QA-15, is open. The state of each one is in the [security audit](docs/security/SECURITY_AUDIT.md) and the [defect register](docs/qa/QA_DEFECT_REGISTER.md). The [execution report](docs/agent-team/EXECUTION_REPORT.md) sums up the phase. Test evidence is in the [regression report](docs/qa/REGRESSION_REPORT.md). Levels and gates are in [release readiness](RELEASE_READINESS.md).
 
-To resume, read the [task list](docs/agent-team/TASK_DEPENDENCIES.md). The next step needs the owner: approve the push, and choose a database for a preview.
+To resume, read the [task list](docs/agent-team/TASK_DEPENDENCIES.md). A protected preview runs since 29 December 2026. The next step needs the owner: sign in to the preview, and approve the push.

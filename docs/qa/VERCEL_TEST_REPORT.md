@@ -1,6 +1,26 @@
 # Vercel test report
 
-**No Growth deployment exists, so there is no preview address.** The account is on the Hobby plan, which does not allow commercial use, and no Growth project was created. `growth/hosted-drill.sh` runs the same function entry as two processes with production settings on this computer. It does not run Vercel's router, network or limits.
+A preview with synthetic data runs at `https://circumuniverse-growth-preview.vercel.app` since 29 December 2026. Only members of the Vercel team can open it. The account is on the Hobby plan, which does not allow commercial use.
+
+|Check on Vercel|Result|
+|---|---|
+|Visitor without a Vercel sign-in|Sent to the Vercel sign-in page|
+|`/`, `/pricing/`, `/app/`|200, with the security headers and `noindex`|
+|`/health`|200|
+|Marketplace and product search|200 with data from Supabase, 101 to 309 ms from one browser|
+|`/jobs/run` without the secret|404|
+|`/webhooks/razorpay`|503. Payments are off in the preview|
+|`/v1/login` with empty fields|400|
+|Secrets in the build output|None of the stored values were found. The function folder contains source maps, which are not served as pages|
+
+**Not run on Vercel:** sign-in and cookies, an inquiry between two businesses, the job with its secret, a foreign origin, a signed webhook, cold start and upload limits. Sign-up cannot finish, because no email account is connected.
+
+Two faults appeared during the work:
+
+- The API stopped at start, because Vercel turned the modules into CommonJS. `growth/package.json` now declares the module type. The local drill did not find this, because it does not run Vercel's build.
+- The first deployment got the production target, although the command asked for a preview. Its API does not start, and it is behind the same sign-in. It waits for the owner's decision to remove it.
+
+The table below is the earlier local drill. `growth/hosted-drill.sh` runs the function entry as two processes with production settings on this computer. It does not run Vercel's build, router, network or limits.
 
 |Check|Local result|Proof|Still needed on Vercel|
 |---|---|---|---|
@@ -16,4 +36,3 @@
 |Same request sent twice|One record|`hosted-scenario.js`|Repeat|
 |Cold start, time limit, upload limit|Not measured|None|Measure. Vercel refuses request bodies above 4.5 MB. Growth's largest upload is far below that|
 
-Before a preview: owner approval, a target database, and the settings in [the environment page](../deployment/ENVIRONMENT_CONFIGURATION.md).

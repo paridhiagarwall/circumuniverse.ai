@@ -5,7 +5,7 @@ Three levels. A result on one level says nothing about the next one.
 |Level|State|What is missing|
 |---|---|---|
 |1. Local use with synthetic data|Ready. See [the regression report](docs/qa/REGRESSION_REPORT.md)|A person's acceptance|
-|2. Hosted preview, not commercial|Prepared, not started|Owner approval to push, a separate database, a Vercel project and its settings|
+|2. Hosted preview, not commercial|Running since 29 December 2026 with synthetic data|Finish the checks that the [Vercel](docs/qa/VERCEL_TEST_REPORT.md) and [Supabase](docs/qa/SUPABASE_TEST_REPORT.md) reports list as not run|
 |3. Commercial launch|Not ready|Everything in the table below|
 
 ## Before a hosted preview

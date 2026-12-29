@@ -13,7 +13,7 @@ Nobody has run this against a hosted project. Each step needs the owner's approv
 
 5. Connect in session mode (port 5432) as the project owner role. Do not use the transaction pooler.
 6. Run `backend/growth/provision.sql`, then `backend/growth/migrate.sql`. Each file is its own transaction and is safe to run twice.
-7. Do not run `seed.js`. It creates demo accounts.
+7. Do not run `seed.js` on a database that will hold real records. It creates demo accounts. The owner approved synthetic data for the `circumuniverse-growth` preview project only.
 8. Set the payment mode with `configure-provider.sql`. Keep `fixture`.
 
 ## Check

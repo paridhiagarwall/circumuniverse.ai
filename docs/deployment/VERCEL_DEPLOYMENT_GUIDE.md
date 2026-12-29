@@ -1,6 +1,6 @@
 # Vercel preview guide
 
-This is a prepared procedure. Nobody has run it. It needs the owner's approval, a database from [the migration plan](../database/SUPABASE_MIGRATION_PLAN.md), and the settings in [the environment list](ENVIRONMENT_CONFIGURATION.md).
+This procedure ran first on 29 December 2026. The [report](../qa/VERCEL_TEST_REPORT.md) has the results. It needs the owner's approval, a database from [the migration plan](../database/SUPABASE_MIGRATION_PLAN.md), and the settings in [the environment list](ENVIRONMENT_CONFIGURATION.md).
 
 The present plan is Hobby. Use it for a private, non-commercial test only.
 
@@ -9,7 +9,7 @@ The present plan is Hobby. Use it for a private, non-commercial test only.
 3. Add the preview settings. Mark every password and secret as sensitive. Never use a name that begins with `VITE_`.
 4. Turn on deployment protection, so that only the team can open the preview.
 5. Run `vercel build`, and check the output for secrets and source maps.
-6. Run `vercel deploy --prebuilt` without `--prod`.
+6. Run `vercel deploy --prebuilt --target=preview` without `--prod`. Then run `vercel inspect` on the new address and read the target. The first deployment of a new project became a production deployment.
 7. Set `GROWTH_HOST` to the address that Vercel gives, and deploy once more. The server refuses every other host name.
 
 ## Smoke tests
