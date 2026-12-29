@@ -10,6 +10,7 @@ import { pagesFor } from "../../growth/route.js";
 import { access, approvalKinds, console_ } from "./console.js";
 import { actor as fixtureActor, admin, all, one, randomUUID } from "./client-fixture.js";
 import { code, currentStep, decodeSecret } from "./totp.js";
+import { roomInWindow } from "./window-fixture.js";
 const roles = ["admin", "finance", "marketplace", "verifier", "ads", "support", "success", "engagement", "analyst", "security", "auditor"];
 const runtime = new pg.Pool({ user: "growth_runtime", options: "-c search_path=growth" });
 test.after(() => Promise.all([admin.end(), runtime.end()]));
@@ -84,6 +85,7 @@ test("administration", async (t) => {
     assert.deepEqual(Object.keys(access).sort(), Object.keys(console_).sort());
     let used = 0;
     await onSecondServer(async () => {
+      await roomInWindow(60, 25);
       for (const [role, who] of Object.entries(everyone))
         for (const [command, need] of Object.entries(access)) {
           const customer = ["owner", "buyer"].includes(role);

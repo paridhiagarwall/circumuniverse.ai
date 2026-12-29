@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { actor, admin, all, one } from "./client-fixture.js";
 import { fixtureToken } from "./fixture-mail.js";
+import { roomInWindow } from "./window-fixture.js";
 const url = process.env.GROWTH_URL;
 test.after(() => admin.end());
 const outcome = (call) => call.then(() => 200, (error) => { if (![403, 404, 409].includes(error.actual)) throw error; return error.actual; });
@@ -187,6 +188,7 @@ test("QA-32 wrong sign-ins of a stranger do not block the owner's confirmation",
   await register(email, own);
   const token = await fixtureToken(email);
   // Ten wrong sign-ins. The count is set here, because the server also limits one address of the network.
+  await roomInWindow(300, 15);
   await post("login", { email, password: foreign });
   await one("update rate_limits set hits=10 where key=encode(sha256(convert_to('signin:'||$1,'UTF8')),'hex')", email);
   assert.equal((await post("login", { email, password: own })).status, 429);
