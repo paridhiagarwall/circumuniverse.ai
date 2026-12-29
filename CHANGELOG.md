@@ -23,3 +23,24 @@
 - Added upgrade, database-boundary, UI and recovery regressions and operator guidance.
 
 - Fixed a reproduced lock-order deadlock between marketplace and authentication audit writes.
+
+## Public website and workspace additions
+
+- Added a public website at `/` with a 3D carton story and working demos. The workspace moved to `/app/`.
+- Added anonymous daily website totals, visible to administrators.
+- Added photos, dashboard, messages, pipeline, ratings, saved suppliers, suspension, quotation revisions and data download.
+- Fixed Safari loading no scripts or styles over local HTTP.
+
+## Phase 3
+
+- Added a serverless runtime with shared limits and a job endpoint.
+- Added trial, annual terms, exact upgrade prices, seats and refund records.
+- Added CRM contacts, deals and tasks, with import, export and deletion.
+- Added product details, tiers, variants, import and comparison.
+- Added request changes, invitations, quotation revisions, order steps, verified ratings, inbox and private files.
+- Added the advertising center with proposals, creatives, budgets and sourced results.
+- Added the admin console with roles, approvals by a second person, support, flags and account recovery.
+- Added events, segments, a visual journey builder, analytics and customer health.
+- Added a new workspace with grouped navigation, quick find and phone layouts.
+- Kept new accounts closed until their email is confirmed.
+- Fixed all 23 security findings and 32 of 33 defects from the QA review.

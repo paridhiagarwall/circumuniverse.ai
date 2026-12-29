@@ -12,7 +12,7 @@ npm ci --prefix backend/growth --ignore-scripts
 bash growth/local.sh
 ```
 
-Open http://127.0.0.1:4317. The launcher prints a private password file path for all seeded accounts. Try buyer@example.test, owner@example.test, vendor@example.test, admin@example.test or ads@example.test. Use separate browser profiles for different roles. Each start provisions a new private database. Ctrl+C stops the server and database. Data and the local password remain under the printed temporary directory and may disappear on reboot.
+Open http://127.0.0.1:4317 for the website, or http://127.0.0.1:4317/app/ for the workspace. The launcher prints a private password file path for all seeded accounts. Try buyer@example.test, owner@example.test, vendor@example.test, admin@example.test or ads@example.test. Use separate browser profiles for different roles. Each start provisions a new private database. Ctrl+C stops the server and database. Data and the local password remain under the printed temporary directory and may disappear on reboot.
 
 Optional synthetic transactions on a freshly launched sandbox, once only, from a second terminal. Substitute the private directory printed by the launcher.
 

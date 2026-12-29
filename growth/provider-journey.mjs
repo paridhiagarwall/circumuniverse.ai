@@ -1,4 +1,4 @@
-// Run separately against a fresh, isolated provider_fixture server on port 4328.
+// Run separately against a fresh, isolated provider_fixture server.
 // The server and its offline payment worker must share this test environment.
 import { chromium, expect } from '@playwright/test';
 import { createHmac, randomUUID } from 'node:crypto';
@@ -7,9 +7,9 @@ const origin = new URL(process.env.GROWTH_URL || 'http://127.0.0.1:4328');
 const password = process.env.DEMO_PASSWORD;
 const secret = process.env.RZP_WEBHOOK_SECRET;
 if (!['127.0.0.1', 'localhost', '[::1]'].includes(origin.hostname) ||
-    origin.port !== '4328' || origin.username || origin.password ||
+    !origin.port || origin.port === '4317' || origin.username || origin.password ||
     !['http:', 'https:'].includes(origin.protocol))
-  throw Error('A loopback fixture server on port 4328 is required');
+  throw Error('A loopback fixture server is required');
 if (process.env.NODE_ENV !== 'test' || process.env.GROWTH_PAYMENT_MODE !== 'provider_fixture' ||
     process.env.RZP_ACCOUNT_ID !== 'acc_fixture' || !secret || !password)
   throw Error('NODE_ENV=test, provider_fixture, acc_fixture, fixture webhook secret and DEMO_PASSWORD required');
@@ -31,7 +31,7 @@ async function login(email) {
     errors.push('Outbound request blocked');
     return route.abort();
   });
-  await page.goto(origin.href);
+  await page.goto(new URL("/app/", origin).href);
   await click(page, 'Sign in');
   await page.locator('[name=email]').fill(email);
   await page.locator('[name=password]').fill(password);
@@ -59,7 +59,11 @@ try {
   await expect(owner.getByText(/Offline provider fixture/)).toBeVisible();
   await expect(owner.getByRole('button', { name: /Refund|Renew|Cancel subscription|capture/i })).toHaveCount(0);
   const submitted = owner.waitForRequest(request => new URL(request.url()).pathname === '/v1/provider_checkout' && request.method() === 'POST');
-  await owner.getByRole('button', { name: /^Prepare Pro checkout/ }).click();
+  // The exact price shows before the checkout is prepared.
+  await owner.getByRole('button', { name: 'Choose Growth' }).click();
+  const preview = owner.getByRole('dialog', { name: 'Change to Growth' });
+  await expect(preview).toContainText('₹1,499 a month');
+  await preview.getByRole('button', { name: 'Prepare checkout' }).click();
   const request = await submitted;
   const body = request.postDataJSON();
   expect(body.plan).toBe('Pro');
@@ -77,8 +81,12 @@ try {
   expect(replay.ok()).toBe(true);
   expect((await state(owner)).checkout.intents.map(row => row.id)).toEqual([intent.id]);
   await refreshUntil(owner, data => data.checkout.intents.some(row => row.id === intent.id && row.state === 'ready'));
-  await expect(owner.getByTestId('checkout-intent')).toContainText('Checkout ready');
-  await expect(owner.getByRole('button', { name: /^Prepare Scale checkout/ })).toBeDisabled();
+  // The worker can finish between the page load and the check above, so the page is refreshed again.
+  await expect(async () => {
+    await click(owner, 'Refresh membership');
+    await expect(owner.getByTestId('checkout-intent')).toContainText('Checkout ready', { timeout: 1000 });
+  }).toPass({ timeout: 15000 });
+  await expect(owner.getByRole('button', { name: 'Choose Professional' })).toBeDisabled();
   await expect(owner.locator('a[href^="https://rzp.io"]')).toHaveCount(0);
   const ready = (await state(owner)).checkout.intents.find(row => row.id === intent.id);
   const suffix = intent.id.replaceAll('-', '');
@@ -115,16 +123,28 @@ try {
   expect(settlement[0]).toMatchObject({ plan: 'Pro', currency: 'INR' });
   expect(Number(settlement[0].amountminor)).toBe(149900);
   expect(Date.parse(settlement[0].period_end)).toBeGreaterThan(Date.now());
-  await expect(owner.getByRole('heading', { name: 'Pro plan', exact: true })).toBeVisible();
+  await expect(owner.getByRole('heading', { name: 'Growth plan', exact: true })).toBeVisible();
   await expect(owner.getByTestId('checkout-settlement')).toContainText('paid');
-  await expect(owner.getByRole('button', { name: /^Prepare Scale checkout/ })).toBeDisabled();
+  await expect(owner.getByRole('button', { name: 'Choose Professional' })).toBeDisabled();
+  // An unpaid checkout can start over, and the plans open again.
+  await other.getByRole('button', { name: 'Choose Professional' }).click();
+  await other.getByRole('dialog').getByRole('button', { name: 'Prepare checkout' }).click();
+  await refreshUntil(other, data => data.checkout.intents[0]?.state === 'ready');
+  await expect(other.getByRole('button', { name: 'Choose Growth' })).toBeDisabled();
+  await other.getByRole('button', { name: 'Start over', exact: true }).click();
+  await other.getByRole('dialog', { name: 'Start over' }).getByRole('button', { name: 'Close this checkout' }).click();
+  await expect(other.getByRole('status')).toContainText('Checkout closed');
+  await expect(other.getByTestId('checkout-intent')).toContainText('Professional · Checkout closed');
+  await expect(other.getByRole('button', { name: 'Choose Growth' })).toBeEnabled();
+  const closed = (await state(other)).checkout.intents;
+  expect(closed.map(row => row.state)).toEqual(['closed']);
   await click(other, 'Refresh membership');
   const foreign = await state(other);
-  expect(foreign.checkout.intents).toEqual(otherInitial.checkout.intents);
+  expect(foreign.checkout.intents).toEqual(closed);
   expect(foreign.checkout.settlements).toEqual(otherInitial.checkout.settlements);
-  await expect(other.getByTestId('checkout-intent')).toHaveCount(0);
+  await expect(other.getByTestId('checkout-intent')).toHaveCount(1);
   expect(errors).toEqual([]);
-  console.log('Provider journey passed: owner prepare/replay, ready, signed webhook/replay, paid refresh, tenant isolation, offline links');
+  console.log('Provider journey passed: owner prepare/replay, ready, start over, signed webhook/replay, paid refresh, tenant isolation, offline links');
 } finally {
   await browser.close();
 }

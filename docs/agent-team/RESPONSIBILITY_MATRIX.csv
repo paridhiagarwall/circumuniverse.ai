@@ -1,0 +1,10 @@
+feature,responsible,accountable,consulted,informed
+Catalog,Marketplace,Orchestrator,Interface; Database,QA; Journeys
+CRM,Orchestrator; Interface,Orchestrator,Marketplace,QA; Engagement
+Subscriptions,Orchestrator,Orchestrator,Security,QA; Admin; Engagement
+Admin console,Super Admin,Orchestrator,Security,QA; Engagement
+Engagement and analytics,Engagement,Orchestrator,Admin; Journeys,QA
+Workspace interface,Interface,Orchestrator,All page owners,QA
+Journeys and personas,Journeys,Orchestrator,All feature owners,QA
+Security review,Security,Orchestrator,Feature owner,Owner
+Production approval,Owner,Owner,Orchestrator; Security,All

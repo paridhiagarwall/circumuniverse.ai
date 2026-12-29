@@ -1,4 +1,5 @@
 // Explicit offline adapter. It never creates events or makes provider requests.
+import { priceMinor } from './razorpay-client.js';
 import { paymentsTransaction, providerError } from './provider-integration.js';
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -31,7 +32,9 @@ export function createProviderFixture({ pool, env } = {}) {
       throw providerError(422, 'fixture_input');
     const providerId = `sub_${id.slice(prefix.length + 1)}`;
     return paymentsTransaction(pool, async db => {
-      const { rows: [intent] } = await db.query('select * from provider_intents where provider_id=$1', [providerId]);
+      const compactId = providerId.slice(4);
+      const intentId = `${compactId.slice(0,8)}-${compactId.slice(8,12)}-${compactId.slice(12,16)}-${compactId.slice(16,20)}-${compactId.slice(20)}`;
+      const { rows: [intent] } = await db.query("select * from provider_intents where provider_id=$1 or (id=$2 and state='uncertain' and provider_id is null)", [providerId,intentId]);
       if (!intent || `sub_${compact(intent.id)}` !== providerId || plans[intent.plan] !== intent.provider_plan_id)
         throw providerError(422, 'fixture_intent_missing');
       const created = Math.floor(new Date(intent.created).getTime() / 1000);
@@ -53,12 +56,12 @@ export function createProviderFixture({ pool, env } = {}) {
     async fetchTestPayment(id, options) {
       const { intent, created, suffix } = await read(id, 'pay', options);
       return { id, invoice_id: `inv_${suffix}`, status: 'captured', captured: true,
-        amount: intent.plan === 'Pro' ? 149900 : 399900, currency: 'INR', created_at: created };
+        amount: priceMinor(intent.plan, intent.cycle), currency: 'INR', created_at: created };
     },
     async fetchTestInvoice(id, options) {
       const { intent, suffix, providerId } = await read(id, 'inv', options);
       return { id, subscription_id: providerId, payment_id: `pay_${suffix}`, status: 'paid',
-        amount_paid: intent.plan === 'Pro' ? 149900 : 399900, currency: 'INR' };
+        amount_paid: priceMinor(intent.plan, intent.cycle), currency: 'INR' };
     },
   });
 }

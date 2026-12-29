@@ -21,7 +21,7 @@ Require the entire chain to succeed. Keep the checksum trusted separately. Recor
 
 Use a trusted archive, matching checkout, original environment and recorded app image on an isolated runner. Set backup to the original absolute path and previous to the saved image ID from [rollback](ROLLBACK_PLAN.md). The subshell leaves the source project selected in the parent. Record the new project name. No host port is needed.
 
-A database dump excludes cluster roles. The new database already has owner growth. Create growth_runtime, growth_auth, growth_delivery and growth_payments before restoring ownership and grants. Skip provisioning, migrations and seed on the empty target.
+A database dump excludes cluster roles. The new database already has owner growth. Create growth_runtime, growth_auth, growth_delivery, growth_payments and growth_worker before restoring ownership and grants. Skip provisioning, migrations and seed on the empty target.
 
 ```sh
 (
@@ -31,11 +31,13 @@ A database dump excludes cluster roles. The new database already has owner growt
   shasum -a 256 -c "$backup.sha256"
   docker tag "${previous:?}" "${COMPOSE_PROJECT_NAME}-app"
   dc up -d --wait db
-  dc exec -T -e GROWTH_RUNTIME_PASSWORD -e GROWTH_DELIVERY_PASSWORD -e GROWTH_AUTH_PASSWORD -e GROWTH_PAYMENTS_PASSWORD db psql -X -v ON_ERROR_STOP=1 <<'SQL'
+  dc exec -T -e GROWTH_RUNTIME_PASSWORD -e GROWTH_DELIVERY_PASSWORD -e GROWTH_AUTH_PASSWORD -e GROWTH_PAYMENTS_PASSWORD -e GROWTH_WORKER_PASSWORD db psql -X -v ON_ERROR_STOP=1 <<'SQL'
 \getenv runtime_password GROWTH_RUNTIME_PASSWORD
 \getenv delivery_password GROWTH_DELIVERY_PASSWORD
 \getenv auth_password GROWTH_AUTH_PASSWORD
 \getenv payments_password GROWTH_PAYMENTS_PASSWORD
+\getenv worker_password GROWTH_WORKER_PASSWORD
+CREATE ROLE growth_worker LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOBYPASSRLS PASSWORD :'worker_password';
 CREATE ROLE growth_payments LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOBYPASSRLS PASSWORD :'payments_password';
 CREATE ROLE growth_auth LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOBYPASSRLS PASSWORD :'auth_password';
 CREATE ROLE growth_delivery LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOBYPASSRLS PASSWORD :'delivery_password';
@@ -59,4 +61,4 @@ Require the saved image ID and healthy status. Compare source inventories, seque
 
 For native database rehearsal review [the drill and its limitations](RESTORE_DRILL.md) alongside [the current script](../../growth/restore-drill.sh). Require evidence for the actual migration set, injected failure, atomic rollback, successful retry and shutdown. Record elapsed recovery time and snapshot age. Database-only evidence leaves application recovery and cutover open.
 
-Authentication state now includes independently generated encrypted factors and hashed recovery codes. A backup needs the matching encryption key and all four restricted cluster roles. Restore must not silently re-enable an old MFA factor or previously consumed recovery code for public users. Keep restored environments isolated and revoke restored sessions before an approved cutover. The plaintext demo factor file is a local fixture, not a production recovery mechanism. The auth-upgrade drill checks the first-application revocation behavior and repeatable grants.
+Authentication state now includes independently generated encrypted factors and hashed recovery codes. A backup needs the matching encryption key and all five restricted cluster roles. Restore must not silently re-enable an old MFA factor or previously consumed recovery code for public users. Keep restored environments isolated and revoke restored sessions before an approved cutover. The plaintext demo factor file is a local fixture, not a production recovery mechanism. The auth-upgrade drill checks the first-application revocation behavior and repeatable grants.

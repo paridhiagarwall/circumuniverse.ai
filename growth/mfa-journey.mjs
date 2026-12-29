@@ -1,11 +1,13 @@
-import { chromium, expect } from "@playwright/test";
+import { expect } from "@playwright/test";
+import { fixtureToken } from "../backend/growth/fixture-mail.js";
+import { launch } from "./browser.mjs";
 import { randomBytes } from "node:crypto";
 import { code, decodeSecret } from "../backend/growth/totp.js";
 
 const url = process.env.GROWTH_URL || "http://127.0.0.1:4317";
 const password = process.env.DEMO_PASSWORD;
 if (!password) throw Error("DEMO_PASSWORD required");
-const browser = await chromium.launch();
+const browser = await launch();
 const errors = [];
 const suffix = randomBytes(10).toString("hex");
 const click = (p, name) =>
@@ -18,7 +20,7 @@ async function register(label) {
   const context = await browser.newContext();
   const page = await context.newPage();
   page.on("pageerror", (e) => errors.push(e.message));
-  await page.goto(url);
+  await page.goto(url + "/app/");
   await click(page, "Join free");
   const email = `mfa-${label}-${suffix}@example.test`;
   await page.selectOption("[name=kind]", "buyer");
@@ -30,7 +32,11 @@ async function register(label) {
     password,
   });
   await click(page, "Register");
-  await expect(page.getByRole("status")).toContainText("Registered");
+  await expect(page.getByRole("status")).toContainText("Check your email");
+  await page.locator("[name=token]").fill(await fixtureToken(email));
+  await page.locator("[name=password]").fill(password);
+  await click(page, "Confirm email");
+  await expect(page.getByRole("status")).toContainText("Email confirmed");
   await click(page, "Account security");
   await expect(
     page.getByText("MFA: Not enabled", { exact: false }),
@@ -91,6 +97,7 @@ try {
   ).toHaveCount(0);
   await login(a.page, a.email, recoveryCodes[0]);
   await expect(a.page.getByRole("status")).toContainText("Signed in");
+  await a.page.getByRole("button", { name: /account menu/ }).click();
   await click(a.page, "Sign out");
   await click(a.page, "Sign in");
   await login(a.page, a.email, recoveryCodes[0]);

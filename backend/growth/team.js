@@ -1,18 +1,26 @@
 import { createHash, randomBytes } from "node:crypto";
+import { mailAllowed, mailLimit } from "./limits.js";
 import { enqueue } from "./outbox.js";
 import bcrypt from "bcryptjs";
 const hash = (token) => createHash("sha256").update(token).digest("hex");
-async function deliver(check, email, purpose, member, save, rows) {
+// Returns false when the address or the organization reached its limit. Then nothing changes.
+async function deliver(email, purpose, me, save, rows) {
+  if (!(await mailAllowed(rows, email, purpose, me.org))) {
+    // The newest message still proves the mailbox. Without this, a stranger could use up the messages and lock the owner out.
+    if (purpose === "confirm") await rows("update confirmations set expires=now()+interval '30 minutes' where org=$1", me.org);
+    return false;
+  }
   const token = randomBytes(32).toString("hex");
   await save(hash(token));
-  await enqueue(rows, { email, purpose, token }, { member });
+  // A waiting account has no session, so the message belongs to the address.
+  await enqueue(rows, { email, purpose, token }, purpose === "confirm" ? { email } : { member: me.id });
+  return true;
 }
-export async function issueConfirmation(check, rows, me, email) {
-  await deliver(
-    check,
+export async function issueConfirmation(rows, me, email) {
+  return deliver(
     email,
     "confirm",
-    me.id,
+    me,
     (digest) =>
       rows(
         `insert into confirmations(org,member,digest,expires) values($1,$2,$3,now()+interval '30 minutes')
@@ -57,27 +65,6 @@ export async function team({
     );
     return;
   }
-  if (action === "confirm" || action === "resend") {
-    allow(me.status !== "verified" && ["buyer", "owner"].includes(me.role));
-    if (action === "resend") {
-      conflict(
-        await one(
-          "select org from reviews where org=$1 and confirmed is null",
-          me.org,
-        ),
-      );
-      return issueConfirmation(check, rows, me, me.email);
-    }
-    conflict(
-      await one(
-        "delete from confirmations where org=$1 and digest=$2 and expires>clock_timestamp() returning org",
-        me.org,
-        hash(str("token", 64)),
-      ),
-    );
-    await rows("update reviews set confirmed=now() where org=$1", me.org);
-    return event("contact_confirmed", me.org);
-  }
   allow(me.role === "owner" && me.status === "verified");
   if (action === "revoke") {
     allow((await one("select revoke_sales($1) ok", id())).ok);
@@ -85,19 +72,21 @@ export async function team({
   }
   check(action === "invite");
   const email = str("email", 180).toLowerCase();
-  check(/^\S+@\S+\.\S+$/.test(email) && email !== me.email);
-  conflict(
+  check(/^\S+@\S+\.\S+$/.test(email));
+  check(email !== me.email, 400, "This is your own address. Enter the address of a colleague.");
+  check(
     !(await one(
       "select id from invitations where org=$1 and email=$2 and revoked is null and (accepted is not null or expires>now())",
       me.org,
       email,
     )),
+    409,
+    "This colleague has an invitation already. Revoke it before you send another one.",
   );
-  await deliver(
-    check,
+  const sent = await deliver(
     email,
     "invite",
-    me.id,
+    me,
     async (digest) => {
       const invitation = await one(
         "insert into invitations(org,email,digest,expires) values($1,$2,$3,now()+interval '1 day') returning id",
@@ -109,4 +98,5 @@ export async function team({
     },
     rows,
   );
+  check(sent, 429, mailLimit);
 }

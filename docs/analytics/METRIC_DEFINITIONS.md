@@ -1,6 +1,6 @@
 # Growth metric definitions
 
-These are definitions for analysis, not measured results. Use [event joins](EVENT_TRACKING_PLAN.md) and committed growth tables in one consistent snapshot. Report UTC half-open periods [start, end), as-of time, sample size and missing coverage. Count distinct entities before joining one-to-many tables. Return unavailable for missing instrumentation or zero denominators. Keep synthetic runs isolated. No seed flag exists. Use integer INR sums and decimal division for ratios.
+These are definitions for analysis, not measured results. Use [event joins](EVENT_TRACKING_PLAN.md) and committed growth tables in one consistent snapshot. Report UTC half-open periods [start, end), as-of time, sample size and missing coverage. Count distinct entities before joining one-to-many tables. Return unavailable for missing instrumentation or zero denominators. Keep synthetic runs isolated. No seed flag exists. The staff Analytics page counts the seeded companies of a demo database like any other. Use integer INR sums and decimal division for ratios.
 
 ## Proposed North Star
 
@@ -24,11 +24,28 @@ Bind timestamptz boundaries. Missing weeks require a calendar and coverage check
 |---|---|
 |Acquisition and referral|Distinct organizations created by kind and registration cohort. Registration is not activation. Referral conversion would divide referred activated orgs by distinct redeemed referred orgs. No referral or acquisition channel data.|
 |Engagement|Weekly active buyers are distinct acting buyer orgs with lead_created, rfq_created or quotation_accepted. Active suppliers use product_published, lead_qualified or quotation_submitted. Count actions per active org separately.|
-|Supplier performance|By listing and category count distinct leads, qualified leads and qualified share. Split campaign-linked vs unlinked, never assume organic. Count distinct quotes by supplier and accepted quotes / submitted quotes for mature cohorts. Views and product-level orders unavailable.|
-|Buyer workload|Open requests by buyer, distinct received quotes and open requests with at least one unexpired quote awaiting decision. Order history and ordered expenditure use accepted quote totals once per order. Saved suppliers and settlement absent.|
+|Supplier performance|By listing and category count distinct leads, qualified leads and qualified share. Split campaign-linked vs unlinked, never assume organic. Count distinct quotes by supplier and accepted quotes / submitted quotes for mature cohorts. Product views are counted in `product_events` since Phase 3. Product-level orders are unavailable.|
+|Buyer workload|Open requests by buyer, distinct received quotes and open requests with at least one unexpired quote awaiting decision. Order history and ordered expenditure use accepted quote totals once per order. Settlement is absent.|
 |Liquidity and quality|RFQ coverage, offers per RFQ including zeros, time to first offer and order conversion per [funnel](FUNNEL_ANALYSIS.md). Qualification is supplier-reported. No recipient exposure denominator for individual supplier response rates. Denials are access signals only. Disputes and confirmed fraud unavailable.|
 |GMV and revenue|Sum quotes.total joined via orders.quote by order creation date for booked GMV and supplier booked value. No realized revenue, refunds, payment capture or fulfillment evidence.|
 |Membership|Visible listings / effective plan cap from db.js. Simulated MRR sums monthly plan amounts across unexpired paid supplier orgs. ARR = 12 × MRR. Simulated churn = opening paid orgs no longer paid at month end / opening paid orgs. Requires boundary snapshots or reconstructed terms including silent expiry. Failed and cancelled payments are not receipts. No renewal ledger.|
+
+## Staff Analytics page
+
+`engagement_metrics(7, 30 or 90)` in `028.sql` calculates these values live. Days follow Asia/Kolkata, unlike the UTC queries above. Platform staff are excluded.
+
+|Measure|Exact rule|Not counted|
+|---|---|---|
+|Registered, verified, activated|Companies created in the period. Verified includes companies suspended later. A supplier is activated by its first listing, a buyer by its first inquiry or request|Activation before verification|
+|Active people, for a day, 7 and 30 days|Distinct members with a recorded action or a workspace event|Refused actions, visitors without an account|
+|Weekly cohorts|Companies by week of creation, and how many had activity in each later week|Weeks older than 50|
+|Requests, quoted, ordered|Requests created in the period, those with one quotation or more, those with an order|Later events outside the page's moment|
+|Answered inquiries and median hours|From consent to the first supplier message or deal step, whichever is earlier|Answers outside the platform|
+|Orders and value|Orders created in the period and the sum of accepted quotation totals|Delivery and payment. The platform sees neither|
+|Contracted MRR|Current paid plans at list price. Annual terms count as one twelfth|Trials, free plans. Contracts without a list price are counted and shown as unpriced|
+|Churned|Companies without a paid plan now that cancelled, or whose paid time ended, in the period|A cancellation at the provider appears only when the paid time ends|
+
+In simulator mode MRR is not income. No money moved.
 
 ## Advertising effectiveness
 

@@ -26,7 +26,7 @@ export COMPOSE_PROJECT_NAME="growth-$(openssl rand -hex 8)"
 export GROWTH_ENV="$HOME/.$COMPOSE_PROJECT_NAME.env"
 (
   set -eC
-  for key in PGPASSWORD GROWTH_RUNTIME_PASSWORD GROWTH_DELIVERY_PASSWORD GROWTH_AUTH_PASSWORD GROWTH_PAYMENTS_PASSWORD GROWTH_MFA_SECRET DEMO_PASSWORD
+  for key in PGPASSWORD GROWTH_RUNTIME_PASSWORD GROWTH_DELIVERY_PASSWORD GROWTH_AUTH_PASSWORD GROWTH_PAYMENTS_PASSWORD GROWTH_WORKER_PASSWORD GROWTH_MFA_SECRET DEMO_PASSWORD
   do
     value=$(openssl rand -hex 32)
     printf '%s=%s\n' "$key" "$value"
@@ -53,7 +53,7 @@ For fresh storage only, follow the [Growth workflow](../../.github/workflows/gro
   set -e
   dc build app
   dc up -d --wait db
-  dc exec -T -e GROWTH_RUNTIME_PASSWORD -e GROWTH_DELIVERY_PASSWORD -e GROWTH_AUTH_PASSWORD -e GROWTH_PAYMENTS_PASSWORD db psql -X -v ON_ERROR_STOP=1 -f backend/growth/provision.sql
+  dc exec -T -e GROWTH_RUNTIME_PASSWORD -e GROWTH_DELIVERY_PASSWORD -e GROWTH_AUTH_PASSWORD -e GROWTH_PAYMENTS_PASSWORD -e GROWTH_WORKER_PASSWORD db psql -X -v ON_ERROR_STOP=1 -f backend/growth/provision.sql
   dc run --rm -T -e PGUSER=growth -e PGPASSWORD -e DEMO_PASSWORD app node backend/growth/seed.js
   dc exec -T db psql -X -v ON_ERROR_STOP=1 -f backend/growth/isolation.sql
   dc up -d --wait --wait-timeout 90 app delivery

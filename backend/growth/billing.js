@@ -68,6 +68,25 @@ export async function reconcileBilling(rows, org) {
   return { count: records.length, net };
 }
 
+// Writes one signed sandbox payment and checks it against its own row. Never contacts a provider.
+export async function recordPayment({ one, conflict, org, revision, plan, amount, refund = null, failed = false, ...terms }) {
+  const intent = { org, revision, plan, amount, currency: "INR", refund, ...terms };
+  const receipt = issue(intent, failed);
+  const data = verified(receipt, publicKey);
+  conflict(Object.keys(intent).every((k) => intent[k] === data[k]));
+  const { id } = await one(
+    "insert into payments(org,plan,amount,revision,outcome) values($1,$2,$3,$4,$5) returning id",
+    org, plan, amount, revision, data.outcome,
+  );
+  await one(
+    `insert into sandbox_receipts(org,revision,payment,provider_id,refunded_payment,
+      payload,signature,public_key) values($1,$2,$3,$4,$5,$6,$7,$8)`,
+    org, revision, id, data.provider, refund, receipt.payload, receipt.signature, pem,
+  );
+  reconcile(await one(ledger + " where p.org=$1 and p.revision=$2", org, revision));
+  return { id, outcome: data.outcome };
+}
+
 // Caller holds the organization row lock until commit, including event insertion.
 export async function billing({
   action,
@@ -128,7 +147,8 @@ export async function billing({
     return result(prior.id, data.outcome, true);
   }
 
-  const renewal = plan === me.plan && plan !== "Free";
+  // A trial has nothing to renew. The same plan starts as a new purchase.
+  const renewal = plan === me.plan && plan !== "Free" && !me.trial;
   conflict(plan !== "Free" || me.plan !== "Free");
   let source = null,
     amount = plans[plan][0];
@@ -136,7 +156,7 @@ export async function billing({
     conflict(renewal);
     const last = await one(
       ledger +
-        ` where p.org=$1 and p.outcome!='failed'
+        ` where p.org=$1 and p.outcome!='failed' and p.amount<>0
       order by p.revision desc limit 1`,
       org,
     );
@@ -146,33 +166,7 @@ export async function billing({
     amount = -last.amount;
   }
 
-  const intent = { org, revision, plan, amount, currency, refund: source };
-  const receipt = issue(intent, simulateFailure);
-  const data = verified(receipt, publicKey);
-  conflict(Object.keys(intent).every((k) => intent[k] === data[k]));
-  const { outcome, provider } = data;
-  const { id } = await one(
-    `insert into payments(org,plan,amount,revision,outcome)
-     values($1,$2,$3,$4,$5) returning id`,
-    org,
-    plan,
-    amount,
-    revision,
-    outcome,
-  );
-  await one(
-    `insert into sandbox_receipts(org,revision,payment,provider_id,refunded_payment,
-      payload,signature,public_key) values($1,$2,$3,$4,$5,$6,$7,$8)`,
-    org,
-    revision,
-    id,
-    provider,
-    source,
-    receipt.payload,
-    receipt.signature,
-    pem,
-  );
-  reconcile(await lookup());
+  const { id, outcome } = await recordPayment({ one, conflict, org, revision, plan, amount, refund: source, failed: simulateFailure });
 
   const next = refund ? "Free" : plan;
   conflict(

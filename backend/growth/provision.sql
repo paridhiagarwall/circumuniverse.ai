@@ -38,6 +38,14 @@ select :'payments_password'<>:'runtime_password' and :'payments_password'<>:'del
 do $$begin raise exception 'Use distinct payment credentials'; end$$;
 \endif
 
+\getenv worker_password GROWTH_WORKER_PASSWORD
+select length(:'worker_password')>=32 and :'worker_password' not in (:'runtime_password',:'delivery_password',:'auth_password',:'payments_password') as strong \gset
+\if :strong
+alter role growth_worker password :'worker_password';
+\else
+do $$begin raise exception 'Set a distinct private random worker password'; end$$;
+\endif
+
 select :'auth_password'<>:'runtime_password' and :'auth_password'<>:'delivery_password'
  and :'runtime_password'<>:'delivery_password' as distinct_credentials \gset
 \if :distinct_credentials

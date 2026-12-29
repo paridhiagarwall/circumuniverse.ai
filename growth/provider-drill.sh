@@ -5,10 +5,11 @@ cd "$(dirname "$0")/.."
 bin=$(pg_config --bindir)
 [[ $("$bin/postgres" -V) == "postgres (PostgreSQL) 17."* ]]
 unset PGSERVICE PGOPTIONS PGPASSWORD PGSSLMODE GROWTH_PROVIDER_NETWORK
-export NODE_ENV=test PGDATABASE=growth PGUSER=provider_bootstrap PGPORT=55439
+export NODE_ENV=test PGDATABASE=growth PGUSER=provider_bootstrap PGPORT=$((51111 + ${PROVIDER_PORT:-4328}))
 PGHOST=$(mktemp -d /tmp/growth-provider.XXXXXXXX)
 export PGHOST
-export HOST=127.0.0.1 PORT=4328 GROWTH_URL=http://127.0.0.1:4328 GROWTH_PAYMENT_MODE=provider_fixture RZP_ACCOUNT_ID=acc_fixture
+PORT=${PROVIDER_PORT:-4328}
+export HOST=127.0.0.1 PORT GROWTH_URL=http://127.0.0.1:$PORT GROWTH_PAYMENT_MODE=provider_fixture RZP_ACCOUNT_ID=acc_fixture
 export GROWTH_MAILBOX="$PGHOST/mail" GROWTH_DEMO_FACTORS="$PGHOST/factors/accounts.json"
 mkdir -m 700 "$GROWTH_MAILBOX" "$PGHOST/factors" "$PGHOST/payments"
 export GROWTH_PAYMENT_HEALTH_DIR="$PGHOST/payments"
@@ -30,6 +31,7 @@ if PGUSER=growth_payments node backend/growth/provider-runner.js > "$PGHOST/reje
 fi
 "$bin/psql" -Xq -v ON_ERROR_STOP=1 -f backend/growth/configure-provider.sql
 node backend/growth/seed.js
+node --test backend/growth/provider-scenario.js
 PGUSER=growth_runtime node backend/growth/server.js > "$PGHOST/app.log" 2>&1 &
 server_pid=$!
 PGUSER=growth_payments node backend/growth/provider-runner.js --watch > "$PGHOST/payments.log" 2>&1 &
@@ -38,6 +40,8 @@ curl -fsS --retry 15 --retry-connrefused --retry-delay 1 --max-time 5 "$GROWTH_U
 node --test backend/growth/provider-http.js
 test -s "$GROWTH_PAYMENT_HEALTH_DIR/heartbeat"
 if [[ ${GROWTH_PROVIDER_BROWSER:-1} == 1 ]]; then node growth/provider-journey.mjs; fi
+node --test backend/growth/lifecycle-http.js
+if [[ ${GROWTH_PROVIDER_BROWSER:-1} == 1 ]]; then node growth/lifecycle-journey.mjs; fi
 "$bin/psql" -Xq -v ON_ERROR_STOP=1 -f backend/growth/migrate.sql > "$PGHOST/replay.log" 2>&1
 [[ $("$bin/psql" -XAtqc 'select mode from growth.billing_settings where singleton') == provider_fixture ]]
 echo 'PASS provider HTTP, worker, database mode, replay and browser drill'

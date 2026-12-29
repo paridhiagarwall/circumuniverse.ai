@@ -40,3 +40,33 @@ Merged authentication checks passed on main at da59bad. Controlled email now sup
 ## Provider checkout milestone
 
 Owner checkout preparation, bounded private checkout/payment state, raw signed webhook ingress and a separate payment worker are now connected. Provider fixtures passed the complete API and browser journey without network calls. Database mode is checked before app startup and worker processing. Marketplace entitlements can no longer be updated directly; the atomic simulator function refuses provider databases. Production, external messages and credential-backed provider validation remain gated. See docs/qa/PROVIDER_CHECKOUT.md and the milestone PR for validation evidence.
+
+## Subscription lifecycle and fixes · 27 December 2026
+
+Owners can request a cancellation or refund review. Admins record a decision. Neither action changes money or access. `provider-ops.js` adds audited `inspect`, `retry_event`, `bind_intent` and `clear_review` operations.
+
+Fixed: a closed subscription no longer blocks a new checkout. A new invitation reactivates a revoked sales member and clears that member's MFA factors. The billing status shows labels for review holds and paused subscriptions.
+
+Local checks passed: unit checks, lint, the native API and browser journeys, and the restore, authentication upgrade and provider drills. The container job was not run locally. Nothing was pushed or deployed.
+
+## Pilot basics · 27 December 2026
+
+Suppliers can edit and soft delete listings. Hash routes keep the page across reload and browser Back. Organizations get in-app notifications for a new inquiry, a new quotation and an accepted quotation. Read state is shared by the organization. No email or push notification is sent. Local unit, browser and drill checks passed. The container job was not run locally.
+
+## Workspace additions · 27 December 2026
+
+Added listing photos, a dashboard, inquiry messages, a private lead pipeline, supplier ratings, saved suppliers, business suspension, quotation revisions, an organization data download and a dark theme. Each slice passed the local suite before its commit.
+
+## Public website · 27 December 2026
+
+The public website is at `/` and the workspace is at `/app/`. It has seven prerendered pages, a 3D carton story, working demos, a calculator, light and dark themes, a motion control and anonymous daily totals for admins. Prices come from `backend/growth/plans.js`. See the [regression report](docs/qa/LANDING_PAGE_REGRESSION_REPORT.md), [performance](docs/qa/FRONTEND_PERFORMANCE_REPORT.md) and [requirements](docs/design/LANDING_PAGE_PRD.md).
+
+Open: mobile home performance varies between runs. No approved legal text, contact channel or public address exists, so indexing is off. Nothing was pushed or deployed.
+
+## Phase 3 · 28 December 2026
+
+All Phase 3 modules are merged into `rebuild/growth` on this computer: serverless runtime, subscriptions, CRM, catalog, procurement, inbox, private files, advertising center, admin console, account recovery, engagement engine, workspace and membership. Nothing was pushed, deployed or bought.
+
+An agent reviewed security and found 23 problems in two rounds. Another tested the product and found 33. One, QA-15, is open. The state of each one is in the [security audit](docs/security/SECURITY_AUDIT.md) and the [defect register](docs/qa/QA_DEFECT_REGISTER.md). The [execution report](docs/agent-team/EXECUTION_REPORT.md) sums up the phase. Test evidence is in the [regression report](docs/qa/REGRESSION_REPORT.md). Levels and gates are in [release readiness](RELEASE_READINESS.md).
+
+To resume, read the [task list](docs/agent-team/TASK_DEPENDENCIES.md). A protected preview runs since 29 December 2026. The next step needs the owner: sign in to the preview, and approve the push.

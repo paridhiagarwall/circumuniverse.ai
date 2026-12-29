@@ -36,3 +36,7 @@ Proposed supplier_viewed and product_viewed fire on successful foreground detail
 Restrict raw events to authorized operators. Scope any derived tenant output by verified participation and suppress small external cohorts. Use pseudonymous IDs, exclude passwords, cookies, email, notes, terms, audience text and search strings. Require consent where applicable before optional tracking. Define retention, deletion, access logging and environment separation before rollout. No automated retention or consent enforcement is demonstrated here.
 
 Reconcile paired events against committed rows, counting distinct business targets per action. Expect one lead per buyer/listing, quote per supplier/request and order per request. Flag duplicate first transitions, orphan targets, negative elapsed times and missing event coverage. Repeated store saves and distinct billing revisions are legitimate. Admin state only exposes 100 latest events, so historical reporting needs a scoped database read.
+
+## Website totals
+
+The public website uses a separate table, `site_totals`. Names, storage and limits are in [conversion strategy](../marketing/CONVERSION_STRATEGY.md).

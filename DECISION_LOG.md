@@ -28,3 +28,24 @@
 20. Prepare one subscription per supplier with keyed checkout requests and no automatic replay of uncertain creation. Closed or uncertain subscriptions require operator review before replacement. Real test API calls require the explicit approved_test network setting; no live keys or live payments are supported.
 
 21. Explicitly place pg_temp last in every Growth SECURITY DEFINER function search path, including older authentication and tenant functions. Schema-qualify new entitlement relations. A temporary-table regression must not replace the protected billing mode or session identity.
+
+22. A closed subscription no longer blocks a new checkout. This replaces that part of decision 20. Uncertain and held subscriptions still need operator review.
+23. Serve the public website at `/` and the workspace at `/app/` from one build. Keep one price source in `plans.js`.
+24. Count website actions as daily totals without visitor identity or cookies. This gives up visitor paths and true conversion rates.
+25. Keep indexing off until a public address is set at build time.
+
+## Phase 3
+
+26. Keep the tested custom authentication. Supabase Auth would replace working MFA, staff roles and row rules, and it adds nothing the pilot needs now.
+27. Keep Growth in its own `growth` schema and roles. The existing Supabase project belongs to the legacy application and has no backups, so nothing was written there.
+28. Run hosted work as one Express function with shared rate limits and a job endpoint. Supabase Realtime is not used. The inbox polls while it is visible.
+29. Give each feature a module: one migration, one command file, one page file, one scenario test. Migrations keep reserved numbers so that parallel branches merge.
+30. Two people must agree on sensitive staff actions: suspend, restore, role change, staff invitation with approval rights, and refund decisions by finance. A removed approver counts for seven more days.
+31. Outside advertising channels run by hand. Each channel has a disabled adapter. A second staff member checks the proposal, and the customer approves budget, fee and creative before a start.
+32. Show Starter and Enterprise plans as not for sale until the owner approves prices. Annual price is twelve months with no discount for the same reason.
+33. A checkout that nobody paid can start over. A late payment on the old one waits for a person and never grants access by itself.
+34. Order events move CRM deals. A person cannot move a deal that has an order.
+35. Write engagement messages inside the product only. Email and WhatsApp channels stay off until consent, sender identity and cost are approved.
+36. A command names the account that the page shows. A second sign-in in the same browser then stops the command and never saves into another business.
+37. Erase the personal data of a contact that has deals, and keep the deals. A contact without deals is deleted.
+38. Show the same registration answer for a new and a known address. On 28 December 2026 the owner decided to keep a new account closed until its email is confirmed. This closes SEC-07.

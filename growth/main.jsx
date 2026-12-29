@@ -1,98 +1,60 @@
-import React, { useState, useEffect, useRef } from "react";
+import { SuspensionNotice } from "./workspace/account-help.jsx";
+import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import {
-  Search,
-  ArrowUpRight,
-  CheckCircle2,
-  LogOut,
-  MapPin,
-  Orbit,
-  Box,
-  FileText,
-  Monitor,
-  Settings2,
-  ArrowRight,
-} from "lucide-react";
+import "@fontsource-variable/anybody/wdth.css";
+import "@fontsource-variable/hanken-grotesk/index.css";
 import "./style.css";
-const money = (n) => "₹" + n.toLocaleString("en-IN");
-const cats = ["Physical", "Digital", "SaaS", "Service"];
-const icons = {
-  Physical: Box,
-  Digital: FileText,
-  SaaS: Monitor,
-  Service: Settings2,
+import { firstPage, fromHash, pagesFor, publicPages, signInPages, toHash } from "./route.js";
+import { registry } from "./workspace/registry.js";
+import { draft, forReader, newAccount, noFilter as empty, problem, whyClosed } from "./workspace/common.js";
+import { creates, settled } from "./workspace/creates.js";
+import { measuredName } from "./workspace/measured.js";
+import { Discover } from "./workspace/market.jsx";
+import { Auth, ConfirmEmail, JoinTeam, Recover, ResetPassword } from "./workspace/sign-in.jsx";
+import { PageBoundary, Unbuilt } from "./workspace/shell/PageBoundary.jsx";
+import { PublicHeader } from "./workspace/shell/PublicHeader.jsx";
+import { Field } from "./workspace/ui.jsx";
+
+const Shell = lazy(() => import("./workspace/shell/Shell.jsx"));
+// Pages outside the public marketplace load on first use.
+const page = (load, pick) => lazy(async () => ({ default: pick(await load()) || Unbuilt }));
+const home = () => import("./workspace/home.jsx"),
+  trade = () => import("./workspace/trade.jsx"),
+  account = () => import("./workspace/account.jsx"),
+  platform = () => import("./workspace/platform.jsx");
+const publicViews = { "Sign in": Auth, Register: Auth, "Confirm email": ConfirmEmail, Recover, "Reset password": ResetPassword, "Join team": JoinTeam };
+const VerificationDocuments = page(
+  () => import("./workspace/evidence.jsx"),
+  (m) => m.VerificationDocuments,
+);
+const memberViews = {
+  Dashboard: page(home, (m) => m.Dashboard),
+  Notifications: page(home, (m) => m.Notifications),
+  Storefront: page(trade, (m) => m.Storefront),
+  Requests: page(trade, (m) => m.Requests),
+  Leads: page(trade, (m) => m.Leads),
+  Orders: page(trade, (m) => m.Orders),
+  Membership: page(
+    () => import("./workspace/membership.jsx"),
+    (m) => m.Membership,
+  ),
+  "Account security": page(account, (m) => m.AccountSecurity),
+  Team: page(account, (m) => m.Team),
+  Review: page(platform, (m) => m.Review),
+  Audit: page(platform, (m) => m.Audit),
 };
-const date = (d) =>
-  new Date(d).toLocaleDateString("en-IN", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
-const empty = { q: "", category: "", page: 0, store: 0 };
-function Drawing() {
-  return (
-    <svg className="drawing" viewBox="0 0 430 230" aria-hidden="true">
-      <defs>
-        <pattern id="lines" width="5" height="5" patternUnits="userSpaceOnUse">
-          <path d="M0 5L5 0" stroke="#a85a27" strokeWidth="1.5" />
-        </pattern>
-      </defs>
-      <g stroke="#86aeb7" fill="none" strokeDasharray="4 6">
-        <path d="M17 113L267 222M84 224L417 75M20 75L320 211M46 165L403 5M121 22V196M312 29V184" />
-      </g>
-      <g
-        fill="#efa964"
-        stroke="#442d22"
-        strokeLinejoin="round"
-        strokeWidth="1.6"
-      >
-        <path fill="#9e522b" d="M120 76L222 34L311 73L209 120Z" />
-        <path d="M120 76L86 42L188 4L222 34ZM222 34L249 7L343 45L311 73Z" />
-        <path fill="#ce7238" d="M120 76L209 114V215L120 173Z" />
-        <path d="M209 114L311 73V171L209 215Z" />
-        <path fill="url(#lines)" d="M120 76L209 114V215L120 173Z" />
-        <path
-          fill="#ffcb8c"
-          d="M120 76L209 114L174 151L78 109ZM209 114L311 73L355 102L250 147Z"
-        />
-        <path fill="#fff4da" d="M140 150L178 168V190L140 172Z" />
-        <path d="M145 156l0 14m3-13v14m2-13v14m5-12v14m2-13v14m3-13v14m6-11v14m3-13v14m4-12v14" />
-      </g>
-      <g stroke="#95cccd" fill="none">
-        <path d="M330 170l-10 5m68-31l-48 21M332 156v17M110 180l91 42m-92-49v14m92 29v12" />
-      </g>
-    </svg>
-  );
-}
-function Field({ label, name, options, type = "text", ...props }) {
-  return (
-    <label>
-      {label}
-      {options ? (
-        <select name={name} {...props}>
-          {options.map((o) => (
-            <option key={o.value ?? o} value={o.value ?? o}>
-              {o.label ?? o}
-            </option>
-          ))}
-        </select>
-      ) : (
-        <input
-          name={name}
-          type={type}
-          required
-          maxLength={type === "text" ? 300 : undefined}
-          min={type === "number" ? 1 : undefined}
-          {...props}
-        />
-      )}
-    </label>
-  );
-}
+// A registry entry names its file, so a new module needs no change here.
+const modules = import.meta.glob([
+  "./workspace/*.jsx",
+  "!./workspace/{ui,account-help,evidence,market,sign-in,StageMark,billing-reviews,home,trade,evidence,account,membership,platform}.jsx",
+]);
+const featureViews = Object.fromEntries(
+  registry.map(({ name, module }) => [name, page(modules[`./workspace/${module}.jsx`], (m) => m.pages[name])]),
+);
 function App() {
   const [data, set] = useState(null),
-    [filter, filterBy] = useState(empty),
-    [page, go] = useState("Discover"),
+    [filter, filterBy] = useState(() => fromHash(location.hash).filter),
+    [page, go] = useState(() => fromHash(location.hash).page),
     [msg, tell] = useState(""),
     [error, fail] = useState(""),
     [busy, wait] = useState(false);
@@ -100,49 +62,36 @@ function App() {
   const securityEpoch = useRef(0);
   const seq = useRef(0);
   const pending = useRef(new Map());
-  const [network, setNetwork] = useState(false);
+  const wanted = useRef(null);
+  const [network, setNetwork] = useState("");
   async function api(action, body) {
-    const retryable =
-      body &&
-      [
-        "provider_checkout",
-        "rfq",
-        "quote",
-        "lead",
-        "accept",
-        "advance",
-        "list",
-        "campaign",
-        "store",
-      ].includes(action);
-    const fingerprint =
-      retryable && JSON.stringify([data?.me?.id, action, body]);
-    if (retryable && !pending.current.has(fingerprint))
-      pending.current.set(fingerprint, crypto.randomUUID());
+    const retryable = body && creates.has(action);
+    const fingerprint = retryable && JSON.stringify([data?.me?.id, action, body]);
+    if (retryable && !pending.current.has(fingerprint)) pending.current.set(fingerprint, crypto.randomUUID());
     const res = await fetch("/v1/" + action, {
       method: body ? "POST" : "GET",
       headers: {
-        ...(retryable
-          ? { "Idempotency-Key": pending.current.get(fingerprint) }
-          : {}),
+        ...(retryable ? { "Idempotency-Key": pending.current.get(fingerprint) } : {}),
         "Content-Type": "application/json",
         "X-Workspace": "growth",
+        ...(data?.me ? { "X-Member": String(data.me.id) } : {}),
       },
       body: JSON.stringify(body),
     });
-    const result = await res.json();
-    if (retryable && res.status < 500 &&
-        !(action === "provider_checkout" && [408, 429].includes(res.status)))
-      pending.current.delete(fingerprint);
-    if (
-      res.status === 401 &&
-      data?.me &&
-      (!action.startsWith("mfa_") || action === "mfa_status")
-    ) {
+    const result = await res.json().catch((e) => {
+      if (e instanceof TypeError) throw e;
+      // A proxy answers with its own page when the service is down.
+      throw Object.assign(Error("The service is not available. Try again in a minute."), { status: res.status });
+    });
+    // Another tab of this browser signed in with a different account. Nothing was done, and the page follows that account.
+    if (res.headers.get("X-Account") === "other") load(filter);
+    if (retryable && settled(res.status)) pending.current.delete(fingerprint);
+    const ended = res.status === 401 && data?.me && (!action.startsWith("mfa_") || action === "mfa_status");
+    if (ended) {
       set(null);
-      move("Sign in");
+      onEnd.current(page, filter, true);
     }
-    if (!res.ok) throw Error(result.error);
+    if (!res.ok) throw Object.assign(Error(forReader(result.error, data?.me)), { status: res.status, ended });
     return result;
   }
   async function load(f, requestedPage = page) {
@@ -151,28 +100,41 @@ function App() {
       const d = await api("state?" + new URLSearchParams(f));
       if (ticket === seq.current) {
         set(d);
-        setNetwork(false);
-        if (
-          !d.me &&
-          data?.me &&
-          ![
-            "Discover",
-            "Sign in",
-            "Register",
-            "Recover",
-            "Reset password",
-          ].includes(requestedPage)
-        )
-          go("Discover");
+        setNetwork("");
+        // Another tab signed in with a different account. Text in open forms is gone, so the page says why.
+        const other = data?.me && d.me && data.me.id !== d.me.id ? "Another account is signed in in this browser now. The page shows that account." : "";
+        if (other) fail(other);
+        if (pagesFor(d.me).includes(requestedPage)) return;
+        if (!d.me) return onEnd.current(requestedPage, f, Boolean(data?.me));
+        ++securityEpoch.current;
+        const instead = firstPage(d.me);
+        history.replaceState(null, "", toHash(instead, empty));
+        go(instead);
+        filterBy(empty);
+        fail(other);
+        // Everyone has a first page, so nobody needs a reason for it. Sign-in pages mean "already signed in".
+        if (requestedPage !== "Dashboard" && !publicPages.includes(requestedPage)) tell(whyClosed(d.me, requestedPage));
       }
-    } catch {
-      if (ticket === seq.current) setNetwork(true);
+    } catch (e) {
+      if (ticket === seq.current) setNetwork(e instanceof TypeError ? "Could not refresh. Check your connection." : "Could not refresh. " + e.message);
     }
   }
-  useEffect(() => {
-    load(empty);
-  }, []);
+  // Use is counted for customers only. A lost count never disturbs the page.
+  function track(name, body) {
+    if (data?.me && data.me.kind !== "platform") api("track_use", { name, ...body }).catch(() => {});
+  }
+  const onBack = useRef();
+  const onUse = useRef();
+  const onEnd = useRef();
   function move(p, f = empty) {
+    if (!draft.leave()) return;
+    const hash = toHash(p, f);
+    if (hash !== (location.hash || "#/discover")) history.pushState(null, "", hash);
+    show(p, f);
+    // The page stays mounted, so its own lists read their data again.
+    if (p === page) dispatchEvent(new Event("cu-stale"));
+  }
+  function show(p, f) {
     const epoch = ++securityEpoch.current;
     setSecurity(null);
     if (p === "Account security") {
@@ -184,6 +146,7 @@ function App() {
           if (epoch === securityEpoch.current) fail(e.message);
         });
     }
+    if (!signInPages.includes(p)) wanted.current = null;
     go(p);
     filterBy(f);
     tell("");
@@ -191,26 +154,70 @@ function App() {
     load(f, p);
     window.scrollTo(0, 0);
   }
+  // The page that a visitor asked for. It opens after sign-in.
+  function askToSignIn(target, f, ended) {
+    history.replaceState(null, "", toHash("Sign in", empty));
+    show("Sign in", empty);
+    wanted.current = { page: target, filter: f };
+    tell(ended ? "Your session ended. Sign in to return to " + target + "." : "Sign in to open " + target + ".");
+  }
+  useEffect(() => {
+    // The browser changed the address already. When the person stays, the address comes back.
+    onBack.current = (p, f) => (draft.leave() ? show(p, f) : history.pushState(null, "", toHash(page, filter)));
+    onUse.current = track;
+    onEnd.current = askToSignIn;
+  });
+  useEffect(() => {
+    document.title = page + " · CircumUniverse";
+  }, [page]);
+  const person = data?.me?.id,
+    counted = measuredName(page),
+    search = page === "Discover" ? filter.q : "",
+    supplier = page === "Discover" ? data?.store?.id : 0;
+  useEffect(() => {
+    if (person && counted) onUse.current("page_viewed", { page: counted });
+  }, [person, counted]);
+  useEffect(() => {
+    if (person && search) onUse.current("marketplace_searched");
+  }, [person, search]);
+  useEffect(() => {
+    if (person && supplier) onUse.current("supplier_viewed", { id: supplier });
+  }, [person, supplier]);
+  useEffect(() => {
+    const open = () => {
+      const route = fromHash(location.hash);
+      onBack.current(route.page, route.filter);
+    };
+    open();
+    window.addEventListener("popstate", open);
+    return () => window.removeEventListener("popstate", open);
+  }, []);
   async function act(action, body, next, message) {
     wait(true);
     fail("");
     tell("");
     try {
-      await api(action, body);
+      const answer = await api(action, body);
       if (action === "logout") {
         pending.current.clear();
         set(null);
       }
-      if (next) move(next);
+      if (action === "register") newAccount.email = body.email;
+      // A new business is not verified yet, so only the marketplace can open again.
+      const back = action === "login" || (action === "confirm" && wanted.current?.page === "Discover") ? wanted.current : null;
+      if (back) move(back.page, back.filter);
+      else if (next) move(next);
       else await load(filter);
-      tell(message || "Saved");
+      tell((typeof message === "function" ? message(answer) : message) || "Saved");
       return true;
     } catch (e) {
-      fail(
-        e instanceof TypeError
-          ? "Connection interrupted. Retry the same form to check your submission."
-          : e.message,
-      );
+      if (e.ended) return false;
+      // The form keeps what the person typed. Only the record behind it is read again.
+      if (e.status === 409) {
+        dispatchEvent(new Event("cu-stale"));
+        await load(filter);
+      }
+      fail(problem(e));
       window.scrollTo(0, 0);
       return false;
     } finally {
@@ -227,10 +234,8 @@ function App() {
           const body = Object.fromEntries(new FormData(el));
           for (const field of el.elements)
             if (field.type === "checkbox") body[field.name] = field.checked;
-            else if (field.name === "listing" || field.type === "number")
-              body[field.name] = Number(field.value);
-          if (await act(action, { ...body, ...extra }, next, notice))
-            el.reset();
+            else if (field.name === "listing" || field.type === "number") body[field.name] = Number(field.value);
+          if (await act(action, { ...body, ...extra }, next, notice)) el.reset();
         }}
       >
         {fields}
@@ -240,60 +245,17 @@ function App() {
   }
   const retry = (
     <div role="alert">
-      Could not refresh. Check your connection.
+      {network}
       <button onClick={() => load(filter)}>Retry</button>
     </div>
   );
   if (!data) return <main>{network ? retry : "Opening marketplace…"}</main>;
-  const {
-    me,
-    listings,
-    requests,
-    quotes,
-    leads,
-    campaigns,
-    orders,
-    plans,
-    mine,
-  } = data;
-  const owner = me?.role === "owner",
-    buyer = me?.kind === "buyer" && me.status === "verified",
-    admin = me?.role === "admin",
-    seller = me?.kind === "supplier",
-    ads = me?.role === "ads",
-    verified = me?.status === "verified";
-  const checkout = data.checkout;
-  const providerMode = ["provider_fixture", "razorpay_test"].includes(checkout?.mode);
-  const intents = [...(checkout?.intents || [])]
-    .sort((a, b) => Date.parse(b.created) - Date.parse(a.created))
-    .slice(0, 25);
-  const settlements = checkout?.settlements || [];
-  const activeIntent = intents.some((i) =>
-    ["pending", "queued", "working", "ready", "uncertain", "closed"].includes(i.state));
-  const activePlan = me?.plan !== "Free" && Date.parse(me?.ends) > Date.now();
-  function checkoutLink(intent) {
-    if (checkout?.mode !== "razorpay_test" || intent.state !== "ready") return null;
-    try {
-      const url = new URL(intent.url);
-      return url.protocol === "https:" && url.hostname === "rzp.io" &&
-        !url.port && !url.username && !url.password ? url.href : null;
-    } catch { return null; }
-  }
-  const tabs = [
-    "Discover",
-    ...(me ? ["Account security"] : []),
-    ...(buyer || (seller && verified) ? ["Requests", "Leads", "Orders"] : []),
-    ...(seller ? ["Storefront"] : []),
-    ...(owner && verified ? ["Membership", "Team"] : []),
-    ...((owner && verified) || ads ? ["Campaigns"] : []),
-    ...(admin ? ["Review", "Audit"] : []),
-  ];
+  const { me, plans } = data;
   const button = (label, action, body, message, confirmText) => (
     <button
       disabled={busy}
       onClick={() => {
-        if (!confirmText || window.confirm(confirmText))
-          act(action, body, null, message);
+        if (!confirmText || window.confirm(confirmText)) act(action, body, null, message);
       }}
     >
       {label}
@@ -301,1095 +263,111 @@ function App() {
   );
   const feedNames = {
     Team: ["invitations"],
+    Notifications: ["notifications"],
     Storefront: ["mine"],
-    Requests: ["requests", "quotes"],
     Leads: ["leads"],
-    Orders: ["orders"],
     Membership: ["mine", "payments"],
-    Campaigns: ["mine", "campaigns"],
     Review: ["organizations"],
     Audit: ["events"],
   };
   function feedNavigation(name) {
     const meta = data.feeds?.[name];
-    if (!meta) return null;
+    // One full page needs no controls.
+    if (!meta || (!meta.more && !filter[name + "Cursor"])) return null;
     return (
       <section key={name} aria-label={name + " pagination"}>
         <p>
-          {name}: {data[name]?.length || 0} shown on this page · Partial totals
-          only.
+          {name}: {data[name]?.length || 0} shown on this page · Partial totals only.
         </p>
-        <button
-          disabled={busy || !filter[name + "Cursor"]}
-          onClick={() => move(page, { ...filter, [name + "Cursor"]: "" })}
-        >
+        <button disabled={busy || !filter[name + "Cursor"]} onClick={() => move(page, { ...filter, [name + "Cursor"]: "" })}>
           First {name}
         </button>
-        <button
-          disabled={busy || !meta.more}
-          onClick={() =>
-            move(page, { ...filter, [name + "Cursor"]: meta.next })
-          }
-        >
+        <button disabled={busy || !meta.more} onClick={() => move(page, { ...filter, [name + "Cursor"]: meta.next })}>
           Next {name}
         </button>
       </section>
     );
   }
-  const auth = page === "Sign in" || page === "Register";
-  const store = listings[0];
-  return (
-    <>
-      <header>
-        <div className="top">
-          <button className="brand" onClick={() => move("Discover")}>
-            <Orbit size={29} />
-            CircumUniverse
-          </button>
-          <nav>
-            {tabs.map((t) => (
-              <button
-                key={t}
-                aria-current={t === page ? "page" : undefined}
-                onClick={() => move(t)}
-              >
-                {t}
-              </button>
-            ))}
-          </nav>
-          {me ? (
-            <div className="account">
-              <span>
-                {me.name}
-                <small>{me.role}</small>
-              </span>
-              <button
-                aria-label="Sign out"
-                disabled={busy}
-                onClick={() => {
-                  ++securityEpoch.current;
-                  setSecurity(null);
-                  act("logout", {}, "Discover", "Signed out");
-                }}
-              >
-                <LogOut size={18} />
-              </button>
-            </div>
-          ) : (
-            <>
-              <button className="plain" onClick={() => move("Sign in")}>
-                Sign in
-              </button>
-              <button onClick={() => move("Register")}>
-                Join free <ArrowUpRight size={16} />
-              </button>
-            </>
+  function view() {
+    const kit = { me, api, busy, move, data, page, filter, act, form, button, load, tell, fail, track };
+    const comeBack = (target) => (wanted.current = target);
+    if (page === "Discover") return <Discover {...kit} comeBack={comeBack} />;
+    const Public = publicViews[page];
+    if (Public) return <Public {...kit} />;
+    if (!me || !pagesFor(me).includes(page)) return null;
+    const Feature = featureViews[page];
+    // Feature pages get this contract only.
+    if (Feature) return <Feature me={me} api={api} run={act} busy={busy} move={move} plans={plans} data={data} filter={filter} />;
+    const View = memberViews[page];
+    return (
+      <View
+        {...kit}
+        {...(page === "Account security"
+          ? { wait, tell, set, stopLoads: () => ++seq.current, security, setSecurity, securityEpoch }
+          : {})}
+      />
+    );
+  }
+  const content = (
+    <main id="content" tabIndex={-1} data-page={page}>
+      {network && retry}
+      {error && <p role="alert">{error}</p>}
+      {msg && <p role="status">{msg}</p>}
+      {page !== "Help" && <SuspensionNotice me={me} data={data} run={act} busy={busy} move={move} />}
+      {me?.status === "pending" && <p>Business review pending. {me.kind === "buyer" ? "Buying" : "Selling"} opens after verification.</p>}
+      {me?.status === "rejected" && (
+        <section>
+          <h2>Registration needs an update</h2>
+          <p>{data.review?.reason}</p>
+          {form(
+            "resubmit",
+            "Submit for review",
+            <Field label="Updated business registry reference" name="evidence" maxLength={160} />,
           )}
-        </div>
-      </header>
-      <main>
-        {network && retry}
-        {error && <p role="alert">{error}</p>}
-        {msg && <p role="status">{msg}</p>}
-        {me?.kind === "buyer" && me.status === "pending" && (
-          <p>Business review pending. Buying opens after verification.</p>
-        )}
-        {me && data.review && !data.review.confirmed && (
-          <section>
-            <h2>Confirm your business email</h2>
-            <p>Use the confirmation token from the private sandbox mailbox.</p>
-            {form(
-              "confirm",
-              "Confirm email",
-              <Field label="Confirmation token" name="token" />,
-              {},
-              null,
-              "Email confirmed",
-            )}
-            {button(
-              "Send another token",
-              "resend",
-              {},
-              "Check the sandbox mailbox",
-            )}
-          </section>
-        )}
-        {page === "Account security" && me && (
-          <section>
-            {!security ? (
-              <p>Loading account security…</p>
-            ) : security.recoveryCodes ? (
-              <>
-                <h2>Save your recovery codes</h2>
-                <p>
-                  MFA is enabled and all sessions have been revoked. Save these
-                  codes in a secure password manager or print and store them
-                  safely. Each code works once. These codes are shown only once;
-                  leaving this screen clears them.
-                </p>
-                <ul aria-label="Recovery codes">
-                  {security.recoveryCodes.map((value) => (
-                    <li key={value}>
-                      <code>{value}</code>
-                    </li>
-                  ))}
-                </ul>
-                <button
-                  onClick={() => {
-                    set(null);
-                    move("Sign in");
-                  }}
-                >
-                  Done, I saved my codes
-                </button>
-              </>
-            ) : (
-              <>
-                <p>
-                  MFA: {security.enabled ? "Enabled" : "Not enabled"}
-                  {security.required
-                    ? " · Required for your role"
-                    : " · Optional for your role"}
-                </p>
-                {security.required && (
-                  <p>Your role requires MFA. Disabling is unavailable.</p>
-                )}
-                {security.pending && !security.secret && (
-                  <p>
-                    A setup is pending. Start again to get a new secret; the
-                    previous setup will be replaced.
-                  </p>
-                )}
-                {security.secret && (
-                  <>
-                    <h2>Add your authenticator</h2>
-                    <p>
-                      Enter this setup secret in your authenticator, or copy the
-                      URI into it. Keep both private. Setup expires after 10
-                      minutes. Enter a code from the new factor below.
-                    </p>
-                    <p>
-                      Setup secret:{" "}
-                      <code data-testid="mfa-secret">{security.secret}</code>
-                    </p>
-                    <p>
-                      Authenticator URI: <code>{security.uri}</code>
-                    </p>
-                  </>
-                )}
-                <form
-                  className="fields"
-                  key={security.secret || String(security.enabled)}
-                  onSubmit={async (e) => {
-                    e.preventDefault();
-                    const el = e.currentTarget;
-                    const body = Object.fromEntries(new FormData(el));
-                    const action = security.secret
-                      ? "mfa_enable"
-                      : e.nativeEvent.submitter?.value === "replace"
-                        ? "mfa_start"
-                        : security.enabled
-                          ? "mfa_disable"
-                          : "mfa_start";
-                    const epoch = securityEpoch.current;
-                    wait(true);
-                    fail("");
-                    tell("");
-                    try {
-                      const result = await api(action, body);
-                      if (epoch !== securityEpoch.current) return;
-                      el.reset();
-                      if (action === "mfa_enable") {
-                        ++seq.current;
-                        setSecurity({ recoveryCodes: result.recoveryCodes });
-                      } else if (action === "mfa_disable") {
-                        set(null);
-                        move("Sign in");
-                        tell(
-                          "MFA disabled. All sessions revoked. Sign in again.",
-                        );
-                      } else
-                        setSecurity({ ...security, ...result, pending: true });
-                    } catch (e) {
-                      if (epoch === securityEpoch.current)
-                        fail(
-                          e instanceof TypeError
-                            ? "Connection interrupted. Check status before trying again if enrollment may have completed."
-                            : e.message,
-                        );
-                    } finally {
-                      wait(false);
-                    }
-                  }}
-                >
-                  {
-                    <>
-                      <Field
-                        type="password"
-                        name="password"
-                        label="Current password"
-                        autoComplete="current-password"
-                      />
-                      <Field
-                        name="otp"
-                        label={
-                          security.secret
-                            ? "New authenticator code"
-                            : "Current authenticator code"
-                        }
-                        autoComplete="one-time-code"
-                        inputMode="numeric"
-                        maxLength={6}
-                        required={!!security.secret}
-                      />
-                      {!security.secret && (
-                        <Field
-                          name="recoveryCode"
-                          label="Recovery code · alternative to current authenticator code"
-                          autoComplete="off"
-                          required={false}
-                        />
-                      )}
-                      {security.secret ? (
-                        <button disabled={busy}>Enable MFA</button>
-                      ) : security.enabled ? (
-                        <>
-                          <button value="replace" disabled={busy}>
-                            Replace authenticator
-                          </button>
-                          {!security.required && (
-                            <button disabled={busy}>Disable MFA</button>
-                          )}
-                        </>
-                      ) : (
-                        <button disabled={busy}>Start MFA setup</button>
-                      )}
-                    </>
-                  }
-                </form>
-              </>
-            )}
-          </section>
-        )}
-        {page === "Team" && owner && verified && (
-          <>
-            <section>
-              <h2>Invite a sales manager</h2>
-              <p>
-                Sales staff can publish offers, qualify leads and submit quotes.
-                Invitations expire in 24 hours.
-              </p>
-              {form(
-                "invite",
-                "Invite sales manager",
-                <Field name="email" type="email" label="Staff email" />,
-                {},
-                null,
-                "Invitation saved in the private sandbox mailbox",
-              )}
-            </section>
-            {data.invitations.map((i) => (
-              <section key={i.id}>
-                <h3>{i.email}</h3>
-                <p>
-                  {i.revoked
-                    ? "Revoked"
-                    : i.accepted
-                      ? "Active"
-                      : Date.parse(i.expires) < Date.now()
-                        ? "Expired"
-                        : "Invited"}
-                </p>
-                {!i.revoked &&
-                  button(
-                    "Revoke access",
-                    "revoke",
-                    { id: i.id },
-                    "Access revoked",
-                    "Revoke this invitation and end staff sessions?",
-                  )}
-              </section>
-            ))}
-          </>
-        )}
-        {page === "Join team" && (
-          <section className="auth">
-            {form(
-              "join",
-              "Accept invitation",
-              <>
-                <Field name="email" type="email" label="Invited email" />
-                <Field name="token" label="Invitation token" />
-                <Field
-                  name="password"
-                  type="password"
-                  label="New password · 12 characters minimum"
-                  minLength={12}
-                />
-              </>,
-              {},
-              "Sign in",
-              "Invitation accepted. Sign in with your new password.",
-            )}
-          </section>
-        )}
-        {me?.status === "rejected" && (
-          <section>
-            <h2>Registration needs an update</h2>
-            <p>{data.review?.reason}</p>
-            {form(
-              "resubmit",
-              "Submit for review",
-              <Field
-                label="Updated business registry reference"
-                name="evidence"
-                maxLength={160}
-              />,
-            )}
-          </section>
-        )}
-        {page === "Recover" && (
-          <section className="auth">
-            <p>
-              Use your registered address. This sandbox writes a private reset
-              message to its local mailbox.
-            </p>
-            {form(
-              "recover",
-              "Request reset",
-              <Field name="email" type="email" label="Business email" />,
-              {},
-              "Reset password",
-              "If the account exists, a reset message is available for 15 minutes.",
-            )}
-            <button className="plain" onClick={() => move("Reset password")}>
-              I have a reset token
-            </button>
-          </section>
-        )}
-        {page === "Reset password" && (
-          <section className="auth">
-            {form(
-              "reset",
-              "Set new password",
-              <>
-                <Field name="token" label="Reset token" autoComplete="off" />
-                <Field
-                  type="password"
-                  label="New password · 12 characters minimum"
-                  minLength={12}
-                  name="password"
-                  autoComplete="new-password"
-                />
-              </>,
-              {},
-              "Sign in",
-              "Password changed. Sign in again.",
-            )}
-          </section>
-        )}
-        {page === "Discover" ? (
-          <>
-            {filter.store ? (
-              <section>
-                <button className="plain" onClick={() => move("Discover")}>
-                  ← All suppliers
-                </button>
-                <h1>{store?.name}</h1>
-                {store?.bio}
-              </section>
-            ) : (
-              <section className="hero">
-                <Drawing />
-                <article>
-                  <small>
-                    <MapPin size={15} /> India · Industrial sourcing
-                  </small>
-                  <h1>Source for your factory.</h1>
-                  <p>
-                    Find verified suppliers, compare quotes and place orders.
-                  </p>
-                  <form
-                    className="search"
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      move("Discover", {
-                        ...filter,
-                        q: e.target.query.value,
-                        page: 0,
-                      });
-                    }}
-                  >
-                    <Search size={21} />
-                    <input
-                      aria-label="Search marketplace"
-                      name="query"
-                      placeholder="Search products, suppliers or cities"
-                      defaultValue={filter.q}
-                      key={filter.q}
-                    />
-                    <button>Search</button>
-                  </form>
-                </article>
-              </section>
-            )}
-            <div className="bar">
-              <h2>
-                {filter.store
-                  ? "Storefront"
-                  : filter.q
-                    ? "Results for “" + filter.q + "”"
-                    : "Marketplace"}
-              </h2>
-              {buyer && (
-                <button onClick={() => move("Requests")}>
-                  Post an RFQ <ArrowRight size={16} />
-                </button>
-              )}
-            </div>
-            <div className="chips">
-              {["", ...cats].map((c) => (
-                <button
-                  key={c}
-                  aria-pressed={c === filter.category}
-                  onClick={() =>
-                    move("Discover", { ...filter, category: c, page: 0 })
-                  }
-                >
-                  {c || "All offerings"}
-                </button>
-              ))}
-              {filter.q && (
-                <button onClick={() => move("Discover")}>Clear search ×</button>
-              )}
-            </div>
-            <div className="grid">
-              {listings.map((l) => {
-                const Icon = icons[l.category];
-                return (
-                  <section key={l.id} className="offer">
-                    <div className="line">
-                      <span className={"icon " + l.category}>
-                        <Icon />
-                      </span>
-                      <small>
-                        {l.sponsored ? "Sponsored · " : ""}
-                        {l.category}
-                      </small>
-                    </div>
-                    <h3>{l.title}</h3>
-                    <p>{l.details}</p>
-                    <strong>{money(l.price)}</strong>
-                    <small>Minimum {l.minimum}</small>
-                    <hr />
-                    <button
-                      className="link"
-                      onClick={() =>
-                        move("Discover", { ...empty, store: l.org })
-                      }
-                    >
-                      {l.name}
-                      <CheckCircle2 aria-label="Verified" size={16} />
-                    </button>
-                    <small>{l.city}</small>
-                    {buyer &&
-                      (leads.some((d) => d.listing === l.id) ? (
-                        <p>Inquiry sent</p>
-                      ) : (
-                        <details>
-                          <summary>
-                            {l.category === "SaaS"
-                              ? "Request demo"
-                              : "Send inquiry"}
-                          </summary>
-                          {form(
-                            "lead",
-                            "Send",
-                            <>
-                              <Field label="Message" name="note" />
-                              <label className="consent">
-                                <input
-                                  name="consent"
-                                  type="checkbox"
-                                  required
-                                />
-                                Share my business email with this supplier for
-                                this inquiry
-                              </label>
-                            </>,
-                            { listing: l.id, campaign: l.campaign },
-                            null,
-                            "Inquiry sent",
-                          )}
-                        </details>
-                      ))}
-                    {admin &&
-                      button(
-                        "Hide listing",
-                        "moderate",
-                        { id: l.id },
-                        "Listing hidden",
-                        "Remove from public search?",
-                      )}
-                  </section>
-                );
-              })}
-            </div>
-            {!listings.length && (
-              <p>No matching offerings. Try a different category or city.</p>
-            )}
-            <div className="bar">
-              {filter.page > 0 && (
-                <button
-                  onClick={() =>
-                    move(page, { ...filter, page: filter.page - 1 })
-                  }
-                >
-                  Previous
-                </button>
-              )}
-              {data.more && (
-                <button
-                  onClick={() =>
-                    move(page, { ...filter, page: filter.page + 1 })
-                  }
-                >
-                  Next
-                </button>
-              )}
-            </div>
-          </>
-        ) : (
-          <h1>{page}</h1>
-        )}
-        {auth && (
-          <section className="auth">
-            {form(
-              page === "Register" ? "register" : "login",
-              page,
-              <>
-                {page === "Register" && (
-                  <>
-                    <Field
-                      name="kind"
-                      label="Business type"
-                      options={["buyer", "supplier"]}
-                    />
-                    <Field name="name" label="Organization" maxLength={80} />
-                    <Field name="city" label="City" maxLength={60} />
-                    <Field
-                      name="evidence"
-                      label="Business registry reference (synthetic only)"
-                      maxLength={160}
-                    />
-                  </>
-                )}
-                <Field type="email" label="Business email" name="email" />
-                <Field
-                  type="password"
-                  name="password"
-                  autoComplete={
-                    page === "Register" ? "new-password" : "current-password"
-                  }
-                  label="Password · 12 characters minimum"
-                  minLength={12}
-                />
-                {page === "Sign in" && (
-                  <>
-                    <Field
-                      name="otp"
-                      label="Authenticator code · required when MFA is enabled unless using a recovery code"
-                      autoComplete="one-time-code"
-                      inputMode="numeric"
-                      maxLength={6}
-                      required={false}
-                    />
-                    <Field
-                      name="recoveryCode"
-                      label="Recovery code · use instead of authenticator code"
-                      autoComplete="off"
-                      required={false}
-                    />
-                  </>
-                )}
-              </>,
-              {},
-              "Discover",
-              page === "Register"
-                ? "Registered. Your business is pending review."
-                : "Signed in",
-            )}
-            {page === "Sign in" && (
-              <button className="plain" onClick={() => move("Join team")}>
-                Join team
-              </button>
-            )}
-            {page === "Sign in" && (
-              <button className="plain" onClick={() => move("Recover")}>
-                Forgot password?
-              </button>
-            )}
-          </section>
-        )}
-        {page === "Storefront" && seller && (
-          <>
-            {!verified ? (
-              <p>Your storefront opens after business approval.</p>
-            ) : (
-              <>
-                {owner && (
-                  <section>
-                    <h2>{me.name}</h2>
-                    {form(
-                      "store",
-                      "Publish storefront",
-                      <Field
-                        name="bio"
-                        label="Business description"
-                        defaultValue={me.bio || ""}
-                        key={me.store_version}
-                      />,
-                      { version: me.store_version },
-                    )}
-                  </section>
-                )}
-                {me.bio && (
-                  <section>
-                    <h2>Publish a listing</h2>
-                    {form(
-                      "list",
-                      "Publish listing",
-                      <>
-                        <Field name="title" label="Offering" maxLength={90} />
-                        <Field name="category" label="Type" options={cats} />
-                        <Field
-                          name="details"
-                          label="Specifications or licence terms"
-                        />
-                        <Field
-                          name="price"
-                          label="Unit price (₹)"
-                          type="number"
-                        />
-                        <Field
-                          name="minimum"
-                          label="Minimum units"
-                          type="number"
-                          defaultValue={1}
-                        />
-                      </>,
-                    )}
-                  </section>
-                )}
-                {mine.map((l) => (
-                  <section key={l.id}>
-                    {l.title} · {money(l.price)} ·{" "}
-                    {l.published ? "Published" : "Hidden"}
-                  </section>
-                ))}
-              </>
-            )}
-          </>
-        )}
-        {page === "Requests" && me && (
-          <>
-            {buyer && (
-              <section>
-                <h2>Request for quotation</h2>
-                {form(
-                  "rfq",
-                  "Post request",
-                  <>
-                    <Field
-                      label="Specifications, delivery city and deadline"
-                      name="title"
-                    />
-                    <Field type="number" label="Quantity" name="qty" />
-                    <Field
-                      type="number"
-                      label="Open for days"
-                      name="days"
-                      defaultValue={30}
-                      max={90}
-                    />
-                  </>,
-                  {},
-                  null,
-                  "Shared with verified suppliers",
-                )}
-              </section>
-            )}
-            {requests.map((r) => {
-              const offers = quotes.filter((q) => q.request === r.id);
-              return (
-                <section key={r.id}>
-                  <small>
-                    {r.name} · {r.status}
-                  </small>
-                  <h2>{r.title}</h2>
-                  <p>
-                    {r.qty} units · Closes {date(r.expires)}
-                  </p>
-                  <p>
-                    Quotes shown are from the current quotes page, ordered by
-                    total.
-                  </p>
-                  <button
-                    disabled={busy}
-                    onClick={() =>
-                      move(page, {
-                        ...filter,
-                        quotesRequest: r.id,
-                        quotesCursor: "",
-                      })
-                    }
-                  >
-                    Show quotes for this request
-                  </button>
-                  {offers.map((q) => (
-                    <article key={q.id}>
-                      <hr />
-                      <strong>
-                        {q.name} · {money(q.total)} total
-                      </strong>
-                      <p>
-                        {q.terms} · Freight included {money(q.freight)} · Valid
-                        until {date(q.expires)}
-                      </p>
-                      {buyer &&
-                        r.status === "open" &&
-                        Date.parse(q.expires) > Date.now() &&
-                        button(
-                          "Accept quote",
-                          "accept",
-                          { id: q.id },
-                          "Purchase order created",
-                          "Confirm order for " + money(q.total) + "?",
-                        )}
-                    </article>
-                  ))}
-                  {seller &&
-                    !r.has_quote &&
-                    r.status === "open" &&
-                    form(
-                      "quote",
-                      "Submit quote",
-                      <>
-                        <Field
-                          name="total"
-                          label="Delivered total (₹)"
-                          type="number"
-                        />
-                        <Field
-                          type="number"
-                          name="freight"
-                          label="Freight included (₹)"
-                          defaultValue={0}
-                          min={0}
-                        />
-                        <Field name="terms" label="Lead time and terms" />
-                        <Field
-                          name="days"
-                          label="Validity in days"
-                          type="number"
-                          defaultValue={14}
-                          max={90}
-                        />
-                      </>,
-                      { request: r.id },
-                    )}
-                </section>
-              );
-            })}
-            {!requests.length && <p>No requests yet.</p>}
-          </>
-        )}
-        {page === "Leads" && me && (
-          <>
-            <p>
-              {leads.length} inquiries on this page ·{" "}
-              {leads.filter((l) => l.qualified).length} qualified on this page
-            </p>
-            {leads.map((l) => (
-              <section key={l.id}>
-                <small>
-                  {l.category === "SaaS" ? "Demo" : "Inquiry"} · {l.name}
-                </small>
-                <h2>{l.title}</h2>
-                <p>{l.note}</p>
-                <p>{l.email}</p>
-                {l.qualified
-                  ? "Qualified"
-                  : seller &&
-                    button(
-                      "Qualify lead",
-                      "qualify",
-                      { id: l.id },
-                      "Lead qualified",
-                    )}
-              </section>
-            ))}
-          </>
-        )}
-        {page === "Orders" && me && (
-          <>
-            <p>
-              {orders.length} purchase orders on this page ·{" "}
-              {money(orders.reduce((s, o) => s + o.total, 0))} ordered on this
-              page
-            </p>
-            {orders.map((o) => (
-              <section key={o.id}>
-                PO #{o.id} · {o.title} · {money(o.total)} · {date(o.created)}
-              </section>
-            ))}
-          </>
-        )}
-        {page === "Membership" && owner && checkout?.mode === "fixture" && (
-          <>
-            <section>
-              <h2>{me.plan} plan</h2>
-              <p>
-                {mine.filter((l) => l.published).length} of {plans[me.plan][1]}{" "}
-                listings shown on this page (partial count) · Razorpay test
-                simulation · No real charges. Paid access lasts one month. Plan
-                changes take effect immediately. Downgrades keep the oldest
-                listings within the limit.
-              </p>
-              <div className="chips">
-                {me.plan !== "Free" && (
-                  <>
-                    {button(
-                      "Renew one month",
-                      "billing",
-                      { plan: me.plan, revision: me.revision },
-                      "Simulated renewal recorded",
-                      "Renew this sandbox subscription?",
-                    )}
-                    {button(
-                      "Refund latest payment",
-                      "billing",
-                      { plan: me.plan, revision: me.revision, refund: true },
-                      "Simulated refund recorded",
-                      "Refund the last payment and return to Free?",
-                    )}
-                  </>
-                )}
-                {Object.entries(plans).map(
-                  ([plan, [amount, count]]) =>
-                    plan !== me.plan && (
-                      <React.Fragment key={plan}>
-                        {button(
-                          plan === "Free"
-                            ? "Cancel subscription"
-                            : plan +
-                                " · " +
-                                money(amount) +
-                                "/mo · " +
-                                count +
-                                " listings",
-                          "billing",
-                          {
-                            plan,
-                            revision: me.revision,
-                          },
-                          "Sandbox plan updated",
-                          "Confirm simulated plan change to " + plan + "?",
-                        )}
-                      </React.Fragment>
-                    ),
-                )}
-              </div>
-            </section>
-            {data.payments.map((p) => (
-              <section key={p.id}>
-                Sandbox #{p.id} · {p.plan} · {money(p.amount)} · {p.outcome}
-              </section>
-            ))}
-          </>
-        )}
-        {page === "Membership" && owner && checkout?.mode !== "fixture" && (
-          <>
-            <section>
-              <h2>{me.plan} plan</h2>
-              <p>{checkout?.mode === "provider_fixture"
-                ? "Offline provider fixture · No real charges or outbound checkout links."
-                : checkout?.mode === "razorpay_test"
-                  ? "Razorpay test checkout · Test payments only."
-                  : "Provider checkout unavailable."}</p>
-              <p>Preparation is pending until the worker creates checkout. Paid access appears only after a verified webhook, worker processing and refresh.</p>
-              <button disabled={busy} onClick={() => load(filter)}>Refresh membership</button>
-              {providerMode && Object.entries(plans).filter(([plan]) => ["Pro", "Scale"].includes(plan)).map(([plan, [amount]]) => (
-                <button key={plan}
-                  disabled={busy || checkout.available !== true || !verified || activeIntent || activePlan}
-                  onClick={() => act("provider_checkout", { plan }, null, "Checkout preparation pending")}
-                >Prepare {plan} checkout · {money(amount)}/mo</button>
-              ))}
-              {checkout?.available !== true && <p>Checkout preparation unavailable.</p>}
-              {activeIntent && <p>A checkout or subscription already exists. Refresh its status. Closed or uncertain requests require support review before another checkout.</p>}
-              {activePlan && <p>Changes to another active plan are unavailable.</p>}
-            </section>
-            <section aria-label="Checkout intents">
-              <h2>Recent checkouts · newest 25</h2>
-              {!intents.length && <p>No checkouts.</p>}
-              {intents.map((intent) => {
-                const link = checkoutLink(intent);
-                const status = { queued: "Preparing checkout", working: "Preparing checkout", ready: "Checkout ready", uncertain: "Needs review", failed: "Preparation failed", closed: "Subscription closed" }[intent.state] || "Pending";
-                return <article key={intent.id} data-testid="checkout-intent">
-                  <h3>{intent.plan} · {status}</h3>
-                  <p>{date(intent.created)}</p>
-                  {intent.state === "uncertain" && <p>Contact support before trying another checkout. The previous request may have succeeded.</p>}
-                  {link && <a href={link} target="_blank" rel="noopener noreferrer">Open test checkout</a>}
-                </article>;
-              })}
-            </section>
-            <section aria-label="Settlements">
-              <h2>Payments</h2>
-              {!settlements.length && <p>No payments.</p>}
-              {settlements.map((settlement) => <article key={settlement.payment_id} data-testid="checkout-settlement">
-                <strong>paid</strong>
-                <p>{settlement.plan} · {money(Number(settlement.amountminor) / 100)} · Paid access until {date(settlement.period_end)}</p>
-              </article>)}
-            </section>
-          </>
-        )}
-        {page === "Campaigns" && me && (
-          <>
-            <p>
-              Marketplace sponsorship sandbox · No real spend. Reporting counts
-              inquiries submitted through sponsored listings.
-            </p>
-            {owner &&
-              (mine.some((l) => l.published) ? (
-                <section>
-                  {form(
-                    "campaign",
-                    "Request campaign",
-                    <>
-                      <Field
-                        label="Listing"
-                        name="listing"
-                        options={mine
-                          .filter((l) => l.published)
-                          .map((l) => ({ label: l.title, value: l.id }))}
-                      />
-                      <Field label="Objective" name="objective" />
-                      <Field label="Audience and region" name="audience" />
-                      <Field
-                        name="budget"
-                        type="number"
-                        label="Maximum spend (₹)"
-                      />
-                      <Field name="days" label="Days" type="number" max={90} />
-                    </>,
-                  )}
-                </section>
-              ) : (
-                <p>Publish a listing first.</p>
-              ))}
-            {campaigns.map((c) => {
-              const step = (status, label) =>
-                button(
-                  label,
-                  "advance",
-                  { id: c.id, status },
-                  "Campaign " + status,
-                  "Confirm " + status + " status?",
-                );
-              return (
-                <section key={c.id}>
-                  <small>
-                    {c.name} · {c.status}
-                  </small>
-                  <h2>{c.title}</h2>
-                  <p>
-                    {c.objective} · {c.audience} · {money(c.budget)} for{" "}
-                    {c.days} days
-                  </p>
-                  <p>{c.proposal}</p>
-                  {ads &&
-                    c.status === "requested" &&
-                    form(
-                      "advance",
-                      "Send proposal",
-                      <Field label="Placement and terms" name="proposal" />,
-                      { id: c.id, status: "proposed" },
-                    )}
-                  {owner &&
-                    c.status === "proposed" &&
-                    step("approved", "Approve budget")}
-                  {owner &&
-                    ["requested", "proposed", "approved"].includes(c.status) &&
-                    step("cancelled", "Cancel campaign")}
-                  {ads &&
-                    c.status === "approved" &&
-                    step("active", "Activate sandbox")}
-                  {ads &&
-                    c.status === "active" &&
-                    form(
-                      "advance",
-                      "Complete campaign",
-                      <Field
-                        label="Manual sandbox spend (₹)"
-                        name="spend"
-                        type="number"
-                        min={0}
-                        max={c.budget}
-                      />,
-                      { id: c.id, status: "completed" },
-                    )}
-                  {["active", "completed"].includes(c.status) && (
-                    <p>
-                      {c.leads} leads · {c.qualified} qualified ·{" "}
-                      {money(c.spend)} recorded spend
-                    </p>
-                  )}
-                </section>
-              );
-            })}
-          </>
-        )}
-        {page === "Review" &&
-          admin &&
-          data.organizations.map((o) => (
-            <section key={o.id}>
-              <h3>{o.name}</h3>
-              <p>
-                {o.city} · {o.kind} · {o.plan} · {o.status}
-              </p>
-              {o.evidence && <p>Registry reference · {o.evidence}</p>}
-              {o.status === "pending" &&
-                form(
-                  "reject",
-                  "Return for correction",
-                  <Field name="reason" label="Reason for return" />,
-                  { id: o.id, version: o.version },
-                )}
-              {o.status === "pending" && !o.confirmed && (
-                <p>Waiting for email confirmation</p>
-              )}
-              {o.status === "pending" &&
-                o.confirmed &&
-                button(
-                  "Verify business",
-                  "verify",
-                  { id: o.id, version: o.version },
-                  "Business verified",
-                )}
-            </section>
-          ))}
-        {page === "Audit" &&
-          admin &&
-          data.events.map((e) => (
-            <p key={e.id}>
-              {date(e.created)} · Member {e.actor} · Organization {e.org} ·{" "}
-              {e.action} #{e.target}
-            </p>
-          ))}
-        {(feedNames[page] || []).map(feedNavigation)}
-        <footer>Local sandbox · Synthetic data · INR</footer>
-      </main>
-    </>
+        </section>
+      )}
+      {["pending", "rejected"].includes(me?.status) && ["owner", "buyer"].includes(me.role) && (
+        <Suspense fallback={<p>Loading…</p>}>
+          <VerificationDocuments api={api} run={act} busy={busy} />
+        </Suspense>
+      )}
+      {page !== "Discover" && <h1>{page}</h1>}
+      <PageBoundary key={page + (me?.id ?? "")}>
+        <Suspense fallback={<p>Loading…</p>}>{view()}</Suspense>
+      </PageBoundary>
+      {(feedNames[page] || []).map(feedNavigation)}
+      <footer>Local sandbox · Synthetic data · INR</footer>
+    </main>
+  );
+  if (!me)
+    return (
+      <>
+        <PublicHeader page={page} move={move} />
+        {content}
+      </>
+    );
+  return (
+    <Suspense fallback={<main>Opening workspace…</main>}>
+      <Shell
+        me={me}
+        data={data}
+        page={page}
+        store={page === "Discover" && filter.store ? data.store?.name || "Supplier" : ""}
+        api={api}
+        busy={busy}
+        move={move}
+        track={track}
+        locked={Boolean(security?.recoveryCodes)}
+        signOut={() => {
+          if (!draft.leave()) return;
+          ++securityEpoch.current;
+          setSecurity(null);
+          act("logout", {}, "Discover", "Signed out");
+        }}
+      >
+        {content}
+      </Shell>
+    </Suspense>
   );
 }
 createRoot(document.getElementById("root")).render(<App />);

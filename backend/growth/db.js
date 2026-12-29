@@ -1,13 +1,7 @@
 import pg from "pg";
-if (
-  !["development", "test"].includes(process.env.NODE_ENV) ||
-  process.env.PGDATABASE !== "growth" ||
-  !process.env.PGHOST
-)
-  throw Error("Use an isolated development or test database named growth");
-export const pool = new pg.Pool({
-  options: "-c search_path=growth",
-  connectionTimeoutMillis: 4000,
-});
-export const plans = { Free: [0, 2], Pro: [1499, 20], Scale: [3999, 100] };
-export const effective = "case when ends>now() then plan else 'Free' end";
+import { databaseConfig, stage } from "./runtime.js";
+// Locally PGUSER picks the identity, so the seed script and the server share this module.
+const role = stage() === "local" ? undefined : "growth_runtime";
+export const pool = new pg.Pool(databaseConfig(role, { password: role ? process.env.GROWTH_RUNTIME_PASSWORD : process.env.PGPASSWORD, max: 10 }));
+export { plans } from "./plans.js";
+export const effective = "plan_now(o.plan,o.ends,o.grace_until)";

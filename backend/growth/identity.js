@@ -4,11 +4,13 @@ import { tmpdir } from "node:os";
 import { isAbsolute, sep } from "node:path";
 import bcrypt from "bcryptjs";
 import { enqueue } from "./outbox.js";
+import { approved, stage } from "./runtime.js";
 
 export { otp } from "./totp.js";
 export async function mailbox(check) {
   const dir = process.env.GROWTH_MAILBOX;
   const unavailable = () => check(false, 503, "Recovery unavailable");
+  if (approved() && stage() === "preview") return process.env.GROWTH_EMAIL_MODE === "smtp_test" ? null : unavailable();
   if (
     !dir ||
     !isAbsolute(dir) ||
@@ -45,15 +47,18 @@ export async function recovery({
   check,
   str,
   send = enqueue,
+  // The limit for this address. Over it, the last token that arrived stays valid.
+  allowed = async () => true,
 }) {
   if (action === "recover") {
     const email = str("email", 180).toLowerCase();
     check(/^\S+@\S+\.\S+$/.test(email));
     await mailbox(check);
     const member = await one(
-      "select id from members where email=$1 for update",
+      "select id from members where email=$1 and not disabled for update",
       email,
     );
+    // A disabled member gets the same answer as an unknown address.
     if (!member) return;
     if (
       await one(
@@ -62,6 +67,7 @@ export async function recovery({
       )
     )
       return;
+    if (!(await allowed(email))) return;
     const token = randomBytes(32).toString("hex");
     await rows(
       `insert into password_resets(member,digest,expires)
