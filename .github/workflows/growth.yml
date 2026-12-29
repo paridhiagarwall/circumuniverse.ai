@@ -150,7 +150,7 @@ jobs:
           sleep 31
           GROWTH_MAIL_CONTAINER=1 node growth/journey.mjs
           sleep 61
-          node growth/mfa-journey.mjs
+          GROWTH_MAIL_CONTAINER=1 node growth/mfa-journey.mjs
       - name: Scan the built app image
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0

@@ -34,7 +34,9 @@ run() {
   bash -c "$command" > "$VERIFY_LOGS/$name.log" 2>&1 || status=$?
   if ((status)); then
     echo "FAIL $name ($((SECONDS - started)) s)"
-    grep -E '^✖|ERROR:|Error' "$VERIFY_LOGS/$name.log" | head -10 || true
+    grep -E '^ *✖|^FAIL|ERROR:|Error' "$VERIFY_LOGS/$name.log" | head -10 || true
+    # GitHub keeps no log files, so show the end of this one.
+    tail -n 60 "$VERIFY_LOGS/$name.log" | cut -c1-400
     return 1
   fi
   echo "PASS $name ($((SECONDS - started)) s)"
