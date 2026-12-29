@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import http from "node:http";
 import { randomUUID } from "node:crypto";
 import pg from "pg";
+import { roomInWindow } from "./window-fixture.js";
 if (process.env.NODE_ENV !== "test" || !process.env.PGHOST?.startsWith("/tmp/growth-hosted.")) throw Error("Run growth/hosted-drill.sh");
 const ports = process.env.GROWTH_INSTANCES.split(",").map(Number), host = "preview.example.test";
 const admin = new pg.Pool({ options: "-c search_path=growth" });
@@ -67,6 +68,7 @@ test("two instances behave as one server", async (t) => {
   });
   await t.test("the sign-in limit is shared, so more instances do not allow more guesses", async () => {
     const statuses = [];
+    await roomInWindow(60, 15);
     for (let n = 0; n < 60 && !statuses.includes(429); n++) statuses.push((await post("/v1/login", { email: `nobody${n % 10}@example.test`, password: "x" })).status);
     assert.ok(statuses.includes(429), "no limit reached");
     for (const port of ports)

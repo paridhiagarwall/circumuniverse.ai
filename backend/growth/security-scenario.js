@@ -10,6 +10,7 @@ import http from "node:http";
 import { createServer } from "node:net";
 import { actor as fixtureActor, admin, all, one, randomUUID } from "./client-fixture.js";
 import { fixtureToken } from "./fixture-mail.js";
+import { roomInWindow } from "./window-fixture.js";
 import { planCatalog } from "./plans.js";
 import { verifyWebhook } from "./razorpay-webhook.js";
 import { toCsv as contactsCsv } from "../../growth/workspace/crm/csv.js";
@@ -435,6 +436,7 @@ test("security boundaries", async (t) => {
     const server = await secondServer();
     try {
       const tries = [];
+      await roomInWindow(60, 15);
       for (let n = 0; n < 41; n++) tries.push((await send("/v1/login", { base: server.url, body: { email: `nobody${n % 10}@example.test`, password } })).status);
       assert.deepEqual([tries.filter((s) => s === 401).length, tries[40]], [40, 429]);
       for (const path of ["/v1/LOGIN", "/v1/login/", "/V1/login", "/v1/mfa_disable"]) assert.equal((await send(path, { base: server.url, body: {}, headers: { "x-forwarded-for": "203.0.113.9" } })).status, 429, path);
@@ -448,6 +450,7 @@ test("security boundaries", async (t) => {
     const server = await secondServer();
     try {
       const statuses = [];
+      await roomInWindow(60, 15);
       for (let n = 0; n < 45; n++) statuses.push((await send("/v1/%6Cogin", { base: server.url, body: { email: "nobody@example.test", password } })).status);
       assert.ok(statuses.includes(429), "45 password guesses were all answered");
     } finally {
@@ -462,6 +465,7 @@ test("security boundaries", async (t) => {
       const cookies = (await login(password)).headers["set-cookie"], device = cookies.find((c) => c.startsWith("cu-device=")).split(";")[0];
       assert.match(cookies[1], /HttpOnly; SameSite=Strict/);
       // Parallel guesses count one by one.
+      await roomInWindow(300, 30);
       const guesses = await Promise.all(Array.from({ length: 14 }, () => login("wrong horse battery")));
       assert.deepEqual([guesses.filter((r) => r.status === 401).length, guesses.filter((r) => r.status === 429).length], [10, 4]);
       assert.equal((await login(password)).status, 429, "The right password does not help a stranger");
@@ -478,6 +482,7 @@ test("security boundaries", async (t) => {
     // Recovery is the way in for an owner with a new browser while a stranger keeps guessing. This part needs its own request limit.
     const { url: base, stop } = await secondServer(), body = { email, password };
     t.after(stop);
+    await roomInWindow(300, 30);
     for (let i = 0; i < 10; i++) await send("/v1/login", { base, body: { email, password: "wrong horse battery" } });
     assert.equal((await send("/v1/login", { base, body })).status, 429);
     assert.equal((await send("/v1/recover", { base, body: { email } })).status, 200);
