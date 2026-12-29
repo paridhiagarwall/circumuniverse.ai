@@ -32,4 +32,4 @@ PGUSER=growth_delivery node backend/growth/outbox-worker.js --watch > /dev/null 
 [[ ${GROWTH_JOBS:-1} == 0 ]] || { node backend/growth/jobs.js --watch > /dev/null & jobs_pid=$!; }
 PGUSER=growth_runtime node backend/growth/server.js > "$PGHOST/app.log" 2>&1 & server_pid=$!
 curl -fsS --retry 15 --retry-connrefused --retry-delay 1 --max-time 5 "$GROWTH_URL/health" > /dev/null || { cat "$PGHOST/app.log"; exit 1; }
-for command in "$@"; do bash -euo pipefail -c "$command" || { status=$?; grep '"level":"error"' "$PGHOST/app.log" | tail -5 || true; exit $status; }; done
+for command in "$@"; do bash -euo pipefail -c "$command" || { status=$?; grep -E '"level":"error"|"ms":[0-9]{4}' "$PGHOST/app.log" | tail -8 || true; exit $status; }; done

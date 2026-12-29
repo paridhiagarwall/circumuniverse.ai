@@ -174,10 +174,23 @@ async function rules(page, label) {
   );
   expect(found, label).toEqual([]);
 }
+// Names the page and the requests without an answer, because the text alone does not say what is slow.
+const waiting = new WeakMap();
+async function loaded(page, name = page.url()) {
+  try {
+    await expect(page.getByText("Loading…")).toHaveCount(0);
+  } catch (error) {
+    throw Error(`${name} still loads. No answer yet: ${[...waiting.get(page)].map((r) => new URL(r.url()).pathname).join(", ") || "none"}. ${error.message}`, { cause: error });
+  }
+}
 async function signIn(browser, email, problems, options = {}) {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce", bypassCSP: true, ...options });
   const page = await context.newPage();
   page.setDefaultTimeout(6000);
+  const open = new Set();
+  waiting.set(page, open);
+  page.on("request", (r) => open.add(r));
+  for (const end of ["requestfinished", "requestfailed"]) page.on(end, (r) => open.delete(r));
   page.on("pageerror", (e) => problems.push(e.message));
   await page.goto(new URL("/app/#/sign-in", target).href);
   await page.locator("[name=email]").fill(email);
@@ -185,8 +198,10 @@ async function signIn(browser, email, problems, options = {}) {
   const send = async () => {
     if (email.startsWith("admin")) await page.locator("[name=otp]").fill(await fixtureOtp(email));
     await page.locator("main form").getByRole("button", { name: "Sign in" }).click();
-    await expect(page.locator("main > [role=status], main > [role=alert]")).toBeVisible();
-    return page.getByRole("status").isVisible();
+    // The message goes away for a moment while the workspace file loads, so wait for the result and not for any message.
+    const refused = page.locator("main > [role=alert]");
+    await expect(page.getByText("Signed in", { exact: true }).or(refused).first()).toBeVisible();
+    return !(await refused.isVisible());
   };
   // Each code works once, so a code used by an earlier suite needs the next 30-second window.
   if (!(await send())) {
@@ -199,7 +214,7 @@ async function signIn(browser, email, problems, options = {}) {
 const go = async (page, name) => {
   await page.getByRole("navigation", { name: "Workspace" }).getByRole("button", { name: new RegExp("^" + name + "( \\(\\d+\\))?$") }).click();
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  await expect(page.getByText("Loading…")).toHaveCount(0);
+  await loaded(page, name);
 };
 async function sales(page) {
   // Contacts: add two people who share a company, then import and export.
@@ -381,7 +396,6 @@ async function everywhere(page, name) {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.evaluate(() => (document.documentElement.dataset.theme = "light"));
 }
-const loaded = (page) => expect(page.getByText("Loading…")).toHaveCount(0);
 // The owner leaves a campaign and a ticket, so staff pages have a record to open.
 async function owner(page) {
   await sales(page);
