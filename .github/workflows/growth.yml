@@ -167,7 +167,7 @@ jobs:
 
       - name: Retain container vulnerability evidence
         if: ${{ always() && steps.build.outcome == 'success' }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: container-vulnerability-report
           path: trivy-image.json
